@@ -471,10 +471,10 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T13
 - **Cubre:** CA9, CA11
 - **Subtareas:**
-  - [ ] T14.1 Borrar: confirmación con `ask` de `@tauri-apps/plugin-dialog` con el nombre, el nº de ficheros y el tamaño; para un `Referenced`, el texto aclara que el fichero no se borra. Después, `library_delete` y recarga. Un `PartialDelete` se muestra con su mensaje y también recarga.
-  - [ ] T14.2 Abrir carpeta → `library_reveal(id)`; oculto para entradas `Missing`.
-  - [ ] T14.3 Directorio de modelos: muestra el actual (con "(por defecto)" si `is_default`) y el botón "Cambiar" (`open({ directory: true })`) → `library_set_models_dir` → recarga. Texto de ayuda: los modelos existentes no se mueven.
-  - [ ] T14.4 Importar: `open({ filters: [{ name: "GGUF", extensions: ["gguf"] }] })` → elegir "Copiar a la biblioteca" o "Usar en su ubicación" → `library_import`, con `<progress>` (sin `style`, `csp-estricta`) escuchando `library://import-progress`; botón deshabilitado mientras dura; recarga al terminar.
+  - [x] T14.1 Borrar: confirmación con `ask` de `@tauri-apps/plugin-dialog` con el nombre, el nº de ficheros y el tamaño; para un `Referenced`, el texto aclara que el fichero no se borra. Después, `library_delete` y recarga. Un `PartialDelete` se muestra con su mensaje y también recarga.
+  - [x] T14.2 Abrir carpeta → `library_reveal(id)`; oculto para entradas `Missing`.
+  - [x] T14.3 Directorio de modelos: muestra el actual (con "(por defecto)" si `is_default`) y el botón "Cambiar" (`open({ directory: true })`) → `library_set_models_dir` → recarga. Texto de ayuda: los modelos existentes no se mueven.
+  - [x] T14.4 Importar: `open({ filters: [{ name: "GGUF", extensions: ["gguf"] }] })` → elegir "Copiar a la biblioteca" o "Usar en su ubicación" → `library_import`, con `<progress>` (sin `style`, `csp-estricta`) escuchando `library://import-progress`; botón deshabilitado mientras dura; recarga al terminar.
   - [ ] T14.5 Comprobación manual de CA11 **solo en Windows** (macOS se cubre por CI), apuntada en la memoria de la tarea, indicando explícitamente lo que no se haya podido probar (decisión `limitacion-documentada`).
 - **Tests unitarios** (Vitest, `mockIPC`; el diálogo se simula respondiendo a `plugin:dialog|open` y `plugin:dialog|message`):
   | Test | Entrada | Resultado esperado |

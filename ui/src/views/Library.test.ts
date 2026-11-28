@@ -3,6 +3,7 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DownloadSnapshot, UnitState } from "../lib/downloads/types";
+import { mockTauri, type Routes, settle as settleTauri } from "../lib/library/test-support";
 import type { GgufSummary, LibraryEntry } from "../lib/library/types";
 import Library from "./Library.svelte";
 
@@ -75,6 +76,7 @@ function mockList(respond: () => unknown): string[] {
   mockIPC(
     (cmd) => {
       calls.push(cmd);
+      if (cmd === "library_models_dir") return { path: "C:\\models", is_default: true };
       return cmd === "library_list" ? respond() : undefined;
     },
     { shouldMockEvents: true },
@@ -238,5 +240,170 @@ describe("Biblioteca", () => {
     await emit("downloads://state", download("Completed"));
 
     expect(listCalls(calls)).toBe(1);
+  });
+});
+
+const CONFIRM = "plugin:dialog|message";
+
+function actionRoutes(entries: () => LibraryEntry[], overrides: Routes = {}): Routes {
+  return {
+    library_list: entries,
+    library_models_dir: () => ({ path: "C:\\models", is_default: true }),
+    ...overrides,
+  };
+}
+
+async function clickIn(row: HTMLElement, name: string): Promise<void> {
+  await fireEvent.click(within(row).getByRole("button", { name }));
+  await settleTauri();
+}
+
+describe("Biblioteca: acciones", () => {
+  it("borrar_pide_confirmacion", async () => {
+    const tauri = mockTauri(actionRoutes(() => [readyEntry()], { [CONFIRM]: () => "Cancelar" }));
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(dataRows()[0], "Borrar");
+
+    expect(tauri.callsTo(CONFIRM)).toHaveLength(1);
+    expect(tauri.callsTo("library_delete")).toHaveLength(0);
+  });
+
+  it("confirmacion_de_borrado_indica_nombre_ficheros_y_tamano", async () => {
+    const files = ["a-00001-of-00003.gguf", "a-00002-of-00003.gguf", "a-00003-of-00003.gguf"];
+    const tauri = mockTauri(actionRoutes(() => [readyEntry({ files })], { [CONFIRM]: () => "Cancelar" }));
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(dataRows()[0], "Borrar");
+
+    expect(tauri.callsTo(CONFIRM)[0].args.message).toBe(
+      "¿Borrar «mistral-7b-Q4_K_M» del disco? Se borrarán 3 ficheros (4,1 GiB).",
+    );
+  });
+
+  it("borrar_confirmado_invoca_y_recarga", async () => {
+    let models = [readyEntry()];
+    const tauri = mockTauri(
+      actionRoutes(() => models, {
+        [CONFIRM]: () => "Borrar",
+        library_delete: () => {
+          models = [];
+          return null;
+        },
+      }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(dataRows()[0], "Borrar");
+
+    expect(await screen.findByText("No hay modelos en la biblioteca")).toBeInTheDocument();
+    expect(tauri.callsTo("library_delete").map((call) => call.args)).toEqual([
+      { id: "C:\\models\\mistral-7b-Q4_K_M.gguf" },
+    ]);
+    const order = tauri.calls
+      .map((call) => call.cmd)
+      .filter((cmd) => cmd === "library_list" || cmd === "library_delete");
+    expect(order).toEqual(["library_list", "library_delete", "library_list"]);
+  });
+
+  it("confirmacion_de_referencia_avisa_que_no_borra_fichero", async () => {
+    const referenced = readyEntry({ origin: "Referenced", files: ["D:\\x\\m.gguf"] });
+    const tauri = mockTauri(actionRoutes(() => [referenced], { [CONFIRM]: () => "Cancelar" }));
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(dataRows()[0], "Borrar");
+
+    expect(tauri.callsTo(CONFIRM)[0].args.message).toBe(
+      "¿Quitar «mistral-7b-Q4_K_M» de la biblioteca? Solo se quitará de la lista: no se borrará el fichero de su ubicación (1 fichero, 4,1 GiB).",
+    );
+  });
+
+  it("borrado_parcial_muestra_error_y_recarga", async () => {
+    const tauri = mockTauri(
+      actionRoutes(() => [readyEntry()], {
+        [CONFIRM]: () => "Borrar",
+        library_delete: () =>
+          Promise.reject({ code: "PartialDelete", message: "No se pudieron borrar todos los ficheros" }),
+      }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(dataRows()[0], "Borrar");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudieron borrar todos los ficheros");
+    expect(tauri.callsTo("library_list")).toHaveLength(2);
+  });
+
+  it("abrir_carpeta_pasa_id", async () => {
+    const entry = readyEntry({ files: ["C:\\models\\parte-1.gguf", "C:\\models\\parte-2.gguf"] });
+    const tauri = mockTauri(actionRoutes(() => [entry], { library_reveal: () => null }));
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(dataRows()[0], "Abrir carpeta");
+
+    expect(tauri.callsTo("library_reveal").map((call) => call.args)).toEqual([
+      { id: "C:\\models\\mistral-7b-Q4_K_M.gguf" },
+    ]);
+  });
+
+  it("abrir_carpeta_oculto_si_falta", async () => {
+    mockTauri(actionRoutes(() => [readyEntry({ status: "Missing" })]));
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    expect(within(dataRows()[0]).queryByRole("button", { name: "Abrir carpeta" })).not.toBeInTheDocument();
+    expect(within(dataRows()[0]).getByRole("button", { name: "Borrar" })).toBeInTheDocument();
+  });
+
+  it("abrir_carpeta_con_error_lo_muestra", async () => {
+    mockTauri(
+      actionRoutes(() => [readyEntry()], {
+        library_reveal: () => Promise.reject({ code: "UnknownModel", message: "El modelo ya no está" }),
+      }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(dataRows()[0], "Abrir carpeta");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("El modelo ya no está");
+  });
+
+  it("cambiar_el_directorio_recarga_la_lista", async () => {
+    const tauri = mockTauri(
+      actionRoutes(() => [], {
+        "plugin:dialog|open": () => "D:\\modelos",
+        library_set_models_dir: () => ({ path: "D:\\modelos", is_default: false }),
+      }),
+    );
+    render(Library);
+    await screen.findByText("No hay modelos en la biblioteca");
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar" }));
+    await settleTauri();
+
+    expect(tauri.callsTo("library_list")).toHaveLength(2);
+  });
+
+  it("importar_con_exito_recarga_la_lista", async () => {
+    const tauri = mockTauri(
+      actionRoutes(() => [], { "plugin:dialog|open": () => "D:\\x\\m.gguf", library_import: () => null }),
+    );
+    render(Library);
+    await screen.findByText("No hay modelos en la biblioteca");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Importar" }));
+    await settleTauri();
+    await fireEvent.click(await screen.findByRole("button", { name: "Copiar a la biblioteca" }));
+    await settleTauri();
+
+    expect(tauri.callsTo("library_import")).toHaveLength(1);
+    expect(tauri.callsTo("library_list")).toHaveLength(2);
   });
 });

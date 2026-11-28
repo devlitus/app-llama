@@ -3,8 +3,11 @@
   import { onMount } from "svelte";
   import { onDownloadState } from "../lib/downloads/api";
   import { errorMessage } from "../lib/errors";
-  import { libraryList } from "../lib/library/api";
+  import { confirmDelete, libraryDelete, libraryList, libraryReveal } from "../lib/library/api";
+  import { deleteConfirmation } from "../lib/library/format";
+  import ImportPanel from "../lib/library/ImportPanel.svelte";
   import LibraryModelDetail from "../lib/library/LibraryModelDetail.svelte";
+  import ModelsDirPicker from "../lib/library/ModelsDirPicker.svelte";
   import ModelRow from "../lib/library/ModelRow.svelte";
   import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";
@@ -31,6 +34,28 @@
       error = errorMessage(failure);
     }
     loading = false;
+  }
+
+  async function reveal(id: string): Promise<void> {
+    error = null;
+    try {
+      await libraryReveal(id);
+    } catch (failure) {
+      error = errorMessage(failure);
+    }
+  }
+
+  // Tras un borrado fallido (p. ej. parcial) también se recarga: algunos ficheros pueden haber desaparecido.
+  async function remove(entry: LibraryEntry): Promise<void> {
+    if (!(await confirmDelete(deleteConfirmation(entry)))) return;
+    let failure: string | null = null;
+    try {
+      await libraryDelete(entry.id);
+    } catch (cause) {
+      failure = errorMessage(cause);
+    }
+    await load();
+    if (failure !== null) error = failure;
   }
 
   onMount(() => {
@@ -78,7 +103,12 @@
     </thead>
     <tbody>
       {#each entries as entry (entry.id)}
-        <ModelRow {entry} selected={entry.id === selectedId} onSelect={(id) => (selectedId = id)} />
+        <ModelRow
+          {entry}
+          selected={entry.id === selectedId} onSelect={(id) => (selectedId = id)}
+          onReveal={reveal}
+          onDelete={remove}
+        />
       {/each}
     </tbody>
   </table>
@@ -90,5 +120,5 @@
   <LibraryModelDetail entry={selected} />
 {/if}
 
-<!-- La acción llega con T14; hasta entonces el botón no hace nada y se deshabilita. -->
-<button type="button" disabled>Importar</button>
+<ModelsDirPicker onChanged={() => void load()} />
+<ImportPanel onImported={() => void load()} />

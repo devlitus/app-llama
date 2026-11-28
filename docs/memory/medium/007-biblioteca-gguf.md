@@ -332,3 +332,27 @@ estado: abierto
 
 - **aserto-debil** — deja_de_escuchar_al_desmontar pasa aunque se quite unlisten (la guarda active lo enmascara); fuga de oyente no detectable (C1)
 - **condicion-sin-test** — formatParams(999_500_000) da "1000 M" en vez de "1,0 B"; caso limite no definido en el plan (C1)
+
+## T14
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a461678354d48d6e5 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T14.1-T14.4 en la UI de Biblioteca (borrar con ask, abrir carpeta por id, cambiar directorio, importar con progreso); 42 tests nuevos, gate verde.
+- C1 · reviewer · T14.1-T14.4 correctas y cubiertas por los 13 tests de la tabla; gate verde; solo menores (accesibilidad, doble borrado sin guarda, rechazo de ask sin capturar)
+
+### Decisiones
+
+- **aserto-por-identidad** — library_reveal y library_delete se comprueban con toEqual sobre los args exactos ({ id }), sin rutas (C1)
+- **limitacion-documentada** — el listen pendiente al desmontar no es una fuga: el finally de runImport lo libera al acabar la importación; se acepta sin test (C1)
+
+### Errores
+
+- **aserto-debil** — Una mutacion (reveal con ruta) sobrevivio porque el fixture tenia files[0] igual a id; se corrigio el test con ficheros distintos. (C1)
+- **condicion-sin-test** — remove() en Library.svelte no tiene guarda de reentrada: un segundo Borrar durante el borrado da UnknownModel espurio (menor) (C1)
+- **reserva-sin-test** — el rechazo de confirmDelete (ask) en remove() no se captura: promesa rechazada sin aviso con errorMessage (menor) (C1)

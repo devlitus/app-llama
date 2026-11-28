@@ -7,9 +7,11 @@
     entry: LibraryEntry;
     selected: boolean;
     onSelect: (id: string) => void;
+    onReveal: (id: string) => void;
+    onDelete: (entry: LibraryEntry) => void;
   }
 
-  const { entry, selected, onSelect }: Props = $props();
+  const { entry, selected, onSelect, onReveal, onDelete }: Props = $props();
 </script>
 
 <tr class:selected>
@@ -25,4 +27,10 @@
   <td>{formatBytes(entry.total_bytes)}</td>
   <td>{entry.shards}</td>
   <td>{statusLabel(entry.status)}</td>
+  <td>
+    {#if entry.status !== "Missing"}
+      <button type="button" onclick={() => onReveal(entry.id)}>Abrir carpeta</button>
+    {/if}
+    <button type="button" onclick={() => onDelete(entry)}>Borrar</button>
+  </td>
 </tr>

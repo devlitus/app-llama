@@ -1,4 +1,5 @@
-import type { GgufSummary, ModelStatus } from "./types";
+import { formatBytes } from "../downloads/format";
+import type { GgufSummary, LibraryEntry, ModelStatus } from "./types";
 
 export const NO_VALUE = "—";
 
@@ -29,4 +30,22 @@ function missingShards(missing: readonly number[]): string {
   if (missing.length === 1) return `falta el shard ${missing[0]}`;
   const last = missing[missing.length - 1];
   return `faltan los shards ${missing.slice(0, -1).join(", ")} y ${last}`;
+}
+
+function filesLabel(count: number): string {
+  return count === 1 ? "1 fichero" : `${count} ficheros`;
+}
+
+export function deleteConfirmation(entry: LibraryEntry): string {
+  const size = formatBytes(entry.total_bytes);
+  const files = filesLabel(entry.files.length);
+  if (entry.origin === "Referenced") {
+    return `¿Quitar «${entry.display_name}» de la biblioteca? Solo se quitará de la lista: no se borrará el fichero de su ubicación (${files}, ${size}).`;
+  }
+  const verb = entry.files.length === 1 ? "Se borrará" : "Se borrarán";
+  return `¿Borrar «${entry.display_name}» del disco? ${verb} ${files} (${size}).`;
+}
+
+export function fileNameOf(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
 }

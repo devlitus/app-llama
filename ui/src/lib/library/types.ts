@@ -51,3 +51,5 @@ export interface ImportProgressDto {
   copied: number;
   total: number;
 }
+
+export type ImportMode = "copy" | "reference";
