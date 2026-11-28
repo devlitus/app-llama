@@ -28,7 +28,7 @@ Que el usuario vea en la pantalla Biblioteca todos sus modelos GGUF locales (des
 
 | Módulo | Contenido |
 |---|---|
-| `crates/core/src/gguf/` | Lector binario acotado, cabecera, metadatos, tensores, tabla de `file_type` y resumen. Solo `std` + `thiserror` + `serde` (y `crate::hf::extract_quant`). |
+| `crates/core/src/gguf/` | Lector binario acotado, cabecera, metadatos, tensores, tabla de `file_type`, tabla de tipos ggml (`ggml_type.rs`) y resumen. Solo `std` + `thiserror` + `serde` (y `crate::hf::extract_quant`). |
 | `crates/core/src/config/` | `json_file.rs` (carga y guardado con el patrón del proyecto) y `settings.rs` (`settings.json`, directorio de modelos). |
 | `crates/core/src/library/` | Índice de referencias (`library.json`), agrupación de shards, escaneo, borrado e importación. Módulo propio porque combina `gguf`, `config` y `download` (decisión del usuario, 2026-11-26). |
 | `crates/core/src/download/manager.rs` | `set_models_dir` (T6). |
@@ -43,10 +43,42 @@ Fuente: [ggml/docs/gguf.md](https://github.com/ggml-org/ggml/blob/master/docs/gg
 - **String:** `len` u64 + `len` bytes UTF-8, sin terminador nulo. Las claves son ASCII y miden 65 535 bytes como máximo.
 - **Tipos de valor** (u32): 0 UINT8, 1 INT8, 2 UINT16, 3 INT16, 4 UINT32, 5 INT32, 6 FLOAT32, 7 BOOL (1 byte: 0 o 1, cualquier otro valor es inválido), 8 STRING, 9 ARRAY, 10 UINT64, 11 INT64, 12 FLOAT64.
 - **Array:** tipo de elemento u32 + longitud u64 (en elementos) + elementos. Puede anidarse.
-- **Info de tensor** (tras los KV): nombre (string) · `n_dims` u32 · `n_dims` × u64 · tipo u32 · offset u64. `GGML_MAX_DIMS` = 4. El nº de parámetros es la suma de los productos de las dimensiones: se calcula **sin leer los datos de los tensores**. La spec no define `general.parameter_count`; `general.size_label` (p. ej. `7B`) se muestra como apoyo si existe.
-- **Claves que se usan:** `general.architecture`, `general.name`, `general.size_label` (strings), `general.file_type` (u32), `{arch}.context_length` y `{arch}.block_count` (enteros; la spec dice u64 y llama.cpp escribe u32, así que se acepta cualquier entero no negativo), `tokenizer.chat_template` (string, Jinja), `split.no`, `split.count`, `split.tensors.count` (enteros; `gguf-split` los escribe como u16/u16/i32, así que se acepta cualquier entero no negativo).
+- **Info de tensor** (tras los KV): nombre (string) · `n_dims` u32 · `n_dims` × u64 · tipo u32 (`enum ggml_type`) · offset u64. `GGML_MAX_DIMS` = 4. El nº de parámetros es la suma de los productos de las dimensiones: se calcula **sin leer los datos de los tensores**. La spec no define `general.parameter_count`; `general.size_label` (p. ej. `7B`) se muestra como apoyo si existe.
+- **Zona de datos** (verificado el 2026-11-28 en [ggml/src/gguf.cpp](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/gguf.cpp), `gguf_init_from_reader`, y [src/llama-model-loader.h](https://github.com/ggml-org/llama.cpp/blob/master/src/llama-model-loader.h), `llama_tensor_weight`): si hay al menos un tensor, los datos empiezan en `data_start = GGML_PAD(posición tras las infos, alignment)` (relativo al inicio del GGUF, que aquí es el inicio del fichero); sin tensores no hay salto. El `offset` de cada tensor es **relativo a `data_start`**. Bytes de un tensor = `ggml_nbytes` = `ne[0] / blck_size × type_size × ne[1] × ne[2] × ne[3]`; `gguf.cpp` rechaza `blck_size == 0` (tipo retirado) y `ne[0] % blck_size != 0` ("not a multiple of block size") y un tipo `>= GGML_TYPE_COUNT` ("invalid ggml type"). Al cargar, llama.cpp exige por tensor `data_start + offset + nbytes <= tamaño del fichero` (y trata el desbordamiento como error): "tensor '%s' data is not within the file bounds, model is corrupted or incomplete". `gguf.cpp` exige además offsets contiguos (`offset == tamaño acumulado con relleno`); este plan **no** lo comprueba (fuera de alcance).
+- **`general.alignment`** (verificado el 2026-11-28 en `gguf.cpp`): si existe, debe ser de tipo **UINT32** (cualquier otro tipo es error: "key '%s' must be of type %s but is %s"); por defecto `GGUF_DEFAULT_ALIGNMENT` = 32; si vale 0 o no es potencia de dos, error ("alignment %zu is not a power of 2"). La comprobación se hace aunque no haya tensores.
+- **Claves que se usan:** `general.architecture`, `general.name`, `general.size_label` (strings), `general.file_type` (u32), `general.alignment` (solo u32, ver arriba), `{arch}.context_length` y `{arch}.block_count` (enteros; la spec dice u64 y llama.cpp escribe u32, así que se acepta cualquier entero no negativo), `tokenizer.chat_template` (string, Jinja), `split.no`, `split.count`, `split.tensors.count` (enteros; `gguf-split` los escribe como u16/u16/i32, así que se acepta cualquier entero no negativo).
 - **`general.file_type` → etiqueta:** 0 F32, 1 F16, 2 Q4_0, 3 Q4_1, 7 Q8_0, 8 Q5_0, 9 Q5_1, 10 Q2_K, 11 Q3_K_S, 12 Q3_K_M, 13 Q3_K_L, 14 Q4_K_S, 15 Q4_K_M, 16 Q5_K_S, 17 Q5_K_M, 18 Q6_K, 19 IQ2_XXS, 20 IQ2_XS, 21 Q2_K_S, 22 IQ3_XS, 23 IQ3_XXS, 24 IQ1_S, 25 IQ4_NL, 26 IQ3_S, 27 IQ3_M, 28 IQ2_S, 29 IQ2_M, 30 IQ4_XS, 31 IQ1_M, 32 BF16, 36 TQ1_0, 37 TQ2_0, 38 MXFP4_MOE, 39 NVFP4, 40 Q1_0, 41 Q2_0, 42 F8_E4M3. 4, 5, 6, 33, 34 y 35 están retirados y 1024 es `GUESSED`: se tratan como desconocidos y se recurre a `hf::extract_quant` sobre el nombre del fichero.
 - **Splits:** el nombre sigue el patrón `<base>-NNNNN-of-MMMMM.gguf` (el de `parse_valid_split_suffix`). Los KV generales viajan en el shard 1; cada shard lleva sus propias infos de tensor.
+
+### Tipos ggml: tamaño de bloque y de tipo (verificado el 2026-11-28)
+
+Fuente: rama `master` de ggml-org/llama.cpp a 2026-11-28: [ggml/include/ggml.h](https://github.com/ggml-org/llama.cpp/blob/master/ggml/include/ggml.h) (`enum ggml_type`, `GGML_TYPE_COUNT` = 44), [ggml/src/ggml.c](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml.c) (`type_traits[]`: `.blck_size`, `.type_size`) y [ggml/src/ggml-common.h](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h) (`QK*` y `static_assert(sizeof(block_*) == …)`, con `ggml_half` = 2 bytes, `QK_K` = 256 y `K_SCALE_SIZE` = 12). `type_size` es el tamaño en bytes de un bloque de `blck_size` elementos.
+
+| id | tipo | blck_size | type_size | | id | tipo | blck_size | type_size |
+|---|---|---|---|---|---|---|---|---|
+| 0 | F32 | 1 | 4 | | 21 | IQ3_S | 256 | 110 |
+| 1 | F16 | 1 | 2 | | 22 | IQ2_S | 256 | 82 |
+| 2 | Q4_0 | 32 | 18 | | 23 | IQ4_XS | 256 | 136 |
+| 3 | Q4_1 | 32 | 20 | | 24 | I8 | 1 | 1 |
+| 6 | Q5_0 | 32 | 22 | | 25 | I16 | 1 | 2 |
+| 7 | Q5_1 | 32 | 24 | | 26 | I32 | 1 | 4 |
+| 8 | Q8_0 | 32 | 34 | | 27 | I64 | 1 | 8 |
+| 9 | Q8_1 | 32 | 36 | | 28 | F64 | 1 | 8 |
+| 10 | Q2_K | 256 | 84 | | 29 | IQ1_M | 256 | 56 |
+| 11 | Q3_K | 256 | 110 | | 30 | BF16 | 1 | 2 |
+| 12 | Q4_K | 256 | 144 | | 34 | TQ1_0 | 256 | 54 |
+| 13 | Q5_K | 256 | 176 | | 35 | TQ2_0 | 256 | 66 |
+| 14 | Q6_K | 256 | 210 | | 39 | MXFP4 | 32 | 17 |
+| 15 | Q8_K | 256 | 292 | | 40 | NVFP4 | 64 | 36 |
+| 16 | IQ2_XXS | 256 | 66 | | 41 | Q1_0 | 128 | 18 |
+| 17 | IQ2_XS | 256 | 74 | | 42 | Q2_0 | 64 | 18 |
+| 18 | IQ3_XXS | 256 | 98 | | 43 | F8_E4M3 | 1 | 1 |
+| 19 | IQ1_S | 256 | 50 | | | | | |
+| 20 | IQ4_NL | 32 | 18 | | | | | |
+
+- **Retirados** (en `type_traits` con `blck_size = 0`, "REMOVED"): 4 (Q4_2), 5 (Q4_3), 31 (Q4_0_4_4), 32 (Q4_0_4_8), 33 (Q4_0_8_8), 36 (IQ4_NL_4_4), 37 (IQ4_NL_4_8), 38 (IQ4_NL_8_8). llama.cpp no carga un fichero que los use: aquí son `Corrupt`.
+- **Desconocidos** (id ≥ 44): llama.cpp de hoy los rechaza, pero pueden ser tipos más nuevos que esta tabla. **No** son `Corrupt`: el tensor solo aporta su `offset` como cota inferior del fin de los datos (decisión del usuario, 2026-11-28).
+- Los ids de `ggml_type` **no** coinciden con los de `general.file_type` (`llama_ftype`): son dos tablas distintas (`ggml_type.rs` y `file_type.rs`).
 
 ### Decisiones del usuario aplicadas (2026-11-26)
 
@@ -74,12 +106,14 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 6. **Cambiar el directorio de modelos** actualiza el ajuste y el gestor de descargas. No mueve los modelos existentes.
 7. **Escaneo recursivo** (decisión por defecto 8). Solo se consideran ficheros cuya extensión es `.gguf` (sin distinguir mayúsculas), así que `.gguf.part` (006) y `.gguf.importing` (T10) se ignoran. Los splits se agrupan por (directorio, prefijo, total) con `parse_valid_split_suffix`.
 8. **Copia de importación** a `<dest>.importing` y `rename` al terminar, con la comprobación de que el destino no existe justo antes (en Windows y en POSIX `rename` sobrescribe). Si falla, se borran los temporales y los finales ya renombrados de esa importación. Nunca se sobrescribe un fichero existente.
+9. **Fin exacto de los datos de tensor, sin leerlos** (decisión del usuario, 2026-11-28, issue #98). Al recorrer las infos se calcula, para cada tensor, `fin = offset + ne[0] / blck_size × type_size × ne[1] × ne[2] × ne[3]` con la tabla de tipos ggml y `checked_*`, y se guarda el máximo (`data_len`, relativo a `data_start`). Tipo retirado o `ne[0] % blck_size != 0` → `Corrupt` (como `gguf.cpp`). Tipo desconocido (id ≥ 44) → `fin = offset`. Si hay tensores, `data_start = align_up(posición tras las infos, alignment)` y el resumen exige `data_start + data_len <= longitud` con `ByteReader::ensure_available(relleno + data_len)` (así el error es `Truncated { offset: posición tras las infos, needed: relleno + data_len }`); un desbordamiento al sumar o alinear es `Corrupt`. Es la misma regla que aplica llama.cpp al cargar (`llama_tensor_weight`). Sin tensores no se exige relleno. No se comprueba la contigüidad de los offsets ni el relleno entre tensores (fuera de alcance).
+10. **`general.alignment`** se pide en el resumen y solo se acepta como `MetaValue::U32`; otro tipo escalar, 0 o un valor que no es potencia de dos → `Corrupt`; ausente → 32. Se valida aunque no haya tensores (como `gguf.cpp`). Si llega como **array**, `read_metadata` no la conserva (los arrays siempre se saltan) y se usa 32: llama.cpp lo rechazaría, pero no compensa cambiar `read_metadata` por un fichero así.
 
 ## Criterios de aceptación
 
 - **CA1 — Metadatos v2 y v3.** Dado un GGUF sintético v2 o v3 (LE, y también v3 BE) con `general.architecture = "llama"`, `llama.context_length = 4096`, `llama.block_count = 32`, `general.file_type = 15`, `tokenizer.chat_template = "{{x}}"` y dos tensores de `[4096, 32000]` y `[4096]`, cuando se lee su resumen, entonces se obtienen la arquitectura `llama`, el contexto `4096`, `block_count` `32`, `131 076 096` parámetros, la cuantización `Q4_K_M` y la plantilla `{{x}}`. Lo verifican los tests de T2–T4.
 - **CA2 — Sin leer tensores.** Dado un GGUF sintético con 1 KiB de metadatos seguidos de 8 MiB de datos de tensor, cuando se lee su resumen a través de un lector que cuenta bytes, entonces se leen menos de `offset de inicio de los datos + 64 KiB` bytes. Test `resumen_no_lee_datos_de_tensores` (T4).
-- **CA3 — Ficheros corruptos, truncados y temporales.** Dado un GGUF válido truncado en **cada** offset entre 0 y su longitud − 1, cuando se lee, entonces siempre devuelve `Err` (`Truncated`, `NotGguf` o `Corrupt`) y nunca entra en pánico. Dado un directorio con un modelo válido, uno truncado, uno de 64 bytes fijos sin sentido con extensión `.gguf`, un `x.gguf.part` y un `y.gguf.importing`, cuando se escanea, entonces se obtienen exactamente 3 entradas: 1 `Ready` y 2 `Invalid` con motivo no vacío. Tests `truncar_en_cada_offset_devuelve_error` (T2–T4), `escanear_aisla_ficheros_invalidos` e `ignora_no_gguf_y_temporales` (T8).
+- **CA3 — Ficheros corruptos, truncados y temporales.** Dado un GGUF válido con KV de todos los tipos y tensores de tipos ggml reales (F32 y Q8_0) **con sus datos completos**, truncado en **cada** offset entre 0 y su longitud − 1 (cabecera, KV, infos de tensor, relleno de alineación y **zona de datos de tensor**), cuando se lee su resumen, entonces siempre devuelve `Err` (`Truncated`, `NotGguf` o `Corrupt`) y nunca entra en pánico; el fichero completo devuelve `Ok`. Dado un directorio con un modelo válido, uno truncado, uno de 64 bytes fijos sin sentido con extensión `.gguf`, un `x.gguf.part` y un `y.gguf.importing`, cuando se escanea, entonces se obtienen exactamente 3 entradas: 1 `Ready` y 2 `Invalid` con motivo no vacío. Tests `truncar_en_cada_offset_devuelve_error` (uno solo, en `summary.rs`, T4.9), `datos_de_tensor_incompletos_es_truncated` (T4), `escanear_aisla_ficheros_invalidos` e `ignora_no_gguf_y_temporales` (T8).
 - **CA4 — Splits agrupados.** Dados `m-00001-of-00003.gguf`, `m-00002-of-00003.gguf` y `m-00003-of-00003.gguf` válidos, cuando se escanea, entonces aparece **una** entrada con `shards = 3`, `total_bytes` igual a la suma de los tres y los parámetros sumados de los tres. Si falta el shard 2, la entrada es `Incomplete { missing: [2] }`. Tests de T7 y T8.
 - **CA5 — Borrar.** Dado un modelo `Local` de 3 shards en `<models_dir>/org/repo/`, cuando se borra por su `id`, entonces desaparecen los 3 ficheros y las carpetas `org/repo` y `org` si quedan vacías, y el resto del directorio queda intacto. Dado un modelo `Referenced`, cuando se borra, entonces sale de `library.json` y su fichero sigue en disco. Dado un `id` que no está en el escaneo, cuando se pide borrarlo, entonces el comando devuelve `ErrorPayload { code: "UnknownModel", .. }` y no se toca ningún fichero. Tests de T9 y T11.
 - **CA6 — Directorio de modelos.** Dado un directorio absoluto, existente y escribible, cuando se elige como directorio de modelos, entonces se guarda en `settings.json`, al volver a cargar los ajustes se lee el mismo valor, y la siguiente descarga encolada tiene su destino bajo ese directorio mientras las unidades que ya estaban en la cola conservan el suyo. Dado un directorio inexistente, una ruta relativa o un fichero, cuando se elige, entonces se rechaza con `InvalidModelsDir` y ni el ajuste ni el gestor cambian. Sin ajuste guardado, el valor es `<app_local_data_dir>/models`. Un `settings.json` ilegible se copia a `settings.json.bak` y se usa el valor por defecto. Tests de T5, T6 y T11.
@@ -142,7 +176,7 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
   | `clave_demasiado_larga_es_corrupt` | clave de 65 536 bytes | `Err(Corrupt(_))` |
   | `as_u64_acepta_enteros_no_negativos` | `U16(4096)`, `I32(4096)`, `U64(8192)` | `Some(4096)`, `Some(4096)`, `Some(8192)` |
   | `as_u64_rechaza_negativos_y_no_enteros` | `I32(-1)`, `F32(1.0)`, `String("1")` | `None` en los tres |
-  | `truncar_en_cada_offset_devuelve_error` | GGUF válido de ~600 bytes (KV de todos los tipos + 2 tensores) truncado en cada offset `0..fin_de_metadatos` (hasta el final de los KV) | `read_header` + `read_metadata` devuelven `Err` sin pánico. T3 lo amplía hasta el final de las infos de tensor y T4 al fichero completo (`0..len`) con `read_summary_from` |
+  | ~~`truncar_en_cada_offset_devuelve_error`~~ | *(sustituido)* | Se consolida en un único test en `summary.rs` (T4.9); el de `metadata.rs` se borra en T4.8 |
 
 ### T3 — Infos de tensor y nº de parámetros
 - **Ficheros/módulos:** `crates/core/src/gguf/tensors.rs`, `crates/core/src/gguf/header.rs` (solo tests de límite)
@@ -166,17 +200,29 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
   | `tensor_count_en_el_limite_se_acepta` *(en `header.rs`)* | `tensor_count = restantes / 32` exacto, `kv_count = 0` | `read_header` devuelve `Ok` |
   | `tensor_count_sobre_el_limite_es_corrupt` *(en `header.rs`)* | `tensor_count = restantes / 32 + 1`, `kv_count = 0` | `Err(Corrupt(_))` |
 
+  **Nota (2026-11-28, issue #98):** T4.6 sustituye `count_parameters` por `read_tensor_infos`, que además lee el tipo y el offset y calcula el fin de los datos; los tests de esta tabla se conservan con la misma entrada y comprueban `.parameter_count`. El `truncar_en_cada_offset_devuelve_error` de T3.2 queda consolidado en `summary.rs` (T4.8, T4.9).
+
   La cota de `tensor_count` (rechazo de un `tensor_count` imposible) la aplica `read_header` y la cubre `tensor_count_imposible_es_corrupt` de T2; `count_parameters` recibe un `tensor_count` ya acotado y no la repite. Los cuatro tests de límite se añaden en el módulo de tests de `header.rs`, junto a los de T2.
 
 ### T4 — Resumen del modelo
-- **Ficheros/módulos:** `crates/core/src/gguf/summary.rs`, `crates/core/src/gguf/file_type.rs`, `crates/core/src/gguf/mod.rs` (reexportaciones)
+- **Ficheros/módulos:** `crates/core/src/gguf/summary.rs`, `crates/core/src/gguf/file_type.rs`, `crates/core/src/gguf/ggml_type.rs` (nuevo, T4.5), `crates/core/src/gguf/tensors.rs` (T4.6), `crates/core/src/gguf/test_support.rs` (T4.8), `crates/core/src/gguf/metadata.rs` (solo tests, T4.8), `crates/core/src/gguf/mod.rs` (reexportaciones)
 - **Depende de:** T3
 - **Cubre:** CA1, CA2, CA3
+- **Nota:** T4.5–T4.9 resuelven la issue #98 (`read_summary_from` devolvía `Ok` con la zona de datos truncada). Se añaden a T4 porque T3 ya está commiteada; T4 sigue siendo un solo commit.
 - **Subtareas:**
-  - [ ] T4.1 `GgufSummary` (`Serialize`): `version`, `architecture: Option<String>`, `name: Option<String>`, `context_length: Option<u64>`, `block_count: Option<u64>`, `parameter_count: u64`, `size_label: Option<String>`, `quantization: Option<String>`, `chat_template: Option<String>`, `split: Option<SplitMeta { no, count, tensors_count }>`, `tensor_count`.
-  - [ ] T4.2 `read_summary(path)` (abre con `BufReader`) y `read_summary_from(reader, file_name)`: piden solo las claves del Contexto y cualquier clave que acabe en `.context_length` o `.block_count`. Esas claves se resuelven **después** de leer todos los KV con `general.architecture`, porque el orden de los KV no está garantizado.
-  - [ ] T4.3 `file_type_label(u32) -> Option<&'static str>` con la tabla del Contexto. Si `general.file_type` falta, es desconocido o vale 1024, `quantization = crate::hf::extract_quant(file_name)` (se reutiliza; no se duplica la gramática).
-  - [ ] T4.4 `truncar_en_cada_offset_devuelve_error` pasa a usar `read_summary_from`.
+  - [x] T4.1 `GgufSummary` (`Serialize`): `version`, `architecture: Option<String>`, `name: Option<String>`, `context_length: Option<u64>`, `block_count: Option<u64>`, `parameter_count: u64`, `size_label: Option<String>`, `quantization: Option<String>`, `chat_template: Option<String>`, `split: Option<SplitMeta { no, count, tensors_count }>`, `tensor_count`.
+  - [x] T4.2 `read_summary(path)` (abre con `BufReader`) y `read_summary_from(reader, file_name)`: piden solo las claves del Contexto y cualquier clave que acabe en `.context_length` o `.block_count`. Esas claves se resuelven **después** de leer todos los KV con `general.architecture`, porque el orden de los KV no está garantizado.
+  - [x] T4.3 `file_type_label(u32) -> Option<&'static str>` con la tabla del Contexto. Si `general.file_type` falta, es desconocido o vale 1024, `quantization = crate::hf::extract_quant(file_name)` (se reutiliza; no se duplica la gramática).
+  - [x] T4.4 `truncar_en_cada_offset_devuelve_error` pasa a usar `read_summary_from`.
+  - [x] T4.5 `gguf/ggml_type.rs`: `enum GgmlTypeLayout { Known { block_size: u64, type_size: u64 }, Retired, Unknown }` y `pub fn ggml_type_layout(id: u32) -> GgmlTypeLayout` con la tabla del Contexto ("Tipos ggml", verificada el 2026-11-28): los 36 ids vigentes → `Known`, los 8 retirados → `Retired`, id ≥ 44 → `Unknown`. Comentario en el fichero con la fuente y la fecha. `mod.rs` declara `pub mod ggml_type;`.
+  - [x] T4.6 `tensors.rs`: deja de saltar tipo y offset (desaparece `TYPE_AND_OFFSET_BYTES`). `count_parameters` se sustituye por `read_tensor_infos(reader, tensor_count) -> Result<TensorTotals, GgufError>` con `TensorTotals { parameter_count: u64, data_len: u64 }` (no se deja `count_parameters` como envoltorio: sería código muerto). Por tensor: elementos como hoy; después `ggml_type_layout(tipo)`: `Retired` → `Corrupt("tipo ggml retirado: N")`; `Known` → si `ne[0] % block_size != 0`, `Corrupt` (regla de `gguf.cpp`, sobre `ne[0]`, no sobre el total); si no, `bytes = ne[0] / block_size × type_size × ne[1] × … ` y `fin = offset + bytes`; `Unknown` → `fin = offset`. Todas las multiplicaciones y sumas con `checked_*` → `Corrupt` si se desbordan. `data_len = max(fin)` (0 sin tensores). Los tests de T3 pasan a comprobar `.parameter_count` sin cambiar sus entradas.
+  - [x] T4.7 `summary.rs`: añade `general.alignment` a `FIXED_KEYS`. `alignment(metadata) -> Result<u64, GgufError>`: ausente → 32; `MetaValue::U32(v)` con `v != 0` y potencia de dos → `v`; cualquier otro valor o tipo → `Corrupt` (decisión de diseño 10). Se valida siempre, antes de leer las infos de tensor. Tras `read_tensor_infos`, si `tensor_count > 0`: `data_start = posición.checked_next_multiple_of(alignment)` (`Corrupt` si desborda), `relleno = data_start − posición` y `reader.ensure_available(relleno.checked_add(data_len))` (`Corrupt` si desborda; `Truncated` si el fichero es más corto). No se lee ni se salta ningún byte de datos (CA2 se mantiene). `GgufSummary` no cambia.
+  - [x] T4.8 Builder de tests (`test_support.rs`) y limpieza:
+    - `tensor_with(name, dims, ggml_type: u32, offset: u64)` escribe el tipo y el offset reales. `tensor(name, dims)` pasa a ser `tensor_with(name, dims, UNKNOWN_GGML_TYPE, 0)` con `pub const UNKNOWN_GGML_TYPE: u32 = 1000`: así los tests de metadatos y de parámetros (CA1, con tensores de `[4096, 32000]`) no necesitan cientos de MiB de datos; cualquier test que quiera comprobar la zona de datos usa `tensor_with`.
+    - El relleno hasta la alineación se escribe **siempre que haya al menos un tensor** o `tensor_data(len) > 0` (como hacen los escritores de GGUF), y después los `len` bytes. `data_alignment(n)` cambia la alineación del relleno (por defecto 32); **no** añade el KV `general.alignment`, que el test escribe aparte para poder fabricar discrepancias.
+    - `all_scalars`, `tokens` y `nested` se mueven de los tests de `metadata.rs` a `test_support.rs` (`pub(crate)`), y los tests de `metadata.rs` los importan.
+    - Se **borra** `truncar_en_cada_offset_devuelve_error` de `metadata.rs` y el `use crate::gguf::summary::read_summary_from` de sus tests: los tests de metadatos dejan de depender de `summary` (hallazgo minor del reviewer).
+  - [x] T4.9 Un único `truncar_en_cada_offset_devuelve_error`, en `summary.rs`: `all_scalars(GgufBuilder::v3())` + `tokens(4)` + `nested(3)` + `general.architecture = "llama"` + `tensor_with("a", &[4, 8], 0 /*F32*/, 0)` (128 bytes) + `tensor_with("b", &[32], 8 /*Q8_0*/, 128)` (34 bytes) + `tensor_data(162)`. Comprueba antes del bucle que el completo es `Ok` y que su longitud es `> data_start + 161` (el bucle recorre de verdad la zona de datos); después, `read_summary_from` con `full[..len]` para cada `len` en `0..full.len()` es `Err`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -194,7 +240,35 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
   | `plantilla_de_chat_grande` | `tokenizer.chat_template` de 200 KiB | se conserva entera |
   | `plantilla_de_chat_excesiva_es_corrupt` | `tokenizer.chat_template` declarada de 17 MiB (con los bytes presentes) | `Err(Corrupt(_))` |
   | `split_meta_con_tipos_de_gguf_split` | `split.no = U16(0)`, `split.count = U16(3)`, `split.tensors.count = I32(10)` | `SplitMeta { no: 0, count: 3, tensors_count: 10 }` |
-  | `resumen_no_lee_datos_de_tensores` | 1 KiB de metadatos + 8 MiB de datos de tensor, lector que cuenta bytes | bytes leídos < offset de inicio de datos + 64 KiB |
+  | `resumen_no_lee_datos_de_tensores` | KV del CA1 + 1 KiB de relleno + `tensor_with("datos", &[2_097_152], 0 /*F32*/, 0)` + `tensor_data(8 MiB)` (los datos los cubre de verdad un tensor real), lector que cuenta bytes | `Ok` con `parameter_count = 133_173_248` y bytes leídos ≤ offset de inicio de datos (y < ese offset + 64 KiB) |
+  | `truncar_en_cada_offset_devuelve_error` *(T4.9, único)* | fichero de T4.9 (KV de todos los tipos, F32 `[4, 8]` en 0 y Q8_0 `[32]` en 128, 162 bytes de datos) | completo → `Ok`; `full[..len]` para cada `len` en `0..full.len()` → `Err`, sin pánico |
+  | **Tabla de tipos ggml** *(`ggml_type.rs`, T4.5)* | | |
+  | `tabla_ggml_con_literales` | ids 0, 1, 8, 12, 14, 23, 30, 34, 39, 40, 41, 43 | `Known` con (1, 4), (1, 2), (32, 34), (256, 144), (256, 210), (256, 136), (1, 2), (256, 54), (32, 17), (64, 36), (128, 18), (1, 1), escritos como literales en el test |
+  | `tipos_ggml_retirados` | 4, 5, 31, 32, 33, 36, 37, 38 | `Retired` |
+  | `tipos_ggml_desconocidos` | 44, 1000, `u32::MAX` | `Unknown` |
+  | `tabla_ggml_cubre_los_44_ids` | ids `0..44` | 36 `Known` y 8 `Retired`, ninguno `Unknown` |
+  | **Fin de los datos** *(`tensors.rs`, T4.6)* | | |
+  | `bytes_q4_k_con_literal` | `tensor_with("a", &[512, 3], 12 /*Q4_K*/, 0)` | `data_len = 864` (512 / 256 × 144 × 3, calculado a mano) |
+  | `bytes_q8_0_con_literal` | `tensor_with("a", &[64, 2], 8 /*Q8_0*/, 0)` | `data_len = 136` (64 / 32 × 34 × 2) |
+  | `bytes_f16_con_literal` | `tensor_with("a", &[10, 3], 1 /*F16*/, 0)` | `data_len = 60` |
+  | `fin_es_el_maximo_no_el_ultimo` | F32 `[8]` en offset 64 y después F32 `[4]` en offset 0 | `data_len = 96` |
+  | `sin_tensores_data_len_cero` | `tensor_count = 0` | `TensorTotals { parameter_count: 0, data_len: 0 }` |
+  | `primera_dimension_no_multiplo_de_bloque_es_corrupt` | Q8_0 `[16, 2]` (32 elementos en total, pero `ne[0] = 16`) | `Err(Corrupt(_))` |
+  | `fila_q4_k_no_multiplo_es_corrupt` | Q4_K `[100]` | `Err(Corrupt(_))` |
+  | `tipo_ggml_retirado_es_corrupt` | tipo 31 y tipo 4, `[32]` | `Err(Corrupt(_))` en los dos |
+  | `tipo_ggml_desconocido_aporta_su_offset` | tipo 1000, `[4]`, offset 100 | `Ok` con `parameter_count = 4` y `data_len = 100` |
+  | `fin_de_datos_desbordado_es_corrupt` | F32 `[4]` en offset `u64::MAX - 8` | `Err(Corrupt(_))` |
+  | `bytes_de_tensor_desbordados_es_corrupt` | F32 `[u64::MAX / 2]` en offset 0 (el producto de dimensiones cabe; × 4 bytes no) | `Err(Corrupt(_))` |
+  | **Zona de datos en el resumen** *(`summary.rs`, T4.7)* | | |
+  | `datos_de_tensor_incompletos_es_truncated` | F32 `[4, 8]` en offset 0 con `tensor_data(128)` y con `tensor_data(127)` | `Ok` y `Err(Truncated { .. })` |
+  | `datos_q4_k_y_q8_0_exactos` | Q4_K `[512, 3]` en 0 y Q8_0 `[64, 2]` en 864, con `tensor_data(1000)` y con `tensor_data(999)` | `Ok` y `Err(Truncated { .. })` |
+  | `tipo_ggml_desconocido_no_falla` | tipo 1000, `[4]`, offset 64, con `tensor_data(64)` y con `tensor_data(63)` | `Ok` (`parameter_count = 4`) y `Err(Truncated { .. })` |
+  | `alineacion_personalizada_se_respeta` | `general.alignment = U32(64)`, `data_alignment(64)`, F32 `[8]` en 0, `tensor_data(32)`; un KV de relleno deja la posición tras las infos `P` con `P % 64` en `1..=32` (el test lo comprueba con un `assert` previo, de modo que alinear a 32 da 32 bytes menos que alinear a 64) | completo → `Ok`; quitando el último byte → `Err(Truncated { .. })` (con alineación 32 habría dado `Ok`) |
+  | `alineacion_invalida_es_corrupt` | `general.alignment` = `U32(0)`, `U32(48)` y `U32(3)`, sin tensores | `Err(Corrupt(_))` en los tres |
+  | `alineacion_de_otro_tipo_es_corrupt` | `general.alignment` = `U64(32)` y `I32(32)` | `Err(Corrupt(_))` en los dos |
+  | `alineacion_uno_es_valida` | `general.alignment = U32(1)`, `data_alignment(1)`, F32 `[2]` en 0, `tensor_data(8)` | `Ok` |
+  | `sin_tensores_no_exige_relleno` | solo `general.architecture`, sin tensores ni datos; el test comprueba antes que la longitud no es múltiplo de 32 | `Ok` |
+  | `relleno_mas_datos_desbordado_es_corrupt` | tipo 1000, `[1]`, offset `u64::MAX`; el test comprueba antes que la posición tras las infos no es múltiplo de 32 (relleno > 0) | `Err(Corrupt(_))` |
 
 ### T5 — Ajustes: directorio de modelos
 - **Ficheros/módulos:** `crates/core/src/config/mod.rs`, `crates/core/src/config/json_file.rs`, `crates/core/src/config/settings.rs`
@@ -268,7 +342,7 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
   | `directorio_inexistente_da_lista_vacia` | ruta que no existe | `vec![]` |
   | `ignora_no_gguf_y_temporales` | `a.gguf` válido, `b.gguf.part`, `c.txt`, `d.gguf.importing` | 1 entrada (`a`) |
   | `escanea_subdirectorios_hasta_cinco_niveles` | modelos a 0, 2 (`org/repo/`), 5 y 6 niveles | entradas de 0, 2 y 5; la de 6 no |
-  | `escanear_aisla_ficheros_invalidos` | válido + truncado + 64 bytes fijos `(i * 37 + 11) as u8`, los tres `.gguf` | 3 entradas: 1 `Ready`, 2 `Invalid` con `reason` no vacío |
+  | `escanear_aisla_ficheros_invalidos` | válido + truncado **dentro de la zona de datos** (tensor F32 con `tensor_with` y `tensor_data`, al que se le quita el último byte) + 64 bytes fijos `(i * 37 + 11) as u8`, los tres `.gguf` | 3 entradas: 1 `Ready`, 2 `Invalid` con `reason` no vacío |
   | `split_completo_es_una_entrada` | 3 shards válidos (con 2, 3 y 1 tensores) | 1 entrada, `shards 3`, `total_bytes` = suma, `parameter_count` = suma |
   | `split_incompleto` | shards 1 y 3 de 3 | `Incomplete { missing: [2] }` |
   | `shard_intermedio_corrupto_invalida_el_grupo` | shard 2 truncado | `Invalid { .. }` con el nombre del shard en `reason` |
@@ -425,6 +499,7 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - Borrar del disco un fichero importado por referencia.
 - Caché de metadatos entre escaneos (se relee la cabecera en cada escaneo) y vigilancia del directorio (`notify`). Los cambios hechos fuera de la app se ven al volver a abrir la vista o al pulsar recargar.
 - Inferir la cuantización a partir de los tipos de los tensores (se usan `general.file_type` y el nombre del fichero).
+- Validar como `gguf.cpp` que los offsets de tensor son contiguos y están alineados, o que no hay dos tensores solapados; y verificar el contenido de los datos (hash). Solo se comprueba que los datos declarados caben en el fichero (decisión de diseño 9).
 - GGUF v1 y ficheros `mmproj` (multimodal: fuera del MVP).
 - Cancelar una importación en curso y limpiar `.importing` huérfanos de nombres distintos al que se importa.
 - Bloquear el borrado de un modelo que está usando `llama-server` (plan de ejecución, fase 5) o que una unidad de 006 está verificando como `Preexisting`.
@@ -444,9 +519,14 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 | Cambiar el directorio mientras se encola una descarga | `set_models_dir` y `build_files` comparten un `RwLock`; la unidad usa uno de los dos directorios entero, nunca una mezcla |
 | `reveal_item_in_dir` necesitara el plugin registrado | Si al compilar o en CA11 falla sin él, se registra `tauri_plugin_opener::init()` **sin** conceder permisos `opener:*` |
 | Una etiqueta nueva de `llama_ftype` no está en la tabla | Se muestra la de `extract_quant` o ninguna; la tabla se amplía en un plan aparte |
+| Un fichero truncado en la zona de datos de tensor aparece como `Ready` (issue #98) | Fin exacto de los datos con la tabla de tipos ggml y `general.alignment` (decisión de diseño 9), y test de truncado en cada offset que recorre la zona de datos con tipos reales (T4.9) |
+| Un tipo ggml más nuevo que la tabla (id ≥ 44) | `Unknown`: solo su offset acota el fin de los datos, así que el modelo no se marca `Invalid`; un truncado que solo afecte a ese tensor puede no detectarse. La tabla se amplía en un plan aparte |
+| Un error en un `type_size` de la tabla marca como `Truncated` modelos válidos (si es mayor) o deja pasar truncados (si es menor) | Tabla copiada de `ggml-common.h` con la fecha, y tests con literales calculados a mano (`tabla_ggml_con_literales`, `bytes_q4_k_con_literal`, `bytes_q8_0_con_literal`) que no se pueden pasar repitiendo la fórmula del código |
+| La validación es más laxa que la de llama.cpp (no exige offsets contiguos y acepta tipos desconocidos) | Un modelo `Ready` podría fallar al cargarlo en `llama-server`; el error lo mostrará el plan 008. Aceptado para no rechazar modelos de tipos más nuevos |
 | La copia de un modelo de 50 GB tarda minutos | Progreso por evento, operación en `spawn_blocking`, comprobación de espacio previa y una importación a la vez |
 | Una ruta con caracteres no UTF-8 no se puede usar como `id` | Se omite del escaneo; es muy raro en Windows y macOS (rutas Unicode) |
 
 ## Preguntas abiertas
 
-- Ninguna bloqueante. Los defaults de "Decisiones por defecto de este plan" (sobre todo el destino `imported/` de la copia y el nombre visible tomado del fichero) se dan por aceptados con la aprobación del plan; si el usuario prefiere la raíz de `models_dir` o `general.name`, solo cambian T10.3 y T8.1.
+- Ninguna bloqueante. Decisiones del planner en el cambio de alcance de #98 (2026-11-28), por si el usuario prefiere otra cosa: los tipos ggml **retirados** (4, 5, 31–33, 36–38) son `Corrupt`, como en llama.cpp, mientras que los **desconocidos** (≥ 44) no lo son; la regla de múltiplo de bloque se aplica a `ne[0]` (la de `gguf.cpp`) y no al total de elementos; y el builder de tests escribe por defecto un tipo desconocido (`UNKNOWN_GGML_TYPE = 1000`) en `tensor(name, dims)`, para que el CA1 no exija cientos de MiB de datos.
+- Los defaults de "Decisiones por defecto de este plan" (sobre todo el destino `imported/` de la copia y el nombre visible tomado del fichero) se dan por aceptados con la aprobación del plan; si el usuario prefiere la raíz de `models_dir` o `general.name`, solo cambian T10.3 y T8.1.

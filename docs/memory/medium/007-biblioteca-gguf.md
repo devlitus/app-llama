@@ -81,3 +81,31 @@ estado: abierto
 
 - **aserto-debil** — Los tests de límite usaban las mismas constantes que el código y pasaban con cualquier valor (C1, C2)
 - **condicion-sin-test** — MAX_TENSOR_NAME_BYTES sin test de aceptacion en 65535: bajar el limite a 65534 no rompe ningun test (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a4930bfccf4f703a3 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-28 | 1 | a9eae40b2809b32f9 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 resumen GGUF (summary.rs, file_type.rs) con extract_quant reutilizado y block_count; truncado ampliado a read_summary_from
+- C1 · reviewer · T4 bien hecho y probado (block_count, extract_quant reutilizado, literales); CA3 incumplido porque un truncado en la zona de datos de tensor da Ok
+- C2 · developer · T4 ciclo 2: tabla ggml, fin exacto de datos de tensor y general.alignment (cierra #98); builder y truncado consolidados
+- C2 · reviewer · T4 C2 aprobada; fin exacto de datos con tabla ggml verificada contra master y general.alignment cierran #98, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — tabla ggml contrastada con ggml.h, ggml.c y static_assert de ggml-common.h; 13 mutaciones (desconocido, retirado, ne0, max, alineacion, relleno) detectadas (C1, C2)
+- **condicion-sin-test** — la cota de fin de datos (alineacion + offset + nbytes por tipo ggml) va en el lector gguf (T3/T4), no en T8, y exige ampliar el plan (C1)
+- **refactor-equivalente** — metadata.rs ya no depende de summary; truncado unico en summary.rs recorre la zona de datos con F32 y Q8_0 (C1, C2)
+
+### Errores
+
+- **aserto-debil** — minor: tabla_ggml_con_literales fija 12 de 36 ids; mutar Q2_K 84 a 85 sigue en verde (#98 cerrada) (C2 · #98)
+- **condicion-sin-test** — resumen dejaba Ok un GGUF truncado en la zona de datos; reproducido en rojo con datos_de_tensor_incompletos_es_truncated (#98) (C2 · #98)
+- **fixture-distinto-del-plan** — el test de truncado usa GGUF sin datos de tensor y oculta 161 offsets que dan Ok de 304 #98 (C1 · #98)

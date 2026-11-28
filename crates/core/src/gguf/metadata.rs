@@ -158,8 +158,7 @@ mod tests {
     use super::*;
     use crate::gguf::header::read_header;
     use crate::gguf::reader::Endian;
-    use crate::gguf::tensors::count_parameters;
-    use crate::gguf::test_support::{GgufBuilder, TestValue};
+    use crate::gguf::test_support::{GgufBuilder, TestValue, all_scalars, nested, tokens};
 
     type Parsed = Result<BTreeMap<String, MetaValue>, GgufError>;
 
@@ -171,22 +170,6 @@ mod tests {
 
     fn parse(bytes: Vec<u8>) -> Parsed {
         parse_with(bytes, |_| true)
-    }
-
-    fn all_scalars(builder: GgufBuilder) -> GgufBuilder {
-        builder
-            .kv("u8", TestValue::U8(200))
-            .kv("i8", TestValue::I8(-5))
-            .kv("u16", TestValue::U16(65_000))
-            .kv("i16", TestValue::I16(-300))
-            .kv("u32", TestValue::U32(4_000_000_000))
-            .kv("i32", TestValue::I32(-70_000))
-            .kv("f32", TestValue::F32(1.5))
-            .kv("bool", TestValue::Bool(true))
-            .kv("str", TestValue::Str("hola".to_string()))
-            .kv("u64", TestValue::U64(u64::MAX))
-            .kv("i64", TestValue::I64(i64::MIN))
-            .kv("f64", TestValue::F64(-2.25))
     }
 
     fn assert_scalars(map: &BTreeMap<String, MetaValue>) {
@@ -208,20 +191,6 @@ mod tests {
         for (key, value) in expected {
             assert_eq!(map.get(key), Some(&value), "clave {key}");
         }
-    }
-
-    fn tokens(count: usize) -> TestValue {
-        let items = (0..count)
-            .map(|i| TestValue::Str(format!("tok{i}")))
-            .collect();
-        TestValue::Array(8, items)
-    }
-
-    /// Array de `u32` envuelto en `depth - 1` arrays más.
-    fn nested(depth: usize) -> TestValue {
-        (1..depth).fold(TestValue::Array(4, vec![TestValue::U32(1)]), |inner, _| {
-            TestValue::Array(9, vec![inner])
-        })
     }
 
     #[test]
@@ -364,32 +333,5 @@ mod tests {
         assert_eq!(MetaValue::F64(1.0).as_u64(), None);
         assert_eq!(MetaValue::Bool(true).as_u64(), None);
         assert_eq!(MetaValue::String("1".to_string()).as_u64(), None);
-    }
-
-    fn read_through_tensor_infos(bytes: Vec<u8>) -> Result<u64, GgufError> {
-        let mut reader = ByteReader::new(Cursor::new(bytes), Endian::Little)?;
-        let header = read_header(&mut reader)?;
-        read_metadata(&mut reader, header.kv_count, |_| true)?;
-        count_parameters(&mut reader, header.tensor_count)?;
-        Ok(reader.position())
-    }
-
-    /// T4 amplía la comprobación al fichero completo con el resumen.
-    #[test]
-    fn truncar_en_cada_offset_devuelve_error() {
-        let full = all_scalars(GgufBuilder::v3())
-            .kv("tokens", tokens(4))
-            .kv("nested", nested(3))
-            .tensor("a", &[4, 8])
-            .tensor("b", &[4])
-            .build();
-        let tensor_infos_end = read_through_tensor_infos(full.clone()).unwrap();
-        assert_eq!(tensor_infos_end, full.len() as u64);
-        for len in 0..full.len() {
-            assert!(
-                read_through_tensor_infos(full[..len].to_vec()).is_err(),
-                "offset {len}"
-            );
-        }
     }
 }
