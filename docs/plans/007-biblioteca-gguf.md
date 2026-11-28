@@ -96,9 +96,9 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** —
 - **Cubre:** CA3 (base)
 - **Subtareas:**
-  - [ ] T1.1 `GgufError` con `thiserror`: `Io(std::io::Error)`, `NotGguf`, `UnsupportedVersion(u32)`, `Truncated { offset: u64, needed: u64 }`, `Corrupt(String)`. Mensajes de `Display` en español; el de `Io` es fijo ("no se pudo leer el fichero"), sin el detalle del SO, porque acaba en `LibraryEntry.status.reason`.
-  - [ ] T1.2 `ByteReader<R: Read + Seek>` con `Endian { Little, Big }`, posición y longitud total: `read_u8/u16/u32/u64/i8/i16/i32/i64/f32/f64`, `read_bool` (solo 0 o 1), `read_string(max_len)`, `skip(n)` (con `seek_relative`) y `ensure_available(n)`.
-  - [ ] T1.3 `GgufBuilder` de test: genera en memoria un GGUF v2/v3, LE o BE, con KV de cualquier tipo (también arrays anidados) e infos de tensor, y opcionalmente N bytes de datos de tensor. Los tests de T2–T10 lo reutilizan (`pub(crate)` bajo `#[cfg(test)]`, como `download/test_support.rs`).
+  - [x] T1.1 `GgufError` con `thiserror`: `Io(std::io::Error)`, `NotGguf`, `UnsupportedVersion(u32)`, `Truncated { offset: u64, needed: u64 }`, `Corrupt(String)`. Mensajes de `Display` en español; el de `Io` es fijo ("no se pudo leer el fichero"), sin el detalle del SO, porque acaba en `LibraryEntry.status.reason`.
+  - [x] T1.2 `ByteReader<R: Read + Seek>` con `Endian { Little, Big }`, posición y longitud total: `read_u8/u16/u32/u64/i8/i16/i32/i64/f32/f64`, `read_bool` (solo 0 o 1), `read_string(max_len)`, `skip(n)` (con `seek_relative`) y `ensure_available(n)`.
+  - [x] T1.3 `GgufBuilder` de test: genera en memoria un GGUF v2/v3, LE o BE, con KV de cualquier tipo (también arrays anidados) e infos de tensor, y opcionalmente N bytes de datos de tensor. Los tests de T2–T10 lo reutilizan (`pub(crate)` bajo `#[cfg(test)]`, como `download/test_support.rs`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
