@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex as StdMutex, PoisonError};
+use std::sync::{Arc, Mutex as StdMutex, PoisonError, RwLock};
 
 use reqwest::Url;
 use tokio::sync::Mutex;
@@ -113,6 +113,9 @@ pub struct DownloadManager {
     /// Unidades con una orden en curso. Cerrojo `std`: solo se toma un instante,
     /// nunca a través de un `await`, y siempre después del de la cola.
     reserved: StdMutex<HashSet<DownloadId>>,
+    /// Directorio de modelos vigente: parte de `ManagerDeps::models_dir` y solo
+    /// lo cambia `set_models_dir`. Cerrojo `std` tomado un instante, sin `await`.
+    models_dir: RwLock<PathBuf>,
 }
 
 impl DownloadManager {
@@ -125,11 +128,28 @@ impl DownloadManager {
             active: HashMap::new(),
         };
         Ok(Arc::new(Self {
+            models_dir: RwLock::new(deps.models_dir.clone()),
             deps,
             queue: Mutex::new(queue),
             orders: Mutex::new(()),
             reserved: StdMutex::new(HashSet::new()),
         }))
+    }
+
+    /// Las descargas que se encolen a partir de ahora van a `dir`. Las unidades
+    /// ya encoladas conservan su destino, que es absoluto y está persistido.
+    pub fn set_models_dir(&self, dir: PathBuf) {
+        *self
+            .models_dir
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = dir;
+    }
+
+    fn models_dir(&self) -> PathBuf {
+        self.models_dir
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     pub async fn list(&self) -> Vec<DownloadSnapshot> {
@@ -270,9 +290,7 @@ impl DownloadManager {
             .repo
             .as_str()
             .split('/')
-            .fold(self.deps.models_dir.clone(), |dir, segment| {
-                dir.join(segment)
-            });
+            .fold(self.models_dir(), |dir, segment| dir.join(segment));
         request
             .parts
             .iter()
@@ -761,5 +779,54 @@ mod tests {
                 .url
                 .contains(&format!("/resolve/{REVISION}/"))
         );
+    }
+
+    fn saved_dest(h: &Harness, unit_index: usize) -> PathBuf {
+        h.store.last_saved().unwrap().units[unit_index].files[0]
+            .dest
+            .clone()
+    }
+
+    #[tokio::test]
+    async fn enqueue_usa_el_directorio_nuevo() {
+        let h = Harness::new();
+        let other = tempfile::tempdir().unwrap();
+        h.manager.set_models_dir(other.path().to_path_buf());
+        h.enqueue(&["Q8_0/m.gguf"]).await.unwrap();
+        assert_eq!(
+            saved_dest(&h, 0),
+            other
+                .path()
+                .join("org")
+                .join("model")
+                .join("Q8_0")
+                .join("m.gguf")
+        );
+    }
+
+    #[tokio::test]
+    async fn cambiar_directorio_no_toca_unidades_existentes() {
+        let h = Harness::new();
+        h.enqueue(&["antes.gguf"]).await.unwrap();
+        let other = tempfile::tempdir().unwrap();
+        h.manager.set_models_dir(other.path().to_path_buf());
+        let kept = h.dest("antes.gguf");
+
+        assert_eq!(saved_dest(&h, 0), kept);
+        h.enqueue(&["despues.gguf"]).await.unwrap();
+        let saved = h.store.last_saved().unwrap();
+        assert_eq!(saved.units[0].files[0].dest, kept);
+        assert_eq!(
+            saved.units[1].files[0].dest,
+            other.path().join("org").join("model").join("despues.gguf")
+        );
+        assert_eq!(h.manager.list().await.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn enqueue_sin_cambio_usa_el_inicial() {
+        let h = Harness::new();
+        h.enqueue(&["m.gguf"]).await.unwrap();
+        assert_eq!(saved_dest(&h, 0), h.dest("m.gguf"));
     }
 }

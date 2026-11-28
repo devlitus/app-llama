@@ -133,3 +133,26 @@ estado: abierto
 
 - **condicion-sin-test** — ensure_writable trata AlreadyExists igual que sin permisos: un .app-llama-write-test residual de un cierre abrupto deja la carpeta inseleccionable (minor). (C1)
 - **tdd-fuera-de-orden** — R4: el developer escribió tests y código a la vez (segunda vez en el plan 007, tras T1); se valida con mutaciones, pero no es TDD. (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | ae926b413c6797716 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 set_models_dir en DownloadManager con RwLock<PathBuf>; 3 tests, ciclo rojo con stub vacio (2 fallan, 1 regresion pasa)
+- C1 · reviewer · T6 set_models_dir con RwLock leido una vez antes del cerrojo de la cola; sin lock a traves de await; unidades existentes y restauradas intactas; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — el test de unidades existentes encola otra tras el cambio para que falle con un set_models_dir no-op (C1)
+- **limitacion-documentada** — list() no expone dest (FileSnapshot sin dest); el CA se verifica con el QueueFile guardado, que es to_file() de la cola en memoria (C1)
+- **refactor-equivalente** — build_files lee el RwLock en vez de deps.models_dir; una carrera con set_models_dir solo decide si la unidad usa el dir viejo o el nuevo, ambos validos (C1)
+
+### Errores
+
+- **codigo-muerto** — ManagerDeps.models_dir queda como valor inicial sin documentarlo; leer deps.models_dir tras set_models_dir daria un valor obsoleto (minor) (C1)

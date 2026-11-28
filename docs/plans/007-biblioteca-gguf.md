@@ -297,8 +297,8 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** —
 - **Cubre:** CA6
 - **Subtareas:**
-  - [ ] T6.1 `DownloadManager` guarda el directorio en un `std::sync::RwLock<PathBuf>` inicializado con `ManagerDeps.models_dir`; `build_files` lo lee al encolar. `pub fn set_models_dir(&self, dir: PathBuf)`. Cerrojo `std` tomado solo un instante, nunca a través de un `await` (como `reserved`).
-  - [ ] T6.2 Las unidades ya en la cola no cambian: su `FileSpec.dest` es absoluto y persistido.
+  - [x] T6.1 `DownloadManager` guarda el directorio en un `std::sync::RwLock<PathBuf>` inicializado con `ManagerDeps.models_dir`; `build_files` lo lee al encolar. `pub fn set_models_dir(&self, dir: PathBuf)`. Cerrojo `std` tomado solo un instante, nunca a través de un `await` (como `reserved`).
+  - [x] T6.2 Las unidades ya en la cola no cambian: su `FileSpec.dest` es absoluto y persistido.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
