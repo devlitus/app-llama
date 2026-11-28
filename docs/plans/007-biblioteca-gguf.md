@@ -357,8 +357,8 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T8
 - **Cubre:** CA5
 - **Subtareas:**
-  - [ ] T9.1 `LibraryError` (`thiserror`, mensajes en español): `UnknownModel`, `OutsideModelsDir`, `PartialDelete { remaining: usize }`, `MissingFile`, `NotGgufFile`, `AlreadyExists(String)` (nombre del fichero, sin la ruta), `AlreadyInLibrary`, `MissingShards(Vec<u32>)`, `InsufficientSpace { needed: u64, available: u64 }`, `ImportInProgress`, `InvalidGguf(GgufError)`, `Settings(SettingsError)`, `Io(std::io::Error)`.
-  - [ ] T9.2 `delete_model(id, models_dir, index_store)`: escanea y busca el `id` (`UnknownModel` si no está). Si es `Local`, comprueba que cada fichero canonizado empieza por `models_dir` canonizado (`OutsideModelsDir` si no) y borra todos los shards; si alguno falla, sigue con los demás y devuelve `PartialDelete` con los que quedan. Después borra las carpetas que se hayan quedado vacías entre el fichero y `models_dir` (este nunca). Si es `Referenced`, solo lo quita del índice.
+  - [x] T9.1 `LibraryError` (`thiserror`, mensajes en español): `UnknownModel`, `OutsideModelsDir`, `PartialDelete { remaining: usize }`, `MissingFile`, `NotGgufFile`, `AlreadyExists(String)` (nombre del fichero, sin la ruta), `AlreadyInLibrary`, `MissingShards(Vec<u32>)`, `InsufficientSpace { needed: u64, available: u64 }`, `ImportInProgress`, `InvalidGguf(GgufError)`, `Settings(SettingsError)`, `Io(std::io::Error)`.
+  - [x] T9.2 `delete_model(id, models_dir, index_store)`: escanea y busca el `id` (`UnknownModel` si no está). Si es `Local`, comprueba que cada fichero canonizado empieza por `models_dir` canonizado (`OutsideModelsDir` si no) y borra todos los shards; si alguno falla, sigue con los demás y devuelve `PartialDelete` con los que quedan. Después borra las carpetas que se hayan quedado vacías entre el fichero y `models_dir` (este nunca). Si es `Referenced`, solo lo quita del índice.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

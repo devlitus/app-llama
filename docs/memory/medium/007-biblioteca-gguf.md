@@ -205,3 +205,28 @@ estado: abierto
 - **aserto-debil** — orden_estable con b,A,c no distinguia el orden sin mayusculas; usado a,B,c (C1)
 - **codigo-muerto** — summarize: rama "grupo sin ficheros" inalcanzable, build_entry ya exige primer fichero (C1)
 - **fixture-distinto-del-plan** — orden_estable usa a,B,c en lugar de b,A,c (mejor, pero la tabla del plan no se actualizo) (C1)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a5c3ea4377234c9b9 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 borrar modelo (delete_model + LibraryError) con contención por rutas canonizadas y poda de carpetas vacías
+- C1 · reviewer · T9 borrado de modelos revisado; contención canonizada, poda acotada a models_dir y Referenced solo toca el índice; gate verde, sin blocker ni major
+
+### Decisiones
+
+- **aserto-por-identidad** — La contención se prueba en ensure_within (enlace/junction y ..), porque el escaneo no sigue enlaces y no puede producir OutsideModelsDir por sí solo (C1)
+- **fuera-de-alcance-respetado** — Variantes de LibraryError sin uso aún las pide T9.1 para T10-T11; API pública planificada, no es código muerto (C1)
+- **limitacion-documentada** — TOCTOU entre ensure_within y remove_file aceptable: exige escritura en models_dir con el mismo usuario; el escaneo no sigue enlaces ni junctions (C1)
+- **origen-estricto-link** — Una referencia puede guardar cualquier shard: al borrar un Referenced se quitan del índice todos los ficheros del grupo que figuren en él (C1)
+
+### Errores
+
+- **codigo-muerto** — minor: forget_references persiste library.json una vez por shard en vez de una sola escritura con todas las rutas (C1)
+- **condicion-sin-test** — minor: no hay test del escenario combinado de CA5 (3 shards en org/repo con poda); se cubre por composición (C1)
