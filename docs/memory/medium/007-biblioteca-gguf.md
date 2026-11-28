@@ -156,3 +156,26 @@ estado: abierto
 ### Errores
 
 - **codigo-muerto** — ManagerDeps.models_dir queda como valor inicial sin documentarlo; leer deps.models_dir tras set_models_dir daria un valor obsoleto (minor) (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a515040f54c55802b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 índice library.json (IndexStore sobre json_file) y group_files reutilizando hf::quant; 17 tests, 15 en rojo con stub
+- C1 · reviewer · T7 aprobada; indice library.json sobre json_file y group_files reutilizando hf sin ampliar visibilidad, gate verde y CA4/CA8 (persistencia) cubiertos
+
+### Decisiones
+
+- **formato-version-dual** — io::Result es coherente con LibraryError::Io de T9; IndexStore::load hace de constructor en lugar de new+load del plan (menor) (C1)
+- **limitacion-documentada** — add compara rutas literalmente (sin canonizar ni ignorar mayusculas); el plan no lo pide en T7 y la normalizacion de la entrada corresponde a T10.6 (C1)
+- **refactor-equivalente** — parse_valid_split_suffix de hf ya exige 5 digitos, prefijo no vacio y 1<=index<=total; group_files no duplica la regla (C1)
+
+### Errores
+
+- **condicion-sin-test** — group.rs: dos ficheros con el mismo indice de shard (m-00001-of-00002.gguf y .GGUF en FS sensible a mayusculas) quedan ambos en files sin deduplicar ni test (minor) (C1)

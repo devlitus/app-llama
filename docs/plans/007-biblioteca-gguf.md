@@ -311,8 +311,8 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T5 (`json_file`)
 - **Cubre:** CA4, CA8 (persistencia)
 - **Subtareas:**
-  - [ ] T7.1 `LibraryIndex { schema, references: Vec<PathBuf> }` en `library.json` con `IndexStore::new(local_data_dir)`: `load`, `add` (idempotente, guarda) y `remove` (guarda). Usa `config::json_file`.
-  - [ ] T7.2 `group_files(paths: &[PathBuf]) -> Vec<FileGroup>`: agrupa por (directorio padre, prefijo, total) usando `crate::hf::quant::{strip_gguf_extension, parse_valid_split_suffix}`. Un fichero que no es shard válido forma su propio grupo. Cada grupo lleva los shards ordenados por índice y los índices que faltan. Salida ordenada por ruta del primer fichero.
+  - [x] T7.1 `LibraryIndex { schema, references: Vec<PathBuf> }` en `library.json` con `IndexStore::new(local_data_dir)`: `load`, `add` (idempotente, guarda) y `remove` (guarda). Usa `config::json_file`.
+  - [x] T7.2 `group_files(paths: &[PathBuf]) -> Vec<FileGroup>`: agrupa por (directorio padre, prefijo, total) usando `crate::hf::quant::{strip_gguf_extension, parse_valid_split_suffix}`. Un fichero que no es shard válido forma su propio grupo. Cada grupo lleva los shards ordenados por índice y los índices que faltan. Salida ordenada por ruta del primer fichero.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
