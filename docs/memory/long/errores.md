@@ -7,9 +7,9 @@ tipo: errores
 
 <!-- Generado por `node scripts/memory.mjs promote`. No editar a mano. -->
 
-- **aserto-debil** — rejects.toBeDefined() pasaba con M1 (otro error) y sin mock; corregido (planes: 003-esqueleto, 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas, 011-aserto-rechazo-api)
-- **reserva-sin-test** — #87 remove en Cancelled borraba el final de una descarga posterior de la misma variante; corregido con PartsOnly. (planes: 002-falsos-positivos-hooks, 003-esqueleto, 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas)
-- **codigo-muerto** — minor: force siempre devuelve true y finish ignora el valor; el plan sigue diciendo force() sin argumentos (planes: 003-esqueleto, 005-explorador-hf, 006-gestor-descargas)
-- **condicion-sin-test** — la comprobacion de generation tras downloadsList (store.svelte.ts:126) no la ejercita ningun test; el mock devuelve [] y no se puede observar la fusion (minor) (planes: 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas)
+- **aserto-debil** — rejects.toBeDefined() pasaba con M1 (otro error) y sin mock; corregido (planes: 003-esqueleto, 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas, 007-biblioteca-gguf, 011-aserto-rechazo-api)
+- **reserva-sin-test** — el rechazo de confirmDelete (ask) en remove() no se captura: promesa rechazada sin aviso con errorMessage (menor) (planes: 002-falsos-positivos-hooks, 003-esqueleto, 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas, 007-biblioteca-gguf)
+- **codigo-muerto** — scan.rs group_with_siblings: el unwrap_or_else final ya es inalcanzable porque la referencia siempre está entre los candidatos. (planes: 003-esqueleto, 005-explorador-hf, 006-gestor-descargas, 007-biblioteca-gguf)
+- **condicion-sin-test** — remove() en Library.svelte no tiene guarda de reentrada: un segundo Borrar durante el borrado da UnknownModel espurio (menor) (planes: 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas, 007-biblioteca-gguf)
+- **fixture-distinto-del-plan** — minor: T11.2 del plan sigue describiendo importing: Mutex<bool> en LibraryAppState; el código usa import_gate: ImportGate (planes: 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas, 007-biblioteca-gguf)
 - **dato-inventado** — remove en Cancelled confía en estados Verified que cancel no reinicia y borra el modelo de una descarga posterior ya quitada de la lista (#87) (planes: 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas)
-- **fixture-distinto-del-plan** — fetch_tamano_distinto no puede dar SizeMismatch con la descarga reanudable: un cuerpo corto 200 se reintenta y acaba en Network. (planes: 004-runtime-llamacpp, 005-explorador-hf, 006-gestor-descargas)
