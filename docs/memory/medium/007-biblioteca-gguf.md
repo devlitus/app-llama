@@ -109,3 +109,27 @@ estado: abierto
 - **aserto-debil** — minor: tabla_ggml_con_literales fija 12 de 36 ids; mutar Q2_K 84 a 85 sigue en verde (#98 cerrada) (C2 · #98)
 - **condicion-sin-test** — resumen dejaba Ok un GGUF truncado en la zona de datos; reproducido en rojo con datos_de_tensor_incompletos_es_truncated (#98) (C2 · #98)
 - **fixture-distinto-del-plan** — el test de truncado usa GGUF sin datos de tensor y oculta 161 offsets que dan Ok de 304 #98 (C1 · #98)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a332b0be297d79c8e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 ajustes: config/json_file.rs (load/save con el patrón del proyecto) y settings.rs (SettingsStore, models_dir validado), 16 tests.
+- C1 · reviewer · T5 ajustes (json_file + SettingsStore) cumple CA6 en su parte de core; gate verde, 16 tests, sin blocker ni major.
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — No refactorizar runtime/state.rs ni download/store.rs es correcto: el plan lo deja fuera de alcance (T5.1 y Fuera de alcance). (C1)
+- **limitacion-documentada** — El paso .tmp + rename no se cubre con test de fallo inyectado; mismo criterio que runtime/state.rs, aceptado. (C1)
+- **refactor-equivalente** — SettingsStore::load(dir) -> Result<Self> sustituye a new + load; encaja con T11.2 (load -> models_dir) y T6 no usa el store. (C1)
+
+### Errores
+
+- **condicion-sin-test** — ensure_writable trata AlreadyExists igual que sin permisos: un .app-llama-write-test residual de un cierre abrupto deja la carpeta inseleccionable (minor). (C1)
+- **tdd-fuera-de-orden** — R4: el developer escribió tests y código a la vez (segunda vez en el plan 007, tras T1); se valida con mutaciones, pero no es TDD. (C1)

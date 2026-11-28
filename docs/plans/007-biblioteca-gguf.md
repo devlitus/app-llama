@@ -275,9 +275,9 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** —
 - **Cubre:** CA6
 - **Subtareas:**
-  - [ ] T5.1 `json_file::load<T: DeserializeOwned + Default>(dir, name, schema)` y `json_file::save(dir, name, &T)`: el patrón de `runtime/state.rs` (ausente → `T::default()`; ilegible o de otro `schema` → copia a `<name>.bak` y `T::default()`; otro error de lectura → `Err` sin tocar nada; guardado a `<name>.tmp` + `rename`, creando `dir` si falta). No se refactorizan `runtime/state.rs` ni `download/store.rs` (fuera de alcance).
-  - [ ] T5.2 `SettingsError` (`thiserror`): `Io(std::io::Error)` e `InvalidModelsDir(&'static str)` (motivo: "no existe", "no es una carpeta", "no se puede escribir", "la ruta no es absoluta").
-  - [ ] T5.3 `Settings { schema, models_dir: Option<PathBuf> }` en `settings.json`; `SettingsStore::new(local_data_dir)` con `load`, `models_dir()` (el guardado o `default_models_dir(local_data_dir)` = `<local_data_dir>/models`) y `set_models_dir(path)`, que comprueba que la ruta es absoluta, existe, es una carpeta y es escribible (crea con `create_new` y borra un fichero de prueba `.app-llama-write-test`); si no, `InvalidModelsDir` y no guarda.
+  - [x] T5.1 `json_file::load<T: DeserializeOwned + Default>(dir, name, schema)` y `json_file::save(dir, name, &T)`: el patrón de `runtime/state.rs` (ausente → `T::default()`; ilegible o de otro `schema` → copia a `<name>.bak` y `T::default()`; otro error de lectura → `Err` sin tocar nada; guardado a `<name>.tmp` + `rename`, creando `dir` si falta). No se refactorizan `runtime/state.rs` ni `download/store.rs` (fuera de alcance).
+  - [x] T5.2 `SettingsError` (`thiserror`): `Io(std::io::Error)` e `InvalidModelsDir(&'static str)` (motivo: "no existe", "no es una carpeta", "no se puede escribir", "la ruta no es absoluta").
+  - [x] T5.3 `Settings { schema, models_dir: Option<PathBuf> }` en `settings.json`; `SettingsStore::new(local_data_dir)` con `load`, `models_dir()` (el guardado o `default_models_dir(local_data_dir)` = `<local_data_dir>/models`) y `set_models_dir(path)`, que comprueba que la ruta es absoluta, existe, es una carpeta y es escribible (crea con `create_new` y borra un fichero de prueba `.app-llama-write-test`); si no, `InvalidModelsDir` y no guarda.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
