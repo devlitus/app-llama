@@ -1,7 +1,7 @@
 # 007 — Biblioteca local y lector de metadatos GGUF
 
 - **Tipo:** feature
-- **Estado:** aprobado
+- **Estado:** hecho
 - **Rama:** feat/007-biblioteca-gguf
 - **Fase del roadmap:** 4. Biblioteca + GGUF ([docs/MVP.md](../MVP.md), funcionalidad C)
 
@@ -475,7 +475,8 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
   - [x] T14.2 Abrir carpeta → `library_reveal(id)`; oculto para entradas `Missing`.
   - [x] T14.3 Directorio de modelos: muestra el actual (con "(por defecto)" si `is_default`) y el botón "Cambiar" (`open({ directory: true })`) → `library_set_models_dir` → recarga. Texto de ayuda: los modelos existentes no se mueven.
   - [x] T14.4 Importar: `open({ filters: [{ name: "GGUF", extensions: ["gguf"] }] })` → elegir "Copiar a la biblioteca" o "Usar en su ubicación" → `library_import`, con `<progress>` (sin `style`, `csp-estricta`) escuchando `library://import-progress`; botón deshabilitado mientras dura; recarga al terminar.
-  - [ ] T14.5 Comprobación manual de CA11 **solo en Windows** (macOS se cubre por CI), apuntada en la memoria de la tarea, indicando explícitamente lo que no se haya podido probar (decisión `limitacion-documentada`).
+  - [x] T14.5 Comprobación manual de CA11 **solo en Windows** (macOS se cubre por CI), apuntada en la memoria de la tarea, indicando explícitamente lo que no se haya podido probar (decisión `limitacion-documentada`).
+    - **Resultado (2026-11-28):** el usuario ejecutó la app con `npm run tauri dev` en Windows y dio la comprobación por superada («todo bien»), sin incidencias. No se registraron por separado los pasos individuales ni la medición del tiempo de escaneo por modelo. macOS no se probó a mano (solo CI).
 - **Tests unitarios** (Vitest, `mockIPC`; el diálogo se simula respondiendo a `plugin:dialog|open` y `plugin:dialog|message`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
