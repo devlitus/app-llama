@@ -120,9 +120,9 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T1
 - **Cubre:** CA1, CA3
 - **Subtareas:**
-  - [ ] T2.1 `read_header`: magic, detección de versión y endianness (v2/v3 LE, v3 BE), `tensor_count`, `metadata_kv_count` con la cota de bytes restantes.
-  - [ ] T2.2 `read_metadata(reader, count, is_wanted: impl Fn(&str) -> bool)`: devuelve `BTreeMap<String, MetaValue>` solo con las claves pedidas. `MetaValue` = enteros, flotantes, `Bool` y `String`. Los arrays y las claves no pedidas se saltan validando su estructura (tipo de elemento, longitud y anidamiento ≤ 4). Las strings dentro de arrays se saltan leyendo solo su longitud.
-  - [ ] T2.3 `MetaValue::as_u64()`: cualquier entero no negativo → `Some(u64)`; negativos, flotantes, bool y string → `None`.
+  - [x] T2.1 `read_header`: magic, detección de versión y endianness (v2/v3 LE, v3 BE), `tensor_count`, `metadata_kv_count` con la cota de bytes restantes.
+  - [x] T2.2 `read_metadata(reader, count, is_wanted: impl Fn(&str) -> bool)`: devuelve `BTreeMap<String, MetaValue>` solo con las claves pedidas. `MetaValue` = enteros, flotantes, `Bool` y `String`. Los arrays y las claves no pedidas se saltan validando su estructura (tipo de elemento, longitud y anidamiento ≤ 4). Las strings dentro de arrays se saltan leyendo solo su longitud.
+  - [x] T2.3 `MetaValue::as_u64()`: cualquier entero no negativo → `Some(u64)`; negativos, flotantes, bool y string → `None`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

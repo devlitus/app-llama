@@ -169,6 +169,15 @@ mod tests {
     }
 
     #[test]
+    fn string_con_longitud_enorme_es_truncated_sin_reservar() {
+        let mut r = reader(&string_bytes(u64::MAX, b"abc"), Endian::Little);
+        assert!(matches!(
+            r.read_string(u64::MAX),
+            Err(GgufError::Truncated { .. })
+        ));
+    }
+
+    #[test]
     fn string_supera_maximo_es_corrupt() {
         let mut r = reader(&string_bytes(20, &[b'a'; 20]), Endian::Little);
         assert!(matches!(r.read_string(10), Err(GgufError::Corrupt(_))));
