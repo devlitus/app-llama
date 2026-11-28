@@ -263,3 +263,27 @@ estado: abierto
 - **condicion-sin-test** — test_support.rs: el skip silencioso pasa en verde sin comprobar nada y el eprintln queda capturado por libtest; mejor fallar si CI está definido. (C2)
 - **enlace-simbolico-ignorado** — resolve_import_set reutiliza collect_gguf_files (sin seguir enlaces): un shard enlazado (caché HF) se importa solo, sin MissingShards #105 (C1 · #105)
 - **fixture-distinto-del-plan** — filtro de nombre 00003 coincidia con todos los shards (of-00003); se usa -00003-of- (C1)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | ad0737041e58de77c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T11 puente Tauri de la biblioteca: errores, estado con Mutex, comandos list/delete/reveal/models_dir/set_models_dir, opener y capability
+- C1 · reviewer · T11 puente Tauri de la biblioteca aprobado; gate verde, CA5/CA6 cubiertos con funciones internas, reveal sin plugin verificado en el crate
+
+### Decisiones
+
+- **aserto-por-identidad** — Settings e indice tras Mutex para serializar el .tmp de nombre fijo (#100) (C1)
+- **csp-estricta** — dialog:allow-message basta para ask (plugin-dialog 2.8.4 invoca plugin:dialog|message) (C1)
+- **limitacion-documentada** — importing y production_state con SettingsStore cargado se aceptan; importing llega en T12 (C1)
+- **refactor-equivalente** — reveal_item_in_dir es funcion libre de tauri-plugin-opener 2.7.3 que no usa estado del plugin: funciona sin init() ni permisos opener (C1)
+
+### Errores
+
+- **condicion-sin-test** — minor: library_models_dir toma el Mutex de ajustes fuera de spawn_blocking y puede esperar al guardado de apply_models_dir (C1)

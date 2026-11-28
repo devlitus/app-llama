@@ -1,3 +1,4 @@
+use app_llama_core::config::SettingsStore;
 use tauri::Manager;
 
 mod commands;
@@ -24,6 +25,11 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::downloads::downloads_cancel,
         commands::downloads::downloads_retry,
         commands::downloads::downloads_remove,
+        commands::library::library_list,
+        commands::library::library_delete,
+        commands::library::library_reveal,
+        commands::library::library_models_dir,
+        commands::library::library_set_models_dir,
     ])
 }
 
@@ -36,11 +42,21 @@ pub fn run() -> Result<(), tauri::Error> {
             let hf = commands::hf::production_state()?;
             let service = hf.service();
             app.manage(hf);
-            app.manage(commands::downloads::production_state(
-                &app.path().app_local_data_dir()?,
+            let local_data_dir = app.path().app_local_data_dir()?;
+            let settings = SettingsStore::load(&local_data_dir)?;
+            let downloads = commands::downloads::production_state(
+                &local_data_dir,
+                settings.models_dir(),
                 service,
                 app.handle().clone(),
-            )?);
+            )?;
+            let library = commands::library::production_state(
+                &local_data_dir,
+                settings,
+                downloads.manager(),
+            )?;
+            app.manage(downloads);
+            app.manage(library);
             Ok(())
         })
         .run(tauri::generate_context!())

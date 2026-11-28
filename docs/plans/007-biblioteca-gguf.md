@@ -410,10 +410,10 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T5, T6, T8, T9
 - **Cubre:** CA5, CA6, CA11
 - **Subtareas:**
-  - [ ] T11.1 `From<LibraryError> for ErrorPayload` con `code` = nombre de la variante (`InvalidGguf` y `Settings` usan el de la variante externa; `SettingsError::InvalidModelsDir` → `InvalidModelsDir`). Mensajes de `Io` fijos ("Error de acceso al disco"), sin rutas.
-  - [ ] T11.2 `LibraryAppState { local_data_dir, downloads: Arc<DownloadManager>, importing: Mutex<bool> }` y `production_state`. En `lib.rs::setup`: `SettingsStore::new(app_local_data_dir)` → `models_dir()` → `downloads::production_state(&local, models_dir, ..)` → `library::production_state(&local, downloads.manager())`.
-  - [ ] T11.3 Comandos (todas las operaciones de disco en `tauri::async_runtime::spawn_blocking`): `library_list() -> Vec<LibraryEntry>`, `library_delete(id: String)`, `library_reveal(id: String)` (resuelve el `id` con un escaneo; `MissingFile` si la entrada es `Missing`; llama a `tauri_plugin_opener::reveal_item_in_dir` con el primer fichero), `library_models_dir() -> ModelsDirDto { path: String, is_default: bool }` y `library_set_models_dir(path: String) -> ModelsDirDto` (guarda y, solo si guarda, `DownloadManager::set_models_dir`).
-  - [ ] T11.4 Capabilities: añadir `dialog:allow-message` (lo usa `ask`). **No** se registra ningún permiso `opener:*`; se usa la función libre desde Rust (decisión por defecto 5).
+  - [x] T11.1 `From<LibraryError> for ErrorPayload` con `code` = nombre de la variante (`InvalidGguf` y `Settings` usan el de la variante externa; `SettingsError::InvalidModelsDir` → `InvalidModelsDir`). Mensajes de `Io` fijos ("Error de acceso al disco"), sin rutas.
+  - [x] T11.2 `LibraryAppState { local_data_dir, downloads: Arc<DownloadManager>, importing: Mutex<bool> }` y `production_state`. En `lib.rs::setup`: `SettingsStore::new(app_local_data_dir)` → `models_dir()` → `downloads::production_state(&local, models_dir, ..)` → `library::production_state(&local, downloads.manager())`.
+  - [x] T11.3 Comandos (todas las operaciones de disco en `tauri::async_runtime::spawn_blocking`): `library_list() -> Vec<LibraryEntry>`, `library_delete(id: String)`, `library_reveal(id: String)` (resuelve el `id` con un escaneo; `MissingFile` si la entrada es `Missing`; llama a `tauri_plugin_opener::reveal_item_in_dir` con el primer fichero), `library_models_dir() -> ModelsDirDto { path: String, is_default: bool }` y `library_set_models_dir(path: String) -> ModelsDirDto` (guarda y, solo si guarda, `DownloadManager::set_models_dir`).
+  - [x] T11.4 Capabilities: añadir `dialog:allow-message` (lo usa `ask`). **No** se registra ningún permiso `opener:*`; se usa la función libre desde Rust (decisión por defecto 5).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

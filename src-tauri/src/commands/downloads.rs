@@ -1,6 +1,6 @@
 //! Comandos y eventos Tauri del gestor de descargas.
 use std::error::Error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,7 +23,6 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 // Sin timeout total (las descargas son largas): este solo corta una conexión colgada.
 const READ_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_ACTIVE: usize = 1;
-const MODELS_DIR: &str = "models";
 
 /// Emite los eventos a la UI. Son informativos: si `emit` falla, la descarga sigue.
 pub struct TauriEventSink<R: Runtime> {
@@ -50,10 +49,17 @@ pub struct DownloadsAppState {
     manager: Arc<DownloadManager>,
 }
 
+impl DownloadsAppState {
+    pub fn manager(&self) -> Arc<DownloadManager> {
+        Arc::clone(&self.manager)
+    }
+}
+
 /// Estado con las implementaciones reales. Debe crearse después del de HF, del
 /// que toma el servicio (y con él el token en memoria).
 pub fn production_state<R: Runtime>(
     data_dir: &Path,
+    models_dir: PathBuf,
     hf: Arc<HfService>,
     app: AppHandle<R>,
 ) -> Result<DownloadsAppState, Box<dyn Error>> {
@@ -71,7 +77,7 @@ pub fn production_state<R: Runtime>(
         tokens: hf,
         store: Arc::new(JsonQueueStore::new(data_dir)),
         sink: Arc::new(TauriEventSink::new(app)),
-        models_dir: data_dir.join(MODELS_DIR),
+        models_dir,
         hf_base_url,
         max_active: MAX_ACTIVE,
     })?;
