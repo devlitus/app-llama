@@ -179,3 +179,29 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — group.rs: dos ficheros con el mismo indice de shard (m-00001-of-00002.gguf y .GGUF en FS sensible a mayusculas) quedan ambos en files sin deduplicar ni test (minor) (C1)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a91e017223b539457 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 escaneo de la biblioteca (entry.rs, scan.rs) con 18 tests, gate verde
+- C1 · reviewer · T8 escaneo de biblioteca correcto y cubierto; gate verde; solo hallazgos minor
+
+### Decisiones
+
+- **aserto-por-identidad** — referencias comparadas por id exacto (sin canonizar); la local gana por dedupe de id (C1)
+- **fuera-de-alcance-respetado** — agrupar hermanos de una referencia es parte de T8.3 (referencias tambien agrupadas, indice guarda solo el shard 1) (C1)
+- **limitacion-documentada** — dedupe de referencia vs Local por id exacto; grafia distinta solo duplica sin perder datos, se valora en T10 (C1)
+- **refactor-equivalente** — referencias de split expandidas buscando hermanos en su carpeta, porque el indice guarda solo el primer shard (C1)
+
+### Errores
+
+- **aserto-debil** — orden_estable con b,A,c no distinguia el orden sin mayusculas; usado a,B,c (C1)
+- **codigo-muerto** — summarize: rama "grupo sin ficheros" inalcanzable, build_entry ya exige primer fichero (C1)
+- **fixture-distinto-del-plan** — orden_estable usa a,B,c en lugar de b,A,c (mejor, pero la tabla del plan no se actualizo) (C1)

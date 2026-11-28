@@ -333,9 +333,9 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T4, T7
 - **Cubre:** CA3, CA4, CA8
 - **Subtareas:**
-  - [ ] T8.1 `LibraryEntry` (`Serialize`): `id: String`, `display_name` (`download::display_name` sobre el nombre del primer fichero), `origin: Local | Referenced`, `files: Vec<PathBuf>`, `total_bytes`, `shards`, `summary: Option<GgufSummary>` (con `parameter_count` sumado en todos los shards) y `status: Ready | Incomplete { missing: Vec<u32> } | Invalid { reason: String } | Missing`.
-  - [ ] T8.2 `list_gguf_files(models_dir)`: recursivo hasta 5 niveles de carpeta, con `symlink_metadata` para no seguir enlaces simbólicos ni *junctions*, solo extensión `.gguf`. Si `models_dir` no existe, la lista es vacía (no es error). Las rutas no UTF-8 se omiten.
-  - [ ] T8.3 `scan(models_dir, index: &LibraryIndex) -> Vec<LibraryEntry>`: agrupa, lee el resumen del shard 1 y los parámetros de cada shard, y añade las referencias del índice (también agrupadas, con `Missing` si falta el fichero; se omiten las que ya salen como `Local`). El error de un modelo solo afecta a su entrada; `reason` = `Display` del `GgufError`, con el nombre del shard si no es el primero. Orden: `display_name` sin distinguir mayúsculas y después `id`.
+  - [x] T8.1 `LibraryEntry` (`Serialize`): `id: String`, `display_name` (`download::display_name` sobre el nombre del primer fichero), `origin: Local | Referenced`, `files: Vec<PathBuf>`, `total_bytes`, `shards`, `summary: Option<GgufSummary>` (con `parameter_count` sumado en todos los shards) y `status: Ready | Incomplete { missing: Vec<u32> } | Invalid { reason: String } | Missing`.
+  - [x] T8.2 `list_gguf_files(models_dir)`: recursivo hasta 5 niveles de carpeta, con `symlink_metadata` para no seguir enlaces simbólicos ni *junctions*, solo extensión `.gguf`. Si `models_dir` no existe, la lista es vacía (no es error). Las rutas no UTF-8 se omiten.
+  - [x] T8.3 `scan(models_dir, index: &LibraryIndex) -> Vec<LibraryEntry>`: agrupa, lee el resumen del shard 1 y los parámetros de cada shard, y añade las referencias del índice (también agrupadas, con `Missing` si falta el fichero; se omiten las que ya salen como `Local`). El error de un modelo solo afecta a su entrada; `reason` = `Display` del `GgufError`, con el nombre del shard si no es el primero. Orden: `display_name` sin distinguir mayúsculas y después `id`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
