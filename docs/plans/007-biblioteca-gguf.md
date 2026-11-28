@@ -431,8 +431,8 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T10, T11
 - **Cubre:** CA7, CA8
 - **Subtareas:**
-  - [ ] T12.1 Reserva de importación con guarda RAII (como `InstallSlot` de `runtime.rs`): una segunda llamada mientras hay una en curso devuelve `ImportInProgress`; la reserva se libera también si la tarea falla.
-  - [ ] T12.2 `library_import(path: String, mode: ImportMode) -> Result<(), ErrorPayload>`: en modo `copy` emite `library://import-progress` con `ImportProgressDto { copied, total }` filtrado por `ProgressStep` de 1 MiB, con `Fs4DiskSpace` y `StdImportFs`; en modo `reference` no emite nada. Si `emit` falla, la importación sigue (como `TauriEventSink`).
+  - [x] T12.1 Reserva de importación con guarda RAII (como `InstallSlot` de `runtime.rs`): una segunda llamada mientras hay una en curso devuelve `ImportInProgress`; la reserva se libera también si la tarea falla.
+  - [x] T12.2 `library_import(path: String, mode: ImportMode) -> Result<(), ErrorPayload>`: en modo `copy` emite `library://import-progress` con `ImportProgressDto { copied, total }` filtrado por `ProgressStep` de 1 MiB, con `Fs4DiskSpace` y `StdImportFs`; en modo `reference` no emite nada. Si `emit` falla, la importación sigue (como `TauriEventSink`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

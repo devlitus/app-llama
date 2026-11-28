@@ -1,15 +1,17 @@
 //! Comandos Tauri de la biblioteca de modelos GGUF.
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use app_llama_core::config::{SettingsError, SettingsStore, default_models_dir};
-use app_llama_core::download::DownloadManager;
+use app_llama_core::download::{DiskSpace, DownloadManager, Fs4DiskSpace};
 use app_llama_core::library::{
-    IndexStore, LibraryEntry, LibraryError, ModelStatus, delete_model, scan,
+    ImportFs, ImportMode, IndexStore, LibraryEntry, LibraryError, ModelStatus, ProgressStep,
+    StdImportFs, delete_model, import_copy, import_reference, resolve_import_set, scan,
 };
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, Emitter, Runtime, State};
 
 use super::error::ErrorPayload;
 
@@ -47,6 +49,16 @@ fn library_error_message(error: &LibraryError) -> String {
         LibraryError::Io(_) => "Error de acceso al disco".to_owned(),
         other => other.to_string(),
     }
+}
+
+const IMPORT_PROGRESS_EVENT: &str = "library://import-progress";
+const IMPORT_PROGRESS_STEP_BYTES: u64 = 1024 * 1024;
+
+/// Avance de una importación por copia, tal como lo ve la UI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ImportProgressDto {
+    pub copied: u64,
+    pub total: u64,
 }
 
 /// Directorio de modelos vigente tal como lo ve la UI.
@@ -109,6 +121,61 @@ fn apply_models_dir(
     Ok(models_dir_dto(&models_dir, local_data_dir))
 }
 
+/// Importa el modelo y, en modo copia, avisa del avance. `emit` es informativo: no
+/// puede hacer fallar la importación.
+fn import_model(
+    path: &Path,
+    mode: ImportMode,
+    models_dir: &Path,
+    index: &Mutex<IndexStore>,
+    disk: &dyn DiskSpace,
+    fs: &dyn ImportFs,
+    mut emit: impl FnMut(ImportProgressDto),
+) -> Result<(), LibraryError> {
+    let set = resolve_import_set(path)?;
+    match mode {
+        ImportMode::Copy => {
+            let mut step = ProgressStep::new(IMPORT_PROGRESS_STEP_BYTES);
+            import_copy(&set, models_dir, disk, fs, |copied, total| {
+                if step.should_emit(copied, total) {
+                    emit(ImportProgressDto { copied, total });
+                }
+            })
+        }
+        ImportMode::Reference => import_reference(&set, models_dir, &mut lock(index)),
+    }
+}
+
+/// Una sola importación a la vez: sus temporales tienen nombre fijo.
+#[derive(Clone, Default)]
+struct ImportGate {
+    busy: Arc<AtomicBool>,
+}
+
+impl ImportGate {
+    /// `None` si ya hay una importación en curso.
+    fn begin(&self) -> Option<ImportSlot> {
+        self.busy
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+            .then(|| ImportSlot {
+                busy: Arc::clone(&self.busy),
+            })
+    }
+}
+
+/// Reserva de la importación en curso: se libera al soltarse, también si la tarea
+/// falla o entra en pánico.
+struct ImportSlot {
+    busy: Arc<AtomicBool>,
+}
+
+impl Drop for ImportSlot {
+    fn drop(&mut self) {
+        self.busy.store(false, Ordering::Release);
+    }
+}
+
 /// El guardado de los ajustes y el del índice van detrás de un `Mutex`: sus
 /// ficheros temporales tienen nombre fijo y dos escrituras simultáneas competirían.
 #[derive(Clone)]
@@ -117,6 +184,7 @@ pub struct LibraryAppState {
     settings: Arc<Mutex<SettingsStore>>,
     index: Arc<Mutex<IndexStore>>,
     downloads: Arc<DownloadManager>,
+    import_gate: ImportGate,
 }
 
 impl LibraryAppState {
@@ -135,6 +203,7 @@ pub fn production_state(
         settings: Arc::new(Mutex::new(settings)),
         index: Arc::new(Mutex::new(IndexStore::load(local_data_dir)?)),
         downloads,
+        import_gate: ImportGate::default(),
     })
 }
 
@@ -199,6 +268,36 @@ pub async fn library_set_models_dir(
             &state.local_data_dir,
             Path::new(&path),
             |dir| state.downloads.set_models_dir(dir),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn library_import<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, LibraryAppState>,
+    path: String,
+    mode: ImportMode,
+) -> Result<(), ErrorPayload> {
+    let state = state.inner().clone();
+    let slot = state
+        .import_gate
+        .begin()
+        .ok_or(LibraryError::ImportInProgress)?;
+    run_blocking(move || {
+        let _slot = slot;
+        import_model(
+            Path::new(&path),
+            mode,
+            &state.models_dir(),
+            &state.index,
+            &Fs4DiskSpace,
+            &StdImportFs,
+            |progress| {
+                // Informativo: si el evento no llega, la importación sigue.
+                let _ = app.emit(IMPORT_PROGRESS_EVENT, progress);
+            },
         )
     })
     .await
@@ -546,5 +645,166 @@ mod tests {
         let id = only_entry_id(&models, &index);
         let error = reveal_path(&id, &models, &index).expect_err("falta el fichero");
         assert!(matches!(error, LibraryError::MissingFile));
+    }
+
+    struct FixedDisk(u64);
+
+    impl DiskSpace for FixedDisk {
+        fn available(&self, _path: &Path) -> io::Result<u64> {
+            Ok(self.0)
+        }
+    }
+
+    const GIB: u64 = 1024 * 1024 * 1024;
+    const MIB: usize = 1024 * 1024;
+
+    /// Cabecera GGUF v3 sin tensores ni metadatos, rellena hasta `len` bytes.
+    fn write_valid_gguf(path: &Path, len: usize) {
+        let mut bytes = b"GGUF".to_vec();
+        bytes.extend_from_slice(&3u32.to_le_bytes());
+        bytes.extend_from_slice(&0u64.to_le_bytes());
+        bytes.extend_from_slice(&0u64.to_le_bytes());
+        bytes.resize(len, 0);
+        fs::create_dir_all(path.parent().expect("padre")).expect("crea");
+        fs::write(path, bytes).expect("escribe");
+    }
+
+    fn run_import(
+        path: &Path,
+        mode: ImportMode,
+        base: &Path,
+        disk: &dyn DiskSpace,
+    ) -> (Result<(), LibraryError>, Vec<ImportProgressDto>) {
+        let index = index_in(base);
+        let events = RefCell::new(Vec::new());
+        let result = import_model(
+            path,
+            mode,
+            &base.join("models"),
+            &index,
+            disk,
+            &StdImportFs,
+            |progress| events.borrow_mut().push(progress),
+        );
+        (result, events.into_inner())
+    }
+
+    #[test]
+    fn json_import_progress_para_la_ui() {
+        let dto = ImportProgressDto {
+            copied: 50,
+            total: 100,
+        };
+        assert_eq!(
+            serde_json::to_value(dto).expect("serializa"),
+            json!({"copied": 50, "total": 100})
+        );
+    }
+
+    #[test]
+    fn json_modo_de_importacion_desde_la_ui() {
+        let copy: ImportMode = serde_json::from_value(json!("copy")).expect("copy");
+        let reference: ImportMode = serde_json::from_value(json!("reference")).expect("reference");
+        assert_eq!(copy, ImportMode::Copy);
+        assert_eq!(reference, ImportMode::Reference);
+    }
+
+    #[test]
+    fn segunda_importacion_concurrente_se_rechaza() {
+        let gate = ImportGate::default();
+        let first = gate.begin();
+        assert!(first.is_some());
+        assert!(gate.begin().is_none());
+    }
+
+    #[test]
+    fn reserva_se_libera_al_soltarse() {
+        let gate = ImportGate::default();
+        drop(gate.begin().expect("primera"));
+        assert!(gate.begin().is_some());
+    }
+
+    #[test]
+    fn reserva_se_libera_si_la_tarea_entra_en_panico() {
+        let gate = ImportGate::default();
+        let slot = gate.begin().expect("primera");
+        let task = std::thread::spawn(move || {
+            let _slot = slot;
+            panic!("fallo simulado");
+        });
+        assert!(task.join().is_err());
+        assert!(gate.begin().is_some());
+    }
+
+    #[test]
+    fn la_reserva_se_comparte_entre_clones_del_estado() {
+        let gate = ImportGate::default();
+        let other = gate.clone();
+        let _slot = gate.begin().expect("primera");
+        assert!(other.begin().is_none());
+    }
+
+    #[test]
+    fn importar_copiando_emite_progreso_hasta_el_final() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let source = base.path().join("externo").join("m.gguf");
+        write_valid_gguf(&source, 3 * MIB);
+        let (result, events) =
+            run_import(&source, ImportMode::Copy, base.path(), &FixedDisk(4 * GIB));
+        result.expect("importa");
+        let last = events.last().expect("hay eventos");
+        assert_eq!(
+            serde_json::to_value(last).expect("serializa"),
+            json!({"copied": 3_145_728, "total": 3_145_728})
+        );
+        assert!(
+            events
+                .windows(2)
+                .all(|pair| pair[0].copied < pair[1].copied)
+        );
+        assert!(events.len() <= 4);
+        assert!(base.path().join("models/imported/m.gguf").is_file());
+    }
+
+    #[test]
+    fn importar_por_referencia_no_emite_ni_copia() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let source = base.path().join("externo").join("m.gguf");
+        write_valid_gguf(&source, 2 * MIB);
+        let (result, events) = run_import(
+            &source,
+            ImportMode::Reference,
+            base.path(),
+            &FixedDisk(4 * GIB),
+        );
+        result.expect("referencia");
+        assert!(events.is_empty());
+        assert!(!base.path().join("models/imported").exists());
+        let index = index_in(base.path());
+        assert_eq!(list_entries(&base.path().join("models"), &index).len(), 1);
+    }
+
+    #[test]
+    fn importar_sin_espacio_no_emite_ni_copia() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let source = base.path().join("externo").join("m.gguf");
+        write_valid_gguf(&source, MIB);
+        let (result, events) = run_import(&source, ImportMode::Copy, base.path(), &FixedDisk(GIB));
+        let error = result.expect_err("sin espacio");
+        assert_eq!(ErrorPayload::from(error).code, "InsufficientSpace");
+        assert!(events.is_empty());
+        assert!(!base.path().join("models/imported/m.gguf").exists());
+    }
+
+    #[test]
+    fn importar_fichero_invalido_se_rechaza() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let source = base.path().join("externo").join("m.gguf");
+        write_invalid_gguf(&source);
+        let (result, events) =
+            run_import(&source, ImportMode::Copy, base.path(), &FixedDisk(4 * GIB));
+        let payload = ErrorPayload::from(result.expect_err("inválido"));
+        assert_eq!(payload.code, "InvalidGguf");
+        assert!(events.is_empty());
     }
 }

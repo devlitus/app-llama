@@ -30,6 +30,7 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::library::library_reveal,
         commands::library::library_models_dir,
         commands::library::library_set_models_dir,
+        commands::library::library_import,
     ])
 }
 

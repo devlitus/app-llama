@@ -287,3 +287,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: library_models_dir toma el Mutex de ajustes fuera de spawn_blocking y puede esperar al guardado de apply_models_dir (C1)
+
+## T12
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a1165603d78c05a1e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T12 puente de importación: library_import con progreso library://import-progress, ImportGate RAII y import_model con emisor inyectado
+- C1 · reviewer · T12 aprobada: ImportGate RAII libera en éxito, error, pánico y future descartado; evento library://import-progress {copied,total} fijado con json!; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — payload del evento y modo de importación fijados con json! literal, como pide T13.1 (C1)
+- **refactor-equivalente** — ImportGate con Arc<AtomicBool> en lugar de importing: Mutex<bool> es equivalente y testeable sin DownloadManager (C1)
+
+### Errores
+
+- **fixture-distinto-del-plan** — minor: T11.2 del plan sigue describiendo importing: Mutex<bool> en LibraryAppState; el código usa import_gate: ImportGate (C1)
