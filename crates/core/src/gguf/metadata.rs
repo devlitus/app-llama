@@ -158,6 +158,7 @@ mod tests {
     use super::*;
     use crate::gguf::header::read_header;
     use crate::gguf::reader::Endian;
+    use crate::gguf::tensors::count_parameters;
     use crate::gguf::test_support::{GgufBuilder, TestValue};
 
     type Parsed = Result<BTreeMap<String, MetaValue>, GgufError>;
@@ -365,14 +366,15 @@ mod tests {
         assert_eq!(MetaValue::String("1".to_string()).as_u64(), None);
     }
 
-    fn metadata_end_of(bytes: &[u8]) -> u64 {
-        let mut reader = ByteReader::new(Cursor::new(bytes.to_vec()), Endian::Little).unwrap();
-        let header = read_header(&mut reader).unwrap();
-        read_metadata(&mut reader, header.kv_count, |_| true).unwrap();
-        reader.position()
+    fn read_through_tensor_infos(bytes: Vec<u8>) -> Result<u64, GgufError> {
+        let mut reader = ByteReader::new(Cursor::new(bytes), Endian::Little)?;
+        let header = read_header(&mut reader)?;
+        read_metadata(&mut reader, header.kv_count, |_| true)?;
+        count_parameters(&mut reader, header.tensor_count)?;
+        Ok(reader.position())
     }
 
-    /// T3 y T4 amplían la comprobación a las infos de tensor y al resumen.
+    /// T4 amplía la comprobación al fichero completo con el resumen.
     #[test]
     fn truncar_en_cada_offset_devuelve_error() {
         let full = all_scalars(GgufBuilder::v3())
@@ -381,10 +383,13 @@ mod tests {
             .tensor("a", &[4, 8])
             .tensor("b", &[4])
             .build();
-        let metadata_end = metadata_end_of(&full);
-        assert!(metadata_end < full.len() as u64);
-        for len in 0..metadata_end as usize {
-            assert!(parse(full[..len].to_vec()).is_err(), "offset {len}");
+        let tensor_infos_end = read_through_tensor_infos(full.clone()).unwrap();
+        assert_eq!(tensor_infos_end, full.len() as u64);
+        for len in 0..full.len() {
+            assert!(
+                read_through_tensor_infos(full[..len].to_vec()).is_err(),
+                "offset {len}"
+            );
         }
     }
 }

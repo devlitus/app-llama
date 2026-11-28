@@ -149,8 +149,8 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T2
 - **Cubre:** CA1, CA2, CA3
 - **Subtareas:**
-  - [ ] T3.1 `count_parameters(reader, tensor_count) -> Result<u64, GgufError>`: lee nombre (que salta), `n_dims` (1–4), dimensiones, tipo y offset de cada tensor, sin guardar las infos. Producto y suma con `checked_*`.
-  - [ ] T3.2 Ampliar `truncar_en_cada_offset_devuelve_error` para que cubra también la zona de infos de tensor.
+  - [x] T3.1 `count_parameters(reader, tensor_count) -> Result<u64, GgufError>`: lee nombre (que salta), `n_dims` (1–4), dimensiones, tipo y offset de cada tensor, sin guardar las infos. Producto y suma con `checked_*`.
+  - [x] T3.2 Ampliar `truncar_en_cada_offset_devuelve_error` para que cubra también la zona de infos de tensor.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

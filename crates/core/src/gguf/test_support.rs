@@ -2,6 +2,8 @@
 
 const MAGIC: &[u8; 4] = b"GGUF";
 const TENSOR_DATA_ALIGNMENT: usize = 32;
+/// Magic (4) + versión (4) + nº de tensores (8) + nº de KV (8).
+pub const HEADER_BYTES: u64 = 24;
 
 /// Valor de un KV. `Array` lleva el tipo de elemento aparte para poder
 /// fabricar tipos inválidos.

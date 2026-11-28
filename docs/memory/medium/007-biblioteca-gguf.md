@@ -52,3 +52,32 @@ estado: abierto
 
 - **condicion-sin-test** — minor: ningun test fija el limite de las cotas (13 y 32); cambiar 32 por 28 o 13 sigue en verde; falta caso count = restantes/min aceptado y +1 rechazado (C1)
 - **fixture-distinto-del-plan** — minor: tensor_count_imposible_es_corrupt adelanta a header.rs un test que el plan asigna a T3 con otra entrada (1_000_000 y 64 bytes); T3 debe evitar el nombre duplicado o ajustar el plan (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a47f09c68dfa65746 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-28 | 1 | a7e365f25da51f27f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 hecha: tensors.rs con count_parameters, 4 tests de límite en header.rs y truncado ampliado hasta las infos de tensor.
+- C1 · reviewer · count_parameters y truncado ampliado correctos; los tests de limite de header.rs calculan el limite con la propia constante y no fijan 13 ni 32
+- C2 · developer · T3 ciclo 2: tests de límite con literales (1024 restantes), nombre de tensor saltado sin reservar, HEADER_BYTES compartido
+- C2 · reviewer · C2 resuelve los 5 hallazgos; mutaciones 12/14 y 28/31/33 rompen exactamente un test de limite cada una; gate verde
+
+### Decisiones
+
+- **aritmetica-u128-sin-desborde** — producto y suma con checked_* cubiertos por producto_desbordado y suma_desbordada; TYPE_AND_OFFSET_BYTES fijado por el truncado que exige fin == len (C1)
+- **aserto-por-identidad** — limites literales 78 y 32 sobre fixture de 1024 bytes comprobado con assert_eq; mutar MIN_* o > por >= rompe tests (C2)
+- **condicion-sin-test** — mutaciones en tensors.rs (nombre 65534, n_dims 0..=4 y 1..4, TYPE_AND_OFFSET 11/13) detectadas por al menos un test (C2)
+- **limitacion-documentada** — Los tests de tensors.rs saltan la cabecera a mano porque read_header rechazaría infos de menos de 32 bytes (n_dims=0). (C1)
+- **refactor-equivalente** — skip_name en tensors.rs valida longitud y salta, sin read_string (C2)
+
+### Errores
+
+- **aserto-debil** — Los tests de límite usaban las mismas constantes que el código y pasaban con cualquier valor (C1, C2)
+- **condicion-sin-test** — MAX_TENSOR_NAME_BYTES sin test de aceptacion en 65535: bajar el limite a 65534 no rompe ningun test (C1)

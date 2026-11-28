@@ -3,6 +3,7 @@ pub mod error;
 pub mod header;
 pub mod metadata;
 pub mod reader;
+pub mod tensors;
 #[cfg(test)]
 pub mod test_support;
 

@@ -73,7 +73,7 @@ mod tests {
     use std::io::Cursor;
 
     use super::*;
-    use crate::gguf::test_support::{GgufBuilder, TestValue};
+    use crate::gguf::test_support::{GgufBuilder, HEADER_BYTES, TestValue};
 
     fn header_of(bytes: Vec<u8>) -> Result<GgufHeader, GgufError> {
         let mut reader = ByteReader::new(Cursor::new(bytes), Endian::Little)?;
@@ -126,7 +126,7 @@ mod tests {
             .build();
         let mut reader = ByteReader::new(Cursor::new(bytes), Endian::Little).unwrap();
         read_header(&mut reader).unwrap();
-        assert_eq!(reader.position(), 24);
+        assert_eq!(reader.position(), HEADER_BYTES);
         assert_eq!(reader.read_u64().unwrap(), 1);
     }
 
@@ -170,6 +170,57 @@ mod tests {
             .tensor_data(100)
             .build();
         assert!(matches!(header_of(bytes), Err(GgufError::Corrupt(_))));
+    }
+
+    /// Bytes que quedan tras la cabecera en `builder_with_1024_remaining`.
+    const REMAINING_BYTES: usize = 1024;
+    /// Con 1024 bytes restantes: 1024 / 13 = 78 KV y 1024 / 32 = 32 tensores.
+    /// Los divisores vecinos (12, 14, 28, 31, 33) dan límites distintos.
+    const KV_LIMIT: u64 = 78;
+    const TENSOR_LIMIT: u64 = 32;
+
+    /// Datos de tensor alineados a 32 tras la cabecera (24 bytes): 8 de relleno
+    /// más 1016 de datos dejan exactamente 1024 bytes.
+    fn builder_with_1024_remaining() -> GgufBuilder {
+        let builder = GgufBuilder::v3().tensor_data(1016);
+        assert_eq!(
+            builder.build().len() - HEADER_BYTES as usize,
+            REMAINING_BYTES
+        );
+        builder
+    }
+
+    #[test]
+    fn kv_count_en_el_limite_se_acepta() {
+        let builder = builder_with_1024_remaining().declared_kv_count(KV_LIMIT);
+        assert_eq!(header_of(builder.build()).unwrap().kv_count, KV_LIMIT);
+    }
+
+    #[test]
+    fn kv_count_sobre_el_limite_es_corrupt() {
+        let builder = builder_with_1024_remaining().declared_kv_count(KV_LIMIT + 1);
+        assert!(matches!(
+            header_of(builder.build()),
+            Err(GgufError::Corrupt(_))
+        ));
+    }
+
+    #[test]
+    fn tensor_count_en_el_limite_se_acepta() {
+        let builder = builder_with_1024_remaining().declared_tensor_count(TENSOR_LIMIT);
+        assert_eq!(
+            header_of(builder.build()).unwrap().tensor_count,
+            TENSOR_LIMIT
+        );
+    }
+
+    #[test]
+    fn tensor_count_sobre_el_limite_es_corrupt() {
+        let builder = builder_with_1024_remaining().declared_tensor_count(TENSOR_LIMIT + 1);
+        assert!(matches!(
+            header_of(builder.build()),
+            Err(GgufError::Corrupt(_))
+        ));
     }
 
     #[test]
