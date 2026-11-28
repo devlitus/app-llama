@@ -445,10 +445,10 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 - **Depende de:** T11, T12
 - **Cubre:** CA9, CA10
 - **Subtareas:**
-  - [ ] T13.1 Tipos TS espejo de `LibraryEntry`, `GgufSummary`, `ModelsDirDto` e `ImportProgressDto` (los fija `json_*_para_la_ui` de T11/T12) y `api.ts` con `invoke` tipado y `onImportProgress` (`listen` de `library://import-progress`).
-  - [ ] T13.2 `formatParams(n)` (es-ES: `0` → `—`, `< 1e6` → entero, `< 1e9` → `N M` entero, si no `N,N B`). Los tamaños usan `formatBytes` de `ui/src/lib/downloads/format.ts` (se reutiliza, no se crea otro).
-  - [ ] T13.3 Tabla con nombre, arquitectura, parámetros (o `size_label` si `parameter_count` es 0), cuantización, contexto, tamaño, shards y estado (`Invalid` → motivo; `Incomplete` → "falta el shard 2" / "faltan los shards 2 y 3"; `Missing` → "el fichero ya no existe"). Detalle al seleccionar, con `general.name` y la plantilla de chat en un bloque monoespaciado plegable (`<details>`). Estados vacío, cargando y error (con `errorMessage`).
-  - [ ] T13.4 Refresco: la vista escucha `onDownloadState` (de `ui/src/lib/downloads/api.ts`) y llama a `library_list` cuando `state === "Completed"`. Las recargas solapadas no pisan una respuesta más reciente (contador de petición). Se deja de escuchar al desmontar.
+  - [x] T13.1 Tipos TS espejo de `LibraryEntry`, `GgufSummary`, `ModelsDirDto` e `ImportProgressDto` (los fija `json_*_para_la_ui` de T11/T12) y `api.ts` con `invoke` tipado y `onImportProgress` (`listen` de `library://import-progress`).
+  - [x] T13.2 `formatParams(n)` (es-ES: `0` → `—`, `< 1e6` → entero, `< 1e9` → `N M` entero, si no `N,N B`). Los tamaños usan `formatBytes` de `ui/src/lib/downloads/format.ts` (se reutiliza, no se crea otro).
+  - [x] T13.3 Tabla con nombre, arquitectura, parámetros (o `size_label` si `parameter_count` es 0), cuantización, contexto, tamaño, shards y estado (`Invalid` → motivo; `Incomplete` → "falta el shard 2" / "faltan los shards 2 y 3"; `Missing` → "el fichero ya no existe"). Detalle al seleccionar, con `general.name` y la plantilla de chat en un bloque monoespaciado plegable (`<details>`). Estados vacío, cargando y error (con `errorMessage`).
+  - [x] T13.4 Refresco: la vista escucha `onDownloadState` (de `ui/src/lib/downloads/api.ts`) y llama a `library_list` cuando `state === "Completed"`. Las recargas solapadas no pisan una respuesta más reciente (contador de petición). Se deja de escuchar al desmontar.
 - **Tests unitarios** (Vitest, `mockIPC` con `shouldMockEvents: true`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

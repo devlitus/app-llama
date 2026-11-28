@@ -309,3 +309,26 @@ estado: abierto
 ### Errores
 
 - **fixture-distinto-del-plan** — minor: T11.2 del plan sigue describiendo importing: Mutex<bool> en LibraryAppState; el código usa import_gate: ImportGate (C1)
+
+## T13
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | a6aec98daa6eecefc | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T13 pantalla Biblioteca (tipos, api, formato, ModelRow, detalle, refresco por downloads://state) con TDD, gate verde
+- C1 · reviewer · T13 pantalla Biblioteca revisada; tipos espejan json_*_para_la_ui, CA9 (parte T13) y CA10 cubiertos, gate verde, solo menores
+
+### Decisiones
+
+- **aserto-por-identidad** — contador de peticion y guarda active+unlisten correctos; settle() con microtareas es determinista sin reloj real (C1)
+- **fuera-de-alcance-respetado** — boton Importar deshabilitado y api.ts minima hasta T14 aceptados (C1)
+
+### Errores
+
+- **aserto-debil** — deja_de_escuchar_al_desmontar pasa aunque se quite unlisten (la guarda active lo enmascara); fuga de oyente no detectable (C1)
+- **condicion-sin-test** — formatParams(999_500_000) da "1000 M" en vez de "1,0 B"; caso limite no definido en el plan (C1)
