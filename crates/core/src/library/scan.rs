@@ -1,6 +1,7 @@
 //! Escaneo del directorio de modelos y de las referencias del índice.
 use std::collections::HashSet;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 use super::entry::{LibraryEntry, ModelStatus, Origin};
@@ -17,18 +18,36 @@ const MAX_DEPTH: u32 = 5;
 /// Ficheros `.gguf` de `models_dir`, sin seguir enlaces simbólicos ni *junctions*.
 pub fn list_gguf_files(models_dir: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
-    collect_gguf_files(models_dir, MAX_DEPTH, &mut files);
+    collect_gguf_files(models_dir, MAX_DEPTH, Links::Skip, &mut files);
     files
 }
 
+/// Qué hacer con los enlaces simbólicos al recorrer una carpeta.
+#[derive(Clone, Copy)]
+enum Links {
+    /// Dentro de `models_dir`: un enlace podría sacar el recorrido (y el borrado) de ahí.
+    Skip,
+    /// Fuera de `models_dir`: la caché de Hugging Face guarda cada `.gguf` como enlace a un blob.
+    Follow,
+}
+
+impl Links {
+    fn metadata(self, path: &Path) -> io::Result<fs::Metadata> {
+        match self {
+            Links::Skip => fs::symlink_metadata(path),
+            Links::Follow => fs::metadata(path),
+        }
+    }
+}
+
 /// `levels_left` es cuántas carpetas más se pueden bajar desde `dir`.
-fn collect_gguf_files(dir: &Path, levels_left: u32, files: &mut Vec<PathBuf>) {
+fn collect_gguf_files(dir: &Path, levels_left: u32, links: Links, files: &mut Vec<PathBuf>) {
     let Ok(children) = fs::read_dir(dir) else {
         return;
     };
     for child in children.flatten() {
         let path = child.path();
-        let Ok(metadata) = fs::symlink_metadata(&path) else {
+        let Ok(metadata) = links.metadata(&path) else {
             continue;
         };
         if metadata.is_file() {
@@ -36,7 +55,7 @@ fn collect_gguf_files(dir: &Path, levels_left: u32, files: &mut Vec<PathBuf>) {
                 files.push(path);
             }
         } else if metadata.is_dir() && levels_left > 0 {
-            collect_gguf_files(&path, levels_left - 1, files);
+            collect_gguf_files(&path, levels_left - 1, links, files);
         }
     }
 }
@@ -81,13 +100,19 @@ fn referenced_entries(index: &LibraryIndex) -> Vec<LibraryEntry> {
         .collect()
 }
 
-/// El índice guarda solo el primer shard: el resto se busca en su carpeta.
-fn group_with_siblings(reference: &Path) -> FileGroup {
-    let mut siblings = Vec::new();
+/// El índice guarda solo el primer shard: el resto se busca en su carpeta, que está
+/// fuera de `models_dir` y puede ser una carpeta de enlaces.
+/// La referencia se añade siempre a los candidatos: si la carpeta no se pudo listar,
+/// un shard sale como grupo incompleto y no como fichero único.
+pub(super) fn group_with_siblings(reference: &Path) -> FileGroup {
+    let mut candidates = Vec::new();
     if let Some(dir) = reference.parent() {
-        collect_gguf_files(dir, 0, &mut siblings);
+        collect_gguf_files(dir, 0, Links::Follow, &mut candidates);
     }
-    group_files(&siblings)
+    if !candidates.iter().any(|file| file == reference) {
+        candidates.push(reference.to_path_buf());
+    }
+    group_files(&candidates)
         .into_iter()
         .find(|group| group.files.iter().any(|file| file == reference))
         .unwrap_or_else(|| FileGroup {
@@ -174,6 +199,7 @@ mod tests {
     use super::*;
     use crate::gguf::test_support::{GgufBuilder, TestValue};
     use crate::library::entry::{ModelStatus, Origin};
+    use crate::library::test_support::{link_blobs, link_file};
 
     const TENSOR_BYTES: usize = 16;
 
@@ -469,6 +495,48 @@ mod tests {
             "no se pudo crear el enlace de prueba"
         );
         assert!(scan_dir(&models).is_empty());
+    }
+
+    #[test]
+    fn no_lista_enlaces_a_ficheros_dentro_de_models_dir() {
+        let base = tempfile::tempdir().unwrap();
+        let models = base.path().join("models");
+        let blob = write(base.path(), "blob", &valid_model(1));
+        fs::create_dir_all(&models).unwrap();
+        if !link_file(&blob, &models.join("enlazado.gguf")) {
+            return;
+        }
+        write(&models, "real.gguf", &valid_model(1));
+        assert_eq!(list_gguf_files(&models), vec![models.join("real.gguf")]);
+    }
+
+    #[test]
+    fn referencia_a_split_enlazado_es_una_entrada() {
+        let base = tempfile::tempdir().unwrap();
+        let names = [
+            "m-00001-of-00003.gguf",
+            "m-00002-of-00003.gguf",
+            "m-00003-of-00003.gguf",
+        ];
+        let Some(links) = link_blobs(base.path(), &names, &valid_model(1)) else {
+            return;
+        };
+        let entries = scan(
+            &base.path().join("models"),
+            &index_with(vec![links[0].clone()]),
+        );
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].shards, 3);
+        assert_eq!(entries[0].files, links);
+        assert_eq!(entries[0].status, ModelStatus::Ready);
+    }
+
+    #[test]
+    fn shard_sin_hermanos_visibles_sale_incompleto() {
+        let base = tempfile::tempdir().unwrap();
+        let invisible = base.path().join("otra").join("m-00002-of-00003.gguf");
+        let group = group_with_siblings(&invisible);
+        assert_eq!(group.missing, vec![1, 3]);
     }
 
     #[cfg(unix)]

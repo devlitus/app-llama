@@ -230,3 +230,36 @@ estado: abierto
 
 - **codigo-muerto** — minor: forget_references persiste library.json una vez por shard en vez de una sola escritura con todas las rutas (C1)
 - **condicion-sin-test** — minor: no hay test del escenario combinado de CA5 (3 shards en org/repo con poda); se cubre por composición (C1)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-28 | 1 | ab9a9b6c484b06c33 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-28 | 1 | aed1ecb3f9e32b47f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 importar .gguf: resolve_import_set, import_copy con rollback, ProgressStep, import_reference normalizada; 31 tests, gate verde
+- C1 · reviewer · import_copy/import_reference sólidos (no sobrescritura, rollback, espacio, mensajes), pero los enlaces simbólicos rompen la resolución de shards y la referencia
+- C2 · developer · T10 ciclo 2: hermanos de un origen externo siguen enlaces (Links::Follow), referencia guarda la ruta del enlace, progreso acotado, aserto de space_error falsable.
+- C2 · reviewer · Ciclo 2 de T10 aprobado; #105 y #106 resueltos y cerrados, seguridad de T8/T9 intacta (Follow solo en hermanos a profundidad 0, borrado Local sigue con Skip + ensure_within).
+
+### Decisiones
+
+- **aserto-por-identidad** — referencia guarda ruta canonica sin prefijo verbatim de Windows para no duplicar en el indice (C1)
+- **fuera-de-alcance-respetado** — ImportInProgress queda para T12 (T12.1), no se exige en T10 (C1)
+- **limitacion-documentada** — Tests de enlaces de fichero se omiten en Windows local sin privilegio (1314); cubiertos en CI macOS (y Windows runner elevado); aceptado como minor. (C2)
+- **refactor-equivalente** — enum Links {Skip, Follow} conserva el recorrido sin enlaces de models_dir. (C2)
+- **renombrado-final-atomico** — comprobación de destino antes y después de copiar y rollback de finales renombrados aceptados; TOCTOU residual asumido por el plan (C1)
+
+### Errores
+
+- **aserto-debil** — el test de space_error no detectaba el paso del mensaje original (#105 #106 enlaces simbolicos de la cache HF no cubiertos por tests en ciclo 1). (C1, C2 · #105, #106)
+- **canonizar-sigue-enlace** — import_reference canoniza el fichero y guarda el blob de destino sin nombre .gguf; split referenciado pierde shards #106 (C1 · #106)
+- **codigo-muerto** — scan.rs group_with_siblings: el unwrap_or_else final ya es inalcanzable porque la referencia siempre está entre los candidatos. (C2)
+- **condicion-sin-test** — test_support.rs: el skip silencioso pasa en verde sin comprobar nada y el eprintln queda capturado por libtest; mejor fallar si CI está definido. (C2)
+- **enlace-simbolico-ignorado** — resolve_import_set reutiliza collect_gguf_files (sin seguir enlaces): un shard enlazado (caché HF) se importa solo, sin MissingShards #105 (C1 · #105)
+- **fixture-distinto-del-plan** — filtro de nombre 00003 coincidia con todos los shards (of-00003); se usa -00003-of- (C1)
