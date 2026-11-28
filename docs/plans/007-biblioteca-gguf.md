@@ -67,7 +67,7 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
 ### Decisiones de diseño
 
 1. **Lectura acotada.** El lector trabaja sobre `Read + Seek`, conoce la longitud total del fichero y comprueba **antes** de cada lectura o salto que los bytes declarados caben en lo que queda. Así un fichero truncado da `Truncated` en lugar de un salto más allá del final o una reserva gigante. Las claves que no interesan (p. ej. `tokenizer.ggml.tokens`, con más de 100 000 strings) se **saltan** sin reservar memoria.
-2. **Límites:** clave ≤ 65 535 bytes · string conservado ≤ 16 MiB · nombre de tensor ≤ 65 535 bytes · anidamiento de arrays ≤ 4 · `n_dims` entre 1 y 4 · `metadata_kv_count` ≤ bytes restantes / 13 y `tensor_count` ≤ bytes restantes / 28 (tamaños mínimos de un KV y de una info de tensor). Si se supera un límite, `Corrupt`. Las multiplicaciones y sumas de dimensiones usan `checked_*`: si se desbordan, `Corrupt`.
+2. **Límites:** clave ≤ 65 535 bytes · string conservado ≤ 16 MiB · nombre de tensor ≤ 65 535 bytes · anidamiento de arrays ≤ 4 · `n_dims` entre 1 y 4 · `metadata_kv_count` ≤ bytes restantes / 13 y `tensor_count` ≤ bytes restantes / 32 (tamaños mínimos de un KV y de una info de tensor; el de una info de tensor es nombre vacío 8 + `n_dims` 4 + una dimensión 8 + tipo 4 + offset 8 = 32). Las dos cotas se comprueban en `read_header` (`MIN_KV_BYTES`, `MIN_TENSOR_INFO_BYTES`). Si se supera un límite, `Corrupt`. Las multiplicaciones y sumas de dimensiones usan `checked_*`: si se desbordan, `Corrupt`.
 3. **Un fichero malo no rompe la biblioteca.** El escaneo nunca falla por un modelo: cada entrada lleva un `status` (`Ready`, `Incomplete { missing }`, `Invalid { reason }`, `Missing`).
 4. **Identidad del modelo.** `id` = ruta absoluta del primer shard (o del único fichero) como texto, tal como la construye el escaneo. Las órdenes que reciben un `id` (borrar, abrir carpeta) **vuelven a escanear** y solo actúan si el `id` está en el resultado. Así la UI nunca puede pedir que se borre o se abra una ruta arbitraria. Un fichero cuya ruta no es UTF-8 válido no se puede representar como `id` y se omite del escaneo.
 5. **Origen.** `Local` (dentro del directorio de modelos) o `Referenced` (importado por referencia, guardado en `library.json`). Borrar un modelo `Referenced` solo lo quita del índice: **nunca** se borra un fichero del usuario fuera del directorio de modelos. Una referencia que también aparece en el escaneo local se muestra una sola vez, como `Local`.
@@ -142,10 +142,10 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
   | `clave_demasiado_larga_es_corrupt` | clave de 65 536 bytes | `Err(Corrupt(_))` |
   | `as_u64_acepta_enteros_no_negativos` | `U16(4096)`, `I32(4096)`, `U64(8192)` | `Some(4096)`, `Some(4096)`, `Some(8192)` |
   | `as_u64_rechaza_negativos_y_no_enteros` | `I32(-1)`, `F32(1.0)`, `String("1")` | `None` en los tres |
-  | `truncar_en_cada_offset_devuelve_error` | GGUF válido de ~600 bytes (KV de todos los tipos + 2 tensores) truncado en cada offset `0..len` | `read_header` + `read_metadata` devuelven `Err` sin pánico (T3 y T4 amplían el test a la lectura completa) |
+  | `truncar_en_cada_offset_devuelve_error` | GGUF válido de ~600 bytes (KV de todos los tipos + 2 tensores) truncado en cada offset `0..fin_de_metadatos` (hasta el final de los KV) | `read_header` + `read_metadata` devuelven `Err` sin pánico. T3 lo amplía hasta el final de las infos de tensor y T4 al fichero completo (`0..len`) con `read_summary_from` |
 
 ### T3 — Infos de tensor y nº de parámetros
-- **Ficheros/módulos:** `crates/core/src/gguf/tensors.rs`
+- **Ficheros/módulos:** `crates/core/src/gguf/tensors.rs`, `crates/core/src/gguf/header.rs` (solo tests de límite)
 - **Depende de:** T2
 - **Cubre:** CA1, CA2, CA3
 - **Subtareas:**
@@ -160,8 +160,13 @@ Un único crate `app-llama-core` con módulos (`crates/core/src/gguf/`, `config/
   | `n_dims_cinco_es_corrupt` | tensor con `n_dims = 5` | `Err(Corrupt(_))` |
   | `producto_desbordado_es_corrupt` | dims `[u64::MAX, 2]` | `Err(Corrupt(_))` |
   | `suma_desbordada_es_corrupt` | dos tensores de `[u64::MAX / 2 + 1]` | `Err(Corrupt(_))` |
-  | `tensor_count_imposible_es_corrupt` | `tensor_count = 1_000_000` con 64 bytes restantes | `Err(Corrupt(_))` |
   | `info_de_tensor_truncada_es_truncated` | fichero cortado a mitad de las dimensiones del 2.º tensor | `Err(Truncated { .. })` |
+  | `kv_count_en_el_limite_se_acepta` *(en `header.rs`)* | `kv_count = restantes / 13` exacto, `tensor_count = 0` | `read_header` devuelve `Ok` |
+  | `kv_count_sobre_el_limite_es_corrupt` *(en `header.rs`)* | `kv_count = restantes / 13 + 1`, `tensor_count = 0` | `Err(Corrupt(_))` |
+  | `tensor_count_en_el_limite_se_acepta` *(en `header.rs`)* | `tensor_count = restantes / 32` exacto, `kv_count = 0` | `read_header` devuelve `Ok` |
+  | `tensor_count_sobre_el_limite_es_corrupt` *(en `header.rs`)* | `tensor_count = restantes / 32 + 1`, `kv_count = 0` | `Err(Corrupt(_))` |
+
+  La cota de `tensor_count` (rechazo de un `tensor_count` imposible) la aplica `read_header` y la cubre `tensor_count_imposible_es_corrupt` de T2; `count_parameters` recibe un `tensor_count` ya acotado y no la repite. Los cuatro tests de límite se añaden en el módulo de tests de `header.rs`, junto a los de T2.
 
 ### T4 — Resumen del modelo
 - **Ficheros/módulos:** `crates/core/src/gguf/summary.rs`, `crates/core/src/gguf/file_type.rs`, `crates/core/src/gguf/mod.rs` (reexportaciones)
