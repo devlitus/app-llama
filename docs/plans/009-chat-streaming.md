@@ -381,9 +381,9 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** —
 - **Cubre:** CA8
 - **Subtareas:**
-  - [ ] T7.1 Instancia de `markdown-it` con `html: false`, `linkify: false` y `typographer: false`.
-  - [ ] T7.2 `md.validateLink` (en la instancia) con lista blanca de esquemas `http:`, `https:` y `mailto:`, más rutas relativas y anclas `#`.
-  - [ ] T7.3 Reglas del renderer:
+  - [x] T7.1 Instancia de `markdown-it` con `html: false`, `linkify: false` y `typographer: false`.
+  - [x] T7.2 `md.validateLink` (en la instancia) con lista blanca de esquemas `http:`, `https:` y `mailto:`, más rutas relativas y anclas `#`.
+  - [x] T7.3 Reglas del renderer:
     - `image` → se renderiza como texto `[imagen: alt]`, sin `<img>`;
     - `link_open` → añade `rel="noopener noreferrer"`;
     - `th_open`/`td_open` → si el token trae `style="text-align:X"`, se quita y se añade `class="align-X"`. Las clases `align-left`, `align-center` y `align-right` van en `ui/src/app.css` (CSP `style-src 'self'`).

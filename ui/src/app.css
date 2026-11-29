@@ -98,3 +98,15 @@ main {
 .log-line.stderr {
   color: #c0392b;
 }
+
+.align-left {
+  text-align: left;
+}
+
+.align-center {
+  text-align: center;
+}
+
+.align-right {
+  text-align: right;
+}

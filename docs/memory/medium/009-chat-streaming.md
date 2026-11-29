@@ -160,3 +160,26 @@ estado: abierto
 
 - **aserto-debil** — El reducer newConversation no tenía test sobre nextRequestId; la mutación con initialState pasaba los 20 tests. (C2)
 - **condicion-sin-test** — ningun test comprueba que tras newConversation y un send nuevo los eventos del requestId anterior se ignoran; reiniciar nextRequestId a 0 pasaria todos los tests (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | ae980a6a7ca226e50 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 markdown seguro con markdown-it 15 (html off, lista blanca de esquemas, imagenes como texto, alineacion a clases) y 15 tests
+- C1 · reviewer · T7 markdown seguro aprobado; 30 vectores de bypass probados a mano sobre markdown-it 15.0.3 sin hallazgos de seguridad
+
+### Decisiones
+
+- **analizador-null-ante-duda** — isSafeLink rechaza si decodeURIComponent falla (fail-closed); %FF legitimo queda como texto, aceptable (C1)
+- **aserto-por-identidad** — los tests de T7 parsean con DOMParser y comprueban etiquetas, atributos y href (C1)
+- **csp-estricta** — tablas alineadas pasan style a class align-*, sin style en linea ni en td ni en th (C1)
+
+### Errores
+
+- **condicion-sin-test** — rechazo de rutas // y enlaces con %20 o autolinks <javascript:> sin test propio (minor) (C1)
