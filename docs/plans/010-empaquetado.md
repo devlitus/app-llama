@@ -50,8 +50,9 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - DMG: <https://v2.tauri.app/distribute/dmg/>. En CI no se aplican las posiciones de los iconos (tauri#1731), así que se deja el diseño por defecto.
 - Iconos: <https://v2.tauri.app/develop/icons/>. `tauri icon [fuente]` parte de un PNG o SVG cuadrado con transparencia y genera `icon.icns`, `icon.ico` y varios `*.png` en `src-tauri/icons`.
 - Pipeline de GitHub: <https://v2.tauri.app/distribute/pipelines/github/>
-  - Acción `tauri-apps/tauri-action@v1`, con `permissions: contents: write`.
+  - Acción `tauri-apps/tauri-action@v1`. La doc oficial le da `permissions: contents: write`, pero eso solo hace falta para subir a una release; en este plan **no sube nada** (decisión de diseño 6, issue #156) y su job queda en `contents: read`.
   - Entradas: `releaseId`, `tagName`, `releaseDraft`, `projectPath`, `tauriScript`, `args` y `uploadUpdaterJson`. Salidas: `artifactPaths` y `appVersion` (<https://github.com/tauri-apps/tauri-action>).
+  - Con `releaseId`, la acción (`src/upload-release-assets.ts`) exige `process.env.GITHUB_TOKEN` para subir; sin él, el build falla en la subida (revisión de T8, issue #156). Sin `releaseId` ni `tagName`, solo construye.
   - El ejemplo oficial construye macOS con dos entradas de matriz, `aarch64` y `x86_64`.
 
 ### Decisiones de diseño
@@ -79,9 +80,10 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
    - En Windows, con certificado, el thumbprint se inyecta en el build con `tauri build --config <json temporal>`. Ningún dato de firma se versiona.
    - Notarización: solo con Apple ID (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`). La variante con clave de API de App Store Connect queda fuera de alcance.
    - Durante el MVP **no hay certificados** (decisión del usuario): la ruta firmada queda preparada y sin probar. Todas las releases del MVP salen con firma ad hoc en macOS y sin firma en Windows.
-6. **Release en borrador, creado una sola vez.**
-   - Un job `create-release` valida el tag y crea el borrador (o reutiliza el borrador de ese tag si se relanza el workflow). Pasa `releaseId` a los jobs de build, para evitar que dos jobs de la matriz creen dos borradores.
-   - Un job final sube `SHA256SUMS.txt`.
+6. **Release en borrador, creado una sola vez; solo un job escribe en ella** (decisión del usuario tras la revisión de T8, issue #156).
+   - Un job `create-release` valida el tag y crea el borrador (o reutiliza el borrador de ese tag si se relanza el workflow). Expone `release_id`, que consume **solo** el job de subida, no `build`. Como un único job crea el borrador y un único job sube, dos jobs de la matriz nunca crean dos borradores.
+   - El job `build` (matriz) tiene `permissions: contents: read`, checkout con `persist-credentials: false`, y **no** recibe `releaseId`, `tagName` ni token: tauri-action solo construye, ni en PR ni en tags. Así el token con escritura nunca está al alcance de `npm ci` ni de los `build.rs`, que ejecutan código de dependencias, tampoco en PR de ramas del propio repo.
+   - Un job final `publish-assets` (antes `checksums`; solo en tags, `needs: [create-release, build]`, `contents: write`) descarga los artefactos `instaladores-*`, genera `SHA256SUMS.txt` y sube al borrador los tres instaladores **y** `SHA256SUMS.txt` con `--clobber`. No ejecuta `npm ci` ni compila nada.
    - Publicar el borrador lo hace un humano.
 7. **Ensayo en los PR.** El mismo workflow se ejecuta en los `pull_request` que tocan ficheros de empaquetado:
    - Construye sin firmar y **sin acceso a secretos de firma**.
@@ -108,14 +110,14 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
   - no se crea ninguna release.
 - **CA5** — Dado el tag `v<versión del paquete app-llama según cargo metadata>` (hoy `v0.1.0`, definida en `[workspace.package]` del `Cargo.toml` raíz) sin secretos de firma, cuando se empuja, entonces:
   - existe **un** borrador de release (no publicado) con ese tag;
-  - contiene un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`;
+  - contiene un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`, todos subidos por el job `publish-assets` (en el log de `build` no aparece ninguna subida a la release);
   - con los cuatro ficheros descargados en una carpeta de Windows, `sha256sum -c SHA256SUMS.txt` (Git Bash) imprime `OK` para los tres instaladores y sale con 0. (No hay Mac: la orden equivalente de macOS, `shasum -a 256 -c`, solo se documenta.)
 - **CA6** — Dado un tag que no coincide con la versión (por ejemplo `v0.2.0` con `0.1.0`), o con formato no admitido (`v0.1.0-beta.1`, `v256.0.0`), cuando se empuja, entonces `create-release` falla con un mensaje que nombra la versión esperada, no se construye nada y no se crea ninguna release.
 - **CA7** — Dado el entorno de un job, cuando se resuelve la firma con `node scripts/signing-env.mjs`, entonces se cumplen las tablas de T5:
   - sin secretos: modo `adhoc` (macOS) o `unsigned` (Windows), sin exportar variables;
   - con un grupo completo: se exportan solo las variables de ese grupo;
   - con un grupo a medias: sale con 1 y nombra los secretos que faltan, sin imprimir ningún valor.
-- **CA8** — Dado `release.yml`, cuando se busca `rg -n "secrets\.(APPLE|WINDOWS)" .github/workflows/release.yml`, entonces todas las coincidencias están en pasos con `if: startsWith(github.ref, 'refs/tags/v')`. Un PR nunca recibe secretos de firma.
+- **CA8** — Dado `release.yml`, cuando se busca `rg -n "secrets\.(APPLE|WINDOWS)" .github/workflows/release.yml`, entonces todas las coincidencias están en pasos con `if: startsWith(github.ref, 'refs/tags/v')`. Un PR nunca recibe secretos de firma. Además, solo los jobs `create-release` y `publish-assets` declaran `contents: write`; el job `build` declara `contents: read`, su checkout lleva `persist-credentials: false` y `rg -n "releaseId|GITHUB_TOKEN" .github/workflows/release.yml` no devuelve ninguna línea dentro de `build` (issue #156).
 - **CA9** — Dado `docs/`, cuando se revisa, entonces:
   - existen `docs/empaquetado.md` (cómo publicar una versión, lista de secretos y cómo activar la firma), `docs/instalacion-sin-firma.md` (Gatekeeper en macOS 14 y 15+, SmartScreen y Smart App Control en Windows, verificación de SHA256) y `docs/checklist-prueba-mac.md`;
   - `rg -n "^## " docs/instalacion-sin-firma.md` devuelve al menos las secciones `macOS`, `Windows` y `Verificar la descarga`.
@@ -374,33 +376,46 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
   - CA4 se comprueba en vivo en T11.1;
   - `rg -n "secrets\.(APPLE|WINDOWS)" .github/workflows/release.yml` no devuelve nada tras T7.
 
-### T8 — Workflow: borrador de release por tag y SHA256SUMS (developer)
-- **Ficheros/módulos:** `.github/workflows/release.yml`
+### T8 — Workflow: borrador de release por tag, subida de instaladores y SHA256SUMS (developer)
+- **Ficheros/módulos:** `.github/workflows/release.yml`, `docs/empaquetado.md` (párrafos de los jobs)
 - **Depende de:** T4, T7
-- **Cubre:** CA5, CA6
+- **Cubre:** CA5, CA6, CA8 (permisos)
+- **Ajuste tras la revisión de T8 (issue #156, decisión del usuario):** `build` no sube nada a la release ni tiene escritura; toda la subida la hace `publish-assets`. Motivos: tauri-action con `releaseId` exige `GITHUB_TOKEN` y fallaría en tags; y dar `contents: write` a `build` deja el token persistido por `actions/checkout` en `.git/config` al alcance de `npm ci` y de los `build.rs`.
 - **Subtareas:**
-  - [ ] T8.1 Job `create-release`:
+  - [x] T8.1 Job `create-release`:
     - `if: startsWith(github.ref, 'refs/tags/v')`, `runs-on: ubuntu-latest` (solo scripting: no construye para Linux), `permissions: contents: write`;
     - pasos: checkout, setup-node, toolchain y `node scripts/check-release-tag.mjs "$GITHUB_REF_NAME"`;
     - después lista las releases con `gh api repos/$GITHUB_REPOSITORY/releases --paginate` y decide con `pickDraftRelease`, a través de un subcomando `pick-draft` de `check-release-tag.mjs` que lee el JSON por stdin;
     - si toca crear, `gh api -X POST repos/$GITHUB_REPOSITORY/releases -f tag_name=… -f name="app-llama $GITHUB_REF_NAME" -F draft=true -f body="Instaladores sin firmar salvo que se indique. Ver docs/instalacion-sin-firma.md."`;
-    - salida `release_id`.
-  - [ ] T8.2 Job `build`:
-    - `needs: create-release` solo en tags. Se usa `if: always() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped')`, y en los PR `create-release` queda en `skipped`;
-    - en tags, `permissions: contents: write` y `releaseId: ${{ needs.create-release.outputs.release_id }}`;
-    - si `create-release` falla, `build` no corre (CA6).
-  - [ ] T8.3 Job `checksums`:
-    - `needs: build`, solo en tags, en `ubuntu-latest`;
-    - descarga los artefactos `instaladores-*` (`actions/download-artifact@v4`, `merge-multiple: true`);
-    - ejecuta `node scripts/release-artifacts.mjs merge`;
-    - sube el fichero con `gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber`.
-  - [ ] T8.4 La release **nunca** se publica desde el workflow: nada de `releaseDraft: false` ni `gh release edit --draft=false`.
-- **Tests unitarios:** la lógica está en T4 (`pickDraftRelease`, `checkTag`) y T6 (`formatSha256Sums`). **Verificación:** en vivo en T11.2 y T11.3.
+    - salida `release_id`, que consume solo `publish-assets` (T8.3), nunca `build`.
+  - [x] T8.2 Job `build`:
+    - `needs: create-release` (en los PR `create-release` queda en `skipped`) con `if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') }}`. **No** se usa `always()`: con `always()`, cancelar el run no detiene los builds (hallazgo minor de la revisión de T8);
+    - si `create-release` falla, `build` no corre (CA6);
+    - `permissions: contents: read` a nivel de job, siempre (en PR y en tags);
+    - `actions/checkout@v4` con `persist-credentials: false` (refuerzo: el token no queda en `.git/config`);
+    - tauri-action **sin** `releaseId`, **sin** `tagName` y **sin** `env: GITHUB_TOKEN`, también en tags: solo construye. Los instaladores salen del job únicamente como artefactos `instaladores-*` (T7.4, T7.5);
+    - se elimina el comentario o la doc que justifiquen `contents: write` en `build`.
+  - [x] T8.3 Job `publish-assets` (renombra el antiguo `checksums`):
+    - `needs: [create-release, build]`, `if: startsWith(github.ref, 'refs/tags/v')` (si `build` falla o se cancela, no corre), `runs-on: ubuntu-latest`, `permissions: contents: write`;
+    - checkout con `persist-credentials: false` (solo para tener `scripts/`), setup-node; **sin** `npm ci` ni toolchain de Rust;
+    - descarga los artefactos `instaladores-*` a `dist/` (`actions/download-artifact@v4`, `pattern: instaladores-*`, `merge-multiple: true`);
+    - ejecuta `node scripts/release-artifacts.mjs merge dist` (genera `dist/SHA256SUMS.txt` a partir de los `SHA256SUMS-*.txt`);
+    - antes de subir, comprueba que en `dist/` hay exactamente un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt` (los `SHA256SUMS-<p>.txt` intermedios no se suben);
+    - sube los cuatro ficheros al borrador con `GH_TOKEN: ${{ github.token }}` y `gh release upload "$GITHUB_REF_NAME" <los cuatro ficheros> --clobber --repo "$GITHUB_REPOSITORY"`. Si en T11.2 `gh` no encuentra el borrador por tag, se sube por `release_id` (`needs.create-release.outputs.release_id`) con `gh api` a `uploads.github.com`; se decide con el log real;
+    - `--clobber` hace idempotente el relanzamiento de un tag fallido sobre el borrador reutilizado (T10.3).
+  - [x] T8.4 La release **nunca** se publica desde el workflow: nada de `releaseDraft: false` ni `gh release edit --draft=false`.
+  - [x] T8.5 `docs/empaquetado.md`: los párrafos de los jobs `build` y `checksums` se reescriben según T8.2 y T8.3 (nombre `publish-assets`, `contents: read` en `build`, sin `releaseId`, quién sube qué).
+- **Tests unitarios:** la lógica está en T4 (`pickDraftRelease`, `checkTag`) y T6 (`formatSha256Sums`). **Verificación:**
+  - en vivo en T11.2 y T11.3;
+  - el segundo `rg` de CA8 no devuelve líneas dentro de `build`;
+  - `rg -n "always\(\)" .github/workflows/release.yml` no devuelve nada;
+  - `rg -n "checksums:" .github/workflows/release.yml` no devuelve nada (el job se llama `publish-assets`).
 
 ### T9 — Workflow: firma opcional en tags (developer)
 - **Ficheros/módulos:** `.github/workflows/release.yml`, `docs/empaquetado.md` (sección "Firma")
 - **Depende de:** T5, T8
 - **Cubre:** CA7, CA8
+- **Nota (issue #156):** la firma y la notarización ocurren **dentro del build** (las ejecuta Tauri al empaquetar), así que no dependen de `releaseId` ni de que `build` suba nada. Las variables `APPLE_*`/`WINDOWS_*` siguen llegando solo al job `build` y solo en tags; `build` mantiene `contents: read` aunque firme. `publish-assets` sube los instaladores ya firmados tal como salen en los artefactos `instaladores-*`, sin tocarlos.
 - **Subtareas:**
   - [ ] T9.1 Paso "Resolver firma", con `if: startsWith(github.ref, 'refs/tags/v')` y `id: signing`:
     - `env` con los `secrets.APPLE_*` (6) y `secrets.WINDOWS_*` (2) solo en este paso;
@@ -414,7 +429,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
     - añade `--config <ruta>` a la salida `extra_args`;
     - `WINDOWS_TIMESTAMP_URL` es una variable de repositorio (`vars.`), no un secreto.
   - [ ] T9.3 El `args` de tauri-action pasa a `${{ matrix.args }} ${{ steps.windows-cert.outputs.extra_args }}`. Las variables `APPLE_*` llegan a Tauri por `$GITHUB_ENV`, y solo si el grupo estaba completo.
-  - [ ] T9.4 En macOS con `mode == 'signed'`, el log debe mostrar `Authority=Developer ID Application` (`codesign -dv`). Con `notarize == 'true'`, además, `spctl -a -vv -t install` sobre el `.dmg` → `accepted` y `source=Notarized Developer ID`. Estos pasos solo corren en ese modo.
+  - [ ] T9.4 En macOS con `mode == 'signed'`, el log debe mostrar `Authority=Developer ID Application` (`codesign -dv`). Con `notarize == 'true'`, además, `spctl -a -vv -t install` sobre el `.dmg` de `$RUNNER_TEMP/dist` (el mismo fichero que se sube como artefacto y que después publica `publish-assets`) → `accepted` y `source=Notarized Developer ID`. Estos pasos corren en el job `build`, antes de `upload-artifact`, y solo en ese modo.
   - [ ] T9.5 `docs/empaquetado.md` § "Firma":
     - tabla de secretos (nombre, plataforma, grupo, cómo obtenerlo);
     - regla de grupos completos;
@@ -459,7 +474,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
     - subir la versión en `[workspace.package] version` del `Cargo.toml` **raíz** (no en `src-tauri/Cargo.toml`, que la hereda) y actualizar `Cargo.lock` (con `cargo update --workspace`, que solo toca los miembros del workspace), todo por PR; comprobar con `node scripts/check-release-tag.mjs vX.Y.Z` que sale con 0;
     - tras el merge, `git tag vX.Y.Z` sobre `main` y `git push origin vX.Y.Z`;
     - revisar el borrador, pasar la checklist de Mac si hay un Mac disponible (si no, indicarlo en las notas de la release) y publicar a mano;
-    - cómo relanzar un tag fallido (borrar borrador y tag, o relanzar el workflow, que reutiliza el borrador).
+    - cómo relanzar un tag fallido: borrar borrador y tag, o relanzar el workflow (*Re-run all jobs*), que reutiliza el borrador (`create-release`) y vuelve a subir los cuatro ficheros con `--clobber` (`publish-assets`), sobrescribiendo los que hubiera de un intento anterior. Si solo falló `publish-assets`, basta con *Re-run failed jobs*, porque los artefactos `instaladores-*` del run siguen disponibles.
 - **Tests unitarios:** no aplica (documentación). **Verificación:**
   - el `rg` de CA9;
   - el reviewer comprueba que cada orden de la doc coincide con `release.yml` y con los scripts (nombres de ficheros, secretos y subcomandos).
@@ -495,8 +510,10 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 |---|---|
 | `APPLE_SIGNING_IDENTITY` del entorno no sustituye al `"-"` de `tauri.macos.conf.json` | T9.4 comprueba `Authority=Developer ID Application` en el primer build firmado. Si falla, el plan alternativo es que `signing-env.mjs` genere un `--config` con la identidad, como ya se hace en Windows |
 | Tauri trata una variable definida pero vacía como presente e intenta firmar | No se exportan variables vacías: solo los grupos completos, a través de `$GITHUB_ENV` (T5) |
-| Dos jobs de la matriz crean dos borradores para el mismo tag | `create-release` crea o reutiliza el borrador una sola vez y pasa `releaseId` (T4.4, T8.1) |
-| `gh release upload` no encuentra un borrador por tag | Si falla en T11.2, se sube con `gh api` a `uploads.github.com` usando `release_id`. Se decide en la revisión de T8 con el log real |
+| Dos jobs de la matriz crean dos borradores para el mismo tag | `create-release` crea o reutiliza el borrador una sola vez (T4.4, T8.1) y pasa `release_id` solo a `publish-assets`; la matriz `build` no recibe `releaseId`, así que tauri-action no crea ni toca releases (T8.2, issue #156) |
+| `gh release upload` no encuentra un borrador por tag | Si falla en T11.2, `publish-assets` sube con `gh api` a `uploads.github.com` usando `needs.create-release.outputs.release_id`. Se decide con el log real de T11.2 |
+| El token con escritura queda al alcance de código de dependencias (`npm ci`, `build.rs`) | `build` con `contents: read` y `persist-credentials: false`; la escritura solo la tienen `create-release` y `publish-assets`, que no instalan dependencias ni compilan (T8.2, T8.3, CA8, issue #156) |
+| Cancelar el run no detiene los builds | `build` usa `!cancelled()` en lugar de `always()` (T8.2) |
 | Gatekeeper en macOS 15+ hace más difícil abrir apps sin notarizar | Documentado paso a paso (T10.1); la notarización queda lista para cuando haya cuenta de Apple Developer |
 | Smart App Control bloquea el instalador sin firma en Windows 11 | Documentado (T10.1); la firma de Windows está lista para activarse con secretos |
 | `upgradeCode` cambiado por error rompe las actualizaciones del `.msi` | Regla `upgrade-code` en el gate (T1) y documentación de que es inmutable (T3.2) |

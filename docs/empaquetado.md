@@ -36,3 +36,11 @@ Fichero: `.github/workflows/release.yml`.
 - **Decisiones de T7.4:**
   - El paso de selección usa `shell: bash` para que `$RUNNER_TEMP` se expanda igual en Windows y macOS.
   - `artifactPaths` se pasa por `env: ARTIFACT_PATHS` y no se interpola en el script, para que el contenido de la salida del paso anterior nunca se interprete como código de shell.
+
+### Borrador de release y sumas de verificación
+
+- **Job `create-release`** (solo en tags `v*`, `ubuntu-latest`, `contents: write`): valida el tag con `scripts/check-release-tag.mjs`, lista las releases con `gh api --paginate` y decide con `check-release-tag.mjs pick-draft <tag>` (lee el JSON por stdin; `--paginate` concatena un array por página y `parsePaginatedReleases` los une). Reutiliza el borrador existente o crea uno con `gh api -X POST`, y expone `release_id`. Falla si el tag ya está publicado o hay varios borradores.
+- **Job `build`:** `needs: create-release` con `if: ${{ !cancelled() && (result == 'success' || 'skipped') }}` (no `always()`: cancelar el run detiene los builds). En los PR `create-release` queda `skipped`; si falla en un tag, `build` no corre. Solo construye: tauri-action no recibe `releaseId`, `tagName` ni token, y los instaladores salen del job como artefactos `instaladores-*`.
+- **Permisos de `build`:** `contents: read` siempre y checkout con `persist-credentials: false`. `build` ejecuta código de dependencias (`npm ci`, `build.rs`), así que el token con escritura nunca está a su alcance (issue #156).
+- **Job `publish-assets`** (solo en tags, `needs: [create-release, build]`, `contents: write`, sin `npm ci` ni compilación): descarga los artefactos `instaladores-*` con `merge-multiple`, ejecuta `release-artifacts.mjs merge dist`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`, y sube los cuatro al borrador con `gh release upload "$GITHUB_REF_NAME" … --clobber`. Es el único job que sube instaladores. Si `gh` no encontrase el borrador por tag, la alternativa es subir con `release_id` (se decide con el log real en T11.2).
+- **Publicación:** el workflow nunca publica la release; pasar de borrador a publicada es un paso manual.

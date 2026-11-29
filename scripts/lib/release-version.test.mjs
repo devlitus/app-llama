@@ -4,6 +4,7 @@ import {
   appVersionFromMetadata,
   checkReleaseVersion,
   checkTag,
+  parsePaginatedReleases,
   pickDraftRelease,
 } from "./release-version.mjs";
 
@@ -97,4 +98,31 @@ test("varios_borradores_rechazados", () => {
     { id: 5, tag_name: "v0.1.0", draft: true },
   ];
   assert.throws(() => pickDraftRelease(releases, "v0.1.0"), Error);
+});
+
+test("paginado_un_solo_array", () => {
+  assert.deepEqual(parsePaginatedReleases('[{"id":1}]'), [{ id: 1 }]);
+});
+
+test("paginado_arrays_concatenados", () => {
+  const text = '[{"id":1}][{"id":2}]\n[{"id":3}]';
+  assert.deepEqual(parsePaginatedReleases(text), [{ id: 1 }, { id: 2 }, { id: 3 }]);
+});
+
+test("paginado_ignora_corchetes_dentro_de_cadenas", () => {
+  const text = '[{"body":"a ][ \\" ] b"}][{"id":2}]';
+  assert.deepEqual(parsePaginatedReleases(text), [{ body: 'a ][ " ] b' }, { id: 2 }]);
+});
+
+test("paginado_vacio_es_sin_releases", () => {
+  assert.deepEqual(parsePaginatedReleases(""), []);
+  assert.deepEqual(parsePaginatedReleases("[]\n[]"), []);
+});
+
+test("paginado_rechaza_json_que_no_es_array", () => {
+  assert.throws(() => parsePaginatedReleases('{"message":"Not Found"}'), /array/);
+});
+
+test("paginado_rechaza_array_sin_cerrar", () => {
+  assert.throws(() => parsePaginatedReleases('[{"id":1}'), /incompleto/);
 });

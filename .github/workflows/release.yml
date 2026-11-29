@@ -26,8 +26,55 @@ permissions:
   contents: read
 
 jobs:
+  create-release:
+    name: Borrador de release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Toolchain Rust (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Validar tag contra la versión de la app
+        run: node scripts/check-release-tag.mjs "$GITHUB_REF_NAME"
+
+      - name: Crear o reutilizar el borrador
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          choice="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            | node scripts/check-release-tag.mjs pick-draft "$GITHUB_REF_NAME")"
+          if grep -qx "action=create" <<<"$choice"; then
+            id="$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$GITHUB_REF_NAME" \
+              -f name="app-llama $GITHUB_REF_NAME" \
+              -F draft=true \
+              -f body="Instaladores sin firmar salvo que se indique. Ver docs/instalacion-sin-firma.md." \
+              --jq .id)"
+            echo "release_id=$id" >> "$GITHUB_OUTPUT"
+          else
+            grep '^release_id=' <<<"$choice" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Instaladores (${{ matrix.platform }})
+    needs: create-release
+    # create-release se salta en los PR; si falla en un tag, build no corre.
+    if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') }}
+    # build ejecuta código de dependencias (npm ci, build.rs): sin escritura ni token.
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -41,6 +88,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -105,3 +154,47 @@ jobs:
           name: instaladores-${{ matrix.platform }}
           path: ${{ runner.temp }}/dist
           if-no-files-found: error
+
+  publish-assets:
+    name: Subir instaladores y SHA256SUMS
+    needs: [create-release, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: instaladores-*
+          merge-multiple: true
+          path: dist
+
+      - name: Unir sumas de verificación
+        run: node scripts/release-artifacts.mjs merge dist
+
+      - name: Comprobar que están los cuatro ficheros
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for pattern in "*.msi" "*-setup.exe" "*.dmg"; do
+            files=(dist/$pattern)
+            [ "${#files[@]}" -eq 1 ] || { echo "se esperaba un $pattern, hay ${#files[@]}"; exit 1; }
+          done
+          [ -f dist/SHA256SUMS.txt ] || { echo "falta dist/SHA256SUMS.txt"; exit 1; }
+
+      - name: Subir al borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload "$GITHUB_REF_NAME" \
+            dist/*.msi dist/*-setup.exe dist/*.dmg dist/SHA256SUMS.txt \
+            --clobber --repo "$GITHUB_REPOSITORY"

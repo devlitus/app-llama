@@ -177,3 +177,33 @@ estado: abierto
 
 - **aserto-debil** — tauriScript con `--` final rompía el build universal de macOS (#155). (C2 · #155)
 - **tauriscript-doble-separador** — tauri-action añade su propio -- con npm; el -- de tauriScript envia --target a cargo #155 (C1 · #155)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a5747626b722e6c66 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | aa92b4eb47bb08dfb | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 jobs create-release y checksums, build con needs, subcomando pick-draft y parsePaginatedReleases
+- C1 · reviewer · T8 ciclo 1: create-release, build condicionado y checksums correctos, pero tauri-action sin GITHUB_TOKEN rompe la subida en tags
+- C2 · developer · T8 ciclo 2: build sin releaseId/token con contents read, job publish-assets sube los cuatro ficheros con gh (#156)
+- C2 · reviewer · T8 C2 aprobado; #156 corregido (build en contents read, publish-assets sube todo) y cerrado; gate verde y rg de T8/CA8 limpios
+
+### Decisiones
+
+- **aserto-por-identidad** — parsePaginatedReleases en lib con scanner de profundidad que respeta cadenas, por la salida concatenada de gh --paginate (C1)
+- **fuera-de-alcance-respetado** — build sin releaseId ni token; solo create-release y publish-assets escriben, publish-assets sin npm ci ni toolchain (C2)
+- **limitacion-documentada** — subida por tag con gh release upload; alternativa por release_id se decide con el log real de T11.2 (C1, C2)
+- **tdd-verificado-por-mutacion** — parsePaginatedReleases: 9 de 10 mutantes muertos; el superviviente (inString final) es casi equivalente (C1)
+
+### Errores
+
+- **accion-sin-token** — tauri-action@v1 exige env GITHUB_TOKEN para subir con releaseId; sin él el build falla en todos los tags (#156) (C1 · #156)
+- **always-impide-cancelar** — build usa always() en vez de !cancelled(): cancelar el run no detiene los builds en curso (C1)
+- **aserto-debil** — docs/empaquetado.md:43 resume el if de build como pseudoexpresion (result == 'success' || 'skipped'), minor sin issue (C2 · #156)
+- **token-escritura-en-pr** — build con contents write y checkout con credenciales persistidas expone un token de escritura a npm ci y build.rs, también en los PR (C1)

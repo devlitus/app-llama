@@ -48,3 +48,38 @@ export function pickDraftRelease(releases, tag) {
   }
   return sameTag.length === 1 ? { action: "reuse", id: sameTag[0].id } : { action: "create" };
 }
+
+// `gh api --paginate` concatena un array JSON por página (`][`), que no es JSON válido.
+function splitTopLevelArrays(text) {
+  const chunks = [];
+  let depth = 0;
+  let start = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+    } else if (char === '"') {
+      inString = true;
+    } else if (char === "[" || char === "{") {
+      if (depth === 0) start = index;
+      depth += 1;
+    } else if (char === "]" || char === "}") {
+      depth -= 1;
+      if (depth === 0) chunks.push(text.slice(start, index + 1));
+    }
+  }
+  if (depth !== 0 || inString) throw new Error("JSON paginado incompleto");
+  return chunks;
+}
+
+export function parsePaginatedReleases(text) {
+  return splitTopLevelArrays(text).flatMap((chunk) => {
+    const page = JSON.parse(chunk);
+    if (!Array.isArray(page)) throw new Error("se esperaba un array de releases por página");
+    return page;
+  });
+}
