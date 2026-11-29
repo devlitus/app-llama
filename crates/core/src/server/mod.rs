@@ -5,6 +5,7 @@ pub mod logs;
 pub mod port;
 pub mod process;
 pub mod state;
+pub mod supervisor;
 #[cfg(test)]
 mod test_support;
 #[cfg(windows)]
@@ -16,3 +17,6 @@ pub use logs::{DEFAULT_CAPACITY, DEFAULT_MAX_LINE_BYTES, LogBuffer, LogLine, Str
 pub use port::{PortChecker, TcpPortChecker, suggest_free_port};
 pub use process::{ProcessSpawner, ServerProcess, SpawnError, TokioSpawner};
 pub use state::{ErrorKind, InvalidTransition, ServerEvent, ServerState, transition};
+pub use supervisor::{
+    RunningServer, ServerDeps, ServerSink, ServerSupervisor, StartError, StopError,
+};

@@ -230,3 +230,34 @@ estado: abierto
 
 - **condicion-sin-test** — la emision de startup_note como primera linea de stderr en TokioProcess::new no tiene test (minor) (C1)
 - **safety-sin-comentario** — unsafe mem::zeroed() del test job_se_crea_con_kill_on_close sin comentario SAFETY, contra T9.3 (minor) (C1)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a6524b6fbb0550d6d | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | a3b9b88bfde851a0d | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 supervisor del ciclo de vida (supervisor.rs) con tarea dueña del proceso, 27 tests y dobles en test_support, gate verde
+- C1 · reviewer · Supervisor T10 sólido (sin Mutex a través de await largos, kill antes de Error, drenaje en parada) pero pierde las últimas líneas cuando el proceso sale solo
+- C2 · developer · T10 ciclo 2: drenaje hasta EOF acotado tras wait, shutdown espera a la parada en curso, comentario de kill_order corregido
+- C2 · reviewer · T10 ciclo 2: #121 resuelto con drenaje hasta EOF acotado (2 s); shutdown espera parada en curso; gate verde, 30 ejecuciones estables
+
+### Decisiones
+
+- **condicion-sin-test** — stop_in_progress se mantiene a través de await, pero solo stop lo toma y el orden es siempre stop_in_progress->inner: sin interbloqueo ni bloqueo de state/logs/running/start (C2)
+- **fuera-de-alcance-respetado** — Publicar Error tras confirmar el kill (estado Starting hasta 5 s) es correcto y suficiente sin id de generación (C1)
+- **limitacion-documentada** — Sin drenaje try_recv tras la salida (no testeable); líneas del hijo real aún en vuelo al salir podrían faltar en el tail (C1)
+- **refactor-equivalente** — stop() serializado con un Mutex<()> (stop_in_progress); shutdown reutiliza stop y por tanto espera sin lógica extra (C1, C2)
+
+### Errores
+
+- **aserto-debil** — #121 salida tardía perdida tras wait(): cubierto con test de salida tardía y mutación comprobada (C2 · #121)
+- **codigo-muerto** — El comentario de que kill_order se cierra si desaparece el supervisor es falso: ciclo Arc<Shared> -> Run -> Sender (C1)
+- **condicion-sin-test** — minor: un stop() en cola tras otro puede parar un servidor arrancado entre ambos (ventana estrecha, sin test) (C2)
+- **fixture-distinto-del-plan** — shutdown() -> () y BinaryNotFound sin ruta no se reflejan en el plan (C1)
+- **reserva-sin-test** — Tras wait() no se drena el canal hasta EOF: las últimas líneas faltan en Error{Exited} y en la consola (CA6); es testeable con un fake de salida tardía, #121 (C1 · #121)
