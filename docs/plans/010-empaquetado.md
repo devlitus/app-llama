@@ -445,14 +445,14 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** T8, T9
 - **Cubre:** CA9
 - **Subtareas:**
-  - [ ] T10.1 `docs/instalacion-sin-firma.md`, con las secciones `## macOS`, `## Windows` y `## Verificar la descarga`:
+  - [x] T10.1 `docs/instalacion-sin-firma.md`, con las secciones `## macOS`, `## Windows` y `## Verificar la descarga`:
     - macOS 14 o anterior: clic derecho > Abrir;
     - macOS 15 o posterior: primer intento, luego Ajustes del Sistema > Privacidad y seguridad > "Abrir igualmente";
     - alternativa por terminal: `xattr -dr com.apple.quarantine "/Applications/<productName>.app"`, con la advertencia de que solo se haga con descargas verificadas;
     - mensaje "está dañada" y qué significa;
     - Windows: SmartScreen ("Más información" > "Ejecutar de todas formas"); Smart App Control de Windows 11 puede bloquear un instalador sin firma sin ofrecer omitirlo, y se explican las consecuencias de desactivarlo; diferencia entre `.msi` (requiere administrador) y `-setup.exe` (usuario actual);
     - verificación con `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` y `Get-FileHash`.
-  - [ ] T10.2 `docs/checklist-prueba-mac.md`: se escribe aunque no haya Mac; queda **pendiente de ejecutar** y lo dice en su cabecera. Lista de casillas con el resultado esperado de cada paso, más un apartado para anotar el modelo de Mac, la versión de macOS (13.3 o posterior) y la versión de la app:
+  - [x] T10.2 `docs/checklist-prueba-mac.md`: se escribe aunque no haya Mac; queda **pendiente de ejecutar** y lo dice en su cabecera. Lista de casillas con el resultado esperado de cada paso, más un apartado para anotar el modelo de Mac, la versión de macOS (13.3 o posterior) y la versión de la app:
     1. Descargar el `.dmg` de la release y verificar el SHA256.
     2. Montarlo y arrastrar a Aplicaciones.
     3. Primer arranque según `instalacion-sin-firma.md`.
@@ -470,7 +470,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
     15. Salir de la app → `pgrep llama-server` no devuelve nada.
     16. Desinstalar: borrar la app y el directorio de datos (ruta documentada) y comprobar que no queda nada.
     17. Repetir los pasos 3–6 en un Mac Intel, si hay uno disponible.
-  - [ ] T10.3 `docs/empaquetado.md` § "Publicar una versión":
+  - [x] T10.3 `docs/empaquetado.md` § "Publicar una versión":
     - subir la versión en `[workspace.package] version` del `Cargo.toml` **raíz** (no en `src-tauri/Cargo.toml`, que la hereda) y actualizar `Cargo.lock` (con `cargo update --workspace`, que solo toca los miembros del workspace), todo por PR; comprobar con `node scripts/check-release-tag.mjs vX.Y.Z` que sale con 0;
     - tras el merge, `git tag vX.Y.Z` sobre `main` y `git push origin vX.Y.Z`;
     - revisar el borrador, pasar la checklist de Mac si hay un Mac disponible (si no, indicarlo en las notas de la release) y publicar a mano;

@@ -235,3 +235,25 @@ estado: abierto
 
 - **array-a-argumentos-nativos** — $certificate.Thumbprint de Import-PfxCertificate con cadena se expande en varios argumentos y desplaza la ruta de salida #158 (C1 · #158)
 - **diagnostico-perdido** — codesign/spctl capturados en $() con set -e salen sin imprimir la salida cuando fallan (C1)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a8f316bdf857705c6 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 docs de instalación sin firma, checklist de Mac y publicar una versión; corrige la condición if de build (cierra #157)
+- C1 · reviewer · Docs de instalación sin firma, checklist de Mac y publicación coinciden con release.yml y scripts; gate verde; #157 cerrada; tres minor
+
+### Decisiones
+
+- **condicion-sin-test** — paso 8 de la checklist usa Obtener información en Finder, porque el título de la ventana no lleva versión (C1)
+- **limitacion-documentada** — Paso 8 de la checklist por Finder aceptado; se sugiere añadir la versión que muestra Ajustes (app_info) (C1)
+
+### Errores
+
+- **doc-inexacta** — "está dañada" remite a los pasos de Ajustes, que macOS no ofrece en ese caso, y la lista del directorio de datos omite library.json (C1)

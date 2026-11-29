@@ -40,7 +40,7 @@ Fichero: `.github/workflows/release.yml`.
 ### Borrador de release y sumas de verificación
 
 - **Job `create-release`** (solo en tags `v*`, `ubuntu-latest`, `contents: write`): valida el tag con `scripts/check-release-tag.mjs`, lista las releases con `gh api --paginate` y decide con `check-release-tag.mjs pick-draft <tag>` (lee el JSON por stdin; `--paginate` concatena un array por página y `parsePaginatedReleases` los une). Reutiliza el borrador existente o crea uno con `gh api -X POST`, y expone `release_id`. Falla si el tag ya está publicado o hay varios borradores.
-- **Job `build`:** `needs: create-release` con `if: ${{ !cancelled() && (result == 'success' || 'skipped') }}` (no `always()`: cancelar el run detiene los builds). En los PR `create-release` queda `skipped`; si falla en un tag, `build` no corre. Solo construye: tauri-action no recibe `releaseId`, `tagName` ni token, y los instaladores salen del job como artefactos `instaladores-*`.
+- **Job `build`:** `needs: create-release` con `if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') }}`: corre si el run no se canceló y `create-release` terminó bien o se saltó (no `always()`: cancelar el run detiene los builds). En los PR `create-release` queda `skipped`; si falla en un tag, `build` no corre. Solo construye: tauri-action no recibe `releaseId`, `tagName` ni token, y los instaladores salen del job como artefactos `instaladores-*`.
 - **Permisos de `build`:** `contents: read` siempre y checkout con `persist-credentials: false`. `build` ejecuta código de dependencias (`npm ci`, `build.rs`), así que el token con escritura nunca está a su alcance (issue #156).
 - **Job `publish-assets`** (solo en tags, `needs: [create-release, build]`, `contents: write`, sin `npm ci` ni compilación): descarga los artefactos `instaladores-*` con `merge-multiple`, ejecuta `release-artifacts.mjs merge dist`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`, y sube los cuatro al borrador con `gh release upload "$GITHUB_REF_NAME" … --clobber`. Es el único job que sube instaladores. Si `gh` no encontrase el borrador por tag, la alternativa es subir con `release_id` (se decide con el log real en T11.2).
 - **Publicación:** el workflow nunca publica la release; pasar de borrador a publicada es un paso manual.
@@ -74,3 +74,21 @@ La firma es opcional y solo se intenta en los tags `v*`; en los PR los pasos de 
 En macOS firmado, el job comprueba `Authority=Developer ID Application` con `codesign -dv`. Si además hay notarización, comprueba con `spctl -a -vv -t install` que el `.dmg` es `accepted` con `source=Notarized Developer ID`.
 
 **Aviso:** la ruta firmada no se ha podido probar sin certificados reales. Solo están verificados el ensayo en PR y los tags sin secretos (T11). El primer build firmado puede requerir ajustes; si `APPLE_SIGNING_IDENTITY` del entorno no sustituye al `"-"` de `tauri.macos.conf.json`, el plan alternativo es generar un `--config` con la identidad, como ya se hace en Windows.
+
+## Publicar una versión
+
+1. **Subir la versión** en un PR:
+   - Edita `[workspace.package] version` en el `Cargo.toml` **raíz**. No toques `src-tauri/Cargo.toml`, que la hereda (`version.workspace = true`); `crates/core` la hereda también.
+   - Actualiza `Cargo.lock` con `cargo update --workspace` (solo toca los miembros del workspace).
+   - Solo se admite `X.Y.Z` numérico (X e Y ≤ 255, Z ≤ 65535), sin prerelease, por el límite del `.msi`.
+   - Comprueba el tag esperado: `node scripts/check-release-tag.mjs vX.Y.Z` debe imprimir `version=X.Y.Z` y salir con 0.
+2. **Tras el merge**, desde `main` actualizado: `git tag vX.Y.Z` y `git push origin vX.Y.Z`. El tag debe ser exactamente `v` + la versión del paquete `app-llama`; si no, `create-release` falla y no se construye nada.
+3. **Revisar el borrador** de la release en GitHub (instaladores `.msi`, `-setup.exe`, `.dmg` y `SHA256SUMS.txt`). Si hay un Mac disponible, pasar [checklist-prueba-mac.md](checklist-prueba-mac.md); si no, indicarlo en las notas de la release.
+4. **Publicar a mano.** El workflow nunca publica.
+
+### Relanzar un tag fallido
+
+- Borrar el borrador y el tag y empezar de nuevo, o
+- **Re-run all jobs** del workflow: `create-release` reutiliza el borrador existente y `publish-assets` vuelve a subir los cuatro ficheros con `--clobber`, sobrescribiendo los de un intento anterior.
+- Si solo falló `publish-assets`, basta **Re-run failed jobs**: los artefactos `instaladores-*` del run siguen disponibles.
+- Si el tag ya está publicado, `create-release` falla a propósito: una release publicada no se sobrescribe.
