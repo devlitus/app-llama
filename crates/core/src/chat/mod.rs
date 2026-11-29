@@ -1,9 +1,13 @@
+mod client;
 mod error;
 mod protocol;
 mod registry;
 mod sse;
+#[cfg(test)]
+mod test_support;
 mod types;
 
+pub use client::{StreamOutcome, build_http_client, stream_chat};
 pub use error::ChatError;
 pub use protocol::{ChatRequest, StreamItem, build_request, decode_data};
 pub use registry::GenerationRegistry;

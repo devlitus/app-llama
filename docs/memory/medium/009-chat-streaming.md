@@ -80,3 +80,28 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — registro_admite_nueva_si_la_activa_esta_cancelada solo comprueba is_ok, no que el token nuevo este sin cancelar (minor) (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a79694b356db3f6f2 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 cliente stream_chat con cancelación y errores, servidor SSE de test y 14 tests en verde
+- C1 · reviewer · T4 cliente de streaming correcto; 14 tests de la tabla presentes, gate verde; solo hallazgos minor
+
+### Decisiones
+
+- **aserto-por-identidad** — el test del cuerpo compara con el propio request reparseado y fija CA3 con los literales "temperature":0.3 y "top_p":0.8; la forma exacta ya la fija T2 (C1)
+- **limitacion-documentada** — errores de send no de conexion y de lectura del cuerpo como Interrupted: aceptado, son cortes de transporte y no JSON/SSE invalido (C1)
+- **refactor-equivalente** — SseServer separa el guard de aborto (AbortOnDrop) para poder mover los receptores oneshot fuera (C1)
+- **reloj-real-en-test** — AwaitClientEof con oneshot sin timeout aceptado; verificado aparte que el socket se cierra al soltar el stream con el cliente HTTP vivo (C1)
+
+### Errores
+
+- **aserto-debil** — el test de cancelacion suelta el reqwest::Client dentro de run antes de esperar client_eof; no distingue cierre por soltar el stream de cierre por soltar el cliente (minor) (C1)
+- **condicion-sin-test** — tras cancelar en el sink se siguen emitiendo los deltas restantes del mismo trozo de red, y http_error lee el cuerpo sin atender a la cancelacion (minor) (C1)

@@ -271,23 +271,23 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T1, T2
 - **Cubre:** CA1, CA3, CA5, CA11
 - **Subtareas:**
-  - [ ] T4.1 Servidor de test `sse_server(script)`, siguiendo el patrón de `download::test_support::cutting_server`:
+  - [x] T4.1 Servidor de test `sse_server(script)`, siguiendo el patrón de `download::test_support::cutting_server`:
     - un `tokio::net::TcpListener` en `127.0.0.1:0` que lee la petición (cabeceras + cuerpo por `Content-Length`) y la devuelve al test por un `oneshot`;
     - escribe una respuesta HTTP/1.1 `Transfer-Encoding: chunked` (o con estado y cuerpo fijos para los casos HTTP) con un guion de trozos;
     - la secuencia se marca con canales (`mpsc`), **sin `sleep` ni `timeout`** (R3; memoria `reloj-real-en-test`: lo que no debe haber pasado se comprueba con `now_or_never`/`try_recv`);
     - al terminar informa si leyó EOF del cliente.
 
     Para el puerto cerrado se reutiliza `crate::download::test_support::closed_port()`.
-  - [ ] T4.2 `build_http_client()`: `no_proxy()` y `connect_timeout(5 s)`, sin timeout total.
-  - [ ] T4.3 `stream_chat`:
+  - [x] T4.2 `build_http_client()`: `no_proxy()` y `connect_timeout(5 s)`, sin timeout total.
+  - [x] T4.3 `stream_chat`:
     1. hace el POST a `{endpoint}/chat/completions` (`endpoint` = `endpoint_url(port)`, que ya termina en `/v1`) con `.json(request)`;
     2. si el estado no es 2xx, lee el cuerpo y extrae `error.message` (o usa el cuerpo en crudo) → `Http{status, message}`;
     3. si es 2xx, consume `bytes_stream()` con `SseDecoder` y `decode_data`, y emite `Delta` y `Reasoning`;
     4. guarda `finish_reason`;
     5. termina con `Ok(Completed)` ante `[DONE]`, o al llegar al EOF con un `finish_reason` ya visto;
     6. con EOF sin `[DONE]` ni `finish_reason` → `Err(Interrupted)`.
-  - [ ] T4.4 Cancelación: `tokio::select!` entre el siguiente trozo y `cancel.cancelled()`. Al cancelar se suelta el stream (se cierra el socket) y se devuelve `Ok(Cancelled)`. La comprobación también se hace antes de enviar.
-  - [ ] T4.5 Errores de conexión (`reqwest::Error::is_connect`) → `Connect(msg)`.
+  - [x] T4.4 Cancelación: `tokio::select!` entre el siguiente trozo y `cancel.cancelled()`. Al cancelar se suelta el stream (se cierra el socket) y se devuelve `Ok(Cancelled)`. La comprobación también se hace antes de enviar.
+  - [x] T4.5 Errores de conexión (`reqwest::Error::is_connect`) → `Connect(msg)`.
 - **Tests unitarios** (`#[tokio::test]` en `client.rs`; endpoint `http://127.0.0.1:{port}/v1`; respuesta de referencia: `role`, `"Ho"`, `"la"`, `finish stop`, `[DONE]`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
