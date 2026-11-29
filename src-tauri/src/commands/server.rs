@@ -8,8 +8,8 @@ use app_llama_core::download::TokioSleeper;
 use app_llama_core::library::{LibraryEntry, LibraryError, ModelStatus};
 use app_llama_core::runtime::RuntimeManager;
 use app_llama_core::server::{
-    HttpHealthProbe, LogLine, ServerDeps, ServerSink, ServerState, ServerSupervisor, StartError,
-    StopError, TcpPortChecker, TokioSpawner, endpoint_url,
+    HttpHealthProbe, LogLine, RunningServer, ServerDeps, ServerSink, ServerState, ServerSupervisor,
+    StartError, StopError, TcpPortChecker, TokioSpawner, endpoint_url,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Runtime, State};
@@ -141,6 +141,10 @@ pub struct ServerAppState {
 }
 
 impl ServerAppState {
+    pub async fn running(&self) -> Option<RunningServer> {
+        self.supervisor.running().await
+    }
+
     /// Para el servidor al salir de la app, esperando como mucho `SHUTDOWN_TIMEOUT`.
     /// Debe llamarse fuera de una tarea async (el bucle de eventos de la app).
     pub fn shutdown_blocking(&self) {
@@ -444,6 +448,13 @@ mod tests {
             .expect("biblioteca");
         let profiles = super::super::profiles::production_state(base, library).expect("perfiles");
         production_state(runtime.manager(), profiles, app.handle().clone()).expect("servidor")
+    }
+
+    #[test]
+    fn running_sin_servidor_es_none() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let state = server_state_in(base.path());
+        assert_eq!(tauri::async_runtime::block_on(state.running()), None);
     }
 
     fn start_error(base: &Path) -> ErrorPayload {

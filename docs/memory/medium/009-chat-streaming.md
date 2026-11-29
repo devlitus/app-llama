@@ -105,3 +105,30 @@ estado: abierto
 
 - **aserto-debil** — el test de cancelacion suelta el reqwest::Client dentro de run antes de esperar client_eof; no distingue cierre por soltar el stream de cierre por soltar el cliente (minor) (C1)
 - **condicion-sin-test** — tras cancelar en el sink se siguen emitiendo los deltas restantes del mismo trozo de red, y http_error lee el cuerpo sin atender a la cancelacion (minor) (C1)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a70beab7c94418677 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | af4edde58d3bf1fa8 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 chat_send/chat_cancel, ServerAppState::running, test de CSP; gate verde
+- C1 · reviewer · T5 comandos chat_send/chat_cancel y test CSP; gate verde, pero el evento Error pierde el mensaje del servidor (CA11 c/d)
+- C2 · developer · T5 ciclo 2: el evento Error del canal lleva el mensaje del servidor para Server y Http (#136)
+- C2 · reviewer · ciclo 2 de T5; event_message lleva el mensaje de Server/Http al evento Error, #136 cerrado, gate verde
+
+### Decisiones
+
+- **csp-estricta** — el test de CSP fija connect-src sin http://127.0.0.1, localhost ni *, y sin 'unsafe-inline' (C1)
+- **fuera-de-alcance-respetado** — Solo se corrige el blocker #136; los minor van a issues (C1, C2)
+- **limitacion-documentada** — Http sin JSON propaga el cuerpo crudo sin truncar; se acepta como minor, el origen es el llama-server local (C1, C2)
+- **refactor-equivalente** — PreparedSend con datos propios y ChatRequest construido en run_generation; CA3 sigue cubierto por T2/T4 más la comprobación de sampling (C1)
+
+### Errores
+
+- **condicion-sin-test** — El mensaje del servidor no llegaba a la UI en to_terminal_event; arreglado con event_message (#136) (C1, C2 · #136)

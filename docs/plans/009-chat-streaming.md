@@ -317,13 +317,13 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T3, T4
 - **Cubre:** CA9, CA10, CA13, y el cableado de CA1, CA3, CA5 y CA11
 - **Subtareas:**
-  - [ ] T5.1 En `server.rs`: `impl ServerAppState { pub async fn running(&self) -> Option<RunningServer> { self.supervisor.running().await } }`. Es el único cambio en código de 008.
-  - [ ] T5.2 `ChatAppState { http: reqwest::Client, registry: Arc<GenerationRegistry> }` y `production_state()` con `build_http_client()`.
-  - [ ] T5.3 Una función pura y testeable `prepare_send(server: Option<RunningServer>, registry: &GenerationRegistry, request_id, system_prompt: Option<&str>, messages: &[ChatMessage]) -> Result<PreparedSend, ChatError>`, con `PreparedSend { endpoint: String, request: …, cancel: CancellationToken }`. Comprueba `ready` **antes** de registrar, para que un `NotReady` no ocupe el registro.
-  - [ ] T5.4 `run_generation(http, prepared, registry, request_id, sink: impl FnMut(ChatEvent))`: ejecuta `stream_chat` y emite el terminal con `to_terminal_event(Result<StreamOutcome, ChatError>) -> ChatEvent`. Llama a `registry.finish(id)` desde un guard `Drop`, para que se libere aunque haya pánico. `chat_send` la lanza con `tauri::async_runtime::spawn` y un sink `move |event| { let _ = on_event.send(event); }` (si el webview ya no escucha, el envío falla y se ignora, como en `TauriServerSink`). El comando devuelve `Ok(())` en cuanto arranca la tarea, o `Err(ErrorPayload)` si `prepare_send` falla.
-  - [ ] T5.5 `impl From<ChatError> for ErrorPayload`: `code` = el texto de `ChatErrorKind` (`"NotReady"`, `"AlreadyGenerating"`…), con un mensaje en español (`"El servidor no está listo"`, `"Ya hay una respuesta en curso"`). Sin detalle de E/S.
-  - [ ] T5.6 `chat_cancel(request_id) -> bool`.
-  - [ ] T5.7 La CSP ya existe (003) y no se modifica: solo se añade el test que la fija.
+  - [x] T5.1 En `server.rs`: `impl ServerAppState { pub async fn running(&self) -> Option<RunningServer> { self.supervisor.running().await } }`. Es el único cambio en código de 008.
+  - [x] T5.2 `ChatAppState { http: reqwest::Client, registry: Arc<GenerationRegistry> }` y `production_state()` con `build_http_client()`.
+  - [x] T5.3 Una función pura y testeable `prepare_send(server: Option<RunningServer>, registry: &GenerationRegistry, request_id, system_prompt: Option<&str>, messages: &[ChatMessage]) -> Result<PreparedSend, ChatError>`, con `PreparedSend { endpoint: String, request: …, cancel: CancellationToken }`. Comprueba `ready` **antes** de registrar, para que un `NotReady` no ocupe el registro.
+  - [x] T5.4 `run_generation(http, prepared, registry, request_id, sink: impl FnMut(ChatEvent))`: ejecuta `stream_chat` y emite el terminal con `to_terminal_event(Result<StreamOutcome, ChatError>) -> ChatEvent`. Llama a `registry.finish(id)` desde un guard `Drop`, para que se libere aunque haya pánico. `chat_send` la lanza con `tauri::async_runtime::spawn` y un sink `move |event| { let _ = on_event.send(event); }` (si el webview ya no escucha, el envío falla y se ignora, como en `TauriServerSink`). El comando devuelve `Ok(())` en cuanto arranca la tarea, o `Err(ErrorPayload)` si `prepare_send` falla.
+  - [x] T5.5 `impl From<ChatError> for ErrorPayload`: `code` = el texto de `ChatErrorKind` (`"NotReady"`, `"AlreadyGenerating"`…), con un mensaje en español (`"El servidor no está listo"`, `"Ya hay una respuesta en curso"`). Sin detalle de E/S.
+  - [x] T5.6 `chat_cancel(request_id) -> bool`.
+  - [x] T5.7 La CSP ya existe (003) y no se modifica: solo se añade el test que la fija.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

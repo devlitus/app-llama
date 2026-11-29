@@ -1,3 +1,4 @@
+pub mod chat;
 pub mod downloads;
 pub mod error;
 pub mod hf;

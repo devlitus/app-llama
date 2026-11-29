@@ -39,6 +39,8 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::server::server_status,
         commands::server::server_logs,
         commands::server::server_endpoint,
+        commands::chat::chat_send,
+        commands::chat::chat_cancel,
     ])
 }
 
@@ -79,6 +81,7 @@ pub fn run() -> Result<(), tauri::Error> {
                 profiles.clone(),
                 app.handle().clone(),
             )?;
+            app.manage(commands::chat::production_state()?);
             app.manage(downloads);
             app.manage(library);
             app.manage(profiles);
@@ -160,6 +163,40 @@ mod tests {
                 "{command} no está registrado"
             );
         }
+    }
+
+    #[test]
+    fn ipc_comandos_de_chat_registrados() {
+        for command in ["chat_send", "chat_cancel"] {
+            let error = invoke(command).expect_err("sin estado gestionado falla");
+            assert_ne!(
+                error,
+                serde_json::json!(format!("Command {command} not found")),
+                "{command} no está registrado"
+            );
+        }
+    }
+
+    #[test]
+    fn csp_no_permite_http_directo() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).expect("json válido");
+        let csp = config
+            .pointer("/app/security/csp")
+            .and_then(serde_json::Value::as_str)
+            .expect("la CSP existe");
+        let connect_src = csp
+            .split(';')
+            .map(str::trim)
+            .find_map(|directive| directive.strip_prefix("connect-src"))
+            .expect("connect-src existe");
+        for forbidden in ["http://127.0.0.1", "http://localhost", "*"] {
+            assert!(
+                !connect_src.contains(forbidden),
+                "connect-src permite {forbidden}"
+            );
+        }
+        assert!(!csp.contains("'unsafe-inline'"));
     }
 
     #[test]
