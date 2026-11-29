@@ -132,3 +132,31 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — El mensaje del servidor no llegaba a la UI en to_terminal_event; arreglado con event_message (#136) (C1, C2 · #136)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | abdbdaa7527c34fa1 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | ac59ee066141c6961 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 reducer puro del chat en ui/src/lib/chat (types.ts, state.ts, state.test.ts), 20 tests, gate verde
+- C1 · reviewer · Reducer puro correcto y tipos espejo exactos de Rust; falta un test que fije que newConversation conserva nextRequestId (CA6 con envio inmediato)
+- C2 · developer · T6 ciclo 2: test que fija que newConversation conserva nextRequestId (CA6), verificado por mutación.
+- C2 · reviewer · Ciclo 2 de T6, major resuelto con test de nextRequestId tras newConversation y plan coherente con toRequestMessages y build_request
+
+### Decisiones
+
+- **aserto-por-identidad** — Test con envío tras newConversation y Delta tardío del id 0; espera activeRequestId 1, nextRequestId 2 y contenido vacío. (C2)
+- **fuera-de-alcance-respetado** — toRequestMessages incluye el texto del turno en curso (usuario del par en streaming) para casar con el test de 5 mensajes y con chat_send, que recibe el historial completo (C1)
+- **refactor-equivalente** — toRequestMessages incluye el user del turno en curso porque chat_send/build_request pasan el historial tal cual; hay que corregir T6.3 y el test de T9 del plan (C1)
+- **turno-vacio-excluido** — El plan excluye turnos completos con asistente en error o vacio y del turno en curso solo envia el user, igual que state.ts y build_request (C1, C2)
+
+### Errores
+
+- **aserto-debil** — El reducer newConversation no tenía test sobre nextRequestId; la mutación con initialState pasaba los 20 tests. (C2)
+- **condicion-sin-test** — ningun test comprueba que tras newConversation y un send nuevo los eventos del requestId anterior se ignoran; reiniciar nextRequestId a 0 pasaria todos los tests (C1)

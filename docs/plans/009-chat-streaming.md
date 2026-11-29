@@ -138,9 +138,10 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - `MessageBubble.svelte`, `MessageList.svelte` y `Composer.svelte`.
 - `ui/src/views/Chat.svelte`: sustituye al marcador. Recibe `store?: ChatStore` (por defecto, `chatStore`) y crea su propio `ServerStore`.
 
-**Historial que se envía al servidor:** el prompt de sistema (si `trim()` no está vacío) va primero y después los mensajes `user` y `assistant`:
-- Entran los mensajes `complete` y `stopped`, y los `interrupted` con contenido.
-- Se excluyen los asistentes en `error` o vacíos, y el usuario cuyo asistente acabó en `error` previo al primer token.
+**Historial que se envía al servidor:** el prompt de sistema (si `trim()` no está vacío) va primero y después los mensajes `user` y `assistant`. La UI construye la lista completa, incluido el `user` del turno en curso; `chat_send` y `build_request` la usan tal cual y solo anteponen el `system`:
+- Se recorre por turnos (un `user` y su `assistant`). Entran los turnos completos cuyo asistente tiene contenido y está en `complete`, `stopped` o `interrupted`.
+- Se excluyen los **turnos completos** (user + assistant) cuyo asistente acabó en `error` o con contenido vacío, sea cual sea su estado (`stopped`, `interrupted` o `complete`). Motivo: enviar un `user` sin respuesta deja dos `user` seguidos, y las plantillas de chat con alternancia estricta lo rechazan.
+- Del turno en curso (asistente en `streaming`) entra solo el `user`, como último mensaje; su asistente nunca se envía.
 - Nunca se envía `reasoning`.
 
 **Enlaces en el markdown:** un clic en un `<a>` dentro de un mensaje hace `preventDefault()`, para que el webview no navegue fuera de la app. Abrirlos en el navegador del sistema queda fuera de alcance (Pregunta abierta 4). `tauri-plugin-opener` ya es una dependencia de `src-tauri`, pero solo se usa para `reveal_item_in_dir` en la biblioteca.
@@ -164,7 +165,7 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
   - los eventos que lleguen después con el `request_id` anterior se ignoran;
   - un envío inmediato no falla con `AlreadyGenerating` mientras la generación cancelada termina.
 
-  Lo verifican `reducer_nueva_conversacion_vacia_y_conserva_prompt`, `reducer_ignora_eventos_de_peticion_antigua` (T6), `registro_admite_nueva_si_la_activa_esta_cancelada` (T3) y `store_chat_nueva_conversacion_cancela_la_activa` (T9).
+  Lo verifican `reducer_nueva_conversacion_vacia_y_conserva_prompt`, `reducer_ignora_eventos_de_peticion_antigua`, `reducer_nueva_conversacion_no_reutiliza_ids_de_peticion` (T6), `registro_admite_nueva_si_la_activa_esta_cancelada` (T3) y `store_chat_nueva_conversacion_cancela_la_activa` (T9).
 - **CA7 — Historial en memoria de la sesión.** Dada una conversación de dos turnos, cuando se envía el tercer mensaje, entonces la petición incluye los cuatro mensajes previos más el nuevo, en orden. Al cambiar de pantalla y volver, el historial sigue ahí. Al reiniciar la app, está vacío: no se escribe ningún fichero. Lo verifican `mensajes_peticion_incluyen_historial_completo` (T6) y `vista_chat_conserva_historial_al_volver` (T10). Que no se persista se comprueba en la revisión: no hay escritura a disco en `chat/`.
 - **CA8 — Markdown seguro.** Dado un contenido del asistente con `<script>`, `<img onerror>`, `[x](javascript:alert(1))`, `[x](data:text/html,…)` o `<a href="vbscript:…">`, cuando se renderiza, entonces el HTML resultante no contiene ninguna etiqueta `<script>`, `<img>` ni `<iframe>`, ningún atributo `on*` ni `style` y ningún `href` cuyo esquema no sea `http`, `https` o `mailto`. Los bloques de código, listas, negritas y tablas se renderizan. Lo verifican los tests de T7.
 - **CA9 — Deshabilitado si el servidor no está listo.** Dado que no hay servidor (`Stopped`, `Stopping`, `Error`) o que está cargando (`Starting`), cuando el usuario abre Chat, entonces el campo de texto y Enviar están deshabilitados y se muestra "Inicia un modelo en Ejecutar para chatear". Al llegar `server://status` con `Ready`, se habilitan sin recargar la vista. Si se invoca `chat_send` igualmente, devuelve `ErrorPayload { code: "NotReady" }` sin hacer ninguna petición HTTP. Lo verifican `vista_chat_deshabilitada_sin_servidor_listo`, `vista_chat_se_habilita_al_pasar_a_listo` (T10), `puede_chatear_solo_con_servidor_listo` (T6), `envio_rechazado_sin_servidor` y `envio_rechazado_si_no_esta_listo` (T5).
@@ -344,14 +345,14 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T2 (contrato de `ChatEvent` y `ChatErrorKind`)
 - **Cubre:** CA1, CA5, CA6, CA7, CA9, CA10, CA11, CA12
 - **Subtareas:**
-  - [ ] T6.1 Tipos TS espejo de `ChatEvent` (`{ type: "Delta"; content } | { type: "Done"; finish_reason: string | null } | …`), `ChatErrorKind` (más `"Ipc"`) y `ChatMessage` (`role: "system" | "user" | "assistant"`). La cabecera remite a `json_chat_event_para_la_ui`, `json_chat_error_kind_para_la_ui` y `json_chat_message_desde_la_ui`.
-  - [ ] T6.2 Acciones:
+  - [x] T6.1 Tipos TS espejo de `ChatEvent` (`{ type: "Delta"; content } | { type: "Done"; finish_reason: string | null } | …`), `ChatErrorKind` (más `"Ipc"`) y `ChatMessage` (`role: "system" | "user" | "assistant"`). La cabecera remite a `json_chat_event_para_la_ui`, `json_chat_error_kind_para_la_ui` y `json_chat_message_desde_la_ui`.
+  - [x] T6.2 Acciones:
     - `send(text)`: ignora el texto vacío o el estado `generating`. Asigna `requestId = nextRequestId++` (contador, sin aleatoriedad) y añade un `user` y un `assistant` en `streaming`.
     - `event(requestId, ChatEvent)`: ignora los ids que no son `activeRequestId`. Los rechazos de `invoke` llegan aquí como un `Error` sintético (T8), así que no hace falta una acción aparte.
     - `setSystemPrompt`.
     - `newConversation`.
-  - [ ] T6.3 `toRequestMessages(state)` según las reglas de historial del Diseño. Excluye el par recién añadido que todavía está en `streaming`: el texto nuevo lo añade `send`.
-  - [ ] T6.4 `canChat(state: ServerState)`: `true` solo con `{ Ready }` (importa el tipo de `../server/types`).
+  - [x] T6.3 `toRequestMessages(state)` según las reglas de historial del Diseño. Del turno en curso (asistente en `streaming`) incluye solo el `user`, como último mensaje, y excluye su asistente. `chat_send` y `build_request` no añaden el texto nuevo, usan `messages` tal cual.
+  - [x] T6.4 `canChat(state: ServerState)`: `true` solo con `{ Ready }` (importa el tipo de `../server/types`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -366,9 +367,11 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
   | `reducer_error_not_ready_marca_error` | `Error{NotReady}` sin deltas | Asistente `error`, `idle` |
   | `reducer_acumula_razonamiento_aparte` | `Reasoning "a"`, `Reasoning "b"`, `Delta "c"` | `reasoning "ab"`, `content "c"` |
   | `reducer_ignora_eventos_de_peticion_antigua` | `newConversation` durante `generating` (id 0) y luego `event(0, Delta)` | Sin mensajes |
+  | `reducer_nueva_conversacion_no_reutiliza_ids_de_peticion` | `send("a")`, `newConversation`, `send("b")` y luego `event(0, Delta "tarde")` | `activeRequestId 1`, `nextRequestId 2` y el asistente nuevo sigue con `content ""` (el `Delta` del id 0 se ignora) |
   | `reducer_nueva_conversacion_vacia_y_conserva_prompt` | Historial + `systemPrompt "S"` | `messages []`, `systemPrompt "S"`, `idle` |
-  | `mensajes_peticion_incluyen_historial_completo` | 2 turnos completos + un `send` nuevo | 5 mensajes `user`/`assistant` en orden |
+  | `mensajes_peticion_incluyen_historial_completo` | 2 turnos completos + un `send` nuevo | 5 mensajes `user`/`assistant` en orden; el último es el `user` del turno en curso, sin su asistente en `streaming` |
   | `mensajes_peticion_excluyen_turnos_fallidos` | Turno con asistente `error` sin contenido | Ni ese asistente ni su `user` |
+  | `mensajes_peticion_excluyen_turnos_con_respuesta_vacia` | `send("x")` y `Cancelled` sin deltas (asistente `stopped` vacío) | `[]`: ni el asistente ni su `user` |
   | `mensajes_peticion_conservan_parcial_detenido` | Asistente `stopped` `"Ho"` | Incluido como `assistant "Ho"` |
   | `mensajes_peticion_excluyen_razonamiento` | Asistente con `reasoning` | El objeto solo tiene `role` y `content` |
   | `puede_chatear_solo_con_servidor_listo` | `"Stopped"`, `{Starting}`, `{Ready}`, `"Stopping"`, `{Error}` | Solo `{Ready}` da `true` |
@@ -448,7 +451,7 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
   | Test | Entrada | Resultado esperado |
   |---|---|---|
   | `store_chat_envia_y_acumula_deltas` | `send("Hola")`; `onEvent` de `Delta "Ho"` y `Delta "la"`; se vacía `schedule`; `Done` | Asistente `complete` con `content "Hola"`, `status idle` |
-  | `store_chat_envia_prompt_e_historial` | `setSystemPrompt("S")` y `send("Hola")` | `api.send(0, "S", [], onEvent)`; en un segundo turno, el historial con el primero |
+  | `store_chat_envia_prompt_e_historial` | `setSystemPrompt("S")` y `send("Hola")`; después `Done` con `"Buenas"` y `send("Otra")` | Primero `api.send(0, "S", [{role:"user", content:"Hola"}], onEvent)`; en el segundo turno, `api.send(1, "S", [user "Hola", assistant "Buenas", user "Otra"], onEvent)` |
   | `store_chat_detener_llama_a_cancel` | Durante `generating`, `stop()` | `api.cancel(0)` llamado y estado todavía `generating` hasta el `Cancelled` |
   | `store_chat_detener_sin_generacion_no_llama_a_cancel` | `idle`, `stop()` | `api.cancel` no llamado |
   | `store_chat_nueva_conversacion_cancela_la_activa` | `generating` (id 0), `newConversation()` | `api.cancel(0)` llamado, `messages []`; un `Delta` posterior del id 0 no cambia nada |

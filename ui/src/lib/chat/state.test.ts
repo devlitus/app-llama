@@ -1,0 +1,244 @@
+import { describe, expect, it } from "vitest";
+import { canChat, initialState, reduce, toRequestMessages } from "./state";
+import type { ChatAction, ChatState } from "./state";
+import type { ChatEvent } from "./types";
+import type { ServerState } from "../server/types";
+
+const send = (text: string): ChatAction => ({ type: "send", text });
+const event = (requestId: number, payload: ChatEvent): ChatAction => ({
+  type: "event",
+  requestId,
+  event: payload,
+});
+const delta = (content: string): ChatEvent => ({ type: "Delta", content });
+const done: ChatEvent = { type: "Done", finish_reason: "stop" };
+
+function run(actions: ChatAction[], from: ChatState = initialState): ChatState {
+  return actions.reduce(reduce, from);
+}
+
+/** Un turno completo que empieza en `requestId`. */
+function turn(requestId: number, user: string, answer: string): ChatAction[] {
+  return [send(user), event(requestId, delta(answer)), event(requestId, done)];
+}
+
+const assistantOf = (state: ChatState) => state.messages[state.messages.length - 1];
+
+describe("reducer del chat", () => {
+  it("reducer_envio_anade_usuario_y_asistente_en_streaming", () => {
+    const state = run([send("Hola")]);
+
+    expect(state.messages).toHaveLength(2);
+    expect(state.messages[0]).toMatchObject({ role: "user", content: "Hola", state: "complete" });
+    expect(state.messages[1]).toMatchObject({ role: "assistant", content: "", state: "streaming" });
+    expect(state.status).toBe("generating");
+    expect(state.activeRequestId).toBe(0);
+    expect(state.nextRequestId).toBe(1);
+  });
+
+  it("reducer_envio_recorta_e_ignora_vacio", () => {
+    expect(reduce(initialState, send("   "))).toBe(initialState);
+    expect(run([send("  Hola  ")]).messages[0].content).toBe("Hola");
+  });
+
+  it("reducer_envio_ignorado_mientras_genera", () => {
+    const generating = run([send("Hola")]);
+
+    expect(reduce(generating, send("x"))).toBe(generating);
+  });
+
+  it("reducer_acumula_deltas_en_el_mensaje", () => {
+    const state = run([send("Hola"), event(0, delta("Ho")), event(0, delta("la"))]);
+
+    expect(assistantOf(state).content).toBe("Hola");
+    expect(assistantOf(state).state).toBe("streaming");
+  });
+
+  it("reducer_done_marca_completo_e_idle", () => {
+    const state = run([send("Hola"), event(0, delta("Hola")), event(0, done)]);
+
+    expect(assistantOf(state).state).toBe("complete");
+    expect(state.status).toBe("idle");
+    expect(state.activeRequestId).toBeNull();
+  });
+
+  it("reducer_cancelled_marca_detenido_y_conserva_texto", () => {
+    const state = run([send("Hola"), event(0, delta("Ho")), event(0, { type: "Cancelled" })]);
+
+    expect(assistantOf(state)).toMatchObject({ state: "stopped", content: "Ho" });
+    expect(state.status).toBe("idle");
+  });
+
+  it("reducer_error_sin_tokens_marca_error", () => {
+    const state = run([
+      send("Hola"),
+      event(0, { type: "Error", kind: "Connect", message: "sin conexión" }),
+    ]);
+
+    expect(assistantOf(state)).toMatchObject({ state: "error", error: "sin conexión" });
+    expect(state.status).toBe("idle");
+    expect(state.activeRequestId).toBeNull();
+  });
+
+  it("reducer_error_tras_deltas_marca_interrumpido", () => {
+    const state = run([
+      send("Hola"),
+      event(0, delta("Ho")),
+      event(0, { type: "Error", kind: "Interrupted", message: "cortado" }),
+    ]);
+
+    expect(assistantOf(state)).toMatchObject({
+      state: "interrupted",
+      content: "Ho",
+      error: "cortado",
+    });
+    expect(state.status).toBe("idle");
+  });
+
+  it("reducer_error_not_ready_marca_error", () => {
+    const state = run([
+      send("Hola"),
+      event(0, { type: "Error", kind: "NotReady", message: "no está listo" }),
+    ]);
+
+    expect(assistantOf(state)).toMatchObject({ state: "error", error: "no está listo" });
+    expect(state.status).toBe("idle");
+  });
+
+  it("reducer_acumula_razonamiento_aparte", () => {
+    const state = run([
+      send("Hola"),
+      event(0, { type: "Reasoning", content: "a" }),
+      event(0, { type: "Reasoning", content: "b" }),
+      event(0, delta("c")),
+    ]);
+
+    expect(assistantOf(state)).toMatchObject({ reasoning: "ab", content: "c" });
+  });
+
+  it("reducer_ignora_eventos_de_peticion_antigua", () => {
+    const state = run([send("Hola"), { type: "newConversation" }, event(0, delta("tarde"))]);
+
+    expect(state.messages).toEqual([]);
+    expect(state.status).toBe("idle");
+  });
+
+  it("reducer_nueva_conversacion_no_reutiliza_ids_de_peticion", () => {
+    const state = run([
+      send("a"),
+      { type: "newConversation" },
+      send("b"),
+      event(0, delta("tarde")),
+    ]);
+
+    expect(state.activeRequestId).toBe(1);
+    expect(state.nextRequestId).toBe(2);
+    expect(assistantOf(state)).toMatchObject({ role: "assistant", content: "" });
+  });
+
+  it("reducer_nueva_conversacion_vacia_y_conserva_prompt", () => {
+    const state = run([
+      { type: "setSystemPrompt", text: "S" },
+      ...turn(0, "Hola", "Buenas"),
+      { type: "newConversation" },
+    ]);
+
+    expect(state.messages).toEqual([]);
+    expect(state.systemPrompt).toBe("S");
+    expect(state.status).toBe("idle");
+    expect(state.activeRequestId).toBeNull();
+  });
+
+  it("reducer_asigna_ids_de_peticion_correlativos", () => {
+    const state = run([...turn(0, "a", "b"), send("c")]);
+
+    expect(state.activeRequestId).toBe(1);
+    expect(state.nextRequestId).toBe(2);
+  });
+});
+
+describe("mensajes de la petición", () => {
+  it("mensajes_peticion_incluyen_historial_completo", () => {
+    const state = run([...turn(0, "u1", "a1"), ...turn(1, "u2", "a2"), send("u3")]);
+
+    expect(toRequestMessages(state)).toEqual([
+      { role: "user", content: "u1" },
+      { role: "assistant", content: "a1" },
+      { role: "user", content: "u2" },
+      { role: "assistant", content: "a2" },
+      { role: "user", content: "u3" },
+    ]);
+  });
+
+  it("mensajes_peticion_excluyen_turnos_fallidos", () => {
+    const failed: ChatAction[] = [
+      send("falla"),
+      event(0, { type: "Error", kind: "Connect", message: "x" }),
+    ];
+    const state = run([...failed, ...turn(1, "ok", "bien")]);
+
+    expect(toRequestMessages(state)).toEqual([
+      { role: "user", content: "ok" },
+      { role: "assistant", content: "bien" },
+    ]);
+  });
+
+  it("mensajes_peticion_excluyen_turnos_con_respuesta_vacia", () => {
+    const state = run([send("x"), event(0, { type: "Cancelled" })]);
+
+    expect(toRequestMessages(state)).toEqual([]);
+  });
+
+  it("mensajes_peticion_conservan_parcial_detenido", () => {
+    const state = run([send("Hola"), event(0, delta("Ho")), event(0, { type: "Cancelled" })]);
+
+    expect(toRequestMessages(state)).toEqual([
+      { role: "user", content: "Hola" },
+      { role: "assistant", content: "Ho" },
+    ]);
+  });
+
+  it("mensajes_peticion_conservan_parcial_interrumpido", () => {
+    const state = run([
+      send("Hola"),
+      event(0, delta("Ho")),
+      event(0, { type: "Error", kind: "Interrupted", message: "m" }),
+    ]);
+
+    expect(toRequestMessages(state)).toEqual([
+      { role: "user", content: "Hola" },
+      { role: "assistant", content: "Ho" },
+    ]);
+  });
+
+  it("mensajes_peticion_excluyen_razonamiento", () => {
+    const state = run([
+      send("Hola"),
+      event(0, { type: "Reasoning", content: "pienso" }),
+      event(0, delta("Buenas")),
+      event(0, done),
+    ]);
+
+    const assistant = toRequestMessages(state)[1];
+    expect(Object.keys(assistant).sort()).toEqual(["content", "role"]);
+  });
+});
+
+describe("canChat", () => {
+  it("puede_chatear_solo_con_servidor_listo", () => {
+    const error: ServerState = {
+      Error: { kind: "Exited", message: "m", suggested_port: null },
+    };
+    const cases: [ServerState, boolean][] = [
+      ["Stopped", false],
+      [{ Starting: { port: 8080 } }, false],
+      [{ Ready: { port: 8080 } }, true],
+      ["Stopping", false],
+      [error, false],
+    ];
+
+    for (const [server, expected] of cases) {
+      expect(canChat(server)).toBe(expected);
+    }
+  });
+});
