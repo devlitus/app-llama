@@ -1,7 +1,7 @@
 # 010 — Empaquetado: instaladores, iconos, release y firma preparada
 
 - **Tipo:** chore
-- **Estado:** borrador
+- **Estado:** en curso
 - **Rama:** chore/010-empaquetado
 - **Fase del roadmap:** 7. Empaquetado ([docs/MVP.md](../MVP.md))
 
@@ -11,12 +11,18 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 
 ## Contexto
 
-### Punto de partida (se suponen hechos los planes 003–009)
+### Punto de partida (planes 003–009 integrados en `main`; revisado 2026-11-29)
 
 - El plan 003 creó el proyecto Tauri 2 (`src-tauri/`, `ui/` con Svelte 5 + TS) y una CI de build para Windows y macOS. Este plan **no cambia** `ci.yml` ni el build de 003. Añade un workflow aparte, `release.yml`.
-- `.github/workflows/ci.yml` usa `actions/checkout@v4` y `actions/setup-node@v4` (Node 24). `release.yml` usa las mismas versiones.
-- El quality gate (`scripts/quality-gate.mjs`) ejecuta `node --test "scripts/**/*.test.mjs"`. La lógica testeable de este plan va en `scripts/lib/*.mjs`, con sus tests al lado, igual que `push-guard.mjs`.
-- El escáner de secretos del gate (`scripts/lib/secrets.mjs`) recorre `scripts/`. **Los fixtures de los tests usan valores falsos y cortos** (`"cert-falso"`, `"clave-falsa"`), nunca cadenas que parezcan base64 o tokens reales.
+- `.github/workflows/ci.yml` usa `actions/checkout@v4`, `actions/setup-node@v4` (Node 24), el paso de toolchain `rustup show active-toolchain || rustup toolchain install` (según `rust-toolchain.toml`), `Swatinem/rust-cache@v2` y `npm ci --prefix ui`. `release.yml` usa las mismas versiones y pasos.
+- La CI construye con `npm --prefix ui run tauri -- build --debug --no-bundle`: activar `bundle.active` en este plan **no** cambia ese build, porque `--no-bundle` omite el empaquetado.
+- **Invocación del CLI de Tauri:** no hay `package.json` en la raíz. El CLI (`@tauri-apps/cli` ^2.12) está en `ui/`, y su script es `"tauri": "cd .. && tauri"`. Por tanto `npm --prefix ui run tauri -- <orden>` ejecuta el CLI **desde la raíz del repo**: las rutas que se le pasan son relativas a la raíz, no a `ui/`.
+- **Versión:** `src-tauri/Cargo.toml` (paquete `app-llama`) declara `version.workspace = true`. La versión vive en `[workspace.package] version` del `Cargo.toml` raíz (hoy `0.1.0`), compartida con `crates/core` (`app-llama-core`).
+- **Estado actual de `src-tauri/tauri.conf.json`:** `productName: "app-llama"` e `identifier: "io.github.devlitus.appllama"` (fijados en 003), `bundle.active: false`, sin `version` y sin `bundle.icon`. No existen `tauri.windows.conf.json` ni `tauri.macos.conf.json`.
+- **Estado actual de `src-tauri/icons/`:** los 17 ficheros de la plantilla de Tauri (`32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, `icon.ico`, `icon.icns`, `Square{30,44,71,89,107,142,150,284,310}x…Logo.png`, `StoreLogo.png`). No existe `assets/`.
+- El quality gate (`scripts/quality-gate.mjs`) delega la lista de pasos externos en la función pura `planSteps` de `scripts/lib/gate-steps.mjs` (con tests en `gate-steps.test.mjs`); `buildSteps` solo le pasa lo que detecta en disco. El paso "Tests scripts" (`node --test "scripts/**/*.test.mjs"`) existe cuando hay `scripts/memory.mjs`, que es el caso. La lógica testeable de este plan va en `scripts/lib/*.mjs`, con sus tests al lado, igual que `push-guard.mjs`.
+- El escáner de secretos del gate (`scripts/lib/secrets.mjs`) recorre `crates/`, `src-tauri/src/`, `ui/src/`, `scripts/` y `docs/memory/`. **Los fixtures de los tests usan valores falsos y cortos** (`"cert-falso"`, `"clave-falsa"`), nunca cadenas que parezcan base64 o tokens reales.
+- No hay Mac para pruebas manuales: **macOS solo se verifica en la CI** (memoria larga `limitacion-documentada`; D6 del plan 004).
 - Linux y el auto-update quedan fuera del MVP (MVP §6).
 
 ### Documentación de Tauri 2 verificada (2026-11-26)
@@ -35,7 +41,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
   - `webviewInstallMode` vale por defecto `downloadBootstrapper`, el instalador más pequeño.
 - Esquema de configuración: <https://v2.tauri.app/reference/config/>
   - `identifier` es obligatorio. Solo admite `A-Z a-z 0-9 - .`, y `tauri build` rechaza `com.tauri.dev`.
-  - Si se omite `version`, se usa la de `Cargo.toml`.
+  - Si se omite `version`, se usa la de `Cargo.toml`. En este repo esa versión se hereda del workspace (`version.workspace = true`); T3.7 comprueba que el nombre del instalador generado lleva `0.1.0`.
   - `bundle.active` vale `false` por defecto.
   - `bundle.targets` admite `msi`, `nsis`, `app` y `dmg`.
   - `bundle.macOS.hardenedRuntime` vale `true` por defecto. `bundle.macOS.minimumSystemVersion` vale `"10.13"` por defecto.
@@ -57,7 +63,9 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
    - Coste: el binario de la app ocupa unas dos veces más (de unos 10 MB a unos 20 MB) y el job de macOS compila dos veces. Los modelos ocupan GB, así que el tamaño no importa.
    - Los targets `aarch64-apple-darwin` y `x86_64-apple-darwin` se añaden con `rustup target add` **solo en el workflow**, no en `rust-toolchain.toml`, para no obligar a cada desarrollador de Windows a descargarlos.
 2. **Windows: `.msi` y NSIS (`-setup.exe`)**. NSIS es el recomendado para usuarios sin permisos de administrador (`currentUser`). El `.msi` sirve para despliegues gestionados. `webviewInstallMode` se queda en `downloadBootstrapper`, porque la app necesita Internet de todos modos (HF, llama.cpp).
-3. **Versión: una sola fuente, `src-tauri/Cargo.toml`.**
+3. **Versión: una sola fuente, la versión del paquete `app-llama` tal como la resuelve `cargo metadata`.**
+   - `cargo metadata` ya resuelve la herencia de `[workspace.package]`, así que los scripts no leen ningún `Cargo.toml` a mano.
+   - El fichero que se edita para subir de versión es el `Cargo.toml` **raíz** (`[workspace.package] version`), junto con `Cargo.lock`. `src-tauri/Cargo.toml` no se toca (`version.workspace = true`). Subir la versión del workspace sube también la de `app-llama-core`, y es lo esperado.
    - `tauri.conf.json` **no** define `version`, así que Tauri la toma de Cargo.
    - El tag debe ser exactamente `v<versión>`.
    - Para que el `.msi` se pueda construir, el MVP solo admite `X.Y.Z` numérico (X, Y ≤ 255; Z ≤ 65535), sin prerelease.
@@ -70,6 +78,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
    - En macOS, sin certificado, la firma es ad hoc (`"signingIdentity": "-"` en `tauri.macos.conf.json`). Con certificado, `APPLE_SIGNING_IDENTITY` sustituye ese valor.
    - En Windows, con certificado, el thumbprint se inyecta en el build con `tauri build --config <json temporal>`. Ningún dato de firma se versiona.
    - Notarización: solo con Apple ID (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`). La variante con clave de API de App Store Connect queda fuera de alcance.
+   - Durante el MVP **no hay certificados** (decisión del usuario): la ruta firmada queda preparada y sin probar. Todas las releases del MVP salen con firma ad hoc en macOS y sin firma en Windows.
 6. **Release en borrador, creado una sola vez.**
    - Un job `create-release` valida el tag y crea el borrador (o reutiliza el borrador de ese tag si se relanza el workflow). Pasa `releaseId` a los jobs de build, para evitar que dos jobs de la matriz creen dos borradores.
    - Un job final sube `SHA256SUMS.txt`.
@@ -78,6 +87,9 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
    - Construye sin firmar y **sin acceso a secretos de firma**.
    - Verifica los artefactos y los sube como artefactos del workflow.
    - Así se comprueba antes del merge, sin tags. Además, `workflow_dispatch` solo funciona con workflows que ya están en `main`.
+8. **Identidad de la app** (decisión del usuario): `identifier: "io.github.devlitus.appllama"` y `productName: "app-llama"`, los que ya fijó 003. El identificador **no debe cambiar tras la primera release**: Tauri lo usa para el directorio de datos y el llavero.
+9. **macOS mínimo: `"13.3"`** (decisión del usuario). Las releases de llama.cpp para macOS se compilan con `-DCMAKE_OSX_DEPLOYMENT_TARGET=13.3` (verificado en el plan 004, 2026-11-27). Con `11.0`, en macOS 11.0–13.2 la app se instalaría pero la instalación gestionada de la Fase 1 fallaría. Esta decisión sustituye a la D8 del plan 004, que proponía `11.0`.
+10. **Metadatos** (decisión del usuario): `bundle.publisher: "Llamaforja"` (fabricante del `.msi`) y `bundle.copyright: "© 2026 Llamaforja"`. Icono: el provisional geométrico de T2.1 (no hay diseño propio).
 
 ## Criterios de aceptación
 
@@ -94,10 +106,10 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
   - `codesign --verify --deep --strict` sale con 0 (firma ad hoc);
   - los tres instaladores quedan como artefactos del workflow;
   - no se crea ninguna release.
-- **CA5** — Dado el tag `v<versión de src-tauri/Cargo.toml>` sin secretos de firma, cuando se empuja, entonces:
+- **CA5** — Dado el tag `v<versión del paquete app-llama según cargo metadata>` (hoy `v0.1.0`, definida en `[workspace.package]` del `Cargo.toml` raíz) sin secretos de firma, cuando se empuja, entonces:
   - existe **un** borrador de release (no publicado) con ese tag;
   - contiene un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`;
-  - `shasum -a 256 -c SHA256SUMS.txt` en macOS y `sha256sum -c` (Git Bash) en Windows validan los tres instaladores.
+  - con los cuatro ficheros descargados en una carpeta de Windows, `sha256sum -c SHA256SUMS.txt` (Git Bash) imprime `OK` para los tres instaladores y sale con 0. (No hay Mac: la orden equivalente de macOS, `shasum -a 256 -c`, solo se documenta.)
 - **CA6** — Dado un tag que no coincide con la versión (por ejemplo `v0.2.0` con `0.1.0`), o con formato no admitido (`v0.1.0-beta.1`, `v256.0.0`), cuando se empuja, entonces `create-release` falla con un mensaje que nombra la versión esperada, no se construye nada y no se crea ninguna release.
 - **CA7** — Dado el entorno de un job, cuando se resuelve la firma con `node scripts/signing-env.mjs`, entonces se cumplen las tablas de T5:
   - sin secretos: modo `adhoc` (macOS) o `unsigned` (Windows), sin exportar variables;
@@ -134,7 +146,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
     | `iconos` | `bundle.icon` es exactamente `icons/32x32.png`, `icons/128x128.png`, `icons/128x128@2x.png`, `icons/icon.icns`, `icons/icon.ico`; todos existen; los PNG miden 32, 128 y 256 px de lado |
     | `categoria` | `bundle.category === "DeveloperTool"` |
     | `upgrade-code` | la fusión de Windows tiene `bundle.windows.wix.upgradeCode` con formato UUID (`8-4-4-4-12` hexadecimal) |
-    | `firma-mac` | la fusión de macOS tiene `bundle.macOS.signingIdentity === "-"` y `minimumSystemVersion` con formato `^\d+\.\d+$` |
+    | `firma-mac` | la fusión de macOS tiene `bundle.macOS.signingIdentity === "-"` y `minimumSystemVersion` con formato `^\d+\.\d+$` (el valor del repo, `"13.3"`, lo cumple) |
     | `sin-firma-versionada` | ninguno de los tres ficheros contiene `certificateThumbprint` ni `signCommand` |
     | `sin-updater` | `bundle.createUpdaterArtifacts` no existe o es `false` |
 - **Tests unitarios:**
@@ -146,7 +158,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
   | `png_dimensiones_validas` | buffer con firma PNG + IHDR 32×32 | `{width:32,height:32}` |
   | `png_firma_invalida` | 24 bytes que empiezan por `GIF8` | lanza `Error` |
   | `png_buffer_corto` | 10 bytes | lanza `Error` |
-  | `config_valida_sin_errores` | fixture válido (base + windows + macos), `exists` → true, PNG con el tamaño correcto | `[]` |
+  | `config_valida_sin_errores` | fixture válido (base + windows + macos, con `identifier: "io.github.devlitus.appllama"` y `minimumSystemVersion: "13.3"`), `exists` → true, PNG con el tamaño correcto | `[]` |
   | `identificador_por_defecto_rechazado` | `identifier: "com.tauri.dev"` | un error que empieza por `[identificador]` |
   | `identificador_con_guion_bajo_rechazado` | `"io.github.x.app_llama"` | `[identificador]` |
   | `identificador_un_segmento_rechazado` | `"appllama"` | `[identificador]` |
@@ -174,37 +186,48 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** —
 - **Cubre:** CA3
 - **Subtareas:**
-  - [ ] T2.1 Crear `assets/icon/app-icon.svg`: cuadrado, fondo transparente y legible a 32 px. Si el usuario aporta un diseño (ver Preguntas abiertas), se usa el suyo. Si no, se usa un provisional geométrico (cuadrado redondeado con las iniciales "AL").
-  - [ ] T2.2 Generar los iconos con el CLI de Tauri que instaló 003, por ejemplo `npm --prefix ui run tauri -- icon ../assets/icon/app-icon.svg --output ../src-tauri/icons`. El developer ajusta la invocación a la que use 003 y la documenta. Se versionan los ficheros generados. Se borran de `src-tauri/icons/` los que queden de la plantilla y no genere `tauri icon`.
+  - [ ] T2.1 Crear el directorio `assets/icon/` y `assets/icon/app-icon.svg`: cuadrado, fondo transparente y legible a 32 px. Es el provisional geométrico (cuadrado redondeado con las iniciales "AL"); no hay diseño del usuario.
+  - [ ] T2.2 Generar los iconos con el CLI de Tauri desde la raíz del repo (ver "Invocación del CLI" en Punto de partida): `npm --prefix ui run tauri -- icon assets/icon/app-icon.svg`. La salida por defecto es `src-tauri/icons/`; si el CLI no la detecta, se añade `--output src-tauri/icons`. Se versionan los ficheros generados.
+    - Limpieza: tras generar, todo fichero de `src-tauri/icons/` que siga idéntico a la plantilla (sin cambios en `git status`) no lo ha regenerado `tauri icon` y se borra. Se espera que la plantilla actual (incluidos `64x64.png`, `icon.png`, `Square*Logo.png` y `StoreLogo.png`) se sobrescriba entera, pero se comprueba, no se supone.
+    - Si `tauri icon` crea `src-tauri/icons/android/`, `src-tauri/icons/ios/` o `src-tauri/gen/`, se borran y no se versionan: el MVP no tiene destinos móviles.
   - [ ] T2.3 `docs/empaquetado.md` § "Iconos": la fuente, la orden exacta para regenerarlos y la regla de que nunca se editan a mano.
 - **Tests unitarios:** ninguno nuevo (son activos binarios). **Verificación:** con T3 aplicado, `node scripts/check-bundle.mjs` comprueba existencia y tamaños (reglas `iconos` de T1). Además, revisión visual del `icon.ico` en el Explorador de Windows (fichero, no instalador).
 
 ### T3 — Configuración de Tauri, CLI de validación y paso del gate (developer)
-- **Ficheros/módulos:** `src-tauri/tauri.conf.json`, `src-tauri/tauri.windows.conf.json` (nuevo), `src-tauri/tauri.macos.conf.json` (nuevo), `scripts/check-bundle.mjs` (nuevo), `scripts/quality-gate.mjs`, `docs/GOVERNANCE.md` (§2, tabla)
+- **Ficheros/módulos:** `src-tauri/tauri.conf.json`, `src-tauri/tauri.windows.conf.json` (nuevo), `src-tauri/tauri.macos.conf.json` (nuevo), `scripts/check-bundle.mjs` (nuevo), `scripts/lib/gate-steps.mjs`, `scripts/lib/gate-steps.test.mjs`, `scripts/quality-gate.mjs`, `docs/GOVERNANCE.md` (§2, tabla)
 - **Depende de:** T1, T2
 - **Cubre:** CA1, CA2
 - **Subtareas:**
   - [ ] T3.1 `tauri.conf.json`:
-    - se mantienen `productName` e `identifier` de 003 si cumplen T1; si no, se usan los valores que confirme el usuario (Preguntas abiertas);
-    - se elimina `version`;
-    - `bundle.active: true`;
+    - se mantienen sin cambios `productName: "app-llama"` e `identifier: "io.github.devlitus.appllama"` (decisión de diseño 8; cumplen T1);
+    - no se añade `version` (hoy no existe);
+    - `bundle.active: false` pasa a `true`;
     - `bundle.icon` con los cinco ficheros;
     - `bundle.category: "DeveloperTool"`;
-    - `bundle.shortDescription`, `bundle.publisher` y `bundle.copyright` (sin año dinámico);
+    - `bundle.shortDescription: "Descarga y ejecuta modelos GGUF con llama.cpp"`;
+    - `bundle.publisher: "Llamaforja"` y `bundle.copyright: "© 2026 Llamaforja"` (texto fijo, sin año dinámico);
     - sin `bundle.targets`.
   - [ ] T3.2 `tauri.windows.conf.json`: `bundle.targets: ["msi","nsis"]` y `bundle.windows.wix.upgradeCode`.
     - Se genera **una vez** un UUID y se fija para siempre, porque si cambia se rompen las actualizaciones del `.msi`. La orden con la que se generó queda en `docs/empaquetado.md`.
     - `bundle.windows.nsis.installMode: "currentUser"`, explícito.
-  - [ ] T3.3 `tauri.macos.conf.json`: `bundle.targets: ["app","dmg"]`, `bundle.macOS.signingIdentity: "-"` y `bundle.macOS.minimumSystemVersion` con el valor que confirme el usuario (propuesta: `"11.0"`).
+  - [ ] T3.3 `tauri.macos.conf.json`: `bundle.targets: ["app","dmg"]`, `bundle.macOS.signingIdentity: "-"` y `bundle.macOS.minimumSystemVersion: "13.3"` (decisión de diseño 9: el mínimo de las releases de llama.cpp para macOS).
   - [ ] T3.4 `scripts/check-bundle.mjs`:
     - lee los tres JSON de `src-tauri/` (si falta uno de los de plataforma, cuenta como `{}`);
     - inyecta `exists` y `readPng` con rutas relativas a `src-tauri/`;
     - imprime los errores y sale con 1 si hay alguno, o con 0 e imprime `config de empaquetado OK`;
     - un JSON inválido sale con 1 y nombra el fichero.
-  - [ ] T3.5 `quality-gate.mjs` `buildSteps`: el paso `"Empaquetado (config Tauri)"` → `node scripts/check-bundle.mjs` se añade si existe `src-tauri/tauri.conf.json`.
+  - [ ] T3.5 Paso del gate. La lista de pasos se decide en la función pura `planSteps` (`scripts/lib/gate-steps.mjs`), no en `buildSteps`:
+    - `planSteps` recibe un parámetro nuevo `hasTauriConf` y, si es `true`, añade al final `{ label: "Empaquetado (config Tauri)", cmd: "node scripts/check-bundle.mjs" }`;
+    - `buildSteps` (`scripts/quality-gate.mjs`) le pasa `hasTauriConf: existsSync(join(ROOT, "src-tauri", "tauri.conf.json"))`.
   - [ ] T3.6 `docs/GOVERNANCE.md` §2: una fila más en la tabla del gate (`Empaquetado | node scripts/check-bundle.mjs | src-tauri/tauri.conf.json`).
-  - [ ] T3.7 Comprobar en local que `npm --prefix ui run tauri -- build --bundles nsis` (Windows) genera `*-setup.exe` con el icono nuevo. Es una comprobación manual del developer, de la que deja constancia en su entrada de memoria.
-- **Tests unitarios:** los de T1 cubren la lógica. **Verificación:**
+  - [ ] T3.7 Comprobar en local que `npm --prefix ui run tauri -- build --bundles nsis` (Windows) genera `*-setup.exe` con el icono nuevo y con `0.1.0` en el nombre (la versión heredada del workspace llega a Tauri). Es una comprobación manual del developer, de la que deja constancia en su entrada de memoria.
+- **Tests unitarios** (en `scripts/lib/gate-steps.test.mjs`; los de T1 cubren el resto de la lógica):
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `incluye_empaquetado_con_tauri_conf` | `planSteps({ hasCargo: true, uiScripts: {lint:"x",test:"y"}, hasMemoryCli: true, hasTauriConf: true })` | el último paso tiene `label: "Empaquetado (config Tauri)"` y `cmd: "node scripts/check-bundle.mjs"` |
+  | `omite_empaquetado_sin_tauri_conf` | lo mismo con `hasTauriConf: false` | ningún paso con ese `label`; la lista es igual a la de antes del cambio |
+  | `omite_empaquetado_si_no_se_indica` | sin la clave `hasTauriConf` | ningún paso con ese `label` (los tests existentes no cambian) |
+- **Verificación:**
   - `node scripts/check-bundle.mjs` sale con 0 sobre el repo.
   - Con una copia temporal de `tauri.conf.json` con `"identifier": "com.tauri.dev"`, sale con 1. Se restaura después.
   - `node scripts/quality-gate.mjs` muestra el paso nuevo en verde.
@@ -214,7 +237,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** —
 - **Cubre:** CA5, CA6
 - **Subtareas:**
-  - [ ] T4.1 `appVersionFromMetadata(metadata, manifestSuffix)`: entre los `metadata.packages` (salida de `cargo metadata --no-deps --format-version 1`), busca el paquete cuyo `manifest_path`, con los separadores normalizados a `/`, acaba en `src-tauri/Cargo.toml`, y devuelve su `version`. Lanza un `Error` si no hay ninguno o si hay más de uno.
+  - [ ] T4.1 `appVersionFromMetadata(metadata, packageName = "app-llama")`: entre los `metadata.packages` (salida de `cargo metadata --no-deps --format-version 1`), busca el paquete cuyo `name` es **exactamente** `packageName` y devuelve su `version`. `cargo metadata` ya resuelve `version.workspace = true`, así que la versión que devuelve es la de `[workspace.package]` del `Cargo.toml` raíz. Lanza un `Error` si no hay ninguno o si hay más de uno.
   - [ ] T4.2 `checkReleaseVersion(version)`: devuelve `null` si cumple `^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$` con major ≤ 255, minor ≤ 255 y patch ≤ 65535 (límites de MSI). Si no, devuelve un mensaje de error.
   - [ ] T4.3 `checkTag(tag, version)`: devuelve `null` si `tag === "v" + version` y la versión es válida. Si no, devuelve un mensaje que contiene `v<versión>` (el tag esperado).
   - [ ] T4.4 `pickDraftRelease(releases, tag)`: recibe la lista de la API de GitHub (`[{id, tag_name, draft}]`).
@@ -224,10 +247,10 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
-  | `version_de_metadata_unix` | packages con `manifest_path: "/r/src-tauri/Cargo.toml"`, `version: "0.1.0"` | `"0.1.0"` |
-  | `version_de_metadata_windows` | `manifest_path: "C:\\r\\src-tauri\\Cargo.toml"` | `"0.1.0"` |
-  | `version_de_metadata_ignora_core` | packages `crates/core/Cargo.toml` (0.9.0) + `src-tauri/Cargo.toml` (0.1.0) | `"0.1.0"` |
-  | `version_de_metadata_sin_app` | solo `crates/core/Cargo.toml` | lanza `Error` |
+  | `version_de_metadata_por_nombre` | packages `[{name:"app-llama", version:"0.1.0"}]` | `"0.1.0"` |
+  | `version_de_metadata_ignora_core` | packages `app-llama-core` (0.9.0) + `app-llama` (0.1.0), en ese orden | `"0.1.0"` (el prefijo común no cuenta) |
+  | `version_de_metadata_sin_app` | solo `app-llama-core` | lanza `Error` |
+  | `version_de_metadata_duplicada` | dos paquetes `app-llama` | lanza `Error` |
   | `version_valida` | `"0.1.0"`, `"255.255.65535"` | `null` |
   | `version_prerelease_rechazada` | `"0.1.0-beta.1"` | mensaje de error |
   | `version_major_excede_msi` | `"256.0.0"` | mensaje que menciona `255` |
@@ -338,7 +361,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
   - [ ] T7.3 Build con `tauri-apps/tauri-action@v1`, sin `releaseId` ni `tagName` en los PR:
     - `args: ${{ matrix.args }}`;
     - `uploadUpdaterJson: false`;
-    - `projectPath` y `tauriScript` coherentes con la invocación del CLI de 003 (el developer los toma de su workflow de build y los anota en `docs/empaquetado.md`).
+    - `projectPath: "."` (raíz del repo, el valor por defecto) y `tauriScript: "npm --prefix ui run tauri --"`, coherente con el build de `ci.yml`. Es obligatorio fijar `tauriScript`: no hay `package.json` en la raíz, así que el valor por defecto de la acción (`npm tauri`) no encuentra el CLI. El `--` final hace que npm pase a Tauri los argumentos que añade la acción (`build <args>`). Si el log muestra otra cosa, el developer ajusta y lo anota en `docs/empaquetado.md`.
   - [ ] T7.4 Verificación:
     - `node scripts/release-artifacts.mjs select --platform ${{ matrix.platform }} --paths '${{ steps.tauri.outputs.artifactPaths }}' --out "$RUNNER_TEMP/dist"`;
     - en macOS, `lipo -archs` sobre `…/universal-apple-darwin/release/bundle/macos/*.app/Contents/MacOS/*`, que debe contener `x86_64` y `arm64`, y `codesign --verify --deep --strict --verbose=2` sobre la `.app`;
@@ -413,7 +436,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
     - mensaje "está dañada" y qué significa;
     - Windows: SmartScreen ("Más información" > "Ejecutar de todas formas"); Smart App Control de Windows 11 puede bloquear un instalador sin firma sin ofrecer omitirlo, y se explican las consecuencias de desactivarlo; diferencia entre `.msi` (requiere administrador) y `-setup.exe` (usuario actual);
     - verificación con `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` y `Get-FileHash`.
-  - [ ] T10.2 `docs/checklist-prueba-mac.md`: lista de casillas con el resultado esperado de cada paso, más un apartado para anotar el modelo de Mac, la versión de macOS y la versión de la app:
+  - [ ] T10.2 `docs/checklist-prueba-mac.md`: se escribe aunque no haya Mac; queda **pendiente de ejecutar** y lo dice en su cabecera. Lista de casillas con el resultado esperado de cada paso, más un apartado para anotar el modelo de Mac, la versión de macOS (13.3 o posterior) y la versión de la app:
     1. Descargar el `.dmg` de la release y verificar el SHA256.
     2. Montarlo y arrastrar a Aplicaciones.
     3. Primer arranque según `instalacion-sin-firma.md`.
@@ -432,9 +455,9 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
     16. Desinstalar: borrar la app y el directorio de datos (ruta documentada) y comprobar que no queda nada.
     17. Repetir los pasos 3–6 en un Mac Intel, si hay uno disponible.
   - [ ] T10.3 `docs/empaquetado.md` § "Publicar una versión":
-    - subir la versión en `src-tauri/Cargo.toml` y en `Cargo.lock` (por PR);
+    - subir la versión en `[workspace.package] version` del `Cargo.toml` **raíz** (no en `src-tauri/Cargo.toml`, que la hereda) y actualizar `Cargo.lock` (con `cargo update --workspace`, que solo toca los miembros del workspace), todo por PR; comprobar con `node scripts/check-release-tag.mjs vX.Y.Z` que sale con 0;
     - tras el merge, `git tag vX.Y.Z` sobre `main` y `git push origin vX.Y.Z`;
-    - revisar el borrador, pasar la checklist de Mac y publicar a mano;
+    - revisar el borrador, pasar la checklist de Mac si hay un Mac disponible (si no, indicarlo en las notas de la release) y publicar a mano;
     - cómo relanzar un tag fallido (borrar borrador y tag, o relanzar el workflow, que reutiliza el borrador).
 - **Tests unitarios:** no aplica (documentación). **Verificación:**
   - el `rg` de CA9;
@@ -445,15 +468,18 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Cubre:** CA4, CA5, CA6, CA10
 - **Subtareas:**
   - [ ] T11.1 Con el OK del usuario, push de `chore/010-empaquetado` y apertura del PR. `release.yml` corre en modo ensayo. Comprobar CA4 en el log y descargar `instaladores-windows` e `instaladores-macos`.
-  - [ ] T11.2 Con el OK del usuario, tag `v<versión actual>` sobre el último commit de la rama (o sobre `main` tras el merge, según decida el usuario; ver Preguntas abiertas). Comprobar CA5 y descargar el borrador. En macOS: `shasum -a 256 -c SHA256SUMS.txt`.
-  - [ ] T11.3 Tag de prueba que no coincide (por ejemplo `v0.0.0-x`) → comprobar CA6. Borrar después ese tag y, si es de prueba, el borrador de T11.2 (`gh release delete <tag> --cleanup-tag`).
-  - [ ] T11.4 El usuario instala el `-setup.exe` en Windows y sigue `docs/instalacion-sin-firma.md`. Si dispone de un Mac, pasa `docs/checklist-prueba-mac.md` y anota el resultado en el PR.
+  - [ ] T11.2 Con el OK del usuario, tag `v0.1.0` (la versión actual según `cargo metadata`) **sobre el último commit de la rama** `chore/010-empaquetado`. Comprobar CA5: descargar el borrador a una carpeta de Windows y ejecutar `sha256sum -c SHA256SUMS.txt` en Git Bash. Después, **borrar el borrador y el tag**: `gh release delete v0.1.0 --cleanup-tag --yes`. La `v0.1.0` real se publica más tarde sobre `main`, fuera de este plan.
+  - [ ] T11.3 Tag de prueba que no coincide (por ejemplo `v0.0.0-x`) → comprobar CA6. Borrar después ese tag (`git push origin :refs/tags/v0.0.0-x` y `git tag -d v0.0.0-x`); no debe existir release que borrar.
+  - [ ] T11.4 El usuario instala el `-setup.exe` en Windows y sigue `docs/instalacion-sin-firma.md`. **No hay Mac**: macOS queda verificado solo por la CI (CA4 y CA5), y `docs/checklist-prueba-mac.md` se deja pendiente de ejecutar; se anota así en el PR.
   - [ ] T11.5 `node scripts/quality-gate.mjs` en verde (CA10).
 
 ## Fuera de alcance
 
 - Linux (`.deb`, `.AppImage`, `.rpm`) y auto-update (`createUpdaterArtifacts`, `latest.json`): fuera del MVP (MVP §6).
-- Comprar certificados (Apple Developer, OV/EV de Windows) y probar la ruta firmada con certificados reales. Queda preparada, pero sin probar.
+- Comprar certificados (Apple Developer, OV/EV de Windows) y probar la ruta firmada con certificados reales. Confirmado por el usuario: sin certificados durante el MVP; la ruta queda preparada, pero sin probar.
+- Ejecutar `docs/checklist-prueba-mac.md`: no hay Mac de pruebas; macOS se verifica solo en la CI y la checklist queda pendiente.
+- Publicar la `v0.1.0` real: se hace después sobre `main`, fuera de este plan (T11.2 solo usa un tag de prueba que se borra).
+- Destinos móviles (iconos de Android e iOS).
 - Notarización con clave de API de App Store Connect (`APPLE_API_*`), Azure Trusted Signing o Key Vault (`signCommand`).
 - Mac App Store, Microsoft Store, sandbox de macOS (`com.apple.security.app-sandbox`) y entitlements propios.
 - Fondo y diseño personalizados del `.dmg` (en CI no se aplican, tauri#1731).
@@ -474,17 +500,14 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 | Smart App Control bloquea el instalador sin firma en Windows 11 | Documentado (T10.1); la firma de Windows está lista para activarse con secretos |
 | `upgradeCode` cambiado por error rompe las actualizaciones del `.msi` | Regla `upgrade-code` en el gate (T1) y documentación de que es inmutable (T3.2) |
 | El build universal duplica el tiempo del job de macOS | `rust-cache`, y el ensayo solo corre en los PR que tocan ficheros de empaquetado |
-| Una release de llama.cpp exige una versión de macOS mayor que `minimumSystemVersion` | Se alinea con el mínimo que use el plan de runtime (Preguntas abiertas) y se comprueba en la checklist (paso 9) |
+| Una release de llama.cpp exige una versión de macOS mayor que `minimumSystemVersion` | `minimumSystemVersion: "13.3"`, igual al `CMAKE_OSX_DEPLOYMENT_TARGET` de las releases de llama.cpp (decisión de diseño 9). Si llama.cpp lo sube, se cambia en un plan aparte. Sin Mac, el paso 9 de la checklist queda pendiente |
+| Tauri no resuelve `version.workspace = true` y genera el instalador con otra versión | T3.7 comprueba `0.1.0` en el nombre del `-setup.exe`, y CA5 valida el tag contra `cargo metadata`. Si falla, se decide en la revisión de T3 (por ejemplo, `--config` con la versión en el workflow), nunca versionando `version` en `tauri.conf.json` |
+| Cambiar `identifier` tras la primera release deja huérfanos el directorio de datos y el llavero | Se fija `io.github.devlitus.appllama` (decisión de diseño 8) y `docs/empaquetado.md` lo declara inmutable |
+| Sin Mac, un fallo de macOS que la CI no ve (Gatekeeper, Dock, Fase 1 real) llega al usuario | CA4 verifica arquitecturas y firma ad hoc en la CI; la checklist queda escrita para cuando haya Mac, en la línea de `limitacion-documentada` |
 | Hardened runtime + notarización impiden lanzar `llama-server` descargado | `llama-server` es un ejecutable aparte, no código cargado en la app. La cuarentena la retira la Fase 1. Se comprueba en el paso 9 de la checklist con un build firmado cuando exista |
 | Un PR de un fork intenta obtener secretos | Los pasos con secretos solo corren en tags (CA8) y GitHub no pasa secretos a los forks |
 | `tauri-action@v1` cambia su comportamiento en una versión menor | Se fija el tag mayor como indica la doc oficial. Si da problemas, se fija por SHA |
 
 ## Preguntas abiertas
 
-1. **Identificador y nombre visible.** Si 003 no los fijó ya, se proponen `identifier: "io.github.devlitus.app-llama"` y `productName: "app-llama"`. El identificador **no debe cambiar** después de la primera release: Tauri lo usa para el directorio de datos y el llavero. ¿Se confirman?
-2. **Icono.** ¿Hay un diseño de icono (SVG o PNG de 1024×1024 con transparencia) o se usa el provisional geométrico de T2.1?
-3. **`minimumSystemVersion` de macOS.** Se propone `"11.0"` (primer macOS con Apple Silicon). ¿Coincide con el mínimo de las releases de llama.cpp que use el plan de runtime?
-4. **Mac de pruebas** (MVP §7.4). ¿Hay un Mac disponible para la checklist? ¿Apple Silicon, Intel o los dos? Sin Mac, CA4/CA5 se verifican solo en la CI y la checklist queda pendiente.
-5. **Tag de prueba en T11.2.** ¿Se prueba el flujo de tag sobre la rama (y se borran después tag y borrador) o después del merge, con la primera versión real `v0.1.0` sobre `main`?
-6. **Cuentas de firma.** ¿Hay intención de dar de alta Apple Developer (99 $/año) o comprar un certificado de Windows durante el MVP? Afecta a si la ruta firmada se prueba en este plan o en uno posterior.
-7. **Publicador y copyright.** ¿Qué texto va en `bundle.publisher` (aparece como fabricante del `.msi`) y en `bundle.copyright`?
+Ninguna. Las siete preguntas de la versión anterior las resolvió el usuario (2026-11-29) y están volcadas en las decisiones de diseño 5, 8, 9 y 10, en T2.1, T3.1, T3.3, T10.2, T11.2–T11.4 y en Fuera de alcance.
