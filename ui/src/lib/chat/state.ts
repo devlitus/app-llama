@@ -1,0 +1,134 @@
+import type { ServerState } from "../server/types";
+import type { ChatEvent, ChatMessage } from "./types";
+
+export type MsgState = "complete" | "streaming" | "stopped" | "interrupted" | "error";
+
+export interface Msg {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  reasoning: string;
+  state: MsgState;
+  error?: string;
+}
+
+export interface ChatState {
+  messages: Msg[];
+  status: "idle" | "generating";
+  activeRequestId: number | null;
+  nextRequestId: number;
+  systemPrompt: string;
+}
+
+export type ChatAction =
+  | { type: "send"; text: string }
+  | { type: "event"; requestId: number; event: ChatEvent }
+  | { type: "setSystemPrompt"; text: string }
+  | { type: "newConversation" };
+
+export const initialState: ChatState = {
+  messages: [],
+  status: "idle",
+  activeRequestId: null,
+  nextRequestId: 0,
+  systemPrompt: "",
+};
+
+export function reduce(state: ChatState, action: ChatAction): ChatState {
+  switch (action.type) {
+    case "send":
+      return send(state, action.text);
+    case "event":
+      return action.requestId === state.activeRequestId ? applyEvent(state, action.event) : state;
+    case "setSystemPrompt":
+      return { ...state, systemPrompt: action.text };
+    case "newConversation":
+      return { ...state, messages: [], status: "idle", activeRequestId: null };
+  }
+}
+
+function send(state: ChatState, text: string): ChatState {
+  const content = text.trim();
+  if (content === "" || state.status === "generating") {
+    return state;
+  }
+  const requestId = state.nextRequestId;
+  const user: Msg = {
+    id: `${requestId}-user`,
+    role: "user",
+    content,
+    reasoning: "",
+    state: "complete",
+  };
+  const assistant: Msg = {
+    id: `${requestId}-assistant`,
+    role: "assistant",
+    content: "",
+    reasoning: "",
+    state: "streaming",
+  };
+  return {
+    ...state,
+    messages: [...state.messages, user, assistant],
+    status: "generating",
+    activeRequestId: requestId,
+    nextRequestId: requestId + 1,
+  };
+}
+
+function applyEvent(state: ChatState, event: ChatEvent): ChatState {
+  switch (event.type) {
+    case "Delta":
+      return updateAssistant(state, (msg) => ({ ...msg, content: msg.content + event.content }));
+    case "Reasoning":
+      return updateAssistant(state, (msg) => ({ ...msg, reasoning: msg.reasoning + event.content }));
+    case "Done":
+      return finish(state, () => ({ state: "complete" }));
+    case "Cancelled":
+      return finish(state, () => ({ state: "stopped" }));
+    case "Error":
+      return finish(state, (msg) => ({
+        state: msg.content === "" ? "error" : "interrupted",
+        error: event.message,
+      }));
+  }
+}
+
+function updateAssistant(state: ChatState, update: (msg: Msg) => Msg): ChatState {
+  const last = state.messages.length - 1;
+  return {
+    ...state,
+    messages: state.messages.map((msg, index) => (index === last ? update(msg) : msg)),
+  };
+}
+
+/** Cierra la generación activa: el asistente en curso toma su estado final y el chat queda libre. */
+function finish(state: ChatState, outcome: (msg: Msg) => Pick<Msg, "state" | "error">): ChatState {
+  const closed = updateAssistant(state, (msg) => ({ ...msg, ...outcome(msg) }));
+  return { ...closed, status: "idle", activeRequestId: null };
+}
+
+const SENDABLE_ASSISTANT_STATES: readonly MsgState[] = ["complete", "stopped", "interrupted"];
+
+/**
+ * Mensajes del historial para `chat_send`: los turnos con respuesta aprovechable más el texto del
+ * turno en curso. Nunca incluye `reasoning`.
+ */
+export function toRequestMessages(state: ChatState): ChatMessage[] {
+  const request: ChatMessage[] = [];
+  for (let index = 0; index + 1 < state.messages.length; index += 2) {
+    const user = state.messages[index];
+    const assistant = state.messages[index + 1];
+    if (assistant.state === "streaming") {
+      request.push({ role: user.role, content: user.content });
+    } else if (SENDABLE_ASSISTANT_STATES.includes(assistant.state) && assistant.content !== "") {
+      request.push({ role: user.role, content: user.content });
+      request.push({ role: assistant.role, content: assistant.content });
+    }
+  }
+  return request;
+}
+
+export function canChat(server: ServerState): boolean {
+  return typeof server === "object" && "Ready" in server;
+}

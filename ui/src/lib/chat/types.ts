@@ -1,0 +1,28 @@
+// Espejo de la serialización serde de Rust. Las formas exactas están fijadas por los tests
+// `json_chat_event_para_la_ui`, `json_chat_error_kind_para_la_ui` y `json_chat_message_desde_la_ui`
+// (crates/core/src/chat/types.rs): si cambian allí, hay que actualizar este fichero.
+
+export type Role = "system" | "user" | "assistant";
+
+export interface ChatMessage {
+  role: Role;
+  content: string;
+}
+
+/** `"Ipc"` solo existe en la UI: rechazos de `invoke` que no son un `ErrorPayload`. */
+export type ChatErrorKind =
+  | "NotReady"
+  | "AlreadyGenerating"
+  | "Connect"
+  | "Http"
+  | "Server"
+  | "Interrupted"
+  | "Protocol"
+  | "Ipc";
+
+export type ChatEvent =
+  | { type: "Delta"; content: string }
+  | { type: "Reasoning"; content: string }
+  | { type: "Done"; finish_reason: string | null }
+  | { type: "Cancelled" }
+  | { type: "Error"; kind: ChatErrorKind; message: string };

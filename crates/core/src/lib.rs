@@ -1,4 +1,5 @@
 pub mod about;
+pub mod chat;
 pub mod config;
 pub mod download;
 pub mod gguf;

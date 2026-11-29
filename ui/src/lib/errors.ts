@@ -5,7 +5,7 @@ export interface ErrorPayload {
 
 const UNKNOWN_ERROR = "Ha ocurrido un error inesperado.";
 
-function isErrorPayload(error: unknown): error is ErrorPayload {
+export function isErrorPayload(error: unknown): error is ErrorPayload {
   return (
     typeof error === "object" &&
     error !== null &&
