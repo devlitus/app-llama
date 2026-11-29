@@ -183,3 +183,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — rechazo de rutas // y enlaces con %20 o autolinks <javascript:> sin test propio (minor) (C1)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a6852a7310ca60cf3 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 adaptador IPC del chat (createChatApi) y agrupador de deltas (createDeltaBatcher) con 13 tests, gate verde.
+- C1 · reviewer · T8 adaptador IPC y batcher correctos; args camelCase casan con Tauri 2, un solo terminal por envio, orden conservado, tests sin reloj; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — el batcher no descarta tras terminal: lo filtra el reducer por activeRequestId y descartarlo romperia un batcher compartido entre envios en T9 (C1)
+- **limitacion-documentada** — el cast de code a ChatErrorKind es seguro hoy porque chat_send solo rechaza con codigos de ChatError; queda como minor validar contra la lista (C1)
+
+### Errores
+
+- (ninguno)

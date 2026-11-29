@@ -411,12 +411,12 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T6
 - **Cubre:** CA1, CA5, CA9 (cableado UI ↔ Rust)
 - **Subtareas:**
-  - [ ] T8.1 `createChatApi({ invoke, createChannel })`, con `invoke` y `() => new Channel<ChatEvent>()` de `@tauri-apps/api/core` por defecto:
+  - [x] T8.1 `createChatApi({ invoke, createChannel })`, con `invoke` y `() => new Channel<ChatEvent>()` de `@tauri-apps/api/core` por defecto:
     - `send(requestId, systemPrompt, messages, onEvent)` crea el `Channel`, asigna `onmessage` y llama a `invoke("chat_send", { requestId, systemPrompt, messages, onEvent: channel })`;
     - si `invoke` rechaza con un `ErrorPayload` (`isErrorPayload` de `ui/src/lib/errors.ts`, que se exporta en esta tarea), llama a `onEvent({ type: "Error", kind: code, message })`;
     - con cualquier otro rechazo, `kind: "Ipc"` y `errorMessage(failure)`.
     - `cancel(requestId)` devuelve `invoke<boolean>("chat_cancel", { requestId })` y propaga el rechazo tal cual.
-  - [ ] T8.2 `createDeltaBatcher(schedule: (cb) => void, flush: (events) => void)`:
+  - [x] T8.2 `createDeltaBatcher(schedule: (cb) => void, flush: (events) => void)`:
     - acumula los `Delta` y `Reasoning` consecutivos y los fusiona en un solo evento por frame;
     - un evento terminal se entrega inmediatamente, después de vaciar lo pendiente y conservando el orden.
 
