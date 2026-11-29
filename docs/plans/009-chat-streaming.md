@@ -214,10 +214,10 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** —
 - **Cubre:** CA3, CA4, CA12, parte de CA11
 - **Subtareas:**
-  - [ ] T2.1 `Role`, `ChatMessage`, `Sampling` (`f32`), `ChatEvent` y `ChatErrorKind` con serde, según la convención del Diseño (`tag = "type"`, PascalCase, `Role` en minúsculas). `impl From<&ModelProfile> for Sampling` (de `crate::config::ModelProfile`).
-  - [ ] T2.2 `ChatError` (`thiserror`) y `ChatError::kind()`.
-  - [ ] T2.3 `ChatRequest` y `build_request`: `{"messages": [...], "stream": true, "temperature": t, "top_p": p}`. Sin `model` (llama-server sirve un solo modelo). Struct tipado, no `Value`.
-  - [ ] T2.4 `decode_data(&str) -> Result<Vec<StreamItem>, ChatError>`, que reconoce:
+  - [x] T2.1 `Role`, `ChatMessage`, `Sampling` (`f32`), `ChatEvent` y `ChatErrorKind` con serde, según la convención del Diseño (`tag = "type"`, PascalCase, `Role` en minúsculas). `impl From<&ModelProfile> for Sampling` (de `crate::config::ModelProfile`).
+  - [x] T2.2 `ChatError` (`thiserror`) y `ChatError::kind()`.
+  - [x] T2.3 `ChatRequest` y `build_request`: `{"messages": [...], "stream": true, "temperature": t, "top_p": p}`. Sin `model` (llama-server sirve un solo modelo). Struct tipado, no `Value`.
+  - [x] T2.4 `decode_data(&str) -> Result<Vec<StreamItem>, ChatError>`, que reconoce:
     - `[DONE]`;
     - el objeto `error`;
     - `choices[0].delta.content` y `reasoning_content` (como `String` no vacío);

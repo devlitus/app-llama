@@ -34,3 +34,27 @@ estado: abierto
 
 - **aserto-debil** — crlf_partido_entre_cr_y_lf pasa aunque se elimine skip_leading_lf: la linea vacia espuria no emite al no haber data; falta un fixture con data tras el LF (C1)
 - **fixture-distinto-del-plan** — partido_en_cada_posicion usa una referencia solo con LF; no recorre cortes entre CR y LF (C1)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a05f33057266df155 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 tipos, ChatError, build_request y decode_data del chat en core, con 22 tests nuevos y gate en verde
+- C1 · reviewer · T2 revisada; tipos, ChatError, build_request y decode_data cumplen CA3, CA4, CA12 y la convención PascalCase; gate verde
+
+### Decisiones
+
+- **csp-estricta** — El JSON hacia la UI (ChatEvent, ChatErrorKind) queda fijado por tests de serde en Rust (C1)
+- **limitacion-documentada** — decode_data solo mira choices[0] y emite Reasoning antes que Delta, coherente con el plan (C1)
+- **refactor-equivalente** — ChatRequest tipado con f32 serializa 0.3 y 0.8 exactos, verificado también sobre el texto (C1)
+
+### Errores
+
+- **aserto-debil** — cuerpo_pone_prompt_de_sistema_primero solo comprueba messages[0] y messages[3], no el orden de los intermedios (minor) (C1)
+- **error-servidor-sin-mensaje** — un error de stream sin message produce Server("") sin texto útil para la UI (minor) (C1)
