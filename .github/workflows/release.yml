@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "src-tauri/tauri*.conf.json"
+      - "src-tauri/icons/**"
+      - "assets/icon/**"
+      - "scripts/check-bundle.mjs"
+      - "scripts/signing-env.mjs"
+      - "scripts/release-artifacts.mjs"
+      - "scripts/check-release-tag.mjs"
+      - "scripts/lib/bundle-config.mjs"
+      - "scripts/lib/signing-env.mjs"
+      - "scripts/lib/release-artifacts.mjs"
+      - "scripts/lib/release-version.mjs"
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Instaladores (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            args: ""
+          - os: macos-latest
+            platform: macos
+            args: "--target universal-apple-darwin"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Toolchain Rust (rust-toolchain.toml)
+        shell: bash
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Targets de macOS (universal)
+        if: matrix.platform == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Dependencias UI
+        run: npm ci --prefix ui
+
+      - name: Validar config de empaquetado
+        run: node scripts/check-bundle.mjs
+
+      - name: Build de instaladores
+        id: tauri
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: "."
+          tauriScript: "npm --prefix ui run tauri"
+          args: ${{ matrix.args }}
+          uploadUpdaterJson: false
+
+      - name: Seleccionar instaladores
+        shell: bash
+        env:
+          ARTIFACT_PATHS: ${{ steps.tauri.outputs.artifactPaths }}
+        run: >-
+          node scripts/release-artifacts.mjs select
+          --platform "${{ matrix.platform }}"
+          --paths "$ARTIFACT_PATHS"
+          --out "$RUNNER_TEMP/dist"
+
+      - name: Verificar app universal y firma (macOS)
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(target/universal-apple-darwin/release/bundle/macos/*.app)
+          [ "${#apps[@]}" -eq 1 ] || { echo "se esperaba una .app, hay ${#apps[@]}"; exit 1; }
+          app="${apps[0]}"
+          binaries=("$app"/Contents/MacOS/*)
+          [ "${#binaries[@]}" -ge 1 ] || { echo "sin binarios en $app/Contents/MacOS"; exit 1; }
+          for binary in "${binaries[@]}"; do
+            archs="$(lipo -archs "$binary")"
+            echo "$binary: $archs"
+            [[ " $archs " == *" x86_64 "* && " $archs " == *" arm64 "* ]] || { echo "falta arquitectura en $binary"; exit 1; }
+          done
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv "$app"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instaladores-${{ matrix.platform }}
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error

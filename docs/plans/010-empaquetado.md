@@ -16,7 +16,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - El plan 003 creó el proyecto Tauri 2 (`src-tauri/`, `ui/` con Svelte 5 + TS) y una CI de build para Windows y macOS. Este plan **no cambia** `ci.yml` ni el build de 003. Añade un workflow aparte, `release.yml`.
 - `.github/workflows/ci.yml` usa `actions/checkout@v4`, `actions/setup-node@v4` (Node 24), el paso de toolchain `rustup show active-toolchain || rustup toolchain install` (según `rust-toolchain.toml`), `Swatinem/rust-cache@v2` y `npm ci --prefix ui`. `release.yml` usa las mismas versiones y pasos.
 - La CI construye con `npm --prefix ui run tauri -- build --debug --no-bundle`: activar `bundle.active` en este plan **no** cambia ese build, porque `--no-bundle` omite el empaquetado.
-- **Invocación del CLI de Tauri:** no hay `package.json` en la raíz. El CLI (`@tauri-apps/cli` ^2.12) está en `ui/`, y su script es `"tauri": "cd .. && tauri"`. Por tanto `npm --prefix ui run tauri -- <orden>` ejecuta el CLI **desde la raíz del repo**: las rutas que se le pasan son relativas a la raíz, no a `ui/`.
+- **Invocación del CLI de Tauri:** no hay `package.json` en la raíz. El CLI (`@tauri-apps/cli` ^2.12) está en `ui/`, y su script es `"tauri": "cd .. && tauri"`. Por tanto `npm --prefix ui run tauri -- <orden>` ejecuta el CLI **desde la raíz del repo**: las rutas que se le pasan son relativas a la raíz, no a `ui/`. Excepción: en `tauri-action` el `tauriScript` va **sin** `--` (`npm --prefix ui run tauri`), porque la acción ya añade el suyo (ver T7.3).
 - **Versión:** `src-tauri/Cargo.toml` (paquete `app-llama`) declara `version.workspace = true`. La versión vive en `[workspace.package] version` del `Cargo.toml` raíz (hoy `0.1.0`), compartida con `crates/core` (`app-llama-core`).
 - **Estado actual de `src-tauri/tauri.conf.json`:** `productName: "app-llama"` e `identifier: "io.github.devlitus.appllama"` (fijados en 003), `bundle.active: false`, sin `version` y sin `bundle.icon`. No existen `tauri.windows.conf.json` ni `tauri.macos.conf.json`.
 - **Estado actual de `src-tauri/icons/`:** los 17 ficheros de la plantilla de Tauri (`32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, `icon.ico`, `icon.icns`, `Square{30,44,71,89,107,142,150,284,310}x…Logo.png`, `StoreLogo.png`). No existe `assets/`.
@@ -348,26 +348,27 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** T3, T6
 - **Cubre:** CA4, CA8
 - **Subtareas:**
-  - [ ] T7.1 Disparadores:
+  - [x] T7.1 Disparadores:
     - `pull_request` con `paths`: `.github/workflows/release.yml`, `src-tauri/tauri*.conf.json`, `src-tauri/icons/**`, `assets/icon/**`, `scripts/check-bundle.mjs`, `scripts/signing-env.mjs`, `scripts/release-artifacts.mjs`, `scripts/check-release-tag.mjs` y `scripts/lib/{bundle-config,signing-env,release-artifacts,release-version}.mjs`;
     - `push.tags: ["v*"]`;
     - `concurrency: release-${{ github.ref }}`, sin `cancel-in-progress`;
     - `permissions: contents: read` a nivel de workflow.
-  - [ ] T7.2 Job `build`, con matriz `include`:
+  - [x] T7.2 Job `build`, con matriz `include`:
     - `{os: windows-latest, platform: windows, args: ""}`;
     - `{os: macos-latest, platform: macos, args: "--target universal-apple-darwin"}`;
     - `fail-fast: false`.
     - Pasos: checkout@v4, setup-node@v4 (24), toolchain según `rust-toolchain.toml` (igual que `ci.yml`), y en macOS `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Después `Swatinem/rust-cache@v2`, `npm ci --prefix ui` y `node scripts/check-bundle.mjs`.
-  - [ ] T7.3 Build con `tauri-apps/tauri-action@v1`, sin `releaseId` ni `tagName` en los PR:
+  - [x] T7.3 Build con `tauri-apps/tauri-action@v1`, sin `releaseId` ni `tagName` en los PR:
     - `args: ${{ matrix.args }}`;
     - `uploadUpdaterJson: false`;
-    - `projectPath: "."` (raíz del repo, el valor por defecto) y `tauriScript: "npm --prefix ui run tauri --"`, coherente con el build de `ci.yml`. Es obligatorio fijar `tauriScript`: no hay `package.json` en la raíz, así que el valor por defecto de la acción (`npm tauri`) no encuentra el CLI. El `--` final hace que npm pase a Tauri los argumentos que añade la acción (`build <args>`). Si el log muestra otra cosa, el developer ajusta y lo anota en `docs/empaquetado.md`.
-  - [ ] T7.4 Verificación:
-    - `node scripts/release-artifacts.mjs select --platform ${{ matrix.platform }} --paths '${{ steps.tauri.outputs.artifactPaths }}' --out "$RUNNER_TEMP/dist"`;
+    - `projectPath: "."` (raíz del repo, el valor por defecto) y `tauriScript: "npm --prefix ui run tauri"`, coherente con el build de `ci.yml`. Es obligatorio fijar `tauriScript`: no hay `package.json` en la raíz, así que el valor por defecto de la acción (`npm tauri`) no encuentra el CLI. **Sin `--` final**: cuando el binario es `npm`, la acción (`src/runner.ts`, `execTauriCommand`) ya inserta su propio `--` antes de `build <args>`; con un `--` extra, en macOS saldría `npm --prefix ui run tauri -- build -- --target universal-apple-darwin` y `--target` acabaría en `cargo build` en lugar de en Tauri (issue #155). Si el log muestra otra cosa, el developer ajusta y lo anota en `docs/empaquetado.md`.
+  - [x] T7.4 Verificación:
+    - `node scripts/release-artifacts.mjs select --platform ${{ matrix.platform }} --paths "$ARTIFACT_PATHS" --out "$RUNNER_TEMP/dist"`, con `env: ARTIFACT_PATHS: ${{ steps.tauri.outputs.artifactPaths }}` en el paso. La salida se pasa por variable de entorno y no interpolando `${{ }}` dentro del script, para que el JSON no se mezcle con el código del shell;
+    - los pasos que usan `$RUNNER_TEMP` (este y cualquier otro `run:` que lo use) llevan `shell: bash`: en Windows el shell por defecto es `pwsh`, donde `$RUNNER_TEMP` no se expande;
     - en macOS, `lipo -archs` sobre `…/universal-apple-darwin/release/bundle/macos/*.app/Contents/MacOS/*`, que debe contener `x86_64` y `arm64`, y `codesign --verify --deep --strict --verbose=2` sobre la `.app`;
     - el `codesign -dv` se imprime en el log (`Signature=adhoc` esperado en los PR).
-  - [ ] T7.5 `actions/upload-artifact@v4` con `name: instaladores-${{ matrix.platform }}` y `$RUNNER_TEMP/dist`.
-  - [ ] T7.6 Ningún paso de este job referencia `secrets.APPLE_*` ni `secrets.WINDOWS_*` (los añade T9 con `if` de tag).
+  - [x] T7.5 `actions/upload-artifact@v4` con `name: instaladores-${{ matrix.platform }}` y `$RUNNER_TEMP/dist`.
+  - [x] T7.6 Ningún paso de este job referencia `secrets.APPLE_*` ni `secrets.WINDOWS_*` (los añade T9 con `if` de tag).
 - **Tests unitarios:** no aplica (YAML). **Verificación:**
   - la lógica que invoca está cubierta por T3 y T6;
   - CA4 se comprueba en vivo en T11.1;
@@ -506,7 +507,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 | Sin Mac, un fallo de macOS que la CI no ve (Gatekeeper, Dock, Fase 1 real) llega al usuario | CA4 verifica arquitecturas y firma ad hoc en la CI; la checklist queda escrita para cuando haya Mac, en la línea de `limitacion-documentada` |
 | Hardened runtime + notarización impiden lanzar `llama-server` descargado | `llama-server` es un ejecutable aparte, no código cargado en la app. La cuarentena la retira la Fase 1. Se comprueba en el paso 9 de la checklist con un build firmado cuando exista |
 | Un PR de un fork intenta obtener secretos | Los pasos con secretos solo corren en tags (CA8) y GitHub no pasa secretos a los forks |
-| `tauri-action@v1` cambia su comportamiento en una versión menor | Se fija el tag mayor como indica la doc oficial. Si da problemas, se fija por SHA |
+| `tauri-action@v1` cambia su comportamiento en una versión menor | Se fija el tag mayor como indica la doc oficial. Si da problemas, se fija por SHA. Si cambia cómo inserta el `--` para `npm` (hoy lo añade él, por eso `tauriScript` no lo lleva; ver T7.3 e issue #155), el log de T7 muestra la orden final y se ajusta `tauriScript` |
 
 ## Preguntas abiertas
 

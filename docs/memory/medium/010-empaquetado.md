@@ -150,3 +150,30 @@ estado: abierto
 
 - **aserto-debil** — baseName de la lib es un mutante equivalente: endsWith sobre la ruta completa da lo mismo; el test de directorio .msi no lo ejercita (minor) (C1)
 - **reserva-sin-test** — CLI select/merge y parseSumsLine sin test automatico; --paths no array da "paths.filter is not a function" (minor) (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a2b7074dc03e66018 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | a52b67bc45723ed55 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · release.yml con ensayo sin firma en PR (matriz windows/macos universal, verificación lipo/codesign, upload-artifact)
+- C1 · reviewer · release.yml cumple T7.1-T7.6 y CA8, pero el -- final de tauriScript rompe el build universal de macOS (CA4)
+- C2 · developer · Ciclo 2 T7: tauriScript sin `--` final (#155) y sección "Workflow de release" en docs/empaquetado.md.
+- C2 · reviewer · ciclo 2 de T7; #155 corregido (tauriScript sin --), doc del workflow añadida y coherente con release.yml y el plan; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — entradas y salida artifactPaths verificadas contra action.yml y src de tauri-action@v1, no por suposicion (C1)
+- **fuera-de-alcance-respetado** — sin create-release/checksums/firma ni secrets (T8/T9); estructura extensible (C1)
+- **limitacion-documentada** — la dependencia del -- que inserta tauri-action para npm queda documentada en plan, doc y riesgos (C2)
+
+### Errores
+
+- **aserto-debil** — tauriScript con `--` final rompía el build universal de macOS (#155). (C2 · #155)
+- **tauriscript-doble-separador** — tauri-action añade su propio -- con npm; el -- de tauriScript envia --target a cargo #155 (C1 · #155)
