@@ -251,7 +251,7 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T2
 - **Cubre:** CA10, parte de CA5 y CA6
 - **Subtareas:**
-  - [ ] T3.1 `GenerationRegistry` con `std::sync::Mutex<Option<(u64, CancellationToken)>>` (nunca se mantiene tomado a través de un `await`): `start(id)`, `cancel(id) -> bool` y `finish(id)` (solo limpia si coincide el id).
+  - [x] T3.1 `GenerationRegistry` con `std::sync::Mutex<Option<(u64, CancellationToken)>>` (nunca se mantiene tomado a través de un `await`): `start(id)`, `cancel(id) -> bool` y `finish(id)` (solo limpia si coincide el id).
   - [ ] T3.2 `start` admite una generación nueva si la activa tiene el token cancelado. La sustituye, y el `finish` posterior del id antiguo no libera la nueva.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |

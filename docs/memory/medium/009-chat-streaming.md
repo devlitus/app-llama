@@ -58,3 +58,25 @@ estado: abierto
 
 - **aserto-debil** — cuerpo_pone_prompt_de_sistema_primero solo comprueba messages[0] y messages[3], no el orden de los intermedios (minor) (C1)
 - **error-servidor-sin-mensaje** — un error de stream sin message produce Server("") sin texto útil para la UI (minor) (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | abb8ee1b0c5e8fce3 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 GenerationRegistry (start/cancel/finish) con 9 tests en chat/registry.rs
+- C1 · reviewer · GenerationRegistry correcto; 9 tests de la tabla presentes; sustitucion de la cancelada y finish por id verificados; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — finish solo libera si coincide el id, por eso finish(1) tras start(2) no libera la nueva (C1)
+- **refactor-equivalente** — Mutex envenenado se recupera con PoisonError::into_inner en vez de unwrap (C1)
+
+### Errores
+
+- **aserto-debil** — registro_admite_nueva_si_la_activa_esta_cancelada solo comprueba is_ok, no que el token nuevo este sin cancelar (minor) (C1)
