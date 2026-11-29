@@ -238,9 +238,9 @@ Otros datos del README relevantes:
 - **Depende de:** —
 - **Cubre:** CA5, CA6, CA7, CA11, CA13
 - **Subtareas:**
-  - [ ] T5.1 `ServerState { Stopped, Starting { port: u16 }, Ready { port: u16 }, Stopping, Error { kind: ErrorKind, message: String, suggested_port: Option<u16> } }`, con `ErrorKind { PortBusy, BinaryNotFound, SpawnFailed, Exited, Unreachable, HealthFailed }`, serializables con serde por defecto.
-  - [ ] T5.2 `ServerEvent { Start { port }, HealthLoading, HealthReady, Fail { kind, message, suggested_port }, ProcessExited { code: Option<i32>, tail: Vec<String> }, StopRequested, StopCompleted }`.
-  - [ ] T5.3 `transition(&ServerState, ServerEvent) -> Result<ServerState, InvalidTransition>`, pura. `ProcessExited` construye el mensaje `"llama-server terminó con el código N"` (o `"… sin código de salida"` si `None`) seguido de las líneas de `tail`.
+  - [x] T5.1 `ServerState { Stopped, Starting { port: u16 }, Ready { port: u16 }, Stopping, Error { kind: ErrorKind, message: String, suggested_port: Option<u16> } }`, con `ErrorKind { PortBusy, BinaryNotFound, SpawnFailed, Exited, Unreachable, HealthFailed }`, serializables con serde por defecto.
+  - [x] T5.2 `ServerEvent { Start { port }, HealthLoading, HealthReady, Fail { kind, message, suggested_port }, ProcessExited { code: Option<i32>, tail: Vec<String> }, StopRequested, StopCompleted }`.
+  - [x] T5.3 `transition(&ServerState, ServerEvent) -> Result<ServerState, InvalidTransition>`, pura. `ProcessExited` construye el mensaje `"llama-server terminó con el código N"` (o `"… sin código de salida"` si `None`) seguido de las líneas de `tail`.
 - **Tests unitarios:**
   | Test | Estado inicial | Evento | Resultado esperado |
   |---|---|---|---|

@@ -99,3 +99,26 @@ estado: abierto
 
 - **codigo-muerto** — health.rs:65 with_base es API publica solo usada por tests y su probe ignora el argumento port (C1)
 - **condicion-sin-test** — La rama de URL de produccion de la sonda no la ejecutaba ningun test (with_base la esquivaba) (C1, C2)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | ad67c046db658eb12 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 máquina de estados pura del servidor (state.rs) con 16 tests del plan
+- C1 · reviewer · T5 maquina de estados pura conforme al plan; 16 tests de la tabla, gate verde; solo menores
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — tests json_*_para_la_ui se quedan en T11 como indica el plan (C1)
+- **limitacion-documentada** — Error no admite Fail ni StopRequested: encaja con T10.2 (Start antes del puerto); T10 mata tras Fail sin StopRequested (C1)
+
+### Errores
+
+- **aserto-debil** — cargando_proceso_termina usa contains('a'), que ya cumple la cabecera "llama-server" (C1)
+- **limitacion-documentada** — la doc de transition no explica desde que estados se admite Fail (C1)
