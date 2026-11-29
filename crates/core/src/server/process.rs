@@ -3,6 +3,8 @@ use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+#[cfg(windows)]
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
@@ -10,6 +12,8 @@ use tokio::process::{Child, Command};
 use tokio::sync::mpsc;
 
 use super::logs::Stream;
+#[cfg(windows)]
+use super::windows_job::KillOnCloseJob;
 
 const OUTPUT_CHANNEL_CAPACITY: usize = 256;
 
@@ -38,8 +42,44 @@ pub trait ServerProcess: Send {
     async fn kill(&mut self) -> io::Result<()>;
 }
 
-#[derive(Debug, Default, Clone, Copy)]
-pub struct TokioSpawner;
+#[derive(Debug, Default, Clone)]
+pub struct TokioSpawner {
+    /// En Windows, job que mata al servidor si la app muere sin pararlo.
+    #[cfg(windows)]
+    job: Option<Arc<KillOnCloseJob>>,
+}
+
+impl TokioSpawner {
+    /// Lanzador que asigna cada proceso a un Job Object con kill-on-close.
+    #[cfg(windows)]
+    pub fn with_kill_on_close_job() -> io::Result<Self> {
+        Ok(Self {
+            job: Some(Arc::new(KillOnCloseJob::new()?)),
+        })
+    }
+
+    /// Asigna el hijo al job. Si falla, el arranque sigue (quedan `kill_on_drop` y la
+    /// parada al salir) y se devuelve la línea de log que lo explica.
+    #[cfg(windows)]
+    fn assign_to_job(&self, child: &Child) -> Option<String> {
+        let job = self.job.as_ref()?;
+        let outcome = child
+            .raw_handle()
+            .ok_or_else(|| io::Error::other("el proceso ya terminó"))
+            .and_then(|handle| job.assign(handle));
+        outcome.err().map(|error| job_failure_line(&error))
+    }
+
+    #[cfg(not(windows))]
+    fn assign_to_job(&self, _child: &Child) -> Option<String> {
+        None
+    }
+}
+
+#[cfg(windows)]
+fn job_failure_line(error: &io::Error) -> String {
+    format!("[app-llama] no se pudo asignar llama-server al Job Object: {error}")
+}
 
 impl ProcessSpawner for TokioSpawner {
     fn spawn(
@@ -59,7 +99,8 @@ impl ProcessSpawner for TokioSpawner {
             .stderr(Stdio::piped());
         crate::runtime::hide_console_async(&mut command);
         let child = command.spawn().map_err(SpawnError::Io)?;
-        Ok(Box::new(TokioProcess::new(child)))
+        let startup_note = self.assign_to_job(&child);
+        Ok(Box::new(TokioProcess::new(child, startup_note)))
     }
 }
 
@@ -69,8 +110,13 @@ struct TokioProcess {
 }
 
 impl TokioProcess {
-    fn new(mut child: Child) -> Self {
+    /// `startup_note` se emite como primera línea de stderr, antes que la salida del proceso.
+    fn new(mut child: Child, startup_note: Option<String>) -> Self {
         let (tx, rx) = mpsc::channel(OUTPUT_CHANNEL_CAPACITY);
+        if let Some(note) = startup_note {
+            // El canal está vacío y recién creado: no puede estar lleno ni cerrado.
+            let _ = tx.try_send((Stream::Stderr, note));
+        }
         if let Some(stdout) = child.stdout.take() {
             tokio::spawn(pump_lines(stdout, Stream::Stdout, tx.clone()));
         }
@@ -157,18 +203,28 @@ mod tests {
             .collect()
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn linea_de_fallo_del_job_incluye_el_motivo() {
+        let error = io::Error::other("acceso denegado");
+        assert_eq!(
+            job_failure_line(&error),
+            "[app-llama] no se pudo asignar llama-server al Job Object: acceso denegado"
+        );
+    }
+
     #[test]
     fn binario_inexistente_da_not_found() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("no-existe");
-        let result = TokioSpawner.spawn(&path, &[]);
+        let result = TokioSpawner::default().spawn(&path, &[]);
         assert!(matches!(result, Err(SpawnError::NotFound(ref p)) if *p == path));
     }
 
     #[test]
     fn directorio_como_binario_da_not_found() {
         let dir = tempfile::tempdir().unwrap();
-        let result = TokioSpawner.spawn(dir.path(), &[]);
+        let result = TokioSpawner::default().spawn(dir.path(), &[]);
         assert!(matches!(result, Err(SpawnError::NotFound(ref p)) if p == dir.path()));
     }
 

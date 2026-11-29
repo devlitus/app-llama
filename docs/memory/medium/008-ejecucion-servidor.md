@@ -207,3 +207,26 @@ estado: abierto
 
 - **fixture-distinto-del-plan** — T8.2 del plan sigue pidiendo asignar el KillOnCloseJob y T9 no lista process.rs entre sus ficheros (C1)
 - **reloj-real-en-test** — fake_ignorando_kill_no_termina usa tokio::time::timeout de 50 ms real (process.rs:210); usar now_or_never de futures-util (C1)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a3e267f4490b34314 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 Job Object kill-on-close en Windows (windows_job.rs) integrado en TokioSpawner con nota de log si falla la asignación
+- C1 · reviewer · T9 Job Object kill-on-close correcto y sondo; gate verde; cfg no-Windows revisado a mano sin restos; solo menores
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — assign pub(super) en vez de pub por clippy not_unsafe_ptr_arg_deref; aceptado, reduce la superficie (C1)
+- **limitacion-documentada** — la carrera spawn->assign se acepta: llama-server no lanza procesos hijo; CREATE_SUSPENDED no es viable con std/tokio (C1)
+
+### Errores
+
+- **condicion-sin-test** — la emision de startup_note como primera linea de stderr en TokioProcess::new no tiene test (minor) (C1)
+- **safety-sin-comentario** — unsafe mem::zeroed() del test job_se_crea_con_kill_on_close sin comentario SAFETY, contra T9.3 (minor) (C1)

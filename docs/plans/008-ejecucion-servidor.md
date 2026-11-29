@@ -327,9 +327,9 @@ Otros datos del README relevantes:
 - **Depende de:** T8
 - **Cubre:** CA12
 - **Subtareas:**
-  - [ ] T9.1 `KillOnCloseJob::new() -> io::Result<Self>`: `CreateJobObjectW` + `SetInformationJobObject` con `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. El handle se cierra en `Drop`. Es `Send + Sync`.
-  - [ ] T9.2 `assign(&self, process: RawHandle) -> io::Result<()>` con `AssignProcessToJobObject`, usando el handle de `tokio::process::Child::raw_handle()`. `TokioSpawner` gana un campo `KillOnCloseJob` opcional (`#[cfg(windows)]`) y, si lo tiene, asigna el hijo justo después del `spawn`. Si falla, `TokioSpawner` lo anota como línea de log del servidor y el arranque continúa (siguen `kill_on_drop` y la parada al salir).
-  - [ ] T9.3 Es el único `unsafe` del plan: cada bloque `unsafe` lleva un comentario `// SAFETY:` que justifica sus invariantes. Sin `#[allow(...)]` (R2).
+  - [x] T9.1 `KillOnCloseJob::new() -> io::Result<Self>`: `CreateJobObjectW` + `SetInformationJobObject` con `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. El handle se cierra en `Drop`. Es `Send + Sync`.
+  - [x] T9.2 `assign(&self, process: RawHandle) -> io::Result<()>` con `AssignProcessToJobObject`, usando el handle de `tokio::process::Child::raw_handle()`. `TokioSpawner` gana un campo `KillOnCloseJob` opcional (`#[cfg(windows)]`) y, si lo tiene, asigna el hijo justo después del `spawn`. Si falla, `TokioSpawner` lo anota como línea de log del servidor y el arranque continúa (siguen `kill_on_drop` y la parada al salir).
+  - [x] T9.3 Es el único `unsafe` del plan: cada bloque `unsafe` lleva un comentario `// SAFETY:` que justifica sus invariantes. Sin `#[allow(...)]` (R2).
 - **Tests unitarios** (`cfg(windows)`; en macOS el módulo no se compila):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

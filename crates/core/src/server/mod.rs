@@ -7,6 +7,8 @@ pub mod process;
 pub mod state;
 #[cfg(test)]
 mod test_support;
+#[cfg(windows)]
+pub mod windows_job;
 
 pub use args::{build_args, endpoint_url};
 pub use health::{HealthProbe, HealthStatus, HttpHealthProbe, ProbeResult, parse_health};

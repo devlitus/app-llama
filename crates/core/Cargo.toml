@@ -22,6 +22,9 @@ keyring.workspace = true
 tokio-util.workspace = true
 fs4.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 wiremock.workspace = true
