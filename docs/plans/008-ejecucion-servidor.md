@@ -214,9 +214,9 @@ Otros datos del README relevantes:
 - **Depende de:** — (usa `reqwest` y `wiremock`, ya en el workspace)
 - **Cubre:** CA5
 - **Subtareas:**
-  - [ ] T4.1 `parse_health(status: u16, body: &str) -> HealthStatus { Ready, Loading, Failed(String) }`: 200 → `Ready`; 503 → `Loading`; cualquier otro código → `Failed`, con `error.message` del JSON si existe o `"HTTP <código>"` si no.
-  - [ ] T4.2 `#[async_trait] trait HealthProbe: Send + Sync { async fn probe(&self, port: u16) -> ProbeResult }`, con `ProbeResult { Status(HealthStatus), Unreachable }`.
-  - [ ] T4.3 `HttpHealthProbe::new() -> Result<Self, reqwest::Error>`: construye su propio `reqwest::Client` con `.no_proxy()` (un `HTTP_PROXY` del sistema no debe interceptar `127.0.0.1`) y `.timeout(2 s)`. Para los tests, `HttpHealthProbe::with_base(client, base_url)` permite apuntar al `MockServer`. Hace `GET {base}/health`; un error de conexión o el timeout dan `Unreachable`.
+  - [x] T4.1 `parse_health(status: u16, body: &str) -> HealthStatus { Ready, Loading, Failed(String) }`: 200 → `Ready`; 503 → `Loading`; cualquier otro código → `Failed`, con `error.message` del JSON si existe o `"HTTP <código>"` si no.
+  - [x] T4.2 `#[async_trait] trait HealthProbe: Send + Sync { async fn probe(&self, port: u16) -> ProbeResult }`, con `ProbeResult { Status(HealthStatus), Unreachable }`.
+  - [x] T4.3 `HttpHealthProbe::new() -> Result<Self, reqwest::Error>`: construye su propio `reqwest::Client` con `.no_proxy()` (un `HTTP_PROXY` del sistema no debe interceptar `127.0.0.1`) y `.timeout(2 s)`. Los tests de sonda usan `HttpHealthProbe::new()` contra el puerto del `MockServer` (`MockServer::address().port()`, que escucha en `127.0.0.1`), para ejecutar la misma URL que en producción. Hace `GET http://127.0.0.1:{port}/health`; un error de conexión o el timeout dan `Unreachable`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

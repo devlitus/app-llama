@@ -72,3 +72,30 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a5445bd3942f9f55a | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | aab0a73299720e0e7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 health.rs con parse_health, trait HealthProbe y HttpHealthProbe (no_proxy, timeout 2 s, with_base para tests wiremock)
+- C1 · reviewer · T4 health correcto y gate verde, pero la rama de produccion de HttpHealthProbe (URL con el puerto, no_proxy, timeout) no la ejercita ningun test
+- C2 · developer · T4 ciclo 2: HttpHealthProbe sin with_base; tests de sonda ejercen la URL de produccion con server.address().port()
+- C2 · reviewer · T4 ciclo 2 resuelve los hallazgos: sin with_base, las sondas usan new() contra el puerto del MockServer y ejercitan la URL de produccion; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — Los tests usan HttpHealthProbe::new() contra el puerto del MockServer, asi cubren URL, no_proxy y timeout reales (C1, C2)
+- **fuera-de-alcance-respetado** — with_base fija la URL base e ignora el puerto; new() construye http://127.0.0.1:{port}/health (C1)
+- **refactor-equivalente** — eliminar with_base deja una sola ruta de construccion de URL, cubierta por los tests de sonda y sonda_puerto_cerrado (C2)
+
+### Errores
+
+- **codigo-muerto** — health.rs:65 with_base es API publica solo usada por tests y su probe ignora el argumento port (C1)
+- **condicion-sin-test** — La rama de URL de produccion de la sonda no la ejecutaba ningun test (with_base la esquivaba) (C1, C2)
