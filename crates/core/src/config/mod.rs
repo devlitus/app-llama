@@ -1,5 +1,9 @@
 //! Perfiles, ajustes y rutas (fases 4-5).
 pub mod json_file;
+pub mod profile;
 pub mod settings;
 
+pub use profile::{
+    FieldError, FlashAttn, GpuLayers, ModelHints, ModelProfile, default_profile, validate,
+};
 pub use settings::{Settings, SettingsError, SettingsStore, default_models_dir};
