@@ -50,3 +50,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: #[serde(default)] de ProfilesFile (profiles.rs:15) sin test que lo ejerza (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a6e352bd5987ab91b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 implementada: build_args y endpoint_url en server/args.rs con 11 tests, gate verde
+- C1 · reviewer · T3 aprobada; build_args y endpoint_url fieles al plan, 11 tests de la tabla con asertos exactos, gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — push_pair con Into<OsString> para que la ruta del modelo sea un solo argumento sin pasar por texto (C1)
+- **refactor-equivalente** — imports del modulo de tests redundantes con use super::* aceptados como minor, sin cambio de comportamiento (C1)
+
+### Errores
+
+- (ninguno)

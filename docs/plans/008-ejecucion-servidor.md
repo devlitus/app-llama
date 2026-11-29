@@ -192,8 +192,8 @@ Otros datos del README relevantes:
 - **Depende de:** T1
 - **Cubre:** CA4, CA10
 - **Subtareas:**
-  - [ ] T3.1 `build_args(model: &Path, profile: &ModelProfile) -> Vec<OsString>`, en este orden: `--model`, `--host 127.0.0.1`, `--port`, `--ctx-size`, `[--n-gpu-layers]`, `[--threads]`, `--batch-size`, `[--flash-attn]`, `[--chat-template]`, `--temp`, `--top-p`. Los decimales se formatean con `Display` de `f32` (`0.8` → `"0.8"`, `1.0` → `"1"`). `GpuLayers::All` → `"all"`, `FlashAttn::On` → `"on"`, `Off` → `"off"`.
-  - [ ] T3.2 `endpoint_url(port: u16) -> String` → `http://127.0.0.1:{port}/v1`.
+  - [x] T3.1 `build_args(model: &Path, profile: &ModelProfile) -> Vec<OsString>`, en este orden: `--model`, `--host 127.0.0.1`, `--port`, `--ctx-size`, `[--n-gpu-layers]`, `[--threads]`, `--batch-size`, `[--flash-attn]`, `[--chat-template]`, `--temp`, `--top-p`. Los decimales se formatean con `Display` de `f32` (`0.8` → `"0.8"`, `1.0` → `"1"`). `GpuLayers::All` → `"all"`, `FlashAttn::On` → `"on"`, `Off` → `"off"`.
+  - [x] T3.2 `endpoint_url(port: u16) -> String` → `http://127.0.0.1:{port}/v1`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
