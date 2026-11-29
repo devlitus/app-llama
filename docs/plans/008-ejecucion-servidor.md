@@ -481,15 +481,15 @@ Otros datos del README relevantes:
   | `start_concurrente_no_pierde_suscripciones` | dos `start()` concurrentes y luego `stop()` | 1 oyente de estado tras arrancar; 0 en ambos tras `stop()` |
 
 ### T14 — UI: pantalla Ejecutar
-- **Ficheros/módulos:** `ui/src/views/Run.svelte` (sustituye el marcador "Próximamente"), `ui/src/views/Run.test.ts`, `ui/src/lib/server/ProfileForm.svelte`, `ui/src/lib/server/LogConsole.svelte`, `ui/src/lib/server/EndpointBox.svelte` y sus tests (nuevos)
+- **Ficheros/módulos:** `ui/src/views/Run.svelte` (sustituye el marcador "Próximamente"), `ui/src/views/Run.test.ts`, `ui/src/lib/server/ProfileForm.svelte`, `ui/src/lib/server/LogConsole.svelte`, `ui/src/lib/server/EndpointBox.svelte` y sus tests (nuevos), `ui/src/lib/server/Field.svelte` (nuevo, componente auxiliar de etiqueta, control y error), `CHAT_TEMPLATES` y `droppedLabel` en `ui/src/lib/server/view-model.ts`
 - **Depende de:** T13
 - **Cubre:** CA1, CA3, CA5–CA10, CA13
 - **Subtareas:**
-  - [ ] T14.1 `Run.svelte` recibe `onNavigate` (como `Explore.svelte`). Selector de modelo con `libraryList()`, solo modelos con `status === "Ready"`. Al elegir uno, `profileGet(id)`.
-  - [ ] T14.2 `ProfileForm` con los 9 campos. `n-gpu-layers`: `auto` / `all` / número. `threads`: `auto` / número. `flash-attn`: `auto` / `on` / `off`. Plantilla: "La del modelo" y una lista cerrada de nombres integrados (`chatml`, `llama3`, `mistral-v7`, `gemma`, `phi4`, `deepseek3`). Botones Guardar y Restablecer; los `FieldError` devueltos por `profileSave` se muestran junto a su campo.
-  - [ ] T14.3 Iniciar y Parar según `statusView`, con guarda de reentrada mientras el comando está en curso; insignia de estado; en Error, el mensaje y, si `kind === "PortBusy"` y hay `suggested_port`, un botón "Usar puerto N" que rellena el campo. Con `runtimeStatus()` distinto de `{ Ready }`, Iniciar desactivado y aviso con el botón "Ir a Ajustes" (`onNavigate("settings")`). Aviso "Los cambios se aplicarán al reiniciar el servidor" si se guarda el perfil con el servidor en marcha.
-  - [ ] T14.4 `EndpointBox`: URL en un campo de solo lectura y botón Copiar (`navigator.clipboard.writeText`), con la confirmación "Copiado" hasta la siguiente acción (sin temporizadores, R3).
-  - [ ] T14.5 `LogConsole`: fuente monoespaciada, `stderr` diferenciado con una clase CSS (sin `style=` en línea, CSP), desplazamiento automático salvo que el usuario haya subido, contador "N líneas descartadas" y botón "Limpiar vista" (solo vacía la vista, no el búfer del backend).
+  - [x] T14.1 `Run.svelte` recibe `onNavigate` (como `Explore.svelte`). Selector de modelo con `libraryList()`, solo modelos con `status === "Ready"`. Al elegir uno, `profileGet(id)`.
+  - [x] T14.2 `ProfileForm` con los 9 campos. `n-gpu-layers`: `auto` / `all` / número. `threads`: `auto` / número. `flash-attn`: `auto` / `on` / `off`. Plantilla: "La del modelo" y una lista cerrada de nombres integrados (`chatml`, `llama3`, `mistral-v7`, `gemma`, `phi4`, `deepseek3`). Botones Guardar y Restablecer; los `FieldError` devueltos por `profileSave` se muestran junto a su campo.
+  - [x] T14.3 Iniciar y Parar según `statusView`, con guarda de reentrada mientras el comando está en curso; insignia de estado; en Error, el mensaje y, si `kind === "PortBusy"` y hay `suggested_port`, un botón "Usar puerto N" que rellena el campo puerto **y guarda el perfil** (`profileSave`), para que el siguiente Iniciar use el puerto libre, ya que el backend arranca con el perfil guardado; no inicia el servidor, y si no hay modelo/perfil cargado el botón no se ofrece (decisión del usuario, 2026-11-29). Los `FieldError` de ese guardado se muestran junto a su campo, como en Guardar. Con `runtimeStatus()` distinto de `{ Ready }`, Iniciar desactivado y aviso con el botón "Ir a Ajustes" (`onNavigate("settings")`). Aviso "Los cambios se aplicarán al reiniciar el servidor" si se guarda el perfil con el servidor en marcha. Si `server_start` falla, su mensaje solo se suprime para los códigos que el backend ya refleja en el estado (`PortBusy`, `BinaryNotFound`, `SpawnFailed`, constante `STATE_REFLECTED_START_ERRORS`), para no duplicar la alerta; los fallos previos al supervisor (`ModelNotReady`, `NoRuntime`, `Io`…) se muestran siempre, aunque quede un `Error` de una ejecución anterior (#127).
+  - [x] T14.4 `EndpointBox`: URL en un campo de solo lectura y botón Copiar (`navigator.clipboard.writeText`), con la confirmación "Copiado" hasta la siguiente acción (sin temporizadores, R3).
+  - [x] T14.5 `LogConsole`: fuente monoespaciada, `stderr` diferenciado con una clase CSS (sin `style=` en línea, CSP), desplazamiento automático salvo que el usuario haya subido, contador "N líneas descartadas" y botón "Limpiar vista" (solo vacía la vista, no el búfer del backend).
 - **Tests unitarios (Vitest + Testing Library, IPC con `mockTauri` y `navigator.clipboard` simulado):**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -505,10 +505,15 @@ Otros datos del README relevantes:
   | `copiar_endpoint` | estado `{Ready:{port:8080}}`, clic en Copiar | `writeText("http://127.0.0.1:8080/v1")` y texto "Copiado" |
   | `endpoint_oculto_si_no_listo` | estado `{Starting:{port:8080}}` | no hay `EndpointBox` |
   | `error_muestra_mensaje_y_log` | estado `{Error:{kind:"Exited", message:"llama-server terminó con el código 1\n…"}}` | el mensaje es visible |
+  | `error_de_inicio_no_duplica_el_del_estado` (`it.each` sobre `PortBusy`, `BinaryNotFound`, `SpawnFailed`) | estado `{Error:{kind}}` y `server_start` rechaza con ese mismo código; clic en Iniciar | exactamente 1 alerta visible |
+  | `error_de_inicio_previo_al_supervisor_se_muestra_con_error_antiguo` (`it.each` sobre `ModelNotReady`, `NoRuntime`, `Io`) | estado `{Error:{kind:"Exited", …}}` y `server_start` rechaza con ese código; clic en Iniciar | se ve el mensaje del rechazo (#127) |
   | `consola_muestra_descartadas` | store con `dropped` 500 | texto "500 líneas descartadas" |
   | `consola_diferencia_stderr` | una línea `Stderr` | el elemento lleva la clase de `stderr` |
   | `limpiar_vista_no_llama_al_backend` | clic en "Limpiar vista" | la consola queda vacía y no hay ninguna llamada IPC nueva |
-  | `usar_puerto_sugerido` | estado `{Error:{kind:"PortBusy", …, suggested_port:8081}}`, clic | el campo puerto vale 8081 |
+  | `usar_puerto_sugerido` | modelo elegido, estado `{Error:{kind:"PortBusy", …, suggested_port:8081}}`, clic | el campo puerto vale 8081, `profile_save` llamado una vez con `port = 8081` y `server_start` no llamado |
+  | `usar_puerto_sugerido_sin_modelo_no_ofrece_el_boton` | sin modelo elegido, estado `{Error:{kind:"PortBusy", …, suggested_port:8081}}` | no hay botón "Usar puerto 8081" |
+  | `usar_puerto_sugerido_muestra_error_de_campo_junto_al_puerto` | modelo elegido, estado `PortBusy` con `suggested_port:8081`, `profile_save` responde `[{field:"port", reason:"…"}]`, clic | mensaje de error junto al campo puerto |
+  | `error_general_visible_con_el_servidor_en_error` | servidor en `Error`, `profile_save` rechaza con `{code:"Io"}` y se pulsa Guardar | se ve "Error de acceso al disco" y el mensaje del estado sigue visible (#126) |
 
 ### T15 — Verificación manual en Windows
 - **Ficheros/módulos:** ninguno (el resultado se anota en la memoria del plan). macOS no se verifica a mano (decisión del usuario): queda cubierto por la CI.

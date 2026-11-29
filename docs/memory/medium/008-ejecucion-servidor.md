@@ -347,3 +347,37 @@ estado: abierto
 - **condicion-sin-test** — La hidratación pisaba eventos de log y estado llegados antes del snapshot (#124). (C1, C2 · #124)
 - **fixture-distinto-del-plan** — el comentario de profiles.rs remite a ui/src/lib/run/types.ts; el plan y el codigo usan ui/src/lib/server/types.ts (C1)
 - **hidratacion-pisa-eventos** — start() sustituye state/lines con el snapshot y pierde log o estado Ready recibidos durante el invoke; fusionar como DownloadsStore #124 (C1 · #124)
+
+## T14
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a652b8def1b601d87 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 2 | ab2f8105fd96a44a1 | verde | CHANGES_REQUESTED |
+| 3 | 2026-11-29 | 1 | a544e788ee9d810d7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T14 pantalla Ejecutar (Run, ProfileForm, Field, EndpointBox, LogConsole) con tests Vitest; el store vacia lineas y descartadas al recibir Starting y expone clearView
+- C1 · reviewer · T14 pantalla Ejecutar casi completa; gate verde y CA cubiertos, pero el aviso de error general se oculta con el servidor en Error
+- C2 · developer · T14 ciclo 2: los errores generales de Run.svelte dejan de ocultarse con el servidor en Error (#126)
+- C2 · developer · T14 ciclo 2: "Usar puerto N" rellena el puerto y guarda el perfil; sin perfil cargado no se ofrece.
+- C2 · reviewer · ciclo 2 de T14; #126 resuelta y "Usar puerto N" correcto, pero runCommand oculta fallos de server_start previos al supervisor con un Error antiguo (#127)
+- C3 · developer · T14 ciclo 3: el mensaje de server_start solo se suprime para los códigos que el supervisor refleja en el estado Error (#127)
+- C3 · reviewer · ciclo 3 de T14; #127 resuelto con lista blanca de errores de start que publican Error, verificada contra supervisor.rs y commands/server.rs; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — la lista PortBusy/BinaryNotFound/SpawnFailed coincide exactamente con ensure_port_is_free y fail_spawn; AlreadyRunning, NoRuntime, ModelNotReady, UnknownModel e Io no tocan el estado (C1, C2, C3)
+- **csp-estricta** — sin estilos en linea; stderr diferenciado por clase CSS (C1)
+- **deuda-aceptada-usuario** — los minor previos (numericos, aria-describedby, badge, selector durante guardado) van a la issue de menores (C3)
+- **fuera-de-alcance-respetado** — No se tocaron los demás minors ni el plan; el botón se oculta con draft null y se desactiva mientras se guarda. (C2)
+- **limitacion-documentada** — carrera de hidratacion con Starting aceptada: el backend aplica Start y limpia el bufer bajo el mismo lock y solo afecta a lineas viejas mostradas (C1)
+- **refactor-equivalente** — el store vacia la vista al recibir Starting (coherente con el clear del backend y con CA9); Limpiar vista usa clearView sin IPC (C1)
+
+### Errores
+
+- **condicion-sin-test** — #127 la condición serverFailure === null descartaba fallos previos al supervisor con un Error antiguo (C1, C2, C3 · #126, #127)
+- **reserva-sin-test** — Usar puerto N no hace nada si no hay modelo elegido (draft null) y solo rellena el campo sin guardar (C1)

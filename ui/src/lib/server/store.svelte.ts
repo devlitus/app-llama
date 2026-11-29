@@ -42,9 +42,17 @@ export class ServerStore {
     this.unlisteners = [];
   }
 
+  /** Vacía solo lo que se ve; el búfer del backend no se toca. */
+  clearView(): void {
+    this.lines = [];
+    this.dropped = 0;
+  }
+
   private applyStatus(state: ServerState): void {
     this.statusEventReceived = true;
     this.state = state;
+    // El backend vacía su búfer al arrancar: la vista sigue a la ejecución nueva.
+    if (typeof state === "object" && "Starting" in state) this.clearView();
   }
 
   private append(line: LogLine): void {

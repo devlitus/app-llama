@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendLog, endpointUrl, LOG_CAPACITY, mergeLogs, statusView } from "./view-model";
+import { appendLog, droppedLabel, endpointUrl, LOG_CAPACITY, mergeLogs, statusView } from "./view-model";
 import type { LogLine, ServerState } from "./types";
 
 function line(seq: number): LogLine {
@@ -165,5 +165,16 @@ describe("statusView", () => {
       canStop: false,
       port: null,
     });
+  });
+});
+
+describe("etiqueta de líneas descartadas", () => {
+  it("descartadas_ninguna_no_muestra_nada", () => {
+    expect(droppedLabel(0)).toBeNull();
+  });
+
+  it("descartadas_singular_y_plural", () => {
+    expect(droppedLabel(1)).toBe("1 línea descartada");
+    expect(droppedLabel(500)).toBe("500 líneas descartadas");
   });
 });

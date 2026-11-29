@@ -90,6 +90,48 @@ describe("ServerStore", () => {
     store.stop();
   });
 
+  it("store_vacia_logs_al_reiniciar", async () => {
+    const tauri = mockTauri(routes("Stopped", { lines: [line(3), line(4)], dropped: 3 }));
+    const store = new ServerStore();
+    await store.start();
+    tauri.emit(STATUS, { Error: { kind: "Exited", message: "x", suggested_port: null } });
+
+    tauri.emit(STATUS, { Starting: { port: 8080 } });
+    tauri.emit(LOG, line(5));
+
+    expect(store.lines).toEqual([line(5)]);
+    expect(store.dropped).toBe(0);
+    store.stop();
+  });
+
+  it("store_conserva_logs_al_pasar_a_listo_y_parar", async () => {
+    const tauri = mockTauri(routes("Stopped", { lines: [line(3)], dropped: 3 }));
+    const store = new ServerStore();
+    await store.start();
+
+    tauri.emit(STATUS, { Ready: { port: 8080 } });
+    tauri.emit(STATUS, "Stopping");
+    tauri.emit(STATUS, "Stopped");
+
+    expect(store.lines).toEqual([line(3)]);
+    expect(store.dropped).toBe(3);
+    store.stop();
+  });
+
+  it("store_limpiar_vista_vacia_lineas_y_descartadas", async () => {
+    const tauri = mockTauri(routes("Stopped", { lines: [line(3), line(4)], dropped: 3 }));
+    const store = new ServerStore();
+    await store.start();
+    const callsBefore = tauri.calls.length;
+
+    store.clearView();
+
+    expect(store.lines).toEqual([]);
+    expect(store.dropped).toBe(0);
+    expect(tauri.calls).toHaveLength(callsBefore);
+    store.stop();
+  });
+
   it("store_libera_oyentes_al_parar", async () => {
     const tauri = mockTauri(routes());
     const store = new ServerStore();

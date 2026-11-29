@@ -46,6 +46,14 @@ export function endpointUrl(port: number): string {
   return `http://127.0.0.1:${port}/v1`;
 }
 
+export function droppedLabel(dropped: number): string | null {
+  if (dropped === 0) return null;
+  return dropped === 1 ? "1 línea descartada" : `${dropped} líneas descartadas`;
+}
+
+/** Plantillas integradas de llama.cpp que ofrece el formulario; `null` en el perfil es "la del modelo". */
+export const CHAT_TEMPLATES = ["chatml", "llama3", "mistral-v7", "gemma", "phi4", "deepseek3"] as const;
+
 function trimToCapacity(lines: LogLine[], dropped: number, capacity: number): LogBuffer {
   const excess = Math.max(0, lines.length - capacity);
   return { lines: lines.slice(excess), dropped: dropped + excess };
