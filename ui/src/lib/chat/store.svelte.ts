@@ -20,9 +20,11 @@ export class ChatStore {
   }
 
   send(text: string): void {
+    const before = this.state;
     this.dispatch({ type: "send", text });
+    // El reducer devuelve el mismo estado cuando ignora el envío (texto vacío o ya generando).
+    if (this.state === before) return;
     const requestId = this.state.activeRequestId;
-    // Sin id activo el reducer ignoró el envío (texto vacío o ya generando).
     if (requestId === null) return;
     const { systemPrompt } = this.state;
     const messages = toRequestMessages(this.state);

@@ -469,8 +469,8 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T7, T9
 - **Cubre:** CA1, CA5, CA6, CA7, CA9, CA12 (y CA11 visible)
 - **Subtareas:**
-  - [ ] T10.1 `Chat.svelte`: prop `store?: ChatStore` (por defecto, `chatStore`). Crea `const server = new ServerStore()` y lo arranca en `onMount` (y lo para al desmontar), igual que `Run.svelte`. Se deriva `ready = canChat(server.state)`.
-  - [ ] T10.2 La vista:
+  - [x] T10.1 `Chat.svelte`: prop `store?: ChatStore` (por defecto, `chatStore`). Crea `const server = new ServerStore()` y lo arranca en `onMount` (y lo para al desmontar), igual que `Run.svelte`. Se deriva `ready = canChat(server.state)`.
+  - [x] T10.2 La vista:
     - campo opcional "Prompt de sistema", plegable;
     - lista de mensajes: usuario como texto plano y asistente con `{@html renderMarkdown(content)}` en `MessageBubble.svelte`;
     - bloque `<details>` "Razonamiento" cuando `reasoning` no está vacío;
@@ -478,8 +478,8 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
     - auto-scroll mientras llegan deltas (`scrollTop = scrollHeight` en un `$effect`).
 
     Sin atributos `style=`: todo va en `app.css` (CSP).
-  - [ ] T10.3 Compositor: Enter envía y Shift+Enter hace un salto de línea. Mientras `generating`, el botón es Detener. Botón Nueva conversación.
-  - [ ] T10.4 Deshabilitado con `!ready`, con el aviso "Inicia un modelo en Ejecutar para chatear". Los clics en `a` dentro de los mensajes se interceptan (`preventDefault`) con un `addEventListener("click", …)` sobre el contenedor (vía `bind:this` y `$effect`), no con `onclick` en un `<div>`: así se evitan los avisos de a11y de `svelte-check --fail-on-warnings`.
+  - [x] T10.3 Compositor: Enter envía y Shift+Enter hace un salto de línea. Mientras `generating`, el botón es Detener. Botón Nueva conversación.
+  - [x] T10.4 Deshabilitado con `!ready`, con el aviso "Inicia un modelo en Ejecutar para chatear". Los clics en `a` dentro de los mensajes se interceptan (`preventDefault`) con un `addEventListener("click", …)` sobre el contenedor (vía `bind:this` y `$effect`), no con `onclick` en un `<div>`: así se evitan los avisos de a11y de `svelte-check --fail-on-warnings`.
 - **Tests unitarios** (`@testing-library/svelte` + vitest/jsdom. Estado del servidor con `mockTauri({ server_status, server_logs })` y `emit("server://status", …)`, como en `Run.test.ts`. `ChatStore` con la api y el `schedule` falsos de T9):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

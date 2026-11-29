@@ -227,3 +227,33 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — El test de nueva conversacion no cubre un Delta pendiente antes de newConversation ni un envio inmediato despues (minor) (C1)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a6682edee33a97607 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | aa8126a8babcb2762 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 pantalla Chat (Chat, MessageList, MessageBubble, Composer) con 14 tests y excepción de lint acotada a MessageBubble.
+- C1 · reviewer · Pantalla Chat con gate verde; Enter mientras se genera aborta la respuesta en curso y el motivo de un error tras deltas no se ve
+- C2 · developer · Ciclo 2 T10: Enter durante generación ya no envía (#142) e interrupted muestra el motivo (#143)
+- C2 · reviewer · Ciclo 2 de T10: blocker #142 y major #143 resueltos con tests en rojo previos; gate verde; issues cerradas.
+
+### Decisiones
+
+- **aserto-por-identidad** — La guarda de send por identidad es fiable con $state: el setter reutiliza el proxy existente y el test del store lo ejercita con el proxy real. (C2)
+- **csp-estricta** — sin style= en línea; {@html} solo con renderMarkdown y la excepción de lint limitada a MessageBubble.svelte (C1)
+- **deuda-aceptada-usuario** — historial conservado con el servidor parado, enlaces sin navegar con preventDefault y errores como texto plano (C1)
+- **fuera-de-alcance-respetado** — Enlaces interceptados con addEventListener en MessageList; errores como texto plano. (C1)
+- **refactor-equivalente** — La comprobacion requestId === null queda como estrechamiento de tipos, sin efecto funcional. (C2)
+
+### Errores
+
+- **aserto-debil** — interrupted ocultaba msg.error; ver #143 (C2 · #143)
+- **condicion-sin-test** — Enter durante la generación abortaba la respuesta; ver #142 (C1, C2 · #142)
+- **reserva-sin-test** — con interrupted, MessageBubble oculta msg.error, así que un Server("X") tras deltas no muestra "X" (CA11 c) #143 (C1 · #143)

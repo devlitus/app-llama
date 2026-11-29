@@ -1,0 +1,252 @@
+import { clearMocks } from "@tauri-apps/api/mocks";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ChatApi } from "../lib/chat/api";
+import { ChatStore } from "../lib/chat/store.svelte";
+import type { ChatEvent } from "../lib/chat/types";
+import { mockTauri, settle, type TauriMock } from "../lib/library/test-support";
+import type { ServerState } from "../lib/server/types";
+import Chat from "./Chat.svelte";
+
+const READY: ServerState = { Ready: { port: 8080 } };
+const NOTICE = "Inicia un modelo en Ejecutar para chatear";
+
+afterEach(() => {
+  cleanup();
+  clearMocks();
+});
+
+function fakeStore() {
+  const emitters: Array<(event: ChatEvent) => void> = [];
+  const send = vi.fn<ChatApi["send"]>((_id, _system, _messages, onEvent) => {
+    emitters.push(onEvent);
+    return Promise.resolve();
+  });
+  const cancel = vi.fn<ChatApi["cancel"]>(() => Promise.resolve(true));
+  const frames: Array<() => void> = [];
+  const store = new ChatStore({
+    api: { send, cancel },
+    schedule: (callback) => {
+      frames.push(callback);
+    },
+  });
+  return {
+    store,
+    send,
+    cancel,
+    emit: (index: number, event: ChatEvent) => emitters[index](event),
+    runFrames: () => frames.splice(0).forEach((frame) => frame()),
+  };
+}
+
+function mountChat(state: ServerState, store: ChatStore): TauriMock {
+  const tauri = mockTauri({
+    server_status: () => state,
+    server_logs: () => ({ lines: [], dropped: 0 }),
+  });
+  render(Chat, { store });
+  return tauri;
+}
+
+const textbox = () => screen.getByRole("textbox", { name: "Mensaje" });
+const sendButton = () => screen.getByRole("button", { name: "Enviar" });
+
+async function typeAndSend(text: string): Promise<void> {
+  await fireEvent.input(textbox(), { target: { value: text } });
+  await fireEvent.click(sendButton());
+}
+
+async function mountReady() {
+  const fake = fakeStore();
+  mountChat(READY, fake.store);
+  await waitFor(() => expect(textbox()).toBeEnabled());
+  return fake;
+}
+
+describe("Chat", () => {
+  it("vista_chat_deshabilitada_sin_servidor_listo", async () => {
+    const tauri = mountChat("Stopped", fakeStore().store);
+    await settle();
+
+    expect(textbox()).toBeDisabled();
+    expect(sendButton()).toBeDisabled();
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+
+    tauri.emit("server://status", { Starting: { port: 8080 } });
+    await settle();
+    expect(textbox()).toBeDisabled();
+    expect(sendButton()).toBeDisabled();
+  });
+
+  it("vista_chat_se_habilita_al_pasar_a_listo", async () => {
+    const tauri = mountChat("Stopped", fakeStore().store);
+    await settle();
+    expect(textbox()).toBeDisabled();
+
+    tauri.emit("server://status", READY);
+
+    await waitFor(() => expect(textbox()).toBeEnabled());
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+  });
+
+  it("vista_chat_muestra_texto_en_streaming", async () => {
+    const { emit, runFrames } = await mountReady();
+
+    await typeAndSend("Hola");
+    emit(0, { type: "Delta", content: "**Ho**" });
+    emit(0, { type: "Delta", content: "la" });
+    emit(0, { type: "Done", finish_reason: null });
+    runFrames();
+
+    const bubble = await screen.findByText("Ho");
+    expect(bubble.tagName).toBe("STRONG");
+    expect(bubble.parentElement?.innerHTML).toContain("<strong>Ho</strong>la");
+  });
+
+  it("vista_chat_enter_envia_shift_enter_salto", async () => {
+    const { send } = await mountReady();
+    await fireEvent.input(textbox(), { target: { value: "Hola" } });
+
+    await fireEvent.keyDown(textbox(), { key: "Enter", shiftKey: true });
+    expect(send).not.toHaveBeenCalled();
+
+    await fireEvent.keyDown(textbox(), { key: "Enter" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("vista_chat_detener_llama_a_cancel", async () => {
+    const { cancel } = await mountReady();
+    await typeAndSend("Hola");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Detener" }));
+
+    expect(cancel).toHaveBeenCalledWith(0);
+  });
+
+  it("vista_chat_nueva_conversacion_vacia", async () => {
+    const { emit, runFrames } = await mountReady();
+    await typeAndSend("Hola");
+    emit(0, { type: "Delta", content: "Buenas" });
+    emit(0, { type: "Done", finish_reason: null });
+    runFrames();
+    await screen.findByText("Buenas");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Nueva conversación" }));
+
+    expect(screen.queryByText("Hola")).not.toBeInTheDocument();
+    expect(screen.queryByText("Buenas")).not.toBeInTheDocument();
+  });
+
+  it("vista_chat_muestra_error_y_rehabilita", async () => {
+    const { emit, runFrames } = await mountReady();
+    await typeAndSend("Hola");
+
+    emit(0, { type: "Delta", content: "Par" });
+    emit(0, { type: "Error", kind: "Interrupted", message: "se cortó" });
+    runFrames();
+
+    expect(await screen.findByText("Interrumpido")).toBeInTheDocument();
+    expect(textbox()).toBeEnabled();
+  });
+
+  it("vista_chat_enter_mientras_genera_no_envia", async () => {
+    const { send } = await mountReady();
+    await typeAndSend("Hola");
+    await fireEvent.input(textbox(), { target: { value: "otra" } });
+
+    await fireEvent.keyDown(textbox(), { key: "Enter" });
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Detener" })).toBeInTheDocument();
+    expect(textbox()).toHaveValue("otra");
+  });
+
+  it("vista_chat_interrumpido_muestra_el_motivo", async () => {
+    const { emit, runFrames } = await mountReady();
+    await typeAndSend("Hola");
+
+    emit(0, { type: "Delta", content: "Par" });
+    emit(0, { type: "Error", kind: "Server", message: "<i>X</i>" });
+    runFrames();
+
+    expect(await screen.findByText("Interrumpido")).toBeInTheDocument();
+    expect(screen.getByText("Error: <i>X</i>")).toBeInTheDocument();
+  });
+
+  it("vista_chat_muestra_el_error_como_texto_plano", async () => {
+    const { emit } = await mountReady();
+    await typeAndSend("Hola");
+
+    emit(0, { type: "Error", kind: "Http", message: "<b>cuerpo</b> **crudo**" });
+
+    expect(await screen.findByText("Error: <b>cuerpo</b> **crudo**")).toBeInTheDocument();
+  });
+
+  it("vista_chat_razonamiento_plegado", async () => {
+    const { emit, runFrames } = await mountReady();
+    await typeAndSend("Hola");
+
+    emit(0, { type: "Reasoning", content: "pienso" });
+    emit(0, { type: "Delta", content: "a" });
+    runFrames();
+
+    const reasoning = (await screen.findByText("pienso")).closest("details");
+    expect(reasoning).not.toBeNull();
+    expect(reasoning).not.toHaveAttribute("open");
+  });
+
+  it("vista_chat_clic_en_enlace_no_navega", async () => {
+    const { emit, runFrames } = await mountReady();
+    await typeAndSend("Hola");
+    emit(0, { type: "Delta", content: "[x](https://e.com)" });
+    runFrames();
+    const link = await screen.findByRole("link", { name: "x" });
+
+    const notPrevented = await fireEvent.click(link);
+
+    expect(notPrevented).toBe(false);
+  });
+
+  it("vista_chat_conserva_historial_al_volver", async () => {
+    const fake = await mountReady();
+    await typeAndSend("Hola");
+    expect(screen.getByText("Hola")).toBeInTheDocument();
+
+    cleanup();
+    clearMocks();
+    mountChat(READY, fake.store);
+
+    expect(screen.getByText("Hola")).toBeInTheDocument();
+  });
+
+  it("vista_chat_conserva_historial_con_el_servidor_parado", async () => {
+    const fake = await mountReady();
+    await typeAndSend("Hola");
+
+    cleanup();
+    clearMocks();
+    mountChat("Stopped", fake.store);
+
+    expect(screen.getByText("Hola")).toBeInTheDocument();
+    expect(textbox()).toBeDisabled();
+  });
+
+  it("vista_chat_para_el_server_store_al_desmontar", async () => {
+    const tauri = mountChat(READY, fakeStore().store);
+    await settle();
+    expect(tauri.activeListeners("server://status")).toBe(1);
+
+    cleanup();
+
+    expect(tauri.activeListeners("server://status")).toBe(0);
+  });
+
+  it("vista_chat_envia_el_prompt_de_sistema", async () => {
+    const { send } = await mountReady();
+    await fireEvent.input(screen.getByLabelText("Prompt de sistema"), { target: { value: "Sé breve" } });
+
+    await typeAndSend("Hola");
+
+    expect(send).toHaveBeenCalledWith(0, "Sé breve", [{ role: "user", content: "Hola" }], expect.any(Function));
+  });
+});

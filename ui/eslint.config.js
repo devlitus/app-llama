@@ -22,4 +22,10 @@ export default tseslint.config(
       parserOptions: { parser: tseslint.parser },
     },
   },
+  {
+    // Excepción aprobada por el usuario (R2): el HTML sale de `renderMarkdown`, que desactiva el HTML
+    // crudo (`html: false`) y limita los esquemas de enlace a una lista blanca (cubierto por sus tests).
+    files: ["src/lib/chat/MessageBubble.svelte"],
+    rules: { "svelte/no-at-html-tags": "off" },
+  },
 );

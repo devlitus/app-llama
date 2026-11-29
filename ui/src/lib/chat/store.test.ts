@@ -66,6 +66,15 @@ describe("ChatStore", () => {
     );
   });
 
+  it("store_chat_envio_mientras_genera_no_llama_a_la_api", () => {
+    const { store, send } = setup();
+    store.send("Hola");
+    const before = store.state;
+    store.send("x");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(store.state).toBe(before);
+  });
+
   it("store_chat_detener_llama_a_cancel", () => {
     const { store, cancel } = setup();
     store.send("Hola");
