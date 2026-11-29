@@ -2,7 +2,9 @@ pub mod downloads;
 pub mod error;
 pub mod hf;
 pub mod library;
+pub mod profiles;
 pub mod runtime;
+pub mod server;
 
 use app_llama_core::about::AppInfo;
 

@@ -31,15 +31,32 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::library::library_models_dir,
         commands::library::library_set_models_dir,
         commands::library::library_import,
+        commands::profiles::profile_get,
+        commands::profiles::profile_save,
+        commands::profiles::profile_reset,
+        commands::server::server_start,
+        commands::server::server_stop,
+        commands::server::server_status,
+        commands::server::server_logs,
+        commands::server::server_endpoint,
     ])
+}
+
+fn stop_server_on_exit<R: tauri::Runtime>(app: &tauri::AppHandle<R>, event: &tauri::RunEvent) {
+    if matches!(event, tauri::RunEvent::Exit)
+        && let Some(server) = app.try_state::<commands::server::ServerAppState>()
+    {
+        server.shutdown_blocking();
+    }
 }
 
 pub fn run() -> Result<(), tauri::Error> {
     register(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let state = commands::runtime::production_state(&app.path().app_data_dir()?)?;
-            app.manage(state);
+            let runtime = commands::runtime::production_state(&app.path().app_data_dir()?)?;
+            let runtime_manager = runtime.manager();
+            app.manage(runtime);
             let hf = commands::hf::production_state()?;
             let service = hf.service();
             app.manage(hf);
@@ -56,11 +73,21 @@ pub fn run() -> Result<(), tauri::Error> {
                 settings,
                 downloads.manager(),
             )?;
+            let profiles = commands::profiles::production_state(&local_data_dir, library.clone())?;
+            let server = commands::server::production_state(
+                runtime_manager,
+                profiles.clone(),
+                app.handle().clone(),
+            )?;
             app.manage(downloads);
             app.manage(library);
+            app.manage(profiles);
+            app.manage(server);
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())?
+        .run(|app, event| stop_server_on_exit(app, &event));
+    Ok(())
 }
 
 #[cfg(test)]
@@ -109,6 +136,30 @@ mod tests {
             value,
             serde_json::json!({"name": "app-llama", "version": "0.1.0"})
         );
+    }
+
+    // Sin estado gestionado el comando falla al extraer `State`, pero eso prueba que está
+    // registrado: uno ausente da "Command … not found".
+    #[test]
+    fn ipc_comandos_de_servidor_y_perfil_registrados() {
+        let commands = [
+            "server_start",
+            "server_stop",
+            "server_status",
+            "server_logs",
+            "server_endpoint",
+            "profile_get",
+            "profile_save",
+            "profile_reset",
+        ];
+        for command in commands {
+            let error = invoke(command).expect_err("sin estado gestionado falla");
+            assert_ne!(
+                error,
+                serde_json::json!(format!("Command {command} not found")),
+                "{command} no está registrado"
+            );
+        }
     }
 
     #[test]

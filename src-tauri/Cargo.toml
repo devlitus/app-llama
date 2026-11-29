@@ -16,6 +16,7 @@ tauri.workspace = true
 app-llama-core = { path = "../crates/core" }
 serde.workspace = true
 reqwest.workspace = true
+tokio.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-opener.workspace = true
 
