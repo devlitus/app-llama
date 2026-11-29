@@ -266,8 +266,8 @@ Otros datos del README relevantes:
 - **Depende de:** —
 - **Cubre:** CA9
 - **Subtareas:**
-  - [ ] T6.1 `LogLine { seq: u64, stream: Stream, text: String }` con `Stream { Stdout, Stderr }`, serializables con serde por defecto.
-  - [ ] T6.2 `LogBuffer::new(capacity, max_line_bytes)`: `push(stream, text) -> LogLine` (asigna `seq` creciente y trunca en un límite de carácter UTF-8 válido, añadiendo `…`), `snapshot() -> Vec<LogLine>`, `dropped() -> u64`, `tail(n) -> Vec<LogLine>` y `clear()`. Constantes por defecto: 2000 líneas y 4096 bytes.
+  - [x] T6.1 `LogLine { seq: u64, stream: Stream, text: String }` con `Stream { Stdout, Stderr }`, serializables con serde por defecto.
+  - [x] T6.2 `LogBuffer::new(capacity, max_line_bytes)`: `push(stream, text) -> LogLine` (asigna `seq` creciente y trunca en un límite de carácter UTF-8 válido, añadiendo `…`), `snapshot() -> Vec<LogLine>`, `dropped() -> u64`, `tail(n) -> Vec<LogLine>` y `clear()`. Constantes por defecto: 2000 líneas y 4096 bytes.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

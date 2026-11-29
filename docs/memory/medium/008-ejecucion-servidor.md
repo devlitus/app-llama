@@ -122,3 +122,33 @@ estado: abierto
 
 - **aserto-debil** — cargando_proceso_termina usa contains('a'), que ya cumple la cabecera "llama-server" (C1)
 - **limitacion-documentada** — la doc de transition no explica desde que estados se admite Fail (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | ab4b8c978bae48560 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | a8094d1e1fd65ca47 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 LogBuffer acotado (logs.rs) con 11 tests, gate verde
+- C1 · reviewer · LogBuffer correcto y gate verde, pero el test UTF-8 no ejercita el retroceso a límite de carácter
+- C2 · developer · T6 ciclo 2: test de retroceso a límite de carácter (límite 10) y reexport de logs en server/mod.rs
+- C2 · reviewer · ciclo 2 de T6; el nuevo test con límite 10 ejercita el retroceso a límite de carácter y los reexports están añadidos; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — trunca_retrocede_a_limite_de_caracter compara con "ééé…" exacto y falla si se quita el bucle is_char_boundary (C2)
+- **deuda-aceptada-usuario** — los minor max_line_bytes<3 y capacity==0 van a la issue de menores del orchestrator (C2)
+- **fuera-de-alcance-respetado** — clear conserva next_seq y pone dropped a 0, sin API extra para tests (C1)
+- **limite-incluye-elipsis** — Se acepta que max_line_bytes cuente los 3 bytes de la elipsis (C1)
+
+### Errores
+
+- **aserto-debil** — El test con límite 11 no ejercitaba el retroceso a frontera de carácter (C2)
+- **condicion-sin-test** — trunca_sin_partir_utf8 con límite 11 deja end=8 (frontera válida); quitar el bucle is_char_boundary no rompe ningún test (C1)
+- **limite-incumplido** — con max_line_bytes < 3 la línea truncada mide 3 bytes y supera el máximo (minor) (C1)
+- **reexport-ausente** — mod.rs no reexporta LogBuffer/LogLine/Stream a diferencia de args, health y state (minor) (C1)
