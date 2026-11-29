@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  appVersionFromMetadata,
+  checkReleaseVersion,
+  checkTag,
+  pickDraftRelease,
+} from "./release-version.mjs";
+
+const metadataOf = (...packages) => ({ packages });
+
+test("version_de_metadata_por_nombre", () => {
+  const metadata = metadataOf({ name: "app-llama", version: "0.1.0" });
+  assert.equal(appVersionFromMetadata(metadata), "0.1.0");
+});
+
+test("version_de_metadata_ignora_core", () => {
+  const metadata = metadataOf(
+    { name: "app-llama-core", version: "0.9.0" },
+    { name: "app-llama", version: "0.1.0" },
+  );
+  assert.equal(appVersionFromMetadata(metadata), "0.1.0");
+});
+
+test("version_de_metadata_sin_app", () => {
+  const metadata = metadataOf({ name: "app-llama-core", version: "0.9.0" });
+  assert.throws(() => appVersionFromMetadata(metadata), Error);
+});
+
+test("version_de_metadata_duplicada", () => {
+  const metadata = metadataOf(
+    { name: "app-llama", version: "0.1.0" },
+    { name: "app-llama", version: "0.2.0" },
+  );
+  assert.throws(() => appVersionFromMetadata(metadata), Error);
+});
+
+test("version_valida", () => {
+  assert.equal(checkReleaseVersion("0.1.0"), null);
+  assert.equal(checkReleaseVersion("255.255.65535"), null);
+});
+
+test("version_prerelease_rechazada", () => {
+  assert.equal(typeof checkReleaseVersion("0.1.0-beta.1"), "string");
+});
+
+test("version_major_excede_msi", () => {
+  assert.match(checkReleaseVersion("256.0.0"), /255/);
+});
+
+test("version_patch_excede_msi", () => {
+  assert.match(checkReleaseVersion("1.0.65536"), /65535/);
+});
+
+test("version_cero_inicial_rechazada", () => {
+  assert.equal(typeof checkReleaseVersion("01.0.0"), "string");
+});
+
+test("tag_coincide", () => {
+  assert.equal(checkTag("v0.1.0", "0.1.0"), null);
+});
+
+test("tag_no_coincide", () => {
+  assert.match(checkTag("v0.2.0", "0.1.0"), /v0\.1\.0/);
+});
+
+test("tag_con_version_fuera_de_rango_rechazado", () => {
+  assert.match(checkTag("v256.0.0", "256.0.0"), /256\.0\.0/);
+});
+
+test("tag_con_version_prerelease_rechazado", () => {
+  assert.notEqual(checkTag("v0.1.0-beta.1", "0.1.0-beta.1"), null);
+});
+
+test("tag_sin_v_rechazado", () => {
+  assert.match(checkTag("0.1.0", "0.1.0"), /v0\.1\.0/);
+});
+
+test("borrador_reutilizado", () => {
+  const releases = [{ id: 7, tag_name: "v0.1.0", draft: true }];
+  assert.deepEqual(pickDraftRelease(releases, "v0.1.0"), { action: "reuse", id: 7 });
+});
+
+test("borrador_creado_si_no_existe", () => {
+  const releases = [{ id: 1, tag_name: "v0.0.9", draft: false }];
+  assert.deepEqual(pickDraftRelease(releases, "v0.1.0"), { action: "create" });
+});
+
+test("release_publicada_no_se_sobrescribe", () => {
+  const releases = [{ id: 3, tag_name: "v0.1.0", draft: false }];
+  assert.throws(() => pickDraftRelease(releases, "v0.1.0"), /ya publicada/);
+});
+
+test("varios_borradores_rechazados", () => {
+  const releases = [
+    { id: 4, tag_name: "v0.1.0", draft: true },
+    { id: 5, tag_name: "v0.1.0", draft: true },
+  ];
+  assert.throws(() => pickDraftRelease(releases, "v0.1.0"), Error);
+});

@@ -74,3 +74,30 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: JSON de plataforma valido pero no objeto (null) sale con 1 sin nombrar el fichero (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | af7d976dca2e2cfb5 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | afa8aaf73ab74cfe8 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 release-version.mjs (versión, tag, borrador) con 16 tests y CLI check-release-tag.mjs
+- C1 · reviewer · T4 implementa la tabla del plan y el gate está verde, pero con mutaciones se ve que la rama de formato no admitido de checkTag (CA6) no la cubre ningún test
+- C2 · developer · ciclo 2 T4: tests de regresión para la rama de versión inválida de checkTag (CA6)
+- C2 · reviewer · ciclo 2 de T4; corregido el major de CA6 con dos tests de checkTag verificados por mutación (16/2 con la rama quitada, 18/18 restaurada), gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — pick-draft queda para T8.1 como dice el plan (C1)
+- **tdd-verificado-por-mutacion** — repetida en el scratchpad la mutación de checkTag (quitar el return de versionError): fallan los dos tests nuevos (C1, C2)
+
+### Errores
+
+- **aserto-debil** — tag_con_version_prerelease_rechazado solo comprueba notEqual null, no que el mensaje contenga v0.1.0-beta.1 (minor) (C1, C2)
+- **cli-depende-de-cwd** — check-release-tag.mjs no fija cwd a la raíz con node:path (minor) (C1)
+- **condicion-sin-test** — sin test que rompa al quitar la validación de versión en checkTag (CA6: v256.0.0, prerelease) (major); tampoco para el límite minor 255 ni el cero inicial en minor (minor) (C1)

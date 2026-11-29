@@ -237,13 +237,13 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** —
 - **Cubre:** CA5, CA6
 - **Subtareas:**
-  - [ ] T4.1 `appVersionFromMetadata(metadata, packageName = "app-llama")`: entre los `metadata.packages` (salida de `cargo metadata --no-deps --format-version 1`), busca el paquete cuyo `name` es **exactamente** `packageName` y devuelve su `version`. `cargo metadata` ya resuelve `version.workspace = true`, así que la versión que devuelve es la de `[workspace.package]` del `Cargo.toml` raíz. Lanza un `Error` si no hay ninguno o si hay más de uno.
-  - [ ] T4.2 `checkReleaseVersion(version)`: devuelve `null` si cumple `^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$` con major ≤ 255, minor ≤ 255 y patch ≤ 65535 (límites de MSI). Si no, devuelve un mensaje de error.
-  - [ ] T4.3 `checkTag(tag, version)`: devuelve `null` si `tag === "v" + version` y la versión es válida. Si no, devuelve un mensaje que contiene `v<versión>` (el tag esperado).
-  - [ ] T4.4 `pickDraftRelease(releases, tag)`: recibe la lista de la API de GitHub (`[{id, tag_name, draft}]`).
+  - [x] T4.1 `appVersionFromMetadata(metadata, packageName = "app-llama")`: entre los `metadata.packages` (salida de `cargo metadata --no-deps --format-version 1`), busca el paquete cuyo `name` es **exactamente** `packageName` y devuelve su `version`. `cargo metadata` ya resuelve `version.workspace = true`, así que la versión que devuelve es la de `[workspace.package]` del `Cargo.toml` raíz. Lanza un `Error` si no hay ninguno o si hay más de uno.
+  - [x] T4.2 `checkReleaseVersion(version)`: devuelve `null` si cumple `^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$` con major ≤ 255, minor ≤ 255 y patch ≤ 65535 (límites de MSI). Si no, devuelve un mensaje de error.
+  - [x] T4.3 `checkTag(tag, version)`: devuelve `null` si `tag === "v" + version` y la versión es válida. Si no, devuelve un mensaje que contiene `v<versión>` (el tag esperado).
+  - [x] T4.4 `pickDraftRelease(releases, tag)`: recibe la lista de la API de GitHub (`[{id, tag_name, draft}]`).
     - Devuelve `{ action: "reuse", id }` si hay un borrador con ese tag, o `{ action: "create" }` si no hay ninguna release con ese tag.
     - Lanza un `Error` si ya hay una release **publicada** con ese tag (no se sobrescribe) o más de un borrador.
-  - [ ] T4.5 `scripts/check-release-tag.mjs <tag>`: ejecuta `cargo metadata --no-deps --format-version 1 --locked`, aplica T4.1 y T4.3, imprime `version=<v>` y sale con 0, o imprime el error y sale con 1.
+  - [x] T4.5 `scripts/check-release-tag.mjs <tag>`: ejecuta `cargo metadata --no-deps --format-version 1 --locked`, aplica T4.1 y T4.3, imprime `version=<v>` y sale con 0, o imprime el error y sale con 1.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
