@@ -23,7 +23,7 @@ function uiSteps(uiScripts) {
   return steps;
 }
 
-export function planSteps({ hasCargo, uiScripts, hasMemoryCli }) {
+export function planSteps({ hasCargo, uiScripts, hasMemoryCli, hasTauriConf }) {
   const steps = [];
   // Va antes de Rust porque src-tauri incrusta ui/dist al compilar.
   if (uiScripts?.build) steps.push({ label: "Build UI", cmd: "npm --prefix ui run build" });
@@ -33,5 +33,6 @@ export function planSteps({ hasCargo, uiScripts, hasMemoryCli }) {
     steps.push({ label: "Tests scripts", cmd: 'node --test "scripts/**/*.test.mjs"' });
     steps.push({ label: "Memoria (R11)", cmd: "node scripts/memory.mjs check" });
   }
+  if (hasTauriConf) steps.push({ label: "Empaquetado (config Tauri)", cmd: "node scripts/check-bundle.mjs" });
   return steps;
 }

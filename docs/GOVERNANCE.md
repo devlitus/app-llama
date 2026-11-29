@@ -32,6 +32,7 @@ node scripts/quality-gate.mjs
 | Tests UI | `npm --prefix ui test` | `ui/package.json` |
 | Tests de scripts | `node --test "scripts/**/*.test.mjs"` | `scripts/memory.mjs` |
 | Memoria (R11) | `node scripts/memory.mjs check` | `scripts/memory.mjs` |
+| Empaquetado | `node scripts/check-bundle.mjs` | `src-tauri/tauri.conf.json` |
 | Patrones prohibidos | escaneo propio | siempre |
 | Secretos (R6) | escaneo propio de código, scripts/ y docs/memory/ | siempre |
 

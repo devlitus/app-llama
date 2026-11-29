@@ -59,3 +59,25 @@ test("pasos_build_ui_comando", () => {
   const steps = planSteps({ ...NONE, uiScripts: { build: "x", lint: "x", test: "x" } });
   assert.deepEqual(steps[0], { label: "Build UI", cmd: "npm --prefix ui run build" });
 });
+
+const PACKAGING_LABEL = "Empaquetado (config Tauri)";
+const WITH_UI = {
+  hasCargo: true,
+  uiScripts: { lint: "x", test: "y" },
+  hasMemoryCli: true,
+};
+
+test("incluye_empaquetado_con_tauri_conf", () => {
+  const steps = planSteps({ ...WITH_UI, hasTauriConf: true });
+  assert.deepEqual(steps.at(-1), { label: PACKAGING_LABEL, cmd: "node scripts/check-bundle.mjs" });
+});
+
+test("omite_empaquetado_sin_tauri_conf", () => {
+  const steps = planSteps({ ...WITH_UI, hasTauriConf: false });
+  assert.ok(!labels(steps).includes(PACKAGING_LABEL));
+  assert.deepEqual(steps, planSteps(WITH_UI));
+});
+
+test("omite_empaquetado_si_no_se_indica", () => {
+  assert.ok(!labels(planSteps(WITH_UI)).includes(PACKAGING_LABEL));
+});

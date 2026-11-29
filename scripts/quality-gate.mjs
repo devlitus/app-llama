@@ -89,6 +89,7 @@ function buildSteps() {
     hasCargo: existsSync(join(ROOT, "Cargo.toml")),
     uiScripts: uiScripts(),
     hasMemoryCli: existsSync(join(ROOT, "scripts", "memory.mjs")),
+    hasTauriConf: existsSync(join(ROOT, "src-tauri", "tauri.conf.json")),
   });
   const steps = planned.map(({ label, cmd, error }) => [
     label,
