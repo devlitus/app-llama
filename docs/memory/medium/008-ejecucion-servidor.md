@@ -28,3 +28,25 @@ estado: abierto
 
 - **condicion-sin-test** — sin test los topes batch_size>65536, temperature>2.0, top_p<0 ni los límites aceptados ctx==context_length y plantilla de 64 caracteres (menor) (C1)
 - **limitacion-documentada** — context_length<128 (o 0 por metadatos corruptos) produce un default_profile que validate rechaza y ningún ctx_size válido (menor, diseño del plan) (C1)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | ab01387a5ae36c17f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 almacén de perfiles ProfileStore sobre json_file con 14 tests, gate verde
+- C1 · reviewer · T2 ProfileStore sobre json_file revisado; 14 tests, gate verde, sin blocker ni major
+
+### Decisiones
+
+- **refactor-equivalente** — save/remove clonan el fichero, persisten y solo entonces sustituyen la copia en memoria (C1)
+- **renombrado-final-atomico** — persistir antes de tocar la memoria; el test de fallo al guardar caza el orden inverso pese a no haber TDD en rojo (C1)
+
+### Errores
+
+- **condicion-sin-test** — minor: #[serde(default)] de ProfilesFile (profiles.rs:15) sin test que lo ejerza (C1)

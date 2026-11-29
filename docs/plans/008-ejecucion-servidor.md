@@ -166,10 +166,10 @@ Otros datos del README relevantes:
 - **Depende de:** T1
 - **Cubre:** CA2
 - **Subtareas:**
-  - [ ] T2.1 `ProfilesFile { schema: u32, profiles: BTreeMap<String, ModelProfile> }` con `Default` (`schema = 1`, mapa vacío).
-  - [ ] T2.2 `ProfileStore::load(local_data_dir: impl Into<PathBuf>) -> io::Result<Self>` con `json_file::load(dir, "profiles.json", 1)`: hereda la convención del proyecto (ausente → vacío; ilegible u otro `schema` → `profiles.json.bak` y vacío; otro error de E/S → `Err`). Mismo patrón que `SettingsStore::load` (constructor que carga).
-  - [ ] T2.3 `get(model_id) -> Option<ModelProfile>`, `save(model_id, profile) -> io::Result<()>` y `remove(model_id) -> io::Result<()>`, que escriben con `json_file::save` y solo actualizan la copia en memoria si la escritura fue bien. Documentar, como en `SettingsStore`, que no es seguro para escrituras concurrentes (T11 lo guarda detrás de un `Mutex`).
-  - [ ] T2.4 `profile_for(model_id, &ModelHints) -> ModelProfile`: el guardado, o `default_profile` si no hay.
+  - [x] T2.1 `ProfilesFile { schema: u32, profiles: BTreeMap<String, ModelProfile> }` con `Default` (`schema = 1`, mapa vacío).
+  - [x] T2.2 `ProfileStore::load(local_data_dir: impl Into<PathBuf>) -> io::Result<Self>` con `json_file::load(dir, "profiles.json", 1)`: hereda la convención del proyecto (ausente → vacío; ilegible u otro `schema` → `profiles.json.bak` y vacío; otro error de E/S → `Err`). Mismo patrón que `SettingsStore::load` (constructor que carga).
+  - [x] T2.3 `get(model_id) -> Option<ModelProfile>`, `save(model_id, profile) -> io::Result<()>` y `remove(model_id) -> io::Result<()>`, que escriben con `json_file::save` y solo actualizan la copia en memoria si la escritura fue bien. Documentar, como en `SettingsStore`, que no es seguro para escrituras concurrentes (T11 lo guarda detrás de un `Mutex`).
+  - [x] T2.4 `profile_for(model_id, &ModelHints) -> ModelProfile`: el guardado, o `default_profile` si no hay.
 - **Tests unitarios** (todos en `tempfile::tempdir()`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
