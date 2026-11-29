@@ -88,6 +88,10 @@ impl RuntimeAppState {
         }
     }
 
+    pub fn manager(&self) -> Arc<RuntimeManager> {
+        Arc::clone(&self.manager)
+    }
+
     pub async fn hardware(&self) -> Result<HardwareInfo, RuntimeError> {
         self.manager.hardware().await
     }

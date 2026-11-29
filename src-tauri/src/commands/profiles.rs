@@ -35,13 +35,23 @@ fn hints_of(id: &str, find: FindEntry<'_>) -> Result<ModelHints, LibraryError> {
     Ok(hints_from_summary(find(id)?.summary.as_ref()))
 }
 
+fn entry_and_profile(
+    id: &str,
+    store: &Mutex<ProfileStore>,
+    find: FindEntry<'_>,
+) -> Result<(LibraryEntry, ModelProfile), LibraryError> {
+    let entry = find(id)?;
+    let hints = hints_from_summary(entry.summary.as_ref());
+    let profile = lock(store).profile_for(id, &hints);
+    Ok((entry, profile))
+}
+
 fn get_profile(
     id: &str,
     store: &Mutex<ProfileStore>,
     find: FindEntry<'_>,
 ) -> Result<ModelProfile, LibraryError> {
-    let hints = hints_of(id, find)?;
-    Ok(lock(store).profile_for(id, &hints))
+    Ok(entry_and_profile(id, store, find)?.1)
 }
 
 /// Con errores de validación no guarda nada y los devuelve; vacío significa guardado.
@@ -74,6 +84,16 @@ fn reset_profile(
 pub struct ProfilesAppState {
     store: Arc<Mutex<ProfileStore>>,
     library: LibraryAppState,
+}
+
+impl ProfilesAppState {
+    /// El modelo y el perfil con el que se lanza (el guardado o el defecto de sus hints).
+    pub(super) fn entry_and_profile(
+        &self,
+        model_id: &str,
+    ) -> Result<(LibraryEntry, ModelProfile), LibraryError> {
+        entry_and_profile(model_id, &self.store, &|id| self.library.find_entry(id))
+    }
 }
 
 pub fn production_state(
@@ -263,6 +283,28 @@ mod tests {
             get(&fixture, &fixture.model_id).expect("perfil"),
             default_for_fixture()
         );
+    }
+
+    #[test]
+    fn entrada_y_perfil_devuelven_el_modelo_y_el_perfil_guardado() {
+        let fixture = Fixture::new();
+        let profile = ModelProfile {
+            port: 9000,
+            ..ModelProfile::default()
+        };
+        save(&fixture, &fixture.model_id, profile.clone()).expect("guarda");
+        let (entry, found) =
+            entry_and_profile(&fixture.model_id, &fixture.store, &|id| fixture.find(id))
+                .expect("modelo conocido");
+        assert_eq!(entry.id, fixture.model_id);
+        assert_eq!(found, profile);
+    }
+
+    #[test]
+    fn entrada_y_perfil_de_id_desconocido() {
+        let fixture = Fixture::new();
+        let result = entry_and_profile("nada", &fixture.store, &|id| fixture.find(id));
+        assert!(matches!(result, Err(LibraryError::UnknownModel)));
     }
 
     #[test]

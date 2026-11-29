@@ -419,12 +419,12 @@ Otros datos del README relevantes:
 - **Depende de:** T9, T10, T11
 - **Cubre:** CA5–CA9, CA11–CA13
 - **Subtareas:**
-  - [ ] T12.1 `RuntimeAppState::manager(&self) -> Arc<RuntimeManager>`.
-  - [ ] T12.2 `TauriServerSink<R: Runtime>` que emite `server://status` (`ServerState`) y `server://log` (`LogLine`) con `let _ = app.emit(…)`, como `TauriEventSink` de descargas.
-  - [ ] T12.3 `ServerAppState { supervisor: Arc<ServerSupervisor>, runtime: Arc<RuntimeManager>, profiles: ProfilesAppState }` con `production_state(...)`: `TokioSpawner` (en Windows con `KillOnCloseJob::new()`; si falla, sin job y se sigue), `HttpHealthProbe::new()`, `TcpPortChecker`, `TokioSleeper` y el sink.
-  - [ ] T12.4 Comandos: `server_start(model_id)`: resuelve el binario con `active_server_path()` (`None` → `NoRuntime`), el modelo con `find_entry` (no `Ready` → `ModelNotReady`; se lanza con `files[0]`), el perfil con `profile_for` y llama a `start`. `server_stop()`, `server_status() -> ServerState`, `server_logs() -> LogsDto { lines, dropped }` y `server_endpoint() -> Option<String>` (solo en `Ready`).
-  - [ ] T12.5 `impl From<StartError>`/`From<StopError> for ErrorPayload` con códigos `AlreadyRunning`, `PortBusy` (mensaje "El puerto N está ocupado"), `BinaryNotFound`, `SpawnFailed`, `NoRuntime`, `ModelNotReady`, `NotRunning`, `UnknownModel` e `Io`. Ningún mensaje incluye rutas.
-  - [ ] T12.6 `run()` pasa de `.run(generate_context!())` a `.build(generate_context!())?.run(|app, event| …)`: en `RunEvent::Exit`, `tauri::async_runtime::block_on(app.state::<ServerAppState>().supervisor.shutdown())`. El estado de servidor se crea en `setup` tras el runtime y la biblioteca (se toma `manager()` antes de `app.manage`).
+  - [x] T12.1 `RuntimeAppState::manager(&self) -> Arc<RuntimeManager>`.
+  - [x] T12.2 `TauriServerSink<R: Runtime>` que emite `server://status` (`ServerState`) y `server://log` (`LogLine`) con `let _ = app.emit(…)`, como `TauriEventSink` de descargas.
+  - [x] T12.3 `ServerAppState { supervisor: Arc<ServerSupervisor>, runtime: Arc<RuntimeManager>, profiles: ProfilesAppState }` con `production_state(...)`: `TokioSpawner` (en Windows con `KillOnCloseJob::new()`; si falla, sin job y se sigue), `HttpHealthProbe::new()`, `TcpPortChecker`, `TokioSleeper` y el sink.
+  - [x] T12.4 Comandos: `server_start(model_id)`: resuelve el binario con `active_server_path()` (`None` → `NoRuntime`), el modelo con `find_entry` (no `Ready` → `ModelNotReady`; se lanza con `files[0]`), el perfil con `profile_for` y llama a `start`. `server_stop()`, `server_status() -> ServerState`, `server_logs() -> LogsDto { lines, dropped }` y `server_endpoint() -> Option<String>` (solo en `Ready`).
+  - [x] T12.5 `impl From<StartError>`/`From<StopError> for ErrorPayload` con códigos `AlreadyRunning`, `PortBusy` (mensaje "El puerto N está ocupado"), `BinaryNotFound`, `SpawnFailed`, `NoRuntime`, `ModelNotReady`, `NotRunning`, `UnknownModel` e `Io`. Ningún mensaje incluye rutas.
+  - [x] T12.6 `run()` pasa de `.run(generate_context!())` a `.build(generate_context!())?.run(|app, event| …)`: en `RunEvent::Exit`, `tauri::async_runtime::block_on(app.state::<ServerAppState>().supervisor.shutdown())`. El estado de servidor se crea en `setup` tras el runtime y la biblioteca (se toma `manager()` antes de `app.manage`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

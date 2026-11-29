@@ -290,3 +290,31 @@ estado: abierto
 
 - **condicion-sin-test** — fixture GGUF sin metadatos: pasar ModelHints::default() en get/save/reset no rompe tests (CA1, CA3) (C1)
 - **fixture-distinto-del-plan** — Fixture::find reimplementa la búsqueda con scan en vez de usar find_entry_in de producción (C1)
+
+## T12
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | ade7b7f9fec99ebc4 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | a0c61bf6875baaaba | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T12 integración Tauri del servidor: ServerAppState, TauriServerSink, comandos server_*, errores sin rutas y parada en RunEvent::Exit acotada a 5 s
+- C1 · reviewer · T12 correcta y gate verde, pero la rama None->NoRuntime de server_start (CA8) y la reduccion RuntimeError->Io no tienen test
+- C2 · developer · T12 ciclo 2: tests de start_server para NoRuntime e Io (con mutacion) y comentario de shutdown_blocking corregido
+- C2 · reviewer · T12 ciclo 2: start_server cubre NoRuntime e Io con la cadena real de estados sobre mock_app y tempdir, sin procesos ni red; comentario de shutdown corregido; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests de start_server comprueban code y message exactos; ningun supervisor llega a arrancar porque fallan antes de start (C1, C2)
+- **fuera-de-alcance-respetado** — RunEvent::Exit con block_on desde el hilo principal es correcto: no es hilo del runtime y las tareas del supervisor corren en sus workers (C1)
+- **limitacion-documentada** — Job Object con caida a default() y eprintln, verificacion manual en T15.4 (C1)
+- **refactor-equivalente** — comentario de shutdown_blocking: stop() envia kill() y el Job Object mata al hijo en Windows (C2)
+
+### Errores
+
+- **codigo-muerto** — comentario de shutdown_blocking atribuye a kill_on_drop una red que no actua al salir (el runtime estatico no se destruye) (C1)
+- **condicion-sin-test** — start_server: mutar .ok_or(NoRuntime) o el map_err(RuntimeUnreadable) no rompe ningun test (CA8 en la capa Tauri) (C1)
