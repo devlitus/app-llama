@@ -1,7 +1,7 @@
 # 009 — Chat con streaming contra el llama-server local
 
 - **Tipo:** feature
-- **Estado:** aprobado
+- **Estado:** hecho
 - **Rama:** feat/009-chat-streaming
 - **Fase del roadmap:** Fase 6 (Chat) de [docs/MVP.md](../MVP.md), funcionalidad E. El usuario ha confirmado que el chat entra en el MVP (decisión pendiente 2 de MVP §7).
 
@@ -253,7 +253,7 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Cubre:** CA10, parte de CA5 y CA6
 - **Subtareas:**
   - [x] T3.1 `GenerationRegistry` con `std::sync::Mutex<Option<(u64, CancellationToken)>>` (nunca se mantiene tomado a través de un `await`): `start(id)`, `cancel(id) -> bool` y `finish(id)` (solo limpia si coincide el id).
-  - [ ] T3.2 `start` admite una generación nueva si la activa tiene el token cancelado. La sustituye, y el `finish` posterior del id antiguo no libera la nueva.
+  - [x] T3.2 `start` admite una generación nueva si la activa tiene el token cancelado. La sustituye, y el `finish` posterior del id antiguo no libera la nueva.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -500,12 +500,13 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T5, T10
 - **Cubre:** comprobación de extremo a extremo de CA1, CA3, CA5, CA9 y CA11 (d)
 - **Subtareas:**
-  - [ ] T11.1 Con un modelo GGUF de **≤ 1 GB** (memoria `fixture-distinto-del-plan`) lanzado desde Ejecutar, en `tauri dev`: enviar "Hola" y ver el streaming; comprobar en la consola de logs del servidor que llega `temperature` del perfil.
-  - [ ] T11.2 Detener a mitad de respuesta: el texto parcial queda "Detenido" y la consola del servidor deja de generar.
-  - [ ] T11.3 Parar el servidor desde Ejecutar y volver a Chat: entrada deshabilitada con el aviso; el historial se conserva (o no, según la Pregunta abierta 3).
-  - [ ] T11.4 Con `ctx-size` 128 y un mensaje largo: se ve el error HTTP del servidor y se puede volver a enviar.
-  - [ ] T11.5 En `tauri build --debug --no-bundle` (CSP activa): una respuesta con tabla alineada y un enlace no genera avisos de CSP en la consola del webview, y el clic en el enlace no navega.
+  - [x] T11.1 Con un modelo GGUF de **≤ 1 GB** (memoria `fixture-distinto-del-plan`) lanzado desde Ejecutar, en `tauri dev`: enviar "Hola" y ver el streaming; comprobar en la consola de logs del servidor que llega `temperature` del perfil.
+  - [x] T11.2 Detener a mitad de respuesta: el texto parcial queda "Detenido" y la consola del servidor deja de generar.
+  - [x] T11.3 Parar el servidor desde Ejecutar y volver a Chat: entrada deshabilitada con el aviso; el historial se conserva (o no, según la Pregunta abierta 3).
+  - [x] T11.4 Con `ctx-size` 128 y un mensaje largo: se ve el error HTTP del servidor y se puede volver a enviar.
+  - [x] T11.5 En `tauri build --debug --no-bundle` (CSP activa): una respuesta con tabla alineada y un enlace no genera avisos de CSP en la consola del webview, y el clic en el enlace no navega.
 - **Tests unitarios:** no aplica (tarea de verificación manual; los automáticos están en T1–T10).
+- **Resultado (2026-11-29):** el usuario ejecutó la verificación manual en Windows con `tauri dev` y la dio por buena ("todo ok"). Pendiente fuera de este plan: comprobar el IME en macOS (issue #144).
 
 ## Fuera de alcance
 
