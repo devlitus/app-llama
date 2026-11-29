@@ -388,22 +388,30 @@ Otros datos del README relevantes:
 - **Depende de:** T2
 - **Cubre:** CA1, CA2, CA3
 - **Subtareas:**
-  - [ ] T11.1 `LibraryAppState::find_entry(&self, id: &str) -> Result<LibraryEntry, LibraryError>` (`pub(crate)`), con un escaneo nuevo como `reveal_path`; `UnknownModel` si no está.
-  - [ ] T11.2 `hints_from_summary(Option<&GgufSummary>) -> ModelHints`: `u64` → `u32` saturando, `has_chat_template = chat_template.is_some()`.
-  - [ ] T11.3 `ProfilesAppState { store: Arc<Mutex<ProfileStore>>, library: LibraryAppState }` con `production_state(local_data_dir, library)`, creado en `setup` después de la biblioteca.
-  - [ ] T11.4 Comandos (con `spawn_blocking`, como `library.rs`): `profile_get(model_id) -> Result<ModelProfile, ErrorPayload>` (`profile_for` con los hints del modelo), `profile_save(model_id, profile) -> Result<Vec<FieldError>, ErrorPayload>` (valida con los hints; si hay errores no guarda y los devuelve; vacío = guardado) y `profile_reset(model_id) -> Result<ModelProfile, ErrorPayload>` (`remove` y devuelve el defecto).
-  - [ ] T11.5 `impl From<ProfileCommandError> for ErrorPayload` (o reutilizando `From<LibraryError>`): `UnknownModel` y `Io` con el mensaje fijo `"Error de acceso al disco"`.
+  - [x] T11.1 `LibraryAppState::find_entry(&self, id: &str) -> Result<LibraryEntry, LibraryError>` (`pub(crate)`), con un escaneo nuevo como `reveal_path`; `UnknownModel` si no está.
+  - [x] T11.2 `hints_from_summary(Option<&GgufSummary>) -> ModelHints`: `u64` → `u32` saturando, `has_chat_template = chat_template.is_some()`. Un `context_length < MIN_CTX_SIZE` (128, exportado desde `app_llama_core::config`), incluido 0 por metadatos corruptos, se trata como ausente (`None`), porque si no ningún `ctx_size` pasaría `validate` (#112).
+  - [x] T11.3 `ProfilesAppState { store: Arc<Mutex<ProfileStore>>, library: LibraryAppState }` con `production_state(local_data_dir, library)`, creado en `setup` después de la biblioteca.
+  - [x] T11.4 Comandos (con `spawn_blocking`, como `library.rs`): `profile_get(model_id) -> Result<ModelProfile, ErrorPayload>` (`profile_for` con los hints del modelo), `profile_save(model_id, profile) -> Result<Vec<FieldError>, ErrorPayload>` (valida con los hints; si hay errores no guarda y los devuelve; vacío = guardado) y `profile_reset(model_id) -> Result<ModelProfile, ErrorPayload>` (`remove` y devuelve el defecto).
+  - [x] T11.5 `impl From<ProfileCommandError> for ErrorPayload` (o reutilizando `From<LibraryError>`): se admite reutilizar `LibraryError` y su `From<LibraryError> for ErrorPayload` en lugar de un error propio (es lo implementado). `UnknownModel` y `Io` con el mensaje fijo `"Error de acceso al disco"`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
   | `hints_desde_resumen_completo` | `GgufSummary` con `context_length = Some(32768)`, `block_count = Some(32)` y plantilla | `ModelHints { Some(32768), Some(32), true }` |
   | `hints_contexto_fuera_de_u32` | `context_length = Some(u64::MAX)` | `context_length = Some(u32::MAX)` (saturado) |
   | `hints_sin_resumen` | `None` | `ModelHints { None, None, false }` |
+  | `hints_contexto_menor_que_el_minimo_se_trata_como_ausente` | `context_length` 0 y 127 | `context_length = None` |
+  | `hints_contexto_en_el_minimo_se_conserva` | `context_length = 128` | `Some(128)` |
   | `perfil_de_modelo_sin_guardar_es_el_defecto` | modelo GGUF válido mínimo en `tempdir` (fixture de `library.rs`) | `default_profile` de sus hints |
   | `guardar_perfil_invalido_no_escribe` | `top_p = 1.5` | `Ok(vec![FieldError{field: "top_p", ..}])`; no existe `profiles.json` |
   | `guardar_perfil_valido_persiste` | perfil válido | `Ok(vec![])`; un `ProfileStore::load` nuevo lo devuelve |
+  | `get_aplica_los_hints_del_modelo` | modelo con `context_length = 32768`, `block_count = 32` y plantilla, sin perfil guardado | perfil igual a `default_profile` de esos hints: `ctx_size = 8192`, `chat_template = None` (CA1) |
+  | `save_valida_contra_los_hints_del_modelo` | mismo modelo; defecto de sus hints con `n_gpu_layers = Exact(40)` (`block_count = 32`) | `Ok` con un único `FieldError` en `n_gpu_layers`; no existe `profiles.json` (CA3) |
+  | `reset_devuelve_el_defecto_con_los_hints_del_modelo` | mismo modelo, `profile_reset` | `default_profile` de esos hints |
+  | `restablecer_borra_el_guardado_y_devuelve_el_defecto` | modelo GGUF mínimo con perfil guardado (`port = 9000`), luego reset | devuelve `default_profile` de sus hints; un `ProfileStore::load` nuevo da `None` para ese id |
   | `perfil_de_id_desconocido` | id que no está en el escaneo | `ErrorPayload` con `code = "UnknownModel"` |
+  | `error_de_escritura_se_devuelve_como_io` | directorio `profiles.json.tmp` que bloquea la escritura; guardar perfil válido | `Err(LibraryError::Io(_))`; la copia en memoria no contiene el perfil |
   | `json_perfil_para_la_ui` | perfil con `Exact(20)`, `On`, `Some("chatml")` | JSON exacto fijado en el test (forma serde por defecto) |
+  | `json_perfil_desde_la_ui` | JSON con `"n_gpu_layers": "All"`, `"threads": null`, `"flash_attn": "Off"`, `"chat_template": null` | deserializa a `GpuLayers::All`, `threads = None`, `FlashAttn::Off`, `chat_template = None` |
   | `json_field_error_para_la_ui` | `FieldError{field: "top_p", reason: "…"}` | `{"field":"top_p","reason":"…"}` |
 
 ### T12 — Integración en Tauri: servidor, eventos y cierre de la app

@@ -75,7 +75,7 @@ fn models_dir_dto(models_dir: &Path, local_data_dir: &Path) -> ModelsDirDto {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -92,15 +92,23 @@ fn delete_entry(
 }
 
 /// Resuelve el `id` con un escaneo nuevo: la UI nunca pasa rutas.
+pub(super) fn find_entry_in(
+    id: &str,
+    models_dir: &Path,
+    index: &Mutex<IndexStore>,
+) -> Result<LibraryEntry, LibraryError> {
+    list_entries(models_dir, index)
+        .into_iter()
+        .find(|entry| entry.id == id)
+        .ok_or(LibraryError::UnknownModel)
+}
+
 fn reveal_path(
     id: &str,
     models_dir: &Path,
     index: &Mutex<IndexStore>,
 ) -> Result<PathBuf, LibraryError> {
-    let entry = list_entries(models_dir, index)
-        .into_iter()
-        .find(|entry| entry.id == id)
-        .ok_or(LibraryError::UnknownModel)?;
+    let entry = find_entry_in(id, models_dir, index)?;
     match (&entry.status, entry.files.into_iter().next()) {
         (ModelStatus::Missing, _) | (_, None) => Err(LibraryError::MissingFile),
         (_, Some(first)) => Ok(first),
@@ -191,6 +199,10 @@ impl LibraryAppState {
     fn models_dir(&self) -> PathBuf {
         lock(&self.settings).models_dir()
     }
+
+    pub(crate) fn find_entry(&self, id: &str) -> Result<LibraryEntry, LibraryError> {
+        find_entry_in(id, &self.models_dir(), &self.index)
+    }
 }
 
 pub fn production_state(
@@ -207,7 +219,7 @@ pub fn production_state(
     })
 }
 
-async fn run_blocking<T, F>(task: F) -> Result<T, ErrorPayload>
+pub(super) async fn run_blocking<T, F>(task: F) -> Result<T, ErrorPayload>
 where
     T: Send + 'static,
     F: FnOnce() -> Result<T, LibraryError> + Send + 'static,
@@ -621,6 +633,33 @@ mod tests {
         let index = index_in(base.path());
         let id = only_entry_id(&models, &index);
         assert_eq!(reveal_path(&id, &models, &index).expect("ruta"), file);
+    }
+
+    #[test]
+    fn buscar_entrada_devuelve_el_modelo_con_ese_id() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let models = base.path().join("models");
+        write_invalid_gguf(&models.join("a.gguf"));
+        write_invalid_gguf(&models.join("b.gguf"));
+        let index = index_in(base.path());
+        let id = list_entries(&models, &index)
+            .into_iter()
+            .find(|entry| entry.display_name == "b")
+            .expect("b")
+            .id;
+        let entry = find_entry_in(&id, &models, &index).expect("entrada");
+        assert_eq!(entry.id, id);
+        assert_eq!(entry.display_name, "b");
+    }
+
+    #[test]
+    fn buscar_entrada_desconocida_es_unknown_model() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let models = base.path().join("models");
+        write_invalid_gguf(&models.join("a.gguf"));
+        let index = index_in(base.path());
+        let error = find_entry_in("nada", &models, &index).expect_err("desconocido");
+        assert!(matches!(error, LibraryError::UnknownModel));
     }
 
     #[test]

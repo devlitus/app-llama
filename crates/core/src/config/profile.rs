@@ -3,7 +3,8 @@ use serde::{Deserialize, Serialize};
 
 const DEFAULT_CTX_SIZE: u32 = 4096;
 const CTX_SIZE_CAP: u32 = 8192;
-const MIN_CTX_SIZE: u32 = 128;
+/// Contexto mínimo que acepta `validate`.
+pub const MIN_CTX_SIZE: u32 = 128;
 const DEFAULT_BATCH_SIZE: u32 = 2048;
 const MAX_BATCH_SIZE: u32 = 65536;
 const DEFAULT_PORT: u16 = 8080;

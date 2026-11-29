@@ -31,6 +31,9 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::library::library_models_dir,
         commands::library::library_set_models_dir,
         commands::library::library_import,
+        commands::profiles::profile_get,
+        commands::profiles::profile_save,
+        commands::profiles::profile_reset,
     ])
 }
 
@@ -56,8 +59,10 @@ pub fn run() -> Result<(), tauri::Error> {
                 settings,
                 downloads.manager(),
             )?;
+            let profiles = commands::profiles::production_state(&local_data_dir, library.clone())?;
             app.manage(downloads);
             app.manage(library);
+            app.manage(profiles);
             Ok(())
         })
         .run(tauri::generate_context!())

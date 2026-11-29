@@ -5,7 +5,8 @@ pub mod profiles;
 pub mod settings;
 
 pub use profile::{
-    FieldError, FlashAttn, GpuLayers, ModelHints, ModelProfile, default_profile, validate,
+    FieldError, FlashAttn, GpuLayers, MIN_CTX_SIZE, ModelHints, ModelProfile, default_profile,
+    validate,
 };
 pub use profiles::{ProfileStore, ProfilesFile};
 pub use settings::{Settings, SettingsError, SettingsStore, default_models_dir};

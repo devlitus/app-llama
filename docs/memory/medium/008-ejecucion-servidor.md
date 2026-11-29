@@ -261,3 +261,32 @@ estado: abierto
 - **condicion-sin-test** — minor: un stop() en cola tras otro puede parar un servidor arrancado entre ambos (ventana estrecha, sin test) (C2)
 - **fixture-distinto-del-plan** — shutdown() -> () y BinaryNotFound sin ruta no se reflejan en el plan (C1)
 - **reserva-sin-test** — Tras wait() no se drena el canal hasta EOF: las últimas líneas faltan en Error{Exited} y en la consola (CA6); es testeable con un fake de salida tardía, #121 (C1 · #121)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a8cb445bb4a61bee1 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | adcea1f02effbcde8 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T11 perfiles en Tauri: profile_get/save/reset, ProfilesAppState, hints_from_summary y find_entry, con tests y gate verde
+- C1 · reviewer · T11 perfiles en Tauri correcta y gate verde, pero ningún test detecta que get/save/reset ignoren los hints del modelo
+- C2 · developer · T11 ciclo 2: tests de hints del modelo en get/save/reset con find inyectado y fixture con find_entry_in de producción
+- C2 · reviewer · ciclo 2 de T11; los hints del modelo quedan probados en get/save/reset con hinted_find inyectado, fixture reutiliza find_entry_in, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — hints no vacíos (ctx 32768, 32 capas, plantilla) para que sustituir &hints por default() rompa los tests (C2)
+- **deuda-aceptada-usuario** — test de IPC del registro de comandos queda para la issue de menores por decisión del orchestrator (C2)
+- **fuera-de-alcance-respetado** — reutilizar LibraryError en vez de ProfileCommandError es válido: el plan lo admite y Io no lleva rutas (C1)
+- **limitacion-documentada** — context_length<128 se trata como ausente en hints_from_summary (#112); MIN_CTX_SIZE exportada desde core (C1)
+- **refactor-equivalente** — find_entry_in extraído de reveal_path sin cambio de comportamiento y cubierto por tests propios (C1, C2)
+
+### Errores
+
+- **condicion-sin-test** — fixture GGUF sin metadatos: pasar ModelHints::default() en get/save/reset no rompe tests (CA1, CA3) (C1)
+- **fixture-distinto-del-plan** — Fixture::find reimplementa la búsqueda con scan en vez de usar find_entry_in de producción (C1)
