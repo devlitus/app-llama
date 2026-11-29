@@ -52,3 +52,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a73dec33f361a60d2 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 hecha: config Tauri (base, windows, macos), check-bundle.mjs, paso del gate vía planSteps(hasTauriConf) y fila en GOVERNANCE §2; build NSIS local OK (target/release/bundle/nsis/app-llama_0.1.0_x64-setup.exe, 4.26 MiB).
+- C1 · reviewer · T3 config Tauri, CLI check-bundle y paso del gate conformes a T3.1-T3.6 y CA1/CA2; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — base sin version ni targets; targets y upgradeCode solo en ficheros de plataforma (C1)
+- **limitacion-documentada** — upgradeCode b35f7029-2a56-4375-a039-cc7467bebbd3 generado con node -p "require('crypto').randomUUID()" y documentado en docs/empaquetado.md. (C1)
+
+### Errores
+
+- **condicion-sin-test** — minor: JSON de plataforma valido pero no objeto (null) sale con 1 sin nombrar el fichero (C1)

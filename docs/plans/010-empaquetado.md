@@ -198,7 +198,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** T1, T2
 - **Cubre:** CA1, CA2
 - **Subtareas:**
-  - [ ] T3.1 `tauri.conf.json`:
+  - [x] T3.1 `tauri.conf.json`:
     - se mantienen sin cambios `productName: "app-llama"` e `identifier: "io.github.devlitus.appllama"` (decisión de diseño 8; cumplen T1);
     - no se añade `version` (hoy no existe);
     - `bundle.active: false` pasa a `true`;
@@ -207,20 +207,20 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
     - `bundle.shortDescription: "Descarga y ejecuta modelos GGUF con llama.cpp"`;
     - `bundle.publisher: "Llamaforja"` y `bundle.copyright: "© 2026 Llamaforja"` (texto fijo, sin año dinámico);
     - sin `bundle.targets`.
-  - [ ] T3.2 `tauri.windows.conf.json`: `bundle.targets: ["msi","nsis"]` y `bundle.windows.wix.upgradeCode`.
+  - [x] T3.2 `tauri.windows.conf.json`: `bundle.targets: ["msi","nsis"]` y `bundle.windows.wix.upgradeCode`.
     - Se genera **una vez** un UUID y se fija para siempre, porque si cambia se rompen las actualizaciones del `.msi`. La orden con la que se generó queda en `docs/empaquetado.md`.
     - `bundle.windows.nsis.installMode: "currentUser"`, explícito.
-  - [ ] T3.3 `tauri.macos.conf.json`: `bundle.targets: ["app","dmg"]`, `bundle.macOS.signingIdentity: "-"` y `bundle.macOS.minimumSystemVersion: "13.3"` (decisión de diseño 9: el mínimo de las releases de llama.cpp para macOS).
-  - [ ] T3.4 `scripts/check-bundle.mjs`:
+  - [x] T3.3 `tauri.macos.conf.json`: `bundle.targets: ["app","dmg"]`, `bundle.macOS.signingIdentity: "-"` y `bundle.macOS.minimumSystemVersion: "13.3"` (decisión de diseño 9: el mínimo de las releases de llama.cpp para macOS).
+  - [x] T3.4 `scripts/check-bundle.mjs`:
     - lee los tres JSON de `src-tauri/` (si falta uno de los de plataforma, cuenta como `{}`);
     - inyecta `exists` y `readPng` con rutas relativas a `src-tauri/`;
     - imprime los errores y sale con 1 si hay alguno, o con 0 e imprime `config de empaquetado OK`;
     - un JSON inválido sale con 1 y nombra el fichero.
-  - [ ] T3.5 Paso del gate. La lista de pasos se decide en la función pura `planSteps` (`scripts/lib/gate-steps.mjs`), no en `buildSteps`:
+  - [x] T3.5 Paso del gate. La lista de pasos se decide en la función pura `planSteps` (`scripts/lib/gate-steps.mjs`), no en `buildSteps`:
     - `planSteps` recibe un parámetro nuevo `hasTauriConf` y, si es `true`, añade al final `{ label: "Empaquetado (config Tauri)", cmd: "node scripts/check-bundle.mjs" }`;
     - `buildSteps` (`scripts/quality-gate.mjs`) le pasa `hasTauriConf: existsSync(join(ROOT, "src-tauri", "tauri.conf.json"))`.
-  - [ ] T3.6 `docs/GOVERNANCE.md` §2: una fila más en la tabla del gate (`Empaquetado | node scripts/check-bundle.mjs | src-tauri/tauri.conf.json`).
-  - [ ] T3.7 Comprobar en local que `npm --prefix ui run tauri -- build --bundles nsis` (Windows) genera `*-setup.exe` con el icono nuevo y con `0.1.0` en el nombre (la versión heredada del workspace llega a Tauri). Es una comprobación manual del developer, de la que deja constancia en su entrada de memoria.
+  - [x] T3.6 `docs/GOVERNANCE.md` §2: una fila más en la tabla del gate (`Empaquetado | node scripts/check-bundle.mjs | src-tauri/tauri.conf.json`).
+  - [x] T3.7 Comprobar en local que `npm --prefix ui run tauri -- build --bundles nsis` (Windows) genera `*-setup.exe` con el icono nuevo y con `0.1.0` en el nombre (la versión heredada del workspace llega a Tauri). Es una comprobación manual del developer, de la que deja constancia en su entrada de memoria.
 - **Tests unitarios** (en `scripts/lib/gate-steps.test.mjs`; los de T1 cubren el resto de la lógica):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
