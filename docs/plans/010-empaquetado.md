@@ -132,9 +132,9 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** —
 - **Cubre:** CA1, CA3 (lógica)
 - **Subtareas:**
-  - [ ] T1.1 `mergePatch(base, patch)`: JSON Merge Patch (RFC 7396). `null` en el parche borra la clave, los objetos se fusionan recursivamente y los arrays se sustituyen.
-  - [ ] T1.2 `pngDimensions(buffer)`: lee ancho y alto del chunk IHDR (bytes 16–23, big-endian). Lanza un `Error` si la firma PNG no es `89 50 4E 47 0D 0A 1A 0A` o si el buffer mide menos de 24 bytes.
-  - [ ] T1.3 `checkBundleConfig({ base, windows, macos }, { exists, readPng })` devuelve un array de errores `"[regla] mensaje"`. Está vacío si todo es correcto. `exists(relPath)` y `readPng(relPath)` se inyectan, sin fs real. Reglas:
+  - [x] T1.1 `mergePatch(base, patch)`: JSON Merge Patch (RFC 7396). `null` en el parche borra la clave, los objetos se fusionan recursivamente y los arrays se sustituyen.
+  - [x] T1.2 `pngDimensions(buffer)`: lee ancho y alto del chunk IHDR (bytes 16–23, big-endian). Lanza un `Error` si la firma PNG no es `89 50 4E 47 0D 0A 1A 0A` o si el buffer mide menos de 24 bytes.
+  - [x] T1.3 `checkBundleConfig({ base, windows, macos }, { exists, readPng })` devuelve un array de errores `"[regla] mensaje"`. Está vacío si todo es correcto. `exists(relPath)` y `readPng(relPath)` se inyectan, sin fs real. Reglas:
 
     | Regla | Comprobación |
     |---|---|
