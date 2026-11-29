@@ -186,11 +186,11 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** —
 - **Cubre:** CA3
 - **Subtareas:**
-  - [ ] T2.1 Crear el directorio `assets/icon/` y `assets/icon/app-icon.svg`: cuadrado, fondo transparente y legible a 32 px. Es el provisional geométrico (cuadrado redondeado con las iniciales "AL"); no hay diseño del usuario.
-  - [ ] T2.2 Generar los iconos con el CLI de Tauri desde la raíz del repo (ver "Invocación del CLI" en Punto de partida): `npm --prefix ui run tauri -- icon assets/icon/app-icon.svg`. La salida por defecto es `src-tauri/icons/`; si el CLI no la detecta, se añade `--output src-tauri/icons`. Se versionan los ficheros generados.
+  - [x] T2.1 Crear el directorio `assets/icon/` y `assets/icon/app-icon.svg`: cuadrado, fondo transparente y legible a 32 px. Es el provisional geométrico (cuadrado redondeado con las iniciales "AL"); no hay diseño del usuario.
+  - [x] T2.2 Generar los iconos con el CLI de Tauri desde la raíz del repo (ver "Invocación del CLI" en Punto de partida): `npm --prefix ui run tauri -- icon assets/icon/app-icon.svg`. La salida por defecto es `src-tauri/icons/`; si el CLI no la detecta, se añade `--output src-tauri/icons`. Se versionan los ficheros generados.
     - Limpieza: tras generar, todo fichero de `src-tauri/icons/` que siga idéntico a la plantilla (sin cambios en `git status`) no lo ha regenerado `tauri icon` y se borra. Se espera que la plantilla actual (incluidos `64x64.png`, `icon.png`, `Square*Logo.png` y `StoreLogo.png`) se sobrescriba entera, pero se comprueba, no se supone.
     - Si `tauri icon` crea `src-tauri/icons/android/`, `src-tauri/icons/ios/` o `src-tauri/gen/`, se borran y no se versionan: el MVP no tiene destinos móviles.
-  - [ ] T2.3 `docs/empaquetado.md` § "Iconos": la fuente, la orden exacta para regenerarlos y la regla de que nunca se editan a mano.
+  - [x] T2.3 `docs/empaquetado.md` § "Iconos": la fuente, la orden exacta para regenerarlos y la regla de que nunca se editan a mano.
 - **Tests unitarios:** ninguno nuevo (son activos binarios). **Verificación:** con T3 aplicado, `node scripts/check-bundle.mjs` comprueba existencia y tamaños (reglas `iconos` de T1). Además, revisión visual del `icon.ico` en el Explorador de Windows (fichero, no instalador).
 
 ### T3 — Configuración de Tauri, CLI de validación y paso del gate (developer)

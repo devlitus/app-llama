@@ -31,3 +31,24 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — la regla categoria no tiene test propio (el plan no lo exige); menor, sin issue (C1, C2 · #146)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a84e20113a383c358 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 icono SVG provisional AL con trazados y iconos regenerados con tauri icon; sin android/ios
+- C1 · reviewer · T2 revisada: SVG geometrico sin texto ni refs externas, 17 iconos regenerados con tamanos y alfa correctos, doc Iconos fiel a la orden real; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — android/ios borrados; src-tauri/gen es previo (26-nov), ignorado por git y lo usa el build, no se toca (C1)
+
+### Errores
+
+- (ninguno)
