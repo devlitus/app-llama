@@ -306,10 +306,10 @@ Otros datos del README relevantes:
 - **Depende de:** T6
 - **Cubre:** CA6, CA9, CA11
 - **Subtareas:**
-  - [ ] T8.1 Traits `ProcessSpawner: Send + Sync { fn spawn(&self, program: &Path, args: &[OsString]) -> Result<Box<dyn ServerProcess>, SpawnError> }` y `#[async_trait] ServerProcess: Send { fn take_output(&mut self) -> Option<mpsc::Receiver<(Stream, String)>>; async fn wait(&mut self) -> Option<i32>; async fn kill(&mut self) -> io::Result<()> }`.
-  - [ ] T8.2 `TokioSpawner`: `tokio::process::Command` con `kill_on_drop(true)`, `stdin(Stdio::null())`, `stdout`/`stderr` en `piped` y `crate::runtime::hide_console_async`. Lee los dos streams línea a línea (por bytes hasta `\n`, quitando `\r\n`, y convirtiendo con `String::from_utf8_lossy` para tolerar UTF-8 inválido) y los envía al canal. En Windows, si se le dio un `KillOnCloseJob` (T9), asigna el hijo justo después del `spawn`.
-  - [ ] T8.3 `SpawnError { NotFound(PathBuf), Io(io::Error) }`: si el binario no existe (`!program.is_file()`), `NotFound` antes de intentar lanzarlo.
-  - [ ] T8.4 `FakeProcess` y `FakeSpawner` en `crates/core/src/server/test_support.rs` (`#[cfg(test)]`, como los `test_support.rs` de `runtime`, `download` y `library`): líneas guionizadas, salida bajo control del test (también "ignorar `kill`") y registro de `kill()` y de los argumentos recibidos.
+  - [x] T8.1 Traits `ProcessSpawner: Send + Sync { fn spawn(&self, program: &Path, args: &[OsString]) -> Result<Box<dyn ServerProcess>, SpawnError> }` y `#[async_trait] ServerProcess: Send { fn take_output(&mut self) -> Option<mpsc::Receiver<(Stream, String)>>; async fn wait(&mut self) -> Option<i32>; async fn kill(&mut self) -> io::Result<()> }`.
+  - [x] T8.2 `TokioSpawner`: `tokio::process::Command` con `kill_on_drop(true)`, `stdin(Stdio::null())`, `stdout`/`stderr` en `piped` y `crate::runtime::hide_console_async`. Lee los dos streams línea a línea (por bytes hasta `\n`, quitando `\r\n`, y convirtiendo con `String::from_utf8_lossy` para tolerar UTF-8 inválido) y los envía al canal.
+  - [x] T8.3 `SpawnError { NotFound(PathBuf), Io(io::Error) }`: si el binario no existe (`!program.is_file()`), `NotFound` antes de intentar lanzarlo.
+  - [x] T8.4 `FakeProcess` y `FakeSpawner` en `crates/core/src/server/test_support.rs` (`#[cfg(test)]`, como los `test_support.rs` de `runtime`, `download` y `library`): líneas guionizadas, salida bajo control del test (también "ignorar `kill`") y registro de `kill()` y de los argumentos recibidos.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -323,12 +323,12 @@ Otros datos del README relevantes:
   `TokioSpawner` se verifica en T15 (manual, Windows) y de forma indirecta con los tests de `NotFound`. No se lanzan procesos reales en los tests.
 
 ### T9 — Job Object en Windows (sin huérfanos)
-- **Ficheros/módulos:** `crates/core/src/server/windows_job.rs` (nuevo, `#[cfg(windows)]`); `windows-sys` en `[workspace.dependencies]` y en `[target.'cfg(windows)'.dependencies]` de `crates/core/Cargo.toml`, con features `Win32_Foundation`, `Win32_System_JobObjects` y `Win32_System_Threading`. Usar la versión que ya resuelve `Cargo.lock` (0.61.2) para no añadir otra copia.
+- **Ficheros/módulos:** `crates/core/src/server/windows_job.rs` (nuevo, `#[cfg(windows)]`); `crates/core/src/server/process.rs` (`KillOnCloseJob` opcional en `TokioSpawner`); `windows-sys` en `[workspace.dependencies]` y en `[target.'cfg(windows)'.dependencies]` de `crates/core/Cargo.toml`, con features `Win32_Foundation`, `Win32_System_JobObjects` y `Win32_System_Threading`. Usar la versión que ya resuelve `Cargo.lock` (0.61.2) para no añadir otra copia.
 - **Depende de:** T8
 - **Cubre:** CA12
 - **Subtareas:**
   - [ ] T9.1 `KillOnCloseJob::new() -> io::Result<Self>`: `CreateJobObjectW` + `SetInformationJobObject` con `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. El handle se cierra en `Drop`. Es `Send + Sync`.
-  - [ ] T9.2 `assign(&self, process: RawHandle) -> io::Result<()>` con `AssignProcessToJobObject`, usando el handle de `tokio::process::Child::raw_handle()`. Si falla, `TokioSpawner` lo anota como línea de log del servidor y el arranque continúa (siguen `kill_on_drop` y la parada al salir).
+  - [ ] T9.2 `assign(&self, process: RawHandle) -> io::Result<()>` con `AssignProcessToJobObject`, usando el handle de `tokio::process::Child::raw_handle()`. `TokioSpawner` gana un campo `KillOnCloseJob` opcional (`#[cfg(windows)]`) y, si lo tiene, asigna el hijo justo después del `spawn`. Si falla, `TokioSpawner` lo anota como línea de log del servidor y el arranque continúa (siguen `kill_on_drop` y la parada al salir).
   - [ ] T9.3 Es el único `unsafe` del plan: cada bloque `unsafe` lleva un comentario `// SAFETY:` que justifica sus invariantes. Sin `#[allow(...)]` (R2).
 - **Tests unitarios** (`cfg(windows)`; en macOS el módulo no se compila):
   | Test | Entrada | Resultado esperado |

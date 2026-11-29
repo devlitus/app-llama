@@ -23,6 +23,7 @@ pub use github::{GitHubReleaseSource, ReleaseSource};
 pub use hardware::{CudaVersion, GpuInfo, HardwareInfo, NativeProbe, SystemProbe, detect};
 pub use install::{ProgressEvent, ProgressPhase};
 pub use manager::{DirRemover, RuntimeDeps, RuntimeManager, StdDirRemover, UpdateInfo};
+pub(crate) use process::hide_console_async;
 pub use release::{Asset, Release, build_number, latest_build_release, parse_releases};
 pub use select::{
     BackendPreference, InstallPlan, available_backends, is_compatible, select_install,

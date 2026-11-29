@@ -1,0 +1,253 @@
+//! Abstracción del proceso de llama-server y su implementación con tokio.
+use std::ffi::OsString;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+
+use async_trait::async_trait;
+use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
+use tokio::process::{Child, Command};
+use tokio::sync::mpsc;
+
+use super::logs::Stream;
+
+const OUTPUT_CHANNEL_CAPACITY: usize = 256;
+
+#[derive(Debug, thiserror::Error)]
+pub enum SpawnError {
+    #[error("no se encontró el binario de llama-server: {0}")]
+    NotFound(PathBuf),
+    #[error("no se pudo lanzar llama-server")]
+    Io(#[source] io::Error),
+}
+
+pub trait ProcessSpawner: Send + Sync {
+    fn spawn(
+        &self,
+        program: &Path,
+        args: &[OsString],
+    ) -> Result<Box<dyn ServerProcess>, SpawnError>;
+}
+
+#[async_trait]
+pub trait ServerProcess: Send {
+    /// Entrega el receptor de líneas de salida; solo la primera llamada devuelve `Some`.
+    fn take_output(&mut self) -> Option<mpsc::Receiver<(Stream, String)>>;
+    /// Espera a que el proceso termine; `None` si no hay código de salida (p. ej. señal o `kill`).
+    async fn wait(&mut self) -> Option<i32>;
+    async fn kill(&mut self) -> io::Result<()>;
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct TokioSpawner;
+
+impl ProcessSpawner for TokioSpawner {
+    fn spawn(
+        &self,
+        program: &Path,
+        args: &[OsString],
+    ) -> Result<Box<dyn ServerProcess>, SpawnError> {
+        if !program.is_file() {
+            return Err(SpawnError::NotFound(program.to_path_buf()));
+        }
+        let mut command = Command::new(program);
+        command
+            .args(args)
+            .kill_on_drop(true)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        crate::runtime::hide_console_async(&mut command);
+        let child = command.spawn().map_err(SpawnError::Io)?;
+        Ok(Box::new(TokioProcess::new(child)))
+    }
+}
+
+struct TokioProcess {
+    child: Child,
+    output: Option<mpsc::Receiver<(Stream, String)>>,
+}
+
+impl TokioProcess {
+    fn new(mut child: Child) -> Self {
+        let (tx, rx) = mpsc::channel(OUTPUT_CHANNEL_CAPACITY);
+        if let Some(stdout) = child.stdout.take() {
+            tokio::spawn(pump_lines(stdout, Stream::Stdout, tx.clone()));
+        }
+        if let Some(stderr) = child.stderr.take() {
+            tokio::spawn(pump_lines(stderr, Stream::Stderr, tx));
+        }
+        Self {
+            child,
+            output: Some(rx),
+        }
+    }
+}
+
+#[async_trait]
+impl ServerProcess for TokioProcess {
+    fn take_output(&mut self) -> Option<mpsc::Receiver<(Stream, String)>> {
+        self.output.take()
+    }
+
+    async fn wait(&mut self) -> Option<i32> {
+        self.child
+            .wait()
+            .await
+            .ok()
+            .and_then(|status| status.code())
+    }
+
+    async fn kill(&mut self) -> io::Result<()> {
+        self.child.kill().await
+    }
+}
+
+/// Lee por bytes hasta `\n` (tolera UTF-8 inválido) y envía cada línea sin su terminador.
+async fn pump_lines<R>(reader: R, stream: Stream, tx: mpsc::Sender<(Stream, String)>)
+where
+    R: AsyncRead + Unpin,
+{
+    let mut reader = BufReader::new(reader);
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        match reader.read_until(b'\n', &mut buf).await {
+            Ok(0) | Err(_) => return,
+            Ok(_) => {
+                if tx.send((stream, decode_line(&buf))).await.is_err() {
+                    return;
+                }
+            }
+        }
+    }
+}
+
+fn decode_line(raw: &[u8]) -> String {
+    let without_lf = raw.strip_suffix(b"\n").unwrap_or(raw);
+    let without_crlf = without_lf.strip_suffix(b"\r").unwrap_or(without_lf);
+    String::from_utf8_lossy(without_crlf).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::server::test_support::{FakeProcess, FakeSpawner};
+    use futures_util::FutureExt;
+
+    async fn collect(rx: &mut mpsc::Receiver<(Stream, String)>) -> Vec<(Stream, String)> {
+        let mut all = Vec::new();
+        while let Some(item) = rx.recv().await {
+            all.push(item);
+        }
+        all
+    }
+
+    async fn pump(bytes: &[u8]) -> Vec<String> {
+        let (tx, mut rx) = mpsc::channel(16);
+        pump_lines(bytes, Stream::Stdout, tx).await;
+        collect(&mut rx).await.into_iter().map(|(_, l)| l).collect()
+    }
+
+    fn lines_of(received: &[(Stream, String)], stream: Stream) -> Vec<&str> {
+        received
+            .iter()
+            .filter(|(s, _)| *s == stream)
+            .map(|(_, l)| l.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn binario_inexistente_da_not_found() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("no-existe");
+        let result = TokioSpawner.spawn(&path, &[]);
+        assert!(matches!(result, Err(SpawnError::NotFound(ref p)) if *p == path));
+    }
+
+    #[test]
+    fn directorio_como_binario_da_not_found() {
+        let dir = tempfile::tempdir().unwrap();
+        let result = TokioSpawner.spawn(dir.path(), &[]);
+        assert!(matches!(result, Err(SpawnError::NotFound(ref p)) if p == dir.path()));
+    }
+
+    #[tokio::test]
+    async fn fake_emite_lineas_en_orden() {
+        let (mut process, control) = FakeProcess::new();
+        control.emit(Stream::Stdout, "a");
+        control.emit(Stream::Stderr, "e");
+        control.emit(Stream::Stdout, "b");
+        control.emit(Stream::Stdout, "c");
+        let mut rx = process.take_output().unwrap();
+        drop(control);
+        drop(process);
+        let received = collect(&mut rx).await;
+        assert_eq!(received.len(), 4);
+        assert_eq!(lines_of(&received, Stream::Stdout), ["a", "b", "c"]);
+        assert_eq!(lines_of(&received, Stream::Stderr), ["e"]);
+    }
+
+    #[test]
+    fn fake_take_output_solo_una_vez() {
+        let (mut process, _control) = FakeProcess::new();
+        assert!(process.take_output().is_some());
+        assert!(process.take_output().is_none());
+    }
+
+    #[tokio::test]
+    async fn fake_kill_provoca_salida() {
+        let (mut process, control) = FakeProcess::new();
+        process.kill().await.unwrap();
+        assert_eq!(process.wait().await, None);
+        assert!(control.killed());
+    }
+
+    #[tokio::test]
+    async fn fake_ignorando_kill_no_termina() {
+        let (mut process, control) = FakeProcess::ignoring_kill();
+        process.kill().await.unwrap();
+        assert!(control.killed());
+        assert!(process.wait().now_or_never().is_none());
+        control.exit(Some(0));
+        assert_eq!(process.wait().await, Some(0));
+    }
+
+    #[tokio::test]
+    async fn fake_salida_con_codigo() {
+        let (mut process, control) = FakeProcess::new();
+        control.exit(Some(1));
+        assert_eq!(process.wait().await, Some(1));
+    }
+
+    #[test]
+    fn fake_spawner_registra_argumentos() {
+        let (process, _control) = FakeProcess::new();
+        let spawner = FakeSpawner::new(vec![Ok(process)]);
+        let args = vec![OsString::from("--port"), OsString::from("8080")];
+        assert!(spawner.spawn(Path::new("srv"), &args).is_ok());
+        assert_eq!(spawner.calls(), vec![(PathBuf::from("srv"), args)]);
+    }
+
+    #[tokio::test]
+    async fn quita_lf_y_crlf_de_las_lineas() {
+        assert_eq!(pump(b"uno\r\ndos\ntres").await, ["uno", "dos", "tres"]);
+    }
+
+    #[tokio::test]
+    async fn conserva_lineas_vacias_y_cr_interior() {
+        assert_eq!(pump(b"a\rb\n\nc\n").await, ["a\rb", "", "c"]);
+    }
+
+    #[tokio::test]
+    async fn utf8_invalido_se_reemplaza() {
+        assert_eq!(pump(b"ok\xff\n").await, ["ok\u{fffd}"]);
+    }
+
+    #[tokio::test]
+    async fn pump_etiqueta_el_stream() {
+        let (tx, mut rx) = mpsc::channel(4);
+        pump_lines(&b"x\n"[..], Stream::Stderr, tx).await;
+        assert_eq!(rx.recv().await, Some((Stream::Stderr, "x".to_string())));
+    }
+}

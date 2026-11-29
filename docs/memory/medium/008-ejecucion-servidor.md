@@ -179,3 +179,31 @@ estado: abierto
 - **aserto-debil** — escribí la implementación junto a los tests sin ver el rojo previo; compensado con mutaciones (C1)
 - **condicion-sin-test** — menor: el listen en 0.0.0.0 puede disparar el aviso del Firewall de Windows; valorar sonda sin listen o por connect (C2 · #117)
 - **deteccion-puerto-incompleta** — bind solo en 127.0.0.1 da libre si otro proceso escucha en 0.0.0.0 (Windows/macOS); rompe CA7, #117 (C1 · #117)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a3dc27c478dd48551 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | accc0dfb1d51bd376 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 ProcessSpawner/ServerProcess, TokioSpawner con lector de líneas por bytes, SpawnError y fakes en server/test_support.rs
+- C1 · reviewer · T8 correcto en lo funcional y gate verde, pero un test extra usa reloj real (timeout de 50 ms) contra R3
+- C2 · developer · T8 ciclo 2: test fake_ignorando_kill_no_termina sin reloj real (now_or_never).
+- C2 · reviewer · Ciclo 2 de T8: el test de ignorar kill ya no usa reloj (now_or_never); gate verde, los 6 tests del plan presentes y sin regresiones
+
+### Decisiones
+
+- **consola-oculta-compartida** — hide_console_async reexportado pub(crate) desde runtime y reutilizado (C1)
+- **fuera-de-alcance-respetado** — KillOnCloseJob en TokioSpawner queda para T9 y la tarea dueña del proceso para T10 (decisión 8) (C1)
+- **limitacion-documentada** — Menores del ciclo 1 (contrapresión, SIGPIPE, carrera is_file/spawn) se dejan para una issue de menores y para T10, por decisión del orchestrator (C1, C2)
+- **refactor-equivalente** — Sustituido tokio::time::timeout por FutureExt::now_or_never; mutación (kill siempre termina) hace fallar el test y se restauró. (C2)
+
+### Errores
+
+- **fixture-distinto-del-plan** — T8.2 del plan sigue pidiendo asignar el KillOnCloseJob y T9 no lista process.rs entre sus ficheros (C1)
+- **reloj-real-en-test** — fake_ignorando_kill_no_termina usa tokio::time::timeout de 50 ms real (process.rs:210); usar now_or_never de futures-util (C1)
