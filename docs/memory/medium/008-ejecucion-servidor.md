@@ -152,3 +152,30 @@ estado: abierto
 - **condicion-sin-test** — trunca_sin_partir_utf8 con límite 11 deja end=8 (frontera válida); quitar el bucle is_char_boundary no rompe ningún test (C1)
 - **limite-incumplido** — con max_line_bytes < 3 la línea truncada mide 3 bytes y supera el máximo (minor) (C1)
 - **reexport-ausente** — mod.rs no reexporta LogBuffer/LogLine/Stream a diferencia de args, health y state (minor) (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a396563fc29f6fec2 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | aef0e664ca09f9773 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 port.rs con PortChecker, TcpPortChecker y suggest_free_port; 7 tests, gate verde
+- C1 · reviewer · T7 correcto en suggest_free_port y tests; TcpPortChecker no detecta listeners en 0.0.0.0 en Windows/macOS (verificado empiricamente)
+- C2 · developer · T7 ciclo 2: is_free prueba 127.0.0.1 y 0.0.0.0 (issue #117), con test rojo previo.
+- C2 · reviewer · T7 ciclo 2: is_free prueba 127.0.0.1 y 0.0.0.0; #117 resuelto con test rojo previo y mutaciones verificadas; gate verde
+
+### Decisiones
+
+- **aritmetica-u128-sin-desborde** — rango en u32 con map_while y u16::try_from evita desbordar en 65535; cubierto por no_desborda_en_65535 (C1)
+- **limitacion-documentada** — PROBED_ADDRESSES documenta por que se prueba el comodin; fila de Riesgos anadida al plan (C2)
+
+### Errores
+
+- **aserto-debil** — escribí la implementación junto a los tests sin ver el rojo previo; compensado con mutaciones (C1)
+- **condicion-sin-test** — menor: el listen en 0.0.0.0 puede disparar el aviso del Firewall de Windows; valorar sonda sin listen o por connect (C2 · #117)
+- **deteccion-puerto-incompleta** — bind solo en 127.0.0.1 da libre si otro proceso escucha en 0.0.0.0 (Windows/macOS); rompe CA7, #117 (C1 · #117)

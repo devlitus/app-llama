@@ -287,13 +287,16 @@ Otros datos del README relevantes:
 - **Depende de:** —
 - **Cubre:** CA7
 - **Subtareas:**
-  - [ ] T7.1 `trait PortChecker: Send + Sync { fn is_free(&self, port: u16) -> bool }`. `TcpPortChecker` intenta `std::net::TcpListener::bind(("127.0.0.1", port))` y suelta el listener.
-  - [ ] T7.2 `suggest_free_port(start: u16, checker: &dyn PortChecker) -> Option<u16>`: el primer puerto libre entre `start + 1` y `start + 20`, sin pasar de 65535.
+  - [x] T7.1 `trait PortChecker: Send + Sync { fn is_free(&self, port: u16) -> bool }`. `TcpPortChecker` intenta `std::net::TcpListener::bind` en `("127.0.0.1", port)` y en `("0.0.0.0", port)`, soltando cada listener, y da el puerto por ocupado si falla cualquiera de los dos: en Windows y macOS el bind en `127.0.0.1` tiene éxito aunque otro proceso escuche en `0.0.0.0` (#117).
+  - [x] T7.2 `suggest_free_port(start: u16, checker: &dyn PortChecker) -> Option<u16>`: el primer puerto libre entre `start + 1` y `start + 20`, sin pasar de 65535.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
   | `puerto_ocupado_se_detecta` | `TcpListener` de test en `127.0.0.1:0`, se consulta su puerto | `is_free == false` |
   | `puerto_liberado_esta_libre` | el mismo puerto tras soltar el listener | `is_free == true` |
+  | `puerto_ocupado_en_todas_las_interfaces_se_detecta` | `TcpListener` de test en `0.0.0.0:0`, se consulta su puerto | `is_free == false` |
+  | `el_puerto_inicial_no_se_sugiere` | checker falso: todos libres | `suggest_free_port(8080) == Some(8081)` |
+  | `el_ultimo_puerto_del_rango_es_valido` | checker falso: ocupados 8081..=8099 | `suggest_free_port(8080) == Some(8100)` |
   | `sugiere_el_siguiente_libre` | checker falso: ocupados 8081 y 8082 | `suggest_free_port(8080) == Some(8083)` |
   | `sin_puertos_libres_en_rango` | checker falso: todos ocupados | `None`; consulta exactamente 8081..=8100 |
   | `no_desborda_en_65535` | `start = 65530`, todos ocupados | `None`, sin pánico; solo consulta de 65531 a 65535 |
@@ -514,6 +517,7 @@ Otros datos del README relevantes:
 | El usuario elige en 004 un binario antiguo que no acepta `--flash-attn on\|off` ni `--n-gpu-layers all` | Los valores `auto` no generan flag (decisión 2); si el proceso termina por argumentos inválidos, CA6 muestra el log con la causa |
 | Los flags de llama.cpp cambian en futuras versiones (el puerto por defecto ya pasó de 8080 a 9931) | Puerto y host siempre explícitos; flags centralizados en `build_args` con tests de tabla; README verificado el 2026-11-29 |
 | Carrera entre la comprobación del puerto y el `bind` de `llama-server` | Si otro proceso lo ocupa entre medias, `llama-server` termina y CA6 lo muestra como Error con el log |
+| En Windows y macOS, el bind en `127.0.0.1:P` tiene éxito aunque otro proceso escuche en `0.0.0.0:P`, y el puerto se daría por libre (#117) | `TcpPortChecker` prueba `127.0.0.1` y `0.0.0.0` y lo da por ocupado si falla cualquiera; test `puerto_ocupado_en_todas_las_interfaces_se_detecta` |
 | Inundación de eventos `server://log` con logs muy verbosos | Búfer acotado en backend y UI; si en T15 se ve lentitud, agrupar las líneas en lotes en un plan posterior |
 | En macOS, si la app se cuelga o muere con `kill -9`, `llama-server` queda huérfano | Fuera de alcance por decisión del usuario; el cierre normal está cubierto por `RunEvent::Exit` y los tests de T10 en la CI de macOS |
 | macOS sin verificación manual: un fallo propio de macOS (p. ej. de `tokio::process` o de la lectura de pipes) solo se vería en uso real | Toda la lógica está en `core` con tests que corren en la CI de macOS; el código específico de plataforma se limita a `windows_job.rs` (`cfg(windows)`) y `hide_console_async`, que en macOS no hace nada |
