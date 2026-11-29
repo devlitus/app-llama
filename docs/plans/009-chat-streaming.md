@@ -440,13 +440,13 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** T6, T8
 - **Cubre:** CA1, CA5, CA6, CA7
 - **Subtareas:**
-  - [ ] T9.1 La clase `ChatStore({ api, schedule })`, que expone `state` (`$state` con el estado del reducer) y los métodos `send(text)`, `stop()`, `newConversation()` y `setSystemPrompt(text)`:
+  - [x] T9.1 La clase `ChatStore({ api, schedule })`, que expone `state` (`$state` con el estado del reducer) y los métodos `send(text)`, `stop()`, `newConversation()` y `setSystemPrompt(text)`:
     - `send` encadena reducer → `api.send` → batcher → `reduce(event)`;
     - `stop` llama a `api.cancel(activeRequestId)` y no cambia el estado: lo cambia el `Cancelled` que llega por el canal;
     - `newConversation` llama a `cancel` si hay una generación activa y después aplica `newConversation`.
 
     Un rechazo de `cancel` no se propaga como excepción no capturada: se ignora y el estado sigue el ciclo de los eventos.
-  - [ ] T9.2 `export const chatStore = new ChatStore({ api: createChatApi(), schedule: requestAnimationFrame })`: el singleton de módulo de la sesión.
+  - [x] T9.2 `export const chatStore = new ChatStore({ api: createChatApi(), schedule: requestAnimationFrame })`: el singleton de módulo de la sesión.
 - **Tests unitarios** (api falsa que guarda el `onEvent` de cada `send`; `schedule` falso que se vacía a mano):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

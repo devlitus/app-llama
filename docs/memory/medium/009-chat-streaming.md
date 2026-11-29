@@ -205,3 +205,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | aba0966e8140a344c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · ChatStore con runes y singleton chatStore, 6 tests, gate verde
+- C1 · reviewer · ChatStore con batcher por envio correcto; 6 tests de la tabla presentes; gate verde; dos minor
+
+### Decisiones
+
+- **limitacion-documentada** — $state profundo sobre un estado inmutable funciona; $state.raw seria suficiente (minor) (C1)
+- **refactor-equivalente** — Batcher por envio que fija el requestId al crearse: los deltas pendientes de una peticion anterior se descartan en el reducer por id (C1)
+
+### Errores
+
+- **condicion-sin-test** — El test de nueva conversacion no cubre un Delta pendiente antes de newConversation ni un envio inmediato despues (minor) (C1)
