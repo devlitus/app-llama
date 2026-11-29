@@ -1,7 +1,7 @@
 # 008 — Ejecución de modelos con llama-server
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/008-ejecucion-servidor
 - **Fase del roadmap:** Fase 5 (Ejecución) de [docs/MVP.md](../MVP.md), funcionalidad D
 
@@ -520,14 +520,15 @@ Otros datos del README relevantes:
 - **Depende de:** T14
 - **Cubre:** CA5, CA6, CA7, CA11, CA12
 - **Subtareas:**
-  - [ ] T15.1 Con un modelo pequeño real (≤ 1 GB), arrancar y comprobar Cargando → Listo, y `curl http://127.0.0.1:8080/v1/models` desde fuera de la app.
-  - [ ] T15.2 Ocupar el 8080 con otro proceso y comprobar CA7.
-  - [ ] T15.3 Parar y comprobar con `tasklist /FI "IMAGENAME eq llama-server.exe"` que no queda ningún proceso en 5 s como máximo (CA11).
-  - [ ] T15.4 Cerrar la app con el servidor en Listo y comprobar CA12. Repetirlo matando la app desde el Administrador de tareas.
-  - [ ] T15.5 Comprobar que no se abre ninguna ventana de consola al iniciar.
-  - [ ] T15.6 Arrancar con la plantilla `chatml` elegida en el perfil y comprobar que el servidor llega a Listo (`--chat-template` con nombre integrado y `--jinja` activo por defecto).
-  - [ ] T15.7 Si hay un modelo dividido a mano, comprobar que se carga pasando solo el primer shard.
+  - [x] T15.1 Con un modelo pequeño real (≤ 1 GB), arrancar y comprobar Cargando → Listo, y `curl http://127.0.0.1:8080/v1/models` desde fuera de la app.
+  - [x] T15.2 Ocupar el 8080 con otro proceso y comprobar CA7.
+  - [x] T15.3 Parar y comprobar con `tasklist /FI "IMAGENAME eq llama-server.exe"` que no queda ningún proceso en 5 s como máximo (CA11).
+  - [x] T15.4 Cerrar la app con el servidor en Listo y comprobar CA12. Repetirlo matando la app desde el Administrador de tareas.
+  - [x] T15.5 Comprobar que no se abre ninguna ventana de consola al iniciar.
+  - [x] T15.6 Arrancar con la plantilla `chatml` elegida en el perfil y comprobar que el servidor llega a Listo (`--chat-template` con nombre integrado y `--jinja` activo por defecto).
+  - [ ] T15.7 Si hay un modelo dividido a mano, comprobar que se carga pasando solo el primer shard. — no verificada (opcional; sin modelo dividido disponible)
 - **Tests unitarios:** no aplica (verificación manual; los tests automáticos están en T1–T14).
+- **Resultado (2026-11-29):** verificado por el usuario en Windows. T15.1 OK con `Qwen3.5-9B-Q6_K.gguf` (≈7,4 GB, por encima del ≤ 1 GB previsto): Cargando → Listo; `Invoke-RestMethod http://127.0.0.1:8080/v1/models` devolvió el modelo con `n_ctx: 8192` (`n_ctx_train: 262144`), lo que confirma el tope de CA1; el endpoint y Copiar solo aparecieron en Listo. T15.4 OK: tras el cierre normal no quedó ningún `llama-server.exe` ni `app-llama.exe` (`tasklist`); el caso de matar la app desde el Administrador de tareas, OK. T15.2, T15.3, T15.5 y T15.6 OK. T15.7 no verificada (opcional). Observación (menor): toda la consola de logs sale en rojo porque `llama-server` escribe todos sus logs, también los informativos, en `stderr`; es el comportamiento previsto por el plan.
 
 ## Fuera de alcance
 
