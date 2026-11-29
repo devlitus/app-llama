@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import { appendLog, endpointUrl, LOG_CAPACITY, mergeLogs, statusView } from "./view-model";
+import type { LogLine, ServerState } from "./types";
+
+function line(seq: number): LogLine {
+  return { seq, stream: "Stdout", text: `línea ${seq}` };
+}
+
+const seqs = (lines: readonly LogLine[]) => lines.map((entry) => entry.seq);
+
+describe("búfer de logs", () => {
+  it("log_acotado", () => {
+    let buffer = mergeLogs({ lines: [], dropped: 0 }, []);
+    for (let seq = 0; seq < 2500; seq += 1) {
+      buffer = appendLog(buffer.lines, buffer.dropped, line(seq), LOG_CAPACITY);
+    }
+
+    expect(LOG_CAPACITY).toBe(2000);
+    expect(buffer.lines).toHaveLength(2000);
+    expect(buffer.dropped).toBe(500);
+    expect(buffer.lines[0].seq).toBe(500);
+    expect(buffer.lines[1999].seq).toBe(2499);
+  });
+
+  it("log_ignora_seq_duplicados", () => {
+    const hydrated = mergeLogs({ lines: Array.from({ length: 10 }, (_, i) => line(i)), dropped: 0 }, []);
+
+    const middle = appendLog(hydrated.lines, hydrated.dropped, line(5), LOG_CAPACITY);
+    const last = appendLog(hydrated.lines, hydrated.dropped, line(9), LOG_CAPACITY);
+
+    expect(middle.lines).toHaveLength(10);
+    expect(last.lines).toHaveLength(10);
+    expect(last.dropped).toBe(0);
+  });
+
+  it("log_anade_el_siguiente_seq", () => {
+    const hydrated = mergeLogs({ lines: [line(0), line(1)], dropped: 3 }, []);
+
+    const result = appendLog(hydrated.lines, hydrated.dropped, line(2), LOG_CAPACITY);
+
+    expect(seqs(result.lines)).toEqual([0, 1, 2]);
+    expect(result.dropped).toBe(3);
+  });
+
+  it("log_acepta_la_primera_linea_aunque_el_seq_no_sea_cero", () => {
+    const result = appendLog([], 0, line(7), LOG_CAPACITY);
+
+    expect(seqs(result.lines)).toEqual([7]);
+  });
+
+  it("log_no_muta_la_entrada", () => {
+    const lines = [line(0)];
+
+    appendLog(lines, 0, line(1), LOG_CAPACITY);
+
+    expect(seqs(lines)).toEqual([0]);
+  });
+
+  it("log_hydrate_reemplaza", () => {
+    mergeLogs({ lines: [line(0), line(1)], dropped: 4 }, []);
+
+    const second = mergeLogs({ lines: [line(5)], dropped: 9 }, []);
+
+    expect(seqs(second.lines)).toEqual([5]);
+    expect(second.dropped).toBe(9);
+  });
+
+  it("log_hydrate_acota_a_la_capacidad", () => {
+    const lines = Array.from({ length: 2003 }, (_, i) => line(i));
+
+    const buffer = mergeLogs({ lines, dropped: 10 }, []);
+
+    expect(buffer.lines).toHaveLength(2000);
+    expect(buffer.lines[0].seq).toBe(3);
+    expect(buffer.dropped).toBe(13);
+  });
+});
+
+describe("fusión de snapshot y eventos", () => {
+  it("merge_conserva_lineas_recibidas_posteriores_al_snapshot", () => {
+    const snapshot = { lines: [line(0), line(1)], dropped: 2 };
+
+    const merged = mergeLogs(snapshot, [line(2), line(3)]);
+
+    expect(seqs(merged.lines)).toEqual([0, 1, 2, 3]);
+    expect(merged.dropped).toBe(2);
+  });
+
+  it("merge_no_duplica_lineas_solapadas", () => {
+    const merged = mergeLogs({ lines: [line(0), line(1)], dropped: 0 }, [line(1), line(2)]);
+
+    expect(seqs(merged.lines)).toEqual([0, 1, 2]);
+  });
+
+  it("merge_con_snapshot_vacio_conserva_las_recibidas", () => {
+    const merged = mergeLogs({ lines: [], dropped: 5 }, [line(7), line(8)]);
+
+    expect(seqs(merged.lines)).toEqual([7, 8]);
+    expect(merged.dropped).toBe(5);
+  });
+
+  it("merge_acota_a_la_capacidad_sumando_el_exceso_a_dropped", () => {
+    const lines = Array.from({ length: 1999 }, (_, i) => line(i));
+
+    const merged = mergeLogs({ lines, dropped: 1 }, [line(1999), line(2000), line(2001)]);
+
+    expect(merged.lines).toHaveLength(2000);
+    expect(merged.lines[0].seq).toBe(2);
+    expect(merged.lines[1999].seq).toBe(2001);
+    expect(merged.dropped).toBe(3);
+  });
+});
+
+describe("statusView", () => {
+  it("status_detenido", () => {
+    expect(statusView("Stopped")).toEqual({
+      label: "Detenido",
+      tone: "neutral",
+      canStart: true,
+      canStop: false,
+      port: null,
+    });
+  });
+
+  it("status_cargando", () => {
+    expect(statusView({ Starting: { port: 8080 } })).toEqual({
+      label: "Cargando",
+      tone: "busy",
+      canStart: false,
+      canStop: true,
+      port: null,
+    });
+  });
+
+  it("status_listo_con_puerto", () => {
+    expect(statusView({ Ready: { port: 8080 } })).toEqual({
+      label: "Listo",
+      tone: "success",
+      canStart: false,
+      canStop: true,
+      port: 8080,
+    });
+    expect(endpointUrl(8080)).toBe("http://127.0.0.1:8080/v1");
+  });
+
+  it("status_error_permite_reiniciar", () => {
+    const state: ServerState = {
+      Error: { kind: "Exited", message: "El servidor terminó", suggested_port: null },
+    };
+
+    expect(statusView(state)).toEqual({
+      label: "Error",
+      tone: "error",
+      canStart: true,
+      canStop: false,
+      port: null,
+    });
+  });
+
+  it("status_parando", () => {
+    expect(statusView("Stopping")).toEqual({
+      label: "Parando",
+      tone: "busy",
+      canStart: false,
+      canStop: false,
+      port: null,
+    });
+  });
+});

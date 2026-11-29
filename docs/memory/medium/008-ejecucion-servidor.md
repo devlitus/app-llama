@@ -318,3 +318,32 @@ estado: abierto
 
 - **codigo-muerto** — comentario de shutdown_blocking atribuye a kill_on_drop una red que no actua al salir (el runtime estatico no se destruye) (C1)
 - **condicion-sin-test** — start_server: mutar .ok_or(NoRuntime) o el map_err(RuntimeUnreadable) no rompe ningun test (CA8 en la capa Tauri) (C1)
+
+## T13
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a6ea2ec17b2f6358f | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | a4cd799bf23357d45 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T13 UI del servidor (types, api, view-model, ServerStore) con 23 tests Vitest, gate verde
+- C1 · reviewer · T13 tipos y view-model correctos y espejo exacto de los json_*_para_la_ui; la hidratación de ServerStore reemplaza y pisa eventos llegados antes que la respuesta del invoke (CA5, CA9)
+- C2 · developer · T13 ciclo 2: la hidratación del ServerStore fusiona snapshot y eventos en vez de reemplazar (#124); comentario de profiles.rs corregido.
+- C2 · reviewer · T13 ciclo 2: mergeLogs y flag statusEventReceived resuelven #124 con tests que fallaban antes; gate verde; quedan solo menores
+
+### Decisiones
+
+- **aserto-por-identidad** — tipos TS verificados campo a campo contra json_perfil/field_error/server_state/log_line/logs_dto; ErrorKind completo (C1)
+- **limitacion-documentada** — El store vivo conserva las lineas de la ejecucion anterior tras reiniciar (el backend hace clear); se deja a T14 decidir si se vacia al recibir Starting (C1, C2)
+- **refactor-equivalente** — hydrateLogs eliminado (código muerto) al introducir mergeLogs(snapshot, recibidas); los tests previos usan mergeLogs(dto, []). (C2)
+
+### Errores
+
+- **aserto-debil** — log_hydrate_reemplaza quedo sin contenido tras eliminar hydrateLogs (descarta el primer resultado y no comprueba nada sobre el) (C2)
+- **condicion-sin-test** — La hidratación pisaba eventos de log y estado llegados antes del snapshot (#124). (C1, C2 · #124)
+- **fixture-distinto-del-plan** — el comentario de profiles.rs remite a ui/src/lib/run/types.ts; el plan y el codigo usan ui/src/lib/server/types.ts (C1)
+- **hidratacion-pisa-eventos** — start() sustituye state/lines con el snapshot y pierde log o estado Ready recibidos durante el invoke; fusionar como DownloadsStore #124 (C1 · #124)

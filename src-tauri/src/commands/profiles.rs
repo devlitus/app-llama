@@ -446,7 +446,7 @@ mod tests {
         );
     }
 
-    // La UI (`ui/src/lib/run/types.ts`) espeja estas formas: si cambian, hay que actualizarla.
+    // La UI (`ui/src/lib/server/types.ts`) espeja estas formas: si cambian, hay que actualizarla.
     #[test]
     fn json_perfil_para_la_ui() {
         let profile = ModelProfile {

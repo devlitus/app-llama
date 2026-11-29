@@ -443,10 +443,10 @@ Otros datos del README relevantes:
 - **Depende de:** T12
 - **Cubre:** CA5, CA9, CA10, CA13
 - **Subtareas:**
-  - [ ] T13.1 `types.ts`: espejo de los JSON fijados en T11 y T12 (`ModelProfile`, `GpuLayers = "Auto" | "All" | { Exact: number }`, `FlashAttn`, `FieldError`, `ServerState`, `LogLine`, `LogsDto`), con el comentario que remite a los tests `json_*_para_la_ui`.
-  - [ ] T13.2 `api.ts`: wrappers de `invoke` (`profileGet`, `profileSave`, `profileReset`, `serverStart`, `serverStop`, `serverStatus`, `serverLogs`) y de `listen` (`onServerStatus`, `onServerLog`), como `ui/src/lib/library/api.ts`.
-  - [ ] T13.3 `view-model.ts`: `statusView(state) -> { label, tone, canStart, canStop, port }` (Detenido / Cargando / Listo / Parando / Error), `endpointUrl(port)` y `appendLog(lines, dropped, line, capacity)` / `hydrateLogs(dto)` puros: búfer acotado a 2000 que descarta los `seq` ya vistos (carrera entre el snapshot y los eventos).
-  - [ ] T13.4 `store.svelte.ts`: `ServerStore` con `state`, `lines` y `dropped` en `$state`; `start()` se suscribe a los dos eventos y después hidrata con `server_status` y `server_logs`, con el contador `generation` de `DownloadsStore` para descartar respuestas tardías; `stop()` libera los oyentes.
+  - [x] T13.1 `types.ts`: espejo de los JSON fijados en T11 y T12 (`ModelProfile`, `GpuLayers = "Auto" | "All" | { Exact: number }`, `FlashAttn`, `FieldError`, `ServerState`, `LogLine`, `LogsDto`), con el comentario que remite a los tests `json_*_para_la_ui`.
+  - [x] T13.2 `api.ts`: wrappers de `invoke` (`profileGet`, `profileSave`, `profileReset`, `serverStart`, `serverStop`, `serverStatus`, `serverLogs`) y de `listen` (`onServerStatus`, `onServerLog`), como `ui/src/lib/library/api.ts`.
+  - [x] T13.3 `view-model.ts`: `statusView(state) -> { label, tone, canStart, canStop, port }` (Detenido / Cargando / Listo / Parando / Error), `endpointUrl(port)` y `appendLog(lines, dropped, line, capacity)` / `mergeLogs(snapshot, received)` puros: búfer acotado a 2000 que descarta los `seq` ya vistos (carrera entre el snapshot y los eventos). `mergeLogs` devuelve el snapshot más las líneas recibidas por evento con `seq` mayor que la última del snapshot (todas si el snapshot está vacío), acotado a 2000 sumando el exceso a `dropped`; sustituye al antiguo `hydrateLogs`, que reemplazaba el búfer y perdía esas líneas (#124: en Tauri, eventos e `invoke` no tienen orden garantizado entre sí).
+  - [x] T13.4 `store.svelte.ts`: `ServerStore` con `state`, `lines` y `dropped` en `$state`; `start()` vacía `lines` y `dropped`, se suscribe a los dos eventos y después hidrata con `server_status` y `server_logs`, con el contador `generation` de `DownloadsStore` para descartar respuestas tardías; los logs del snapshot se fusionan con `mergeLogs(snapshot, lines)` y, si llegó algún `server://status` tras suscribirse y antes de aplicar el snapshot, se ignora el estado del snapshot porque el evento es más reciente (#124); `stop()` libera los oyentes.
 - **Tests unitarios (Vitest; IPC con `mockIPC` o `mockTauri` de `ui/src/lib/library/test-support.ts`):**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -454,16 +454,31 @@ Otros datos del README relevantes:
   | `server_api_propaga_error` | `server_start` rechaza con `{code:"PortBusy",…}` | `rejects.toBe(payload)` |
   | `on_server_log_entrega_el_payload` | `emit("server://log", línea)` y luego `unlisten` | solo se recibe la primera |
   | `log_acotado` | 2500 `appendLog` | 2000 líneas, `dropped === 500` |
-  | `log_ignora_seq_duplicados` | `hydrateLogs` con `seq` 0..9 y `appendLog(seq 5)` | 10 líneas |
-  | `log_hydrate_reemplaza` | `hydrateLogs` dos veces | solo el último snapshot |
+  | `log_ignora_seq_duplicados` | `mergeLogs` con `seq` 0..9 y sin recibidas; `appendLog(seq 5)` y `appendLog(seq 9)` | 10 líneas, `dropped === 0` |
+  | `log_anade_el_siguiente_seq` | `mergeLogs` con `seq` 0 y 1 (`dropped` 3) y `appendLog(seq 2)` | `seq` [0, 1, 2], `dropped === 3` |
+  | `log_acepta_la_primera_linea_aunque_el_seq_no_sea_cero` | `appendLog([], 0, seq 7)` | `seq` [7] |
+  | `log_no_muta_la_entrada` | `appendLog` sobre `[seq 0]` | el array de entrada sigue siendo `[seq 0]` |
+  | `log_hydrate_reemplaza` | `mergeLogs` dos veces con snapshots distintos y sin recibidas | solo el último snapshot (`seq` [5], `dropped === 9`) |
+  | `log_hydrate_acota_a_la_capacidad` | `mergeLogs` con 2003 líneas (`dropped` 10) y sin recibidas | 2000 líneas desde `seq` 3, `dropped === 13` |
+  | `merge_conserva_lineas_recibidas_posteriores_al_snapshot` | snapshot `seq` 0 y 1 (`dropped` 2), recibidas 2 y 3 | `seq` [0, 1, 2, 3], `dropped === 2` |
+  | `merge_no_duplica_lineas_solapadas` | snapshot `seq` 0 y 1, recibidas 1 y 2 | `seq` [0, 1, 2] |
+  | `merge_con_snapshot_vacio_conserva_las_recibidas` | snapshot vacío (`dropped` 5), recibidas 7 y 8 | `seq` [7, 8], `dropped === 5` |
+  | `merge_acota_a_la_capacidad_sumando_el_exceso_a_dropped` | snapshot de 1999 líneas (`dropped` 1), recibidas 1999..2001 | 2000 líneas de `seq` 2 a 2001, `dropped === 3` |
   | `status_detenido` | `"Stopped"` | `canStart` true, `canStop` false, `port` null |
   | `status_cargando` | `{Starting:{port:8080}}` | label "Cargando", `canStart` false, `canStop` true, `port` null |
   | `status_listo_con_puerto` | `{Ready:{port:8080}}` | label "Listo", `port === 8080`; `endpointUrl(8080) === "http://127.0.0.1:8080/v1"` |
   | `status_error_permite_reiniciar` | `{Error:{kind:"Exited",message:"…",suggested_port:null}}` | `canStart` true, `canStop` false, `tone` "error" |
   | `status_parando` | `"Stopping"` | `canStart` false, `canStop` false |
   | `store_aplica_eventos_de_estado` | `start()` y `emit("server://status", {Ready:{port:8080}})` | `store.state` es `{Ready:{port:8080}}` |
+  | `store_aplica_eventos_de_log` | `start()` y `emit("server://log")` con `seq` 0, 0 y 1 | `seq` [0, 1] |
+  | `store_hidrata_estado_y_logs` | `server_status` `{Ready:{port:9000}}`, `server_logs` con `seq` 3 y 4 (`dropped` 3) | estado, líneas y `dropped` del snapshot |
+  | `store_conserva_logs_recibidos_durante_la_hidratacion` | `emit("server://log", seq 10)` con `server_logs` pendiente; responde con `seq` 0..9; luego `emit(seq 11)` | `seq` 0..11 |
+  | `store_no_pisa_estado_recibido_durante_la_hidratacion` | `emit("server://status", {Ready:{port:8080}})` con `server_status` pendiente; responde `{Starting:{port:8080}}` | `store.state` es `{Ready:{port:8080}}` |
   | `store_libera_oyentes_al_parar` | `start()` y `stop()` | `activeListeners("server://status") === 0` y lo mismo para `server://log` |
   | `store_descarta_hidratacion_tardia` | `stop()` antes de que responda `server_logs` | las líneas no cambian |
+  | `store_descarta_estado_tardio` | `stop()` antes de que responda `server_status` con `Ready` | `store.state` sigue `"Stopped"` |
+  | `start_y_stop_inmediato_no_deja_suscripciones` | `start()` y `stop()` sin esperar | 0 oyentes en ambos eventos |
+  | `start_concurrente_no_pierde_suscripciones` | dos `start()` concurrentes y luego `stop()` | 1 oyente de estado tras arrancar; 0 en ambos tras `stop()` |
 
 ### T14 — UI: pantalla Ejecutar
 - **Ficheros/módulos:** `ui/src/views/Run.svelte` (sustituye el marcador "Próximamente"), `ui/src/views/Run.test.ts`, `ui/src/lib/server/ProfileForm.svelte`, `ui/src/lib/server/LogConsole.svelte`, `ui/src/lib/server/EndpointBox.svelte` y sus tests (nuevos)
