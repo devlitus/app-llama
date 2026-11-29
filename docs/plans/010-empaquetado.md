@@ -269,7 +269,7 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** —
 - **Cubre:** CA7
 - **Subtareas:**
-  - [ ] T5.1 `resolveSigning(env, platform)` con `platform ∈ {"macos","windows"}` devuelve `{ mode, notarize, exports, errors }`. Un valor cuenta como presente si no es `undefined` y no queda vacío tras `trim()`.
+  - [x] T5.1 `resolveSigning(env, platform)` con `platform ∈ {"macos","windows"}` devuelve `{ mode, notarize, exports, errors }`. Un valor cuenta como presente si no es `undefined` y no queda vacío tras `trim()`.
     - **macOS**, grupo de firma `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` y `APPLE_SIGNING_IDENTITY`:
       - los tres presentes: `mode: "signed"` y se exportan;
       - ninguno: `mode: "adhoc"` y no se exporta nada;
@@ -284,11 +284,11 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
       - uno solo: error.
     - Un valor con `\n` o `\r` → error, para evitar la inyección en `$GITHUB_ENV`.
     - Los mensajes de error **nunca** incluyen valores, solo nombres de variables.
-  - [ ] T5.2 `formatGithubEnv(exports)` → líneas `NOMBRE=valor` ordenadas por nombre.
-  - [ ] T5.3 `windowsSigningConfig(thumbprint, timestampUrl)` → objeto `{bundle:{windows:{certificateThumbprint, digestAlgorithm:"sha256", timestampUrl}}}`.
+  - [x] T5.2 `formatGithubEnv(exports)` → líneas `NOMBRE=valor` ordenadas por nombre.
+  - [x] T5.3 `windowsSigningConfig(thumbprint, timestampUrl)` → objeto `{bundle:{windows:{certificateThumbprint, digestAlgorithm:"sha256", timestampUrl}}}`.
     - El thumbprint debe tener 40 caracteres hexadecimales (se normaliza a mayúsculas y sin espacios). Si no, lanza un `Error`.
     - `timestampUrl` debe empezar por `http://` o `https://`. Si no se indica, vale `http://timestamp.digicert.com`.
-  - [ ] T5.4 CLI `scripts/signing-env.mjs`:
+  - [x] T5.4 CLI `scripts/signing-env.mjs`:
     - `--platform macos|windows`: escribe en el fichero `$GITHUB_ENV` las líneas de T5.2 y en `$GITHUB_OUTPUT` `mode=<m>` y `notarize=<bool>`;
     - imprime solo el modo y los nombres exportados;
     - si hay errores, sale con 1;

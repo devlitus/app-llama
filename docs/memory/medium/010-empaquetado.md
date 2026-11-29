@@ -101,3 +101,28 @@ estado: abierto
 - **aserto-debil** — tag_con_version_prerelease_rechazado solo comprueba notEqual null, no que el mensaje contenga v0.1.0-beta.1 (minor) (C1, C2)
 - **cli-depende-de-cwd** — check-release-tag.mjs no fija cwd a la raíz con node:path (minor) (C1)
 - **condicion-sin-test** — sin test que rompa al quitar la validación de versión en checkTag (CA6: v256.0.0, prerelease) (major); tampoco para el límite minor 255 ni el cero inicial en minor (minor) (C1)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | accb0dfe14230efac | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 firma opcional: signing-env.mjs (resolveSigning, formatGithubEnv, windowsSigningConfig) con tests y CLI; rojo verificado (módulo ausente) antes de implementar
+- C1 · reviewer · firma opcional T5 correcta; CLI sin fugas de valores ni escrituras sin GITHUB_ENV/OUTPUT; 4 mutantes supervivientes menores
+
+### Decisiones
+
+- **aserto-por-identidad** — tests con deepEqual de exports/errores y comprobación de que los errores nombran variables y no valores (C1)
+- **fuera-de-alcance-respetado** — con firma incompleta o valor multilinea se devuelve adhoc/unsigned sin exports y con errors (C1)
+- **limitacion-documentada** — error Developer ID solo con firma ausente; con firma a medias basta el error de incompleta, coherente con T5.1 y CA7 (C1)
+- **tdd-verificado-por-mutacion** — mutaciones en scratchpad: cr/trim/sort/upper/espacios/exports-con-error muertas; anclas de thumbprint y URL sobreviven (C1)
+
+### Errores
+
+- **aserto-debil** — config_windows_thumbprint_invalido no prueba 41+ hex ni la URL un prefijo ajeno: quitar anclas ^/$ no rompe ningun test (C1)
+- **reserva-sin-test** — guarda errors.length===0 de resolveWindows sin test que afirme mode unsigned con valor multilinea (C1)
