@@ -186,9 +186,9 @@ Se usa `Channel<ChatEvent>` y no eventos globales: los eventos de Tauri no garan
 - **Depende de:** —
 - **Cubre:** CA2
 - **Subtareas:**
-  - [ ] T1.1 `SseEvent { data: String }` y `SseError` (`thiserror`): `InvalidUtf8` y `IncompleteEvent`.
-  - [ ] T1.2 `SseDecoder::push(&mut self, bytes: &[u8]) -> Result<Vec<SseEvent>, SseError>`: búfer de bytes, corte por líneas en bytes (`\n`, `\r\n`, `\r`, con un `\r` final pendiente hasta ver el siguiente byte), y UTF-8 validado por línea completa.
-  - [ ] T1.3 `finish(self) -> Result<(), SseError>`: error si hay datos acumulados sin la línea en blanco que cierra el evento.
+  - [x] T1.1 `SseEvent { data: String }` y `SseError` (`thiserror`): `InvalidUtf8` y `IncompleteEvent`.
+  - [x] T1.2 `SseDecoder::push(&mut self, bytes: &[u8]) -> Result<Vec<SseEvent>, SseError>`: búfer de bytes, corte por líneas en bytes (`\n`, `\r\n`, `\r`, un `\r` cierra la línea al momento y activa una marca que descarta el `\n` inmediatamente posterior, aunque llegue en el siguiente `push`), y UTF-8 validado por línea completa.
+  - [x] T1.3 `finish(self) -> Result<(), SseError>`: error si hay datos acumulados sin la línea en blanco que cierra el evento.
 - **Tests unitarios** (`#[cfg(test)] mod tests` en `sse.rs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
