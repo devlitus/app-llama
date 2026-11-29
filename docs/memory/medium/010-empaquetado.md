@@ -207,3 +207,31 @@ estado: abierto
 - **always-impide-cancelar** — build usa always() en vez de !cancelled(): cancelar el run no detiene los builds en curso (C1)
 - **aserto-debil** — docs/empaquetado.md:43 resume el if de build como pseudoexpresion (result == 'success' || 'skipped'), minor sin issue (C2 · #156)
 - **token-escritura-en-pr** — build con contents write y checkout con credenciales persistidas expone un token de escritura a npm ci y build.rs, también en los PR (C1)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | ae36648f7ee128d62 | verde | CHANGES_REQUESTED |
+| 2 | 2026-11-29 | 1 | a1c30034eebb44307 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 firma opcional en tags: pasos Resolver firma, importar certificado Windows, verificaciones macOS y docs/empaquetado.md § Firma
+- C1 · reviewer · T9 firma opcional; secretos solo en tags y gate verde, pero la seleccion del thumbprint en Windows rompe con pfx con cadena
+- C2 · developer · ciclo 2 T9, el paso de certificado de Windows filtra certificados con clave privada y exige exactamente uno
+- C2 · reviewer · ciclo 2 de T9: corrección de #158 verificada con argv real desde pwsh, CA8 intacto, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — el thumbprint se valida por argv real de node con objetos simulados (cadena, único, cero) (C2)
+- **fuera-de-alcance-respetado** — Secretos solo en Resolver firma e Importar certificado (ambos con if de tag); build sigue en contents: read (C1)
+- **limitacion-documentada** — verificacion spctl -t install sobre el dmg queda como riesgo para el primer build firmado, ya cubierto por el aviso de la doc (C1)
+- **refactor-equivalente** — Thumbprint pasado como escalar desde $signing[0] tras filtrar HasPrivateKey; el error solo incluye el recuento (#158) (C2)
+
+### Errores
+
+- **array-a-argumentos-nativos** — $certificate.Thumbprint de Import-PfxCertificate con cadena se expande en varios argumentos y desplaza la ruta de salida #158 (C1 · #158)
+- **diagnostico-perdido** — codesign/spctl capturados en $() con set -e salen sin imprimir la salida cuando fallan (C1)

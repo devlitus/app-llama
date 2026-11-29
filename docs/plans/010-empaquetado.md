@@ -417,20 +417,20 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Cubre:** CA7, CA8
 - **Nota (issue #156):** la firma y la notarización ocurren **dentro del build** (las ejecuta Tauri al empaquetar), así que no dependen de `releaseId` ni de que `build` suba nada. Las variables `APPLE_*`/`WINDOWS_*` siguen llegando solo al job `build` y solo en tags; `build` mantiene `contents: read` aunque firme. `publish-assets` sube los instaladores ya firmados tal como salen en los artefactos `instaladores-*`, sin tocarlos.
 - **Subtareas:**
-  - [ ] T9.1 Paso "Resolver firma", con `if: startsWith(github.ref, 'refs/tags/v')` y `id: signing`:
+  - [x] T9.1 Paso "Resolver firma", con `if: startsWith(github.ref, 'refs/tags/v')` y `id: signing`:
     - `env` con los `secrets.APPLE_*` (6) y `secrets.WINDOWS_*` (2) solo en este paso;
     - ejecuta `node scripts/signing-env.mjs --platform ${{ matrix.platform }}`;
     - si falla, el job falla.
-  - [ ] T9.2 Paso "Importar certificado de Windows":
+  - [x] T9.2 Paso "Importar certificado de Windows":
     - `if: startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'`;
     - en PowerShell, decodifica `WINDOWS_CERTIFICATE` a `$env:RUNNER_TEMP\cert.pfx` e importa con `Import-PfxCertificate -CertStoreLocation Cert:\CurrentUser\My`;
     - borra el `.pfx`;
     - ejecuta `node scripts/signing-env.mjs --windows-config <thumbprint> $env:RUNNER_TEMP\signing.json`;
     - añade `--config <ruta>` a la salida `extra_args`;
     - `WINDOWS_TIMESTAMP_URL` es una variable de repositorio (`vars.`), no un secreto.
-  - [ ] T9.3 El `args` de tauri-action pasa a `${{ matrix.args }} ${{ steps.windows-cert.outputs.extra_args }}`. Las variables `APPLE_*` llegan a Tauri por `$GITHUB_ENV`, y solo si el grupo estaba completo.
-  - [ ] T9.4 En macOS con `mode == 'signed'`, el log debe mostrar `Authority=Developer ID Application` (`codesign -dv`). Con `notarize == 'true'`, además, `spctl -a -vv -t install` sobre el `.dmg` de `$RUNNER_TEMP/dist` (el mismo fichero que se sube como artefacto y que después publica `publish-assets`) → `accepted` y `source=Notarized Developer ID`. Estos pasos corren en el job `build`, antes de `upload-artifact`, y solo en ese modo.
-  - [ ] T9.5 `docs/empaquetado.md` § "Firma":
+  - [x] T9.3 El `args` de tauri-action pasa a `${{ matrix.args }} ${{ steps.windows-cert.outputs.extra_args }}`. Las variables `APPLE_*` llegan a Tauri por `$GITHUB_ENV`, y solo si el grupo estaba completo.
+  - [x] T9.4 En macOS con `mode == 'signed'`, el log debe mostrar `Authority=Developer ID Application` (`codesign -dv`). Con `notarize == 'true'`, además, `spctl -a -vv -t install` sobre el `.dmg` de `$RUNNER_TEMP/dist` (el mismo fichero que se sube como artefacto y que después publica `publish-assets`) → `accepted` y `source=Notarized Developer ID`. Estos pasos corren en el job `build`, antes de `upload-artifact`, y solo en ese modo.
+  - [x] T9.5 `docs/empaquetado.md` § "Firma":
     - tabla de secretos (nombre, plataforma, grupo, cómo obtenerlo);
     - regla de grupos completos;
     - qué produce cada combinación;

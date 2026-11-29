@@ -44,3 +44,33 @@ Fichero: `.github/workflows/release.yml`.
 - **Permisos de `build`:** `contents: read` siempre y checkout con `persist-credentials: false`. `build` ejecuta código de dependencias (`npm ci`, `build.rs`), así que el token con escritura nunca está a su alcance (issue #156).
 - **Job `publish-assets`** (solo en tags, `needs: [create-release, build]`, `contents: write`, sin `npm ci` ni compilación): descarga los artefactos `instaladores-*` con `merge-multiple`, ejecuta `release-artifacts.mjs merge dist`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`, y sube los cuatro al borrador con `gh release upload "$GITHUB_REF_NAME" … --clobber`. Es el único job que sube instaladores. Si `gh` no encontrase el borrador por tag, la alternativa es subir con `release_id` (se decide con el log real en T11.2).
 - **Publicación:** el workflow nunca publica la release; pasar de borrador a publicada es un paso manual.
+
+## Firma
+
+La firma es opcional y solo se intenta en los tags `v*`; en los PR los pasos de firma salen como `skipped`. Los secretos se declaran únicamente en el paso "Resolver firma" del job `build` (y, para Windows, en "Importar certificado de Windows"). Ese paso ejecuta `scripts/signing-env.mjs`, que vuelca a `$GITHUB_ENV` solo las variables de los grupos completos. `build` conserva `contents: read` aunque firme: Tauri firma y notariza al empaquetar, y `publish-assets` sube los instaladores tal como salen en los artefactos.
+
+| Secreto | Plataforma | Grupo | Cómo obtenerlo |
+|---|---|---|---|
+| `APPLE_CERTIFICATE` | macOS | firma | Certificado "Developer ID Application" exportado como `.p12` y codificado en base64 en una sola línea |
+| `APPLE_CERTIFICATE_PASSWORD` | macOS | firma | Contraseña elegida al exportar el `.p12` |
+| `APPLE_SIGNING_IDENTITY` | macOS | firma | Nombre del certificado, p. ej. `Developer ID Application: Nombre (TEAMID)` (`security find-identity -v -p codesigning`) |
+| `APPLE_ID` | macOS | notarización | Apple ID de la cuenta de desarrollador |
+| `APPLE_PASSWORD` | macOS | notarización | Contraseña específica de aplicación creada en appleid.apple.com |
+| `APPLE_TEAM_ID` | macOS | notarización | Team ID de la cuenta (developer.apple.com, Membership) |
+| `WINDOWS_CERTIFICATE` | Windows | firma | Certificado de firma de código `.pfx` codificado en base64 en una sola línea |
+| `WINDOWS_CERTIFICATE_PASSWORD` | Windows | firma | Contraseña del `.pfx` |
+
+`WINDOWS_TIMESTAMP_URL` es una variable de repositorio (no un secreto) y es opcional; por defecto se usa `http://timestamp.digicert.com`.
+
+**Regla de grupos completos:** cada grupo es todo o nada. Un grupo a medias hace fallar el job con un mensaje que nombra las variables que faltan, nunca sus valores. La notarización exige además el grupo de firma de macOS. Los valores no pueden contener saltos de línea.
+
+| Combinación | macOS | Windows |
+|---|---|---|
+| Sin secretos | `mode=adhoc` (firma ad-hoc `-`) | `mode=unsigned` |
+| Firma completa | `mode=signed` (Developer ID) | `mode=signed` (certificado importado y `--config` con el thumbprint) |
+| Firma + notarización completa | `mode=signed`, notarizado | no aplica |
+| Grupo incompleto | el job falla | el job falla |
+
+En macOS firmado, el job comprueba `Authority=Developer ID Application` con `codesign -dv`. Si además hay notarización, comprueba con `spctl -a -vv -t install` que el `.dmg` es `accepted` con `source=Notarized Developer ID`.
+
+**Aviso:** la ruta firmada no se ha podido probar sin certificados reales. Solo están verificados el ensayo en PR y los tags sin secretos (T11). El primer build firmado puede requerir ajustes; si `APPLE_SIGNING_IDENTITY` del entorno no sustituye al `"-"` de `tauri.macos.conf.json`, el plan alternativo es generar un `--config` con la identidad, como ya se hace en Windows.

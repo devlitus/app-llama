@@ -111,13 +111,57 @@ jobs:
       - name: Validar config de empaquetado
         run: node scripts/check-bundle.mjs
 
+      # Los secretos de firma solo existen en este paso; el resto del job los
+      # recibe ya filtrados por scripts/signing-env.mjs ($GITHUB_ENV).
+      - name: Resolver firma
+        id: signing
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: node scripts/signing-env.mjs --platform "$PLATFORM"
+
+      - name: Importar certificado de Windows
+        id: windows-cert
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          $config = Join-Path $env:RUNNER_TEMP 'signing.json'
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $password = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+            $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          } finally {
+            Remove-Item -Path $pfx -Force -ErrorAction SilentlyContinue
+          }
+          # Un .pfx con cadena importa varios certificados: solo el hoja tiene clave privada.
+          $signing = @($certificate | Where-Object { $_.HasPrivateKey })
+          if ($signing.Count -ne 1) { throw "se esperaba un certificado con clave privada y hay $($signing.Count)" }
+          node scripts/signing-env.mjs --windows-config $signing[0].Thumbprint $config
+          if ($LASTEXITCODE -ne 0) { throw 'no se pudo generar la config de firma de Windows' }
+          "extra_args=--config $config" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Build de instaladores
         id: tauri
         uses: tauri-apps/tauri-action@v1
         with:
           projectPath: "."
           tauriScript: "npm --prefix ui run tauri"
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ steps.windows-cert.outputs.extra_args }}
           uploadUpdaterJson: false
 
       - name: Seleccionar instaladores
@@ -148,6 +192,33 @@ jobs:
           done
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dv "$app"
+
+      - name: Verificar firma Developer ID (macOS)
+        if: matrix.platform == 'macos' && steps.signing.outputs.mode == 'signed'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(target/universal-apple-darwin/release/bundle/macos/*.app)
+          [ "${#apps[@]}" -eq 1 ] || { echo "se esperaba una .app, hay ${#apps[@]}"; exit 1; }
+          details="$(codesign -dv "${apps[0]}" 2>&1)"
+          echo "$details"
+          grep -q "Authority=Developer ID Application" <<<"$details" \
+            || { echo "la .app no está firmada con Developer ID Application"; exit 1; }
+
+      - name: Verificar notarización (macOS)
+        if: matrix.platform == 'macos' && steps.signing.outputs.mode == 'signed' && steps.signing.outputs.notarize == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          dmgs=("$RUNNER_TEMP"/dist/*.dmg)
+          [ "${#dmgs[@]}" -eq 1 ] || { echo "se esperaba un .dmg, hay ${#dmgs[@]}"; exit 1; }
+          assessment="$(spctl -a -vv -t install "${dmgs[0]}" 2>&1)"
+          echo "$assessment"
+          grep -q "accepted" <<<"$assessment" || { echo "el .dmg no está aceptado"; exit 1; }
+          grep -q "source=Notarized Developer ID" <<<"$assessment" \
+            || { echo "el .dmg no está notarizado"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
