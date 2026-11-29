@@ -320,13 +320,13 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** —
 - **Cubre:** CA4, CA5
 - **Subtareas:**
-  - [ ] T6.1 `selectInstallers(paths, platform)`: de `artifactPaths` (array JSON de tauri-action) devuelve los instaladores.
+  - [x] T6.1 `selectInstallers(paths, platform)`: de `artifactPaths` (array JSON de tauri-action) devuelve los instaladores.
     - Windows: exactamente un `*.msi` y un `*-setup.exe`.
     - macOS: exactamente un `*.dmg`.
     - Ignora el resto (`.app`, `.sig`, `.tar.gz`). Lanza un `Error` si falta alguno o si hay duplicados. Compara por `basename`, sea cual sea el separador.
-  - [ ] T6.2 `formatSha256Sums(entries)`: recibe `[{name, sha256}]` y devuelve líneas `<sha256>  <name>` (dos espacios) ordenadas por `name`, con `\n` final. Es compatible con `sha256sum -c` y `shasum -a 256 -c`. Lanza un `Error` si un hash no tiene 64 caracteres hexadecimales o si hay nombres repetidos.
-  - [ ] T6.3 `sha256File(path)`: hash en streaming con `node:crypto`.
-  - [ ] T6.4 CLI `scripts/release-artifacts.mjs`:
+  - [x] T6.2 `formatSha256Sums(entries)`: recibe `[{name, sha256}]` y devuelve líneas `<sha256>  <name>` (dos espacios) ordenadas por `name`, con `\n` final. Es compatible con `sha256sum -c` y `shasum -a 256 -c`. Lanza un `Error` si un hash no tiene 64 caracteres hexadecimales o si hay nombres repetidos.
+  - [x] T6.3 `sha256File(path)`: hash en streaming con `node:crypto`.
+  - [x] T6.4 CLI `scripts/release-artifacts.mjs`:
     - `select --platform <p> --paths '<json>' --out <dir>`: copia los instaladores a `<dir>` y escribe `<dir>/SHA256SUMS-<p>.txt`;
     - `merge <dir>`: une todos los `SHA256SUMS-*.txt` de `<dir>` en `SHA256SUMS.txt` con T6.2.
 - **Tests unitarios:**

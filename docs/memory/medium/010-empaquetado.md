@@ -126,3 +126,27 @@ estado: abierto
 
 - **aserto-debil** — config_windows_thumbprint_invalido no prueba 41+ hex ni la URL un prefijo ajeno: quitar anclas ^/$ no rompe ningun test (C1)
 - **reserva-sin-test** — guarda errors.length===0 de resolveWindows sin test que afirme mode unsigned con valor multilinea (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-11-29 | 1 | a99996c43754c3a64 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 release-artifacts: selectInstallers, formatSha256Sums, sha256File y CLI select/merge con 22 tests.
+- C1 · reviewer · T6 aprobada; formato SHA256SUMS validado con sha256sum -c real, 15 mutantes probados, solo sobrevive el equivalente de baseName
+
+### Decisiones
+
+- **limitacion-documentada** — riesgo para T7: --paths con interpolacion directa y $RUNNER_TEMP en pwsh; usar shell bash y env ARTIFACT_PATHS (C1)
+- **tdd-verificado-por-mutacion** — sort, dos espacios, salto final, anclas del regex, duplicados, length!==1 y copia de entradas mueren al mutarlos (C1)
+- **validacion-hex-estricta** — Hash validado con /^[0-9a-fA-F]{64}$/ y errores que nombran el fichero. (C1)
+
+### Errores
+
+- **aserto-debil** — baseName de la lib es un mutante equivalente: endsWith sobre la ruta completa da lo mismo; el test de directorio .msi no lo ejercita (minor) (C1)
+- **reserva-sin-test** — CLI select/merge y parseSumsLine sin test automatico; --paths no array da "paths.filter is not a function" (minor) (C1)
