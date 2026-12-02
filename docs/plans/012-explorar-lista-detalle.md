@@ -1,7 +1,7 @@
 # 012 — Explorar con lista y panel de detalle
 
 - **Tipo:** feature
-- **Estado:** aprobado
+- **Estado:** en curso
 - **Rama:** feat/012-explorar-lista-detalle
 - **Fase del roadmap:** Fase 2 (Hugging Face) de [docs/MVP.md](../MVP.md), funcionalidad B. Es una mejora visual posterior al MVP: no cambia la funcionalidad.
 
@@ -70,6 +70,31 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
     - Recuadro "Tu equipo" con un icono de chip (SVG de trazo, `aria-hidden="true"`) junto al `h3` (concreta T6.2).
     - Fila de variante: a la izquierda, la cuantización en monoespaciada con "Recomendada" debajo; en el centro, la etiqueta de encaje a la izquierda y el tamaño a la derecha, ambos sobre la barra de memoria; a la derecha, el botón Descargar. Esta disposición sustituye el orden de columnas de D5 (el tamaño pasa a la columna central); se mantiene la `<table>`.
     - Textos de estados vacíos: los decide el developer, en español, breves y útiles. Antes de buscar, sugerir buscar por nombre o familia; sin selección, "Selecciona un modelo para ver sus variantes". Los textos de CA4 y de `explorar_estado_inicial` son orientativos: el test asierta el texto exacto que se elija.
+- **D12 — Respiro visual y barras de scroll integradas** (feedback del usuario durante T7, con captura en Windows/WebView2 a unos 2000 px de ancho; incluye el issue #167). Se ven tres barras nativas grises y gruesas: la de la lista, la del detalle y otra exterior en `main`. Además, varios componentes quedan pegados entre sí o a las barras, y el texto "Descargar" de la primera variante aparece recortado. Concreta D10 en cuanto a espaciados.
+  - **Barras integradas, no ocultas.** Ocultarlas quitaría la pista de que hay más contenido. Se definen de forma global en `app.css` para que todas las secciones las hereden:
+    - `::-webkit-scrollbar` de 8 px de ancho y alto, `::-webkit-scrollbar-track` con fondo `transparent` y `::-webkit-scrollbar-thumb` con `background: var(--color-border-strong)`, radio `var(--radius-sm)` y borde transparente de 2 px con `background-clip: padding-box`. En `::-webkit-scrollbar-thumb:hover` el pulgar se aclara con `color-mix(in srgb, var(--color-border-strong), var(--color-text-muted) 40%)`. Por último, `::-webkit-scrollbar-corner` es `transparent`.
+    - `scrollbar-width: thin` y `scrollbar-color: var(--color-border-strong) transparent` van **dentro de `@supports not selector(::-webkit-scrollbar)`**. El motivo: desde Chromium 121, si un elemento tiene `scrollbar-width` o `scrollbar-color`, Chromium ignora `::-webkit-scrollbar`, y se perderían el ancho de 8 px y el hover. WebView2 y WKWebView usan los pseudo-elementos, y los motores sin ellos usan las propiedades estándar.
+    - No se crean tokens hexadecimales nuevos: solo `var(--…)`, `transparent` y `color-mix` de tokens. Así `tokens_definidos_con_su_valor` y `sin_hex_fuera_de_root` siguen como están.
+  - **Sin scroll exterior.** La app ocupa exactamente la ventana:
+    - En `app.css`, `.shell` pasa de `min-height: 100vh` a `height: 100vh`. `main` lleva `min-width: 0`, `min-height: 0`, `overflow-y: auto`, `box-sizing: border-box`, `padding: var(--space-6)` y `container: content / inline-size`. Las demás secciones hacen scroll dentro de `main`, con la barra integrada.
+    - En `explore.css`, `main:has(> .explore) { overflow: hidden; }` y `.explore` con `height: 100%`, `min-height: 0` y `align-items: stretch`. Las columnas llevan `box-sizing: border-box`, `min-height: 0`, `overflow-y: auto` y `scrollbar-gutter: stable`.
+    - Se eliminan los `max-height: calc(100vh - 2rem)` y el `@media (max-width: 760px)`. No se toca `App.svelte` (CA13) ni la estructura de `Explore.svelte`.
+  - **Apilado exacto, con una sola zona de scroll.** En modo ancho, `.explore` usa `flex-wrap: nowrap`, para que no haya un envoltorio implícito que no coincida con la consulta. El apilado se decide con `@container content (max-width: 44rem)`. El valor sale de la suma de los `flex-basis` de las columnas (`18rem` y `24rem`, con `border-box`) y el gap entre columnas, `var(--space-7)`, que son 2rem. Con la barra lateral (14rem) y el padding de `main` (2 × 1.5rem), equivale a una ventana de unos 976 px. Al apilar:
+    - `.explore` pasa a `flex-direction: column`, `overflow-y: auto` y `scrollbar-gutter: stable`.
+    - Las columnas pasan a `flex: 0 0 auto` y `overflow: visible`.
+    - Queda un único scroll, el de `.explore`, que hace de página dentro de `main`.
+  - **Escala de espaciado** en `:root` de `app.css`: `--space-1: 4px`, `--space-2: 8px`, `--space-3: 12px`, `--space-4: 16px`, `--space-5: 20px`, `--space-6: 24px`, `--space-7: 32px` y `--space-8: 48px`. En Explorar se aplica así:
+
+    | Elemento | Regla |
+    |---|---|
+    | Título → buscador | `.explore-list` `gap: var(--space-4)` y `.explore-header` `padding-bottom: var(--space-2)` (24 px en total) |
+    | Input ↔ lupa | `.search-field` `gap: var(--space-3)` |
+    | Columnas | `.explore` `gap: var(--space-7)`; `.explore-detail` `padding: var(--space-6)`; `.explore-list` `padding-inline-end: var(--space-4)` y `padding-block-end: var(--space-4)`, para que "Ordenar" y la última fila no toquen la barra |
+    | Filas de resultados | `.result-list` `gap: var(--space-2)` |
+    | Tarjetas de variante | `border-spacing: 0 var(--space-2)`; `td` con `padding: var(--space-3) var(--space-4)` |
+    | Botón Descargar | `.variant-action .button-primary, .variant-action .button-secondary` con `white-space: nowrap`, `min-width: 7.5rem` y `padding-inline: var(--space-4)` |
+
+    Los demás `rem` sueltos de `explore.css` que sean márgenes, paddings o gaps pasan al token más cercano. Los tamaños de fuente y del punto de encaje no cambian. No se cambian estructura, lógica ni textos.
 
 ## Criterios de aceptación
 
@@ -86,6 +111,18 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **CA11 — CSP.** Ningún elemento renderizado por Explorar, `ModelCard`, `ModelDetail` ni `VariantRow` tiene atributo `style` (tests). En `tauri build --debug --no-bundle` (CSP activa), la consola del webview no muestra avisos de CSP al buscar, seleccionar y abrir un detalle (T7).
 - **CA12 — Responsive y objetivos táctiles.** Comprobación manual en T7. Con la ventana a 1280 px de ancho, las dos columnas están lado a lado. A 700 px, el panel de detalle queda debajo de la lista, sin scroll horizontal. Las filas de resultados, los botones Descargar, Buscar y Cargar más y los botones de la barra lateral miden ≥ 44 px de alto (DevTools, estilo calculado).
 - **CA13 — Barra lateral.** La `nav` usa los tokens (fondo `--color-surface`, activo con `--color-accent`) sin cambios en `navigation.ts` ni en `App.svelte`. `App.test.ts` pasa sin modificaciones.
+- **CA14 — Barras de scroll integradas y sin scroll exterior (D12).**
+  - **Tests sobre el CSS:** `app.css` define `::-webkit-scrollbar` de 8 px, con la pista `transparent` y el pulgar con `var(--color-border-strong)` y un `:hover`. Define `scrollbar-width: thin` y `scrollbar-color` con `var(--…)` dentro de `@supports not selector(::-webkit-scrollbar)`. `.shell` tiene `height: 100vh`, y `main`, `min-height: 0` y `overflow-y: auto`. `explore.css` no contiene `calc(100vh` ni `max-height` ni `@media (max-width: 760px)`, y sí `main:has(> .explore) { overflow: hidden }`. El `max-width` del `@container` es igual a la suma de los `flex-basis` de las dos columnas más el gap de `.explore`.
+  - **Comprobación en T7**, con la app real en Windows:
+    - A 1280 px y a 2000 px, sin barra exterior a la derecha de la ventana.
+    - Las barras de lista y detalle miden 8 px y la pista no se distingue del fondo.
+    - A 850 px, columnas apiladas con **una sola** barra de scroll.
+- **CA15 — Respiro visual (D12).**
+  - **Tests sobre el CSS:** `app.css` define `--space-1`…`--space-8` con los valores de D12. En `explore.css`:
+    - `.search-field` tiene `gap: var(--space-3)`; `.explore`, `gap: var(--space-7)`; `.explore-detail`, `padding: var(--space-6)`, y `.result-list`, `gap: var(--space-2)`.
+    - El `border-spacing` de la tabla de variantes usa `var(--space-2)`.
+    - El botón Descargar tiene `white-space: nowrap` y `min-width`.
+  - **Comprobación en T7:** separación título→buscador ≥ 24 px y lupa a ≥ 12 px del input (DevTools). "Ordenar" y los botones Descargar quedan a ≥ 16 px de la barra de scroll. "Descargar" se ve entero en todas las filas a 1280 px y a 2000 px.
 
 ## Tareas
 
@@ -234,16 +271,66 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
   | `ficha_sin_style` | render completo | ningún `[style]` |
   | Existentes (`renders_variants`, `unknown_quant_label`, `split_shows_parts`, `incomplete_variant`, `estimate_orientative`, `estimate_fallback_ctx`, `variant_row_*`, `fit_labels`, `recommended_highlight`, `no_recommended`, `incomplete_no_fit_label`, `budget_unknown`, `gated_notice`, `duplicate_variant_names`, `error_not_found`) | sin cambios de intención | en verde; `ficha_shows_loading_then_header` deja de buscar el id completo |
 
+### T8 — Respiro visual y barras de scroll integradas
+- **Ficheros/módulos:** `ui/src/app.css`, `ui/src/lib/hf/explore.css` y `ui/src/theme.test.ts`. No se tocan `.svelte` ni `.ts` de producción.
+- **Depende de:** T1, T5, T6
+- **Cubre:** CA14, CA15 (parte automatizable) y el issue #167
+- **Subtareas:**
+  - [ ] T8.1 Tests nuevos en `theme.test.ts`, en rojo primero.
+    - Helper local `ruleBody(css, selector)`, que devuelve el cuerpo de la regla de nivel superior cuyo selector coincide exactamente, tras normalizar los espacios.
+    - Helper `containerBlock(css)`, que extrae el bloque `@container content (max-width: …) { … }` contando llaves y devuelve el valor de `max-width` y su contenido.
+    - El bloque `@container` se quita del CSS antes de buscar reglas de nivel superior, porque la regex de `selectorsDeclaringDisplay` no maneja anidamiento.
+  - [ ] T8.2 Escala `--space-1`…`--space-8` en `:root` de `app.css` (D12).
+  - [ ] T8.3 Barras globales en `app.css` según D12: `::-webkit-scrollbar`, `-track`, `-thumb`, `-thumb:hover` y `-corner`, más el bloque `@supports not selector(::-webkit-scrollbar)` con `scrollbar-width: thin` y `scrollbar-color`.
+  - [ ] T8.4 Marco de la ventana en `app.css`:
+    - `.shell` con `height: 100vh`.
+    - `main` con `min-width: 0`, `min-height: 0`, `overflow-y: auto`, `box-sizing: border-box`, `padding: var(--space-6)` y `container: content / inline-size`.
+  - [ ] T8.5 Disposición de Explorar en `explore.css`, según D12:
+    - `main:has(> .explore) { overflow: hidden; }`.
+    - `.explore` con `height: 100%`, `min-height: 0`, `flex-wrap: nowrap`, `align-items: stretch` y `gap: var(--space-7)`.
+    - Columnas con `box-sizing: border-box`, `min-height: 0`, `overflow-y: auto` y `scrollbar-gutter: stable`.
+    - Se eliminan los `max-height: calc(100vh - 2rem)` y el `@media (max-width: 760px)`.
+    - Se añade `@container content (max-width: 44rem)`, con `.explore` en columna, `overflow-y: auto` y `scrollbar-gutter: stable`, y las columnas con `flex: 0 0 auto` y `overflow: visible`.
+  - [ ] T8.6 Espaciado de Explorar con la tabla de D12: cabecera, buscador, columnas, filas, tarjetas de variante y botón Descargar (`white-space: nowrap`, `min-width: 7.5rem`). Los márgenes, paddings y gaps restantes de `explore.css` pasan a tokens.
+- **Tests unitarios** (`theme.test.ts`; sin red, reloj ni aleatoriedad; CSS importado con `?raw`):
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `tokens_de_espaciado_definidos` | `app.css?raw` | contiene `--space-1: 4px;`, `--space-2: 8px;`, `--space-3: 12px;`, `--space-4: 16px;`, `--space-5: 20px;`, `--space-6: 24px;`, `--space-7: 32px;` y `--space-8: 48px;` |
+  | `scrollbar_webkit_global` | `app.css?raw` | `ruleBody("::-webkit-scrollbar")` contiene `width: 8px` y `height: 8px`. `ruleBody("::-webkit-scrollbar-track")` contiene `background: transparent`. `ruleBody("::-webkit-scrollbar-thumb")` contiene `var(--color-border-strong)` y `var(--radius-sm)`. `ruleBody("::-webkit-scrollbar-thumb:hover")` contiene `var(--`. |
+  | `scrollbar_estandar_solo_sin_webkit` | `app.css?raw` | existe `@supports not selector(::-webkit-scrollbar)`, y su bloque contiene `scrollbar-width: thin` y `scrollbar-color: var(--color-border-strong) transparent`. Fuera de ese bloque no aparece `scrollbar-width` ni `scrollbar-color`. |
+  | `scrollbar_sin_colores_literales` | cuerpos de todas las reglas `::-webkit-scrollbar*` y del bloque `@supports` | ninguna coincidencia de `/#[0-9a-fA-F]{3,8}\b/`, `rgb(` ni `hsl(` |
+  | `shell_ocupa_la_ventana` | `app.css?raw` | `ruleBody(".shell")` contiene `height: 100vh` y no contiene `min-height: 100vh`. `ruleBody("main")` contiene `min-height: 0`, `overflow-y: auto` y `container: content / inline-size`. |
+  | `explore_sin_alturas_magicas` | `explore.css?raw` | no coincide con `/calc\(\s*100vh/`, `/max-height/` ni `/@media\s*\(max-width:\s*760px\)/` |
+  | `explore_sin_scroll_exterior` | `explore.css?raw` | `ruleBody("main:has(> .explore)")` contiene `overflow: hidden`. `ruleBody(".explore")` contiene `height: 100%`, `min-height: 0` y `flex-wrap: nowrap`. |
+  | `columnas_con_scroll_propio` | `explore.css?raw` | `ruleBody(".explore-list")` y `ruleBody(".explore-detail")` contienen `min-height: 0`, `overflow-y: auto`, `scrollbar-gutter: stable` y `box-sizing: border-box` |
+  | `punto_de_apilado_coincide_con_columnas` | `explore.css?raw` y `app.css?raw` | `max-width` del `@container`, en rem, = `flex-basis` de `.explore-list` + `flex-basis` de `.explore-detail` + el gap de `.explore` (`var(--space-7)` resuelto desde `:root`, a 16 px/rem); con los valores de D12, `44` |
+  | `apilado_un_solo_scroll` | contenido del bloque `@container` | `.explore` con `flex-direction: column` y `overflow-y: auto`; la regla de las columnas con `overflow: visible` y `flex: 0 0 auto` |
+  | `explore_usa_tokens_de_espaciado` | `explore.css?raw` | `.search-field` → `gap: var(--space-3)`; `.explore` → `gap: var(--space-7)`; `.explore-detail` → `padding: var(--space-6)`; `.result-list` → `gap: var(--space-2)`; `.explore-detail table` → `border-spacing: 0 var(--space-2)`; `.explore-header` → `padding-bottom: var(--space-2)` |
+  | `boton_descargar_no_se_recorta` | `explore.css?raw` | `ruleBody(".variant-action .button-primary, .variant-action .button-secondary")` contiene `white-space: nowrap` y `min-width: 7.5rem` |
+  | Existentes (`tokens_definidos_con_su_valor`, `tokens_de_radio_y_fuente_definidos`, `sin_hex_fuera_de_root`, `celdas_sin_display_propio`, contrastes, `*_sin_style` de `ModelCard`, `Explore` y `ModelDetail`, `App.test.ts`) | sin cambios | siguen en verde sin modificarlos. `celdas_sin_display_propio` sigue sin encontrar `display` en las celdas, también dentro del `@container`. |
+
 ### T7 — Verificación manual con CSP activa
 - **Ficheros/módulos:** `docs/plans/012-explorar-lista-detalle.md` (solo se anotan los resultados).
-- **Depende de:** T1–T6
-- **Cubre:** CA11, CA12, CA13
+- **Depende de:** T1–T6, T8
+- **Cubre:** CA11, CA12, CA13, CA14 y CA15 (parte manual)
 - **Subtareas:**
   - [ ] T7.1 `npm --prefix ui run tauri build -- --debug --no-bundle` y abrir el ejecutable. Buscar "qwen", seleccionar dos filas y pulsar Cargar más: 0 avisos de CSP en la consola del webview.
   - [ ] T7.2 Ventana a 1280 px y a 700 px de ancho: columnas lado a lado y apiladas, respectivamente, sin scroll horizontal.
   - [ ] T7.3 DevTools (estilo calculado): altura ≥ 44 px en las filas de resultados, Buscar, Descargar, Cargar más y los botones de la barra lateral.
   - [ ] T7.4 Navegación con teclado: Tab llega al campo, la lupa, el selector, las filas y los botones del panel, con el foco visible; Enter o Espacio en una fila la selecciona.
-  - [ ] T7.5 Recorrer las demás secciones (Descargas, Biblioteca, Ejecutar, Chat, Ajustes) y anotar que el texto se lee sobre el fondo oscuro. Lo que no se lea bien se apunta como issue, no se rediseña aquí.
+  - [ ] T7.5 Recorrer las demás secciones (Descargas, Biblioteca, Ejecutar, Chat, Ajustes):
+    - Anotar que el texto se lee sobre el fondo oscuro.
+    - Comprobar que el contenido largo hace scroll dentro de `main`, con la barra fina y sin barra exterior.
+    - Lo que no se lea bien o no haga scroll se apunta como issue, no se rediseña aquí.
+  - [ ] T7.6 Barras de scroll (CA14):
+    - A 1280 px y a 2000 px no hay barra exterior a la derecha de la ventana.
+    - Las barras de lista y detalle son finas (8 px en DevTools), sin pista visible, y el pulgar se aclara al pasar el ratón.
+    - A 850 px, las columnas están apiladas y hay **una sola** barra de scroll, sin barras propias en las columnas.
+  - [ ] T7.7 Respiro (CA15), con DevTools:
+    - Hay ≥ 24 px entre el título "Explorar" y el buscador, y ≥ 12 px entre el input y la lupa.
+    - "Ordenar" y los botones Descargar quedan a ≥ 16 px de la barra de scroll.
+    - El texto "Descargar" se ve entero en todas las filas a 1280 px y a 2000 px.
+    - Las tarjetas de variante están separadas entre sí.
 - **Tests unitarios:** no aplica (solo comprobación manual). El gate debe seguir en verde.
 
 ## Fuera de alcance
@@ -255,6 +342,8 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - Cambios en comandos Tauri, crates Rust o `ExploreState`.
 - Navegación de la lista con flechas (roving tabindex): se usa Tab.
 - Fuentes descargadas de la red.
+- Aplicar la escala de espaciado de D12 al resto de secciones: solo heredan las barras de scroll integradas y el scroll dentro de `main`.
+- Ocultar del todo las barras de scroll (descartado en D12).
 
 ## Riesgos
 
@@ -267,6 +356,11 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 | jsdom no calcula layout: responsive y 44 px no son testeables | Se verifican a mano con números concretos en T7 (CA12). |
 | Conteo de `listitem` ambiguo al convivir lista, etiquetas y leyenda | Leyenda en `<p>`; consultas acotadas a la lista "Resultados" (T5.4). |
 | Atributos `style` accidentales (CSP) | Tests `*_sin_style` en fila, vista y detalle, más T7.1 con la CSP activa. |
+| Chromium ≥ 121 ignora `::-webkit-scrollbar` si el elemento tiene `scrollbar-width` o `scrollbar-color`, y se pierden los 8 px y el hover | Las propiedades estándar van solo en `@supports not selector(::-webkit-scrollbar)` (D12). Test `scrollbar_estandar_solo_sin_webkit`; comprobación en T7.6. |
+| Con `height: 100vh` en `.shell`, el contenido largo de otras secciones queda cortado | `main` lleva `min-height: 0` y `overflow-y: auto` (test `shell_ocupa_la_ventana`). T7.5 recorre todas las secciones. |
+| El punto de apilado y el ancho real de las columnas se desalinean (origen del issue #167) | Sin envoltorio implícito (`flex-wrap: nowrap`). El `@container` se calcula con los `flex-basis` y el gap, y `punto_de_apilado_coincide_con_columnas` falla si alguno cambia sin actualizar la consulta. |
+| `:has()` (Safari 15.4+), las consultas `@container` (Safari 16+) y `scrollbar-gutter` (Safari 17+) no están en WKWebView de macOS antiguos | En WebView2 están todos. En un macOS antiguo, la disposición se queda en modo ancho sin apilar, o se pierde el gutter estable; se degrada, pero no se rompe. Sin verificar por falta de Mac (`limitacion-documentada`, #144). |
+| `container-type: inline-size` en `main` afecta a las demás secciones | Solo impide que el ancho de `main` dependa de su contenido. `main` ya es `flex: 1` con `min-width: 0`. Se comprueba en T7.5. |
 
 ## Preguntas abiertas
 
