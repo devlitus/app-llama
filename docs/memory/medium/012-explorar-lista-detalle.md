@@ -116,3 +116,31 @@ estado: abierto
 ### Errores
 
 - **reserva-sin-test** — enqueue sin guarda de selección: un fallo de downloads_enqueue_hf que llega tras cambiar de fila se muestra en el panel del otro modelo (minor) (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | a8a00bbfcd48fffa8 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-02 | 1 | a0912f1546d1bce2c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 panel de detalle con cabecera, etiquetas, Tu equipo, filas de variante con meter y boton primario en la recomendada
+- C1 · reviewer · T6 cumple CA8 y CA11 con tests y gate verde, pero el td de cuantizacion con display:flex rompe la tarjeta de variante
+- C2 · developer · T6 ciclo 2: .variant-quant pasa a div dentro del td para no cambiar el display de la celda (#170)
+- C2 · reviewer · Ciclo 2 de T6: corrección de #170 verificada (td sin clase con div.variant-quant) y test celdas_sin_display_propio validado por mutación; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — test celdas_sin_display_propio cruza las clases de los td de VariantRow.svelte con las reglas de explore.css (C1, C2)
+- **csp-estricta** — meter con pseudo-elementos webkit en explore.css, sin atributos style (C1)
+- **limitacion-documentada** — meter solo con appearance sin prefijo y pseudo -webkit-meter-*; valido en WebView2 y WKWebView recientes, verificacion visual en T7 (C1)
+- **tdd-verificado-por-mutacion** — el test de celdas falla al reintroducir class="variant-quant" (u otra clase con display) en un td; #170 cerrado (C2)
+
+### Errores
+
+- **aserto-debil** — celdas_sin_display_propio solo detecta class="..." literal en td, no class={...} ni class: (minor, sin issue) (C1, C2 · #170)
+- **display-en-celda** — .variant-quant cambia el display del td a flex, la celda pierde table-cell y la tarjeta queda desalineada (#170) (C1 · #170)

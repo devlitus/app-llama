@@ -242,7 +242,7 @@ describe("Explore", () => {
     await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
 
     const panel = screen.getByRole("region", { name: "Detalle del modelo" });
-    expect(await within(panel).findByRole("heading", { level: 2 })).toHaveTextContent("open");
+    expect(await within(panel).findByRole("heading", { level: 2 })).toHaveTextContent(/^open$/);
     expect(callsTo(calls, "hf_model_detail")[0].args).toEqual({ repoId: "a/open" });
     expect(rowButton("a/open")).toHaveAttribute("aria-current", "true");
     expect(rowButton("b/other")).not.toHaveAttribute("aria-current");
@@ -264,7 +264,7 @@ describe("Explore", () => {
     await screen.findByRole("heading", { level: 2 });
     await fireEvent.click(rowButton("b/other"));
 
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("other"));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^other$/));
     const details = callsTo(calls, "hf_model_detail");
     expect(details).toHaveLength(2);
     expect(details[1].args).toEqual({ repoId: "b/other" });
@@ -291,7 +291,7 @@ describe("Explore", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const panel = screen.getByRole("region", { name: "Detalle del modelo" });
-    expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent("other");
+    expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^other$/);
     expect(within(panel).queryByText(/open/)).toBeNull();
   });
 

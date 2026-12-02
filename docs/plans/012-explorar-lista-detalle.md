@@ -214,10 +214,10 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** T1, T3, T5
 - **Cubre:** CA8, CA11 (detalle)
 - **Subtareas:**
-  - [ ] T6.1 Cabecera: `p.detail-author` con `splitRepoId(id).author` (si no es nulo), `h2` con `name`, `<ul class="tags" aria-label="Etiquetas">` con `detailTags(info)`. Se conservan el aviso de modelo restringido y "Ninguna cuantización cabe…".
-  - [ ] T6.2 `<section class="machine" aria-label="Tu equipo">` con `h3` "Tu equipo", `budgetLegend(budget)` y "RAM o VRAM aprox. con contexto de N tokens".
-  - [ ] T6.3 `VariantRow` recibe `budget`. Columnas según D5. Cuantización en `span.quant` (`--font-mono`). En la columna de encaje: `fitLabel` con clase `fit-text-<tone>`, `estimateLabel` y, si `fit !== null` y `memoryUsage(...) !== null`, `<meter class="memory-bar fit-<tone>" min="0" max="100" value={percent} aria-label={label}>`. El botón Descargar lleva la clase `button-primary` si `recommended` y `button-secondary` si no.
-  - [ ] T6.4 CSS del `<meter>`: `appearance: none` y pseudo-elementos `::-webkit-meter-bar`, `::-webkit-meter-optimum-value`, `::-webkit-meter-suboptimum-value` y `::-webkit-meter-even-less-good-value` con el color del tono (WebView2 y WKWebView son WebKit/Blink). Además, tabla, etiquetas y recuadro "Tu equipo".
+  - [x] T6.1 Cabecera: `p.detail-author` con `splitRepoId(id).author` (si no es nulo), `h2` con `name`, `<ul class="tags" aria-label="Etiquetas">` con `detailTags(info)`. Se conservan el aviso de modelo restringido y "Ninguna cuantización cabe…".
+  - [x] T6.2 `<section class="machine" aria-label="Tu equipo">` con `h3` "Tu equipo", `budgetLegend(budget)` y "RAM o VRAM aprox. con contexto de N tokens".
+  - [x] T6.3 `VariantRow` recibe `budget`. Columnas según D5. Cuantización en `span.quant` (`--font-mono`). En la columna de encaje: `fitLabel` con clase `fit-text-<tone>`, `estimateLabel` y, si `fit !== null` y `memoryUsage(...) !== null`, `<meter class="memory-bar fit-<tone>" min="0" max="100" value={percent} aria-label={label}>`. El botón Descargar lleva la clase `button-primary` si `recommended` y `button-secondary` si no.
+  - [x] T6.4 CSS del `<meter>`: `appearance: none` y pseudo-elementos `::-webkit-meter-bar`, `::-webkit-meter-optimum-value`, `::-webkit-meter-suboptimum-value` y `::-webkit-meter-even-less-good-value` con el color del tono (WebView2 y WKWebView son WebKit/Blink). Además, tabla, etiquetas y recuadro "Tu equipo".
 - **Tests unitarios** (`ModelDetail.test.ts`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

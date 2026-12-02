@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import appCss from "./app.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
+import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
 function channelToLinear(channel: number): number {
   const c = channel / 255;
@@ -119,5 +120,27 @@ describe("tokens de tema", () => {
     const hex = /#[0-9a-fA-F]{3,8}\b/;
     expect(withoutRootBlock(appCss)).not.toMatch(hex);
     expect(exploreCss).not.toMatch(hex);
+  });
+});
+
+function tableCellSelectors(): string[] {
+  const cellClasses = [...variantRowSource.matchAll(/<td class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/));
+  return ["td", "th", ...cellClasses.map((name) => `.${name}`)];
+}
+
+function selectorsDeclaringDisplay(css: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, , body]) => /(^|[\s;])display\s*:/.test(body))
+    .flatMap(([, selector]) => selector.split(","))
+    .map((selector) => selector.trim());
+}
+
+describe("tabla de variantes", () => {
+  it("celdas_sin_display_propio", () => {
+    const cells = tableCellSelectors();
+    const offenders = selectorsDeclaringDisplay(exploreCss).filter((selector) =>
+      cells.some((cell) => selector.split(/\s+/).pop() === cell),
+    );
+    expect(offenders).toEqual([]);
   });
 });
