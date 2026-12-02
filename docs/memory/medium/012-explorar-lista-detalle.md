@@ -144,3 +144,25 @@ estado: abierto
 
 - **aserto-debil** — celdas_sin_display_propio solo detecta class="..." literal en td, no class={...} ni class: (minor, sin issue) (C1, C2 · #170)
 - **display-en-celda** — .variant-quant cambia el display del td a flex, la celda pierde table-cell y la tarjeta queda desalineada (#170) (C1 · #170)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | afe546dadf0d1b658 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 plan 012: escala de espaciado, barras de scroll integradas, shell a la ventana y Explorar con scroll por columna y apilado por container (solo CSS + tests).
+- C1 · reviewer · T8 plan 012 revisada: tokens de espaciado, barras integradas, shell a la ventana y Explorar con scroll por columna y apilado por container; gate verde, CA14/CA15 automatizables cubiertos, resuelve #167.
+
+### Decisiones
+
+- **aserto-por-identidad** — El punto de apilado 44rem se deriva de flex-basis y gap leidos del CSS; height 100% de .explore resuelve contra el content box de main (item flex estirado), sin desbordamiento. (C1)
+- **fuera-de-alcance-respetado** — Solo CSS y tests; container-type en main no afecta a otras secciones (sin position fixed ni dependencia de ancho intrinseco). (C1)
+
+### Errores
+
+- (ninguno)

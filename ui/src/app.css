@@ -20,6 +20,14 @@
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
   font-family: var(--font-sans);
@@ -31,6 +39,39 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-border-strong);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-border-strong), var(--color-text-muted) 40%);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Chromium >= 121 ignora ::-webkit-scrollbar si el elemento define estas propiedades. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
 }
 
 button:focus-visible,
@@ -59,7 +100,7 @@ select:focus-visible {
 
 .shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
 }
 
 nav {
@@ -92,7 +133,12 @@ nav button[aria-current="page"] {
 
 main {
   flex: 1;
-  padding: 1.5rem;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6);
+  container: content / inline-size;
 }
 
 .field {

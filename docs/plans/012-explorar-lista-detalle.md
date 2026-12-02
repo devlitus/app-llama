@@ -276,22 +276,22 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** T1, T5, T6
 - **Cubre:** CA14, CA15 (parte automatizable) y el issue #167
 - **Subtareas:**
-  - [ ] T8.1 Tests nuevos en `theme.test.ts`, en rojo primero.
+  - [x] T8.1 Tests nuevos en `theme.test.ts`, en rojo primero.
     - Helper local `ruleBody(css, selector)`, que devuelve el cuerpo de la regla de nivel superior cuyo selector coincide exactamente, tras normalizar los espacios.
     - Helper `containerBlock(css)`, que extrae el bloque `@container content (max-width: …) { … }` contando llaves y devuelve el valor de `max-width` y su contenido.
     - El bloque `@container` se quita del CSS antes de buscar reglas de nivel superior, porque la regex de `selectorsDeclaringDisplay` no maneja anidamiento.
-  - [ ] T8.2 Escala `--space-1`…`--space-8` en `:root` de `app.css` (D12).
-  - [ ] T8.3 Barras globales en `app.css` según D12: `::-webkit-scrollbar`, `-track`, `-thumb`, `-thumb:hover` y `-corner`, más el bloque `@supports not selector(::-webkit-scrollbar)` con `scrollbar-width: thin` y `scrollbar-color`.
-  - [ ] T8.4 Marco de la ventana en `app.css`:
+  - [x] T8.2 Escala `--space-1`…`--space-8` en `:root` de `app.css` (D12).
+  - [x] T8.3 Barras globales en `app.css` según D12: `::-webkit-scrollbar`, `-track`, `-thumb`, `-thumb:hover` y `-corner`, más el bloque `@supports not selector(::-webkit-scrollbar)` con `scrollbar-width: thin` y `scrollbar-color`.
+  - [x] T8.4 Marco de la ventana en `app.css`:
     - `.shell` con `height: 100vh`.
     - `main` con `min-width: 0`, `min-height: 0`, `overflow-y: auto`, `box-sizing: border-box`, `padding: var(--space-6)` y `container: content / inline-size`.
-  - [ ] T8.5 Disposición de Explorar en `explore.css`, según D12:
+  - [x] T8.5 Disposición de Explorar en `explore.css`, según D12:
     - `main:has(> .explore) { overflow: hidden; }`.
     - `.explore` con `height: 100%`, `min-height: 0`, `flex-wrap: nowrap`, `align-items: stretch` y `gap: var(--space-7)`.
     - Columnas con `box-sizing: border-box`, `min-height: 0`, `overflow-y: auto` y `scrollbar-gutter: stable`.
     - Se eliminan los `max-height: calc(100vh - 2rem)` y el `@media (max-width: 760px)`.
     - Se añade `@container content (max-width: 44rem)`, con `.explore` en columna, `overflow-y: auto` y `scrollbar-gutter: stable`, y las columnas con `flex: 0 0 auto` y `overflow: visible`.
-  - [ ] T8.6 Espaciado de Explorar con la tabla de D12: cabecera, buscador, columnas, filas, tarjetas de variante y botón Descargar (`white-space: nowrap`, `min-width: 7.5rem`). Los márgenes, paddings y gaps restantes de `explore.css` pasan a tokens.
+  - [x] T8.6 Espaciado de Explorar con la tabla de D12: cabecera, buscador, columnas, filas, tarjetas de variante y botón Descargar (`white-space: nowrap`, `min-width: 7.5rem`). Los márgenes, paddings y gaps restantes de `explore.css` pasan a tokens.
 - **Tests unitarios** (`theme.test.ts`; sin red, reloj ni aleatoriedad; CSS importado con `?raw`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
