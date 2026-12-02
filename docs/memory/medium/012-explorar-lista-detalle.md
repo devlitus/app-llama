@@ -1,0 +1,29 @@
+---
+schema: memoria-plan/2
+plan: 012-explorar-lista-detalle
+estado: abierto
+---
+
+# Memoria del plan 012-explorar-lista-detalle
+
+## T1
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | aa289d9a35a0caa52 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T1 tokens de tema, tema oscuro global, barra lateral con tokens y theme.test.ts con contrastes; gate verde.
+- C1 · reviewer · T1 tokens D7, tema oscuro global, foco visible, botones base y nav a 44 px; gate verde; desviacion de vite.config verificada como necesaria
+
+### Decisiones
+
+- **aserto-por-identidad** — tokens_definidos_con_su_valor usa toEqual sobre todos los tokens hex, asi que detecta tokens de mas o con otro valor (C1)
+- **limitacion-documentada** — test.css.include en vite.config.ts es necesario: sin el, app.css?raw llega vacio y 8 de 11 tests de theme.test.ts fallan (verificado con config temporal) (C1)
+
+### Errores
+
+- (ninguno)

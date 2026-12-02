@@ -90,15 +90,15 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 ## Tareas
 
 ### T1 — Tokens de tema, tema oscuro y barra lateral
-- **Ficheros/módulos:** `ui/src/app.css`, `ui/src/theme.test.ts` (nuevo).
+- **Ficheros/módulos:** `ui/src/app.css`, `ui/src/theme.test.ts` (nuevo), `ui/src/lib/hf/explore.css` (nuevo, vacío), `ui/vite.config.ts` (`test.css.include` para que Vitest sirva el CSS con `?raw`; desviación aceptada en revisión).
 - **Depende de:** —
 - **Cubre:** CA10, CA13
 - **Subtareas:**
-  - [ ] T1.1 Test `theme.test.ts`: importa `./app.css?raw` y `./lib/hf/explore.css?raw` (el segundo se crea vacío en esta tarea). Incluye una función local `contrastRatio(hexA, hexB)` según la fórmula de luminancia relativa de WCAG 2.x y extrae los tokens con `/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g`.
-  - [ ] T1.2 Bloque `:root` con los tokens de D7, `color-scheme: dark`, `body` con `--color-bg`/`--color-text`/`--font-sans`.
-  - [ ] T1.3 Sustituir los colores fijos (`.field-error`, `.log-line.stderr`, `.badge-*`, `.message-user`, `.log-console` font) por tokens.
-  - [ ] T1.4 `nav`: fondo `--color-surface`, borde `--color-border`, botones con `min-height: 44px` y radio `--radius-sm`, activo (`aria-current="page"`) con fondo `color-mix` del acento y texto `--color-text`, foco visible con `outline` de acento.
-  - [ ] T1.5 Clases base reutilizables: `button-primary` (fondo acento, texto `--color-on-accent`), `button-secondary`, foco visible en `button`, `input`, `select`.
+  - [x] T1.1 Test `theme.test.ts`: importa `./app.css?raw` y `./lib/hf/explore.css?raw` (el segundo se crea vacío en esta tarea). Incluye una función local `contrastRatio(hexA, hexB)` según la fórmula de luminancia relativa de WCAG 2.x y extrae los tokens con `/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g`.
+  - [x] T1.2 Bloque `:root` con los tokens de D7, `color-scheme: dark`, `body` con `--color-bg`/`--color-text`/`--font-sans`.
+  - [x] T1.3 Sustituir los colores fijos (`.field-error`, `.log-line.stderr`, `.badge-*`, `.message-user`, `.log-console` font) por tokens.
+  - [x] T1.4 `nav`: fondo `--color-surface`, borde `--color-border`, botones con `min-height: 44px` y radio `--radius-sm`, activo (`aria-current="page"`) con fondo `color-mix` del acento y texto `--color-text`, foco visible con `outline` de acento.
+  - [x] T1.5 Clases base reutilizables: `button-primary` (fondo acento, texto `--color-on-accent`), `button-secondary`, foco visible en `button`, `input`, `select`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
