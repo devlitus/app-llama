@@ -48,3 +48,25 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — faltan los casos de la tabla splitRepoId("") y resultSubtitle(id sin autor, gguf null); nombres de test difieren del plan (minor) (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | a2f3f51087f8aebd1 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 detailTags y memoryUsage en view-model.ts con 11 tests del plan; gate verde
+- C1 · reviewer · T3 detailTags y memoryUsage conformes al plan; 11 tests del plan en verde, gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — cada rama de memoryUsage (unificada, VRAM, RAM, sin base, base 0, tope) tiene test propio (C1)
+- **tdd-verificado-por-mutacion** — sin rojo previo, se razonan mutantes: floor, sin tope y >=100 caen; Math.ceil y base RAM en unificada sobreviven (C1)
+
+### Errores
+
+- **aserto-debil** — ningun test tiene fraccion < 0,5 (Math.ceil pasa, test.ts:316) y memory_usage_unified usa gpu = ram (test.ts:293); minor (C1)

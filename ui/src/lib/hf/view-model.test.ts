@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { FitHint, MemoryBudget, ModelSummary, SearchItem } from "./types";
+import type { FitHint, MemoryBudget, MemoryEstimate, ModelInfo, ModelSummary, SearchItem } from "./types";
 import {
   budgetLegend,
+  detailTags,
   estimateLabel,
   fitHintBadge,
   fitHintTitle,
@@ -12,6 +13,7 @@ import {
   formatCount,
   fitTone,
   formatGiB,
+  memoryUsage,
   resultSubtitle,
   searchRowLabel,
   splitRepoId,
@@ -226,5 +228,110 @@ describe("searchRowLabel", () => {
     expect(searchRowLabel({ model: MODEL, hint })).toBe(
       "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes",
     );
+  });
+});
+
+const INFO: ModelInfo = {
+  id: "acme/model-GGUF",
+  gated: "Open",
+  downloads: 10,
+  likes: 1,
+  gguf: { total: null, architecture: "llama", context_length: 32768 },
+  license: "apache-2.0",
+  sha: null,
+};
+
+describe("detailTags", () => {
+  it("detail_tags_known", () => {
+    expect(detailTags(INFO)).toEqual([
+      "Arquitectura llama",
+      "Contexto 32768 tokens",
+      "Licencia apache-2.0",
+      "10 descargas",
+      "1 likes",
+    ]);
+  });
+
+  it("detail_tags_unknown", () => {
+    const info: ModelInfo = { ...INFO, gguf: null, license: null, downloads: 12_345, likes: 0 };
+    expect(detailTags(info)).toEqual([
+      "Arquitectura desconocida",
+      "Contexto desconocido",
+      "Licencia desconocida",
+      "12,3 mil descargas",
+      "0 likes",
+    ]);
+  });
+});
+
+describe("memoryUsage", () => {
+  const estimate = (bytes: number): MemoryEstimate => ({ bytes, kv_included: true });
+  const budget = (overrides: Partial<MemoryBudget>): MemoryBudget => ({
+    gpu_bytes: null,
+    ram_bytes: null,
+    unified: false,
+    usable_percent: 80,
+    ...overrides,
+  });
+
+  it("memory_usage_vram", () => {
+    const b = budget({ gpu_bytes: 20_615_843_021, ram_bytes: 27_487_790_694 });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 32,
+      label: "32 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_ram_only", () => {
+    const b = budget({ ram_bytes: 27_487_790_694 });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 24,
+      label: "24 % de la RAM utilizable",
+    });
+  });
+
+  it("memory_usage_unified", () => {
+    const b = budget({ gpu_bytes: 13_743_895_347, ram_bytes: 13_743_895_347, unified: true });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 48,
+      label: "48 % de la memoria utilizable",
+    });
+  });
+
+  it("memory_usage_capped", () => {
+    const b = budget({ gpu_bytes: 20_615_843_021 });
+    expect(memoryUsage(estimate(52_761_967_679), b)).toEqual({
+      percent: 100,
+      label: "Supera la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_exact_fit", () => {
+    expect(memoryUsage(estimate(200), budget({ gpu_bytes: 200 }))).toEqual({
+      percent: 100,
+      label: "100 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_rounds_half_up", () => {
+    expect(memoryUsage(estimate(1), budget({ gpu_bytes: 200 }))).toEqual({
+      percent: 1,
+      label: "1 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_zero_bytes", () => {
+    expect(memoryUsage(estimate(0), budget({ gpu_bytes: 200 }))).toEqual({
+      percent: 0,
+      label: "0 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_unknown_budget", () => {
+    expect(memoryUsage(estimate(200), budget({}))).toBeNull();
+  });
+
+  it("memory_usage_zero_base", () => {
+    expect(memoryUsage(estimate(200), budget({ gpu_bytes: 0 }))).toBeNull();
   });
 });

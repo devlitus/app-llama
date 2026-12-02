@@ -143,8 +143,8 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** T2 (mismo fichero; evita conflictos)
 - **Cubre:** CA8 (lógica)
 - **Subtareas:**
-  - [ ] T3.1 `detailTags(info: ModelInfo): string[]` → `["Arquitectura <a>" | "Arquitectura desconocida", "Contexto <n> tokens" | "Contexto desconocido", "Licencia <l>" | "Licencia desconocida", "<formatCount> descargas", "<formatCount> likes"]`. El contexto va como entero sin separadores.
-  - [ ] T3.2 `memoryUsage(estimate: MemoryEstimate, budget: MemoryBudget): { percent: number; label: string } | null` según D6. La base y el texto son: memoria unificada (`unified && gpu_bytes !== null`) → "memoria utilizable"; `gpu_bytes !== null` → "VRAM utilizable"; `ram_bytes !== null` → "RAM utilizable"; si no hay ninguna, o la base es ≤ 0, devuelve `null`. `raw = Math.round(bytes * 100 / base)`, `percent = Math.min(100, raw)` y `label = raw > 100 ? "Supera la <base>" : "<percent> % de la <base>"`.
+  - [x] T3.1 `detailTags(info: ModelInfo): string[]` → `["Arquitectura <a>" | "Arquitectura desconocida", "Contexto <n> tokens" | "Contexto desconocido", "Licencia <l>" | "Licencia desconocida", "<formatCount> descargas", "<formatCount> likes"]`. El contexto va como entero sin separadores.
+  - [x] T3.2 `memoryUsage(estimate: MemoryEstimate, budget: MemoryBudget): { percent: number; label: string } | null` según D6. La base y el texto son: memoria unificada (`unified && gpu_bytes !== null`) → "memoria utilizable"; `gpu_bytes !== null` → "VRAM utilizable"; `ram_bytes !== null` → "RAM utilizable"; si no hay ninguna, o la base es ≤ 0, devuelve `null`. `raw = Math.round(bytes * 100 / base)`, `percent = Math.min(100, raw)` y `label = raw > 100 ? "Supera la <base>" : "<percent> % de la <base>"`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

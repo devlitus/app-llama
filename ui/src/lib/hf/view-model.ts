@@ -4,6 +4,7 @@ import type {
   FitHint,
   MemoryBudget,
   MemoryEstimate,
+  ModelInfo,
   ModelSummary,
   SearchItem,
   TokenStatus,
@@ -100,6 +101,38 @@ export function budgetLegend(budget: MemoryBudget): string {
     return `Comparado con ${formatGiB(gpu_bytes)} de VRAM utilizables (${share}); RAM desconocida`;
   }
   return "No se pudo detectar la memoria del equipo";
+}
+
+export function detailTags({ gguf, license, downloads, likes }: ModelInfo): string[] {
+  const architecture = gguf?.architecture;
+  const context = gguf?.context_length;
+  return [
+    architecture ? `Arquitectura ${architecture}` : "Arquitectura desconocida",
+    context != null ? `Contexto ${context} tokens` : "Contexto desconocido",
+    license ? `Licencia ${license}` : "Licencia desconocida",
+    `${formatCount(downloads)} descargas`,
+    `${formatCount(likes)} likes`,
+  ];
+}
+
+export interface MemoryUsage {
+  percent: number;
+  label: string;
+}
+
+function usageBase({ gpu_bytes, ram_bytes, unified }: MemoryBudget): { bytes: number; name: string } | null {
+  if (unified && gpu_bytes !== null) return { bytes: gpu_bytes, name: "memoria utilizable" };
+  if (gpu_bytes !== null) return { bytes: gpu_bytes, name: "VRAM utilizable" };
+  if (ram_bytes !== null) return { bytes: ram_bytes, name: "RAM utilizable" };
+  return null;
+}
+
+export function memoryUsage(estimate: MemoryEstimate, budget: MemoryBudget): MemoryUsage | null {
+  const base = usageBase(budget);
+  if (base === null || base.bytes <= 0) return null;
+  const raw = Math.round((estimate.bytes * 100) / base.bytes);
+  const percent = Math.min(100, raw);
+  return { percent, label: raw > 100 ? `Supera la ${base.name}` : `${percent} % de la ${base.name}` };
 }
 
 const TOKEN_FORMAT = /^hf_[A-Za-z0-9]{30,}$/;
