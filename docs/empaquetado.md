@@ -26,8 +26,8 @@
 
 Fichero: `.github/workflows/release.yml`.
 
-- **Disparadores:** `pull_request` filtrado por paths (el propio workflow, `src-tauri/tauri*.conf.json`, iconos y los scripts de empaquetado, firma, artefactos y tag) y `push` de tags `v*`. En los PR es un ensayo sin firma; en los tags `v*` es el mismo job de build.
-- **Job `build`** (matriz, `fail-fast: false`):
+- **Disparadores:** `pull_request` filtrado por paths (el propio workflow, `src-tauri/tauri*.conf.json`, iconos y los scripts de empaquetado, firma, artefactos y tag) y `push` de tags `v*`. En los PR es un ensayo sin firma solo de Windows: el runner hospedado de macOS se quedaba en cola y bloqueaba las PR, así que macOS se construye solo en los tags `v*` (plan 013). En los tags `v*` el job de build construye Windows y macOS.
+- **Job `build`** (matriz, `fail-fast: false`): `strategy.matrix.include` se calcula con `fromJSON` según `github.event_name`: `pull_request` → solo `windows-latest`; cualquier otro evento (tags `v*`) → `windows-latest` y `macos-latest`. No se usa `if` porque `matrix` no está disponible en `jobs.<id>.if` y un `if` por paso no evita pedir el runner.
   - `windows-latest`: genera los instaladores `.msi` y `.exe` (NSIS).
   - `macos-latest`: añade los targets `aarch64-apple-darwin` y `x86_64-apple-darwin`, compila con `--target universal-apple-darwin`, comprueba con `lipo` que cada binario de la `.app` contiene `x86_64` y `arm64`, y verifica la firma con `codesign`.
   - En ambas: validación con `scripts/check-bundle.mjs`, build con `tauri-apps/tauri-action@v1`, selección de instaladores con `scripts/release-artifacts.mjs select` y subida como artefacto `instaladores-<plataforma>`.
@@ -73,7 +73,7 @@ La firma es opcional y solo se intenta en los tags `v*`; en los PR los pasos de 
 
 En macOS firmado, el job comprueba `Authority=Developer ID Application` con `codesign -dv`. Si además hay notarización, comprueba con `spctl -a -vv -t install` que el `.dmg` es `accepted` con `source=Notarized Developer ID`.
 
-**Aviso:** la ruta firmada no se ha podido probar sin certificados reales. Solo están verificados el ensayo en PR y los tags sin secretos (T11). El primer build firmado puede requerir ajustes; si `APPLE_SIGNING_IDENTITY` del entorno no sustituye al `"-"` de `tauri.macos.conf.json`, el plan alternativo es generar un `--config` con la identidad, como ya se hace en Windows.
+**Aviso:** la ruta firmada no se ha podido probar sin certificados reales. El build de macOS (universal, `lipo`, `codesign` ad hoc) solo se verifica en los tags `v*`; el ensayo de PR cubre solo Windows. El primer build firmado puede requerir ajustes; si `APPLE_SIGNING_IDENTITY` del entorno no sustituye al `"-"` de `tauri.macos.conf.json`, el plan alternativo es generar un `--config` con la identidad, como ya se hace en Windows.
 
 ## Publicar una versión
 

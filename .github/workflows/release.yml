@@ -77,14 +77,10 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
+      # En los PR solo Windows: el runner hospedado de macOS se queda en cola (plan 013).
+      # En los tags v* se construyen las dos plataformas.
       matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-            args: ""
-          - os: macos-latest
-            platform: macos
-            args: "--target universal-apple-darwin"
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"windows-latest","platform":"windows","args":""}]' || '[{"os":"windows-latest","platform":"windows","args":""},{"os":"macos-latest","platform":"macos","args":"--target universal-apple-darwin"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
