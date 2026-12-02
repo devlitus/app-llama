@@ -2,6 +2,7 @@ use app_llama_core::config::SettingsStore;
 use tauri::Manager;
 
 mod commands;
+mod window;
 
 pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     builder.invoke_handler(tauri::generate_handler![
@@ -86,6 +87,7 @@ pub fn run() -> Result<(), tauri::Error> {
             app.manage(library);
             app.manage(profiles);
             app.manage(server);
+            window::fit_main_window(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())?
@@ -197,6 +199,22 @@ mod tests {
             );
         }
         assert!(!csp.contains("'unsafe-inline'"));
+    }
+
+    #[test]
+    fn ventana_por_defecto_y_minimos() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).expect("json válido");
+        let window = config
+            .pointer("/app/windows")
+            .and_then(serde_json::Value::as_array)
+            .and_then(|windows| windows.iter().find(|w| w["label"] == "main"))
+            .expect("la ventana main existe");
+        assert_eq!(window["width"], 1600);
+        assert_eq!(window["height"], 1000);
+        assert_eq!(window["minWidth"], 1024);
+        assert_eq!(window["minHeight"], 600);
+        assert_eq!(window["center"], true);
     }
 
     #[test]

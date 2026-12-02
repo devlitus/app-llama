@@ -338,11 +338,11 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** T8
 - **Cubre:** CA16, CA17 (parte automatizable)
 - **Subtareas:**
-  - [ ] T9.1 Tests nuevos en `theme.test.ts`, en rojo primero. Reutilizan `ruleBody`, `appTopLevel` y `declaredPx`. Si hace falta, se añade un helper local `resolvePx(css, value)` que resuelve `var(--space-N)` y `Npx` a píxeles con los tokens de `:root`.
-  - [ ] T9.2 `app.css`: tokens `--focus-ring-width`, `--focus-ring-offset` y `--focus-ring-space` en `:root` (D13), y la regla `button:focus-visible, input:focus-visible, select:focus-visible` pasa a usarlos. El aspecto no cambia (2 px + 2 px).
-  - [ ] T9.3 `explore.css`: `.explore-list` añade `padding-inline-start: var(--focus-ring-space)` y `padding-block-start: var(--focus-ring-space)`. Se conservan `padding-inline-end` y `padding-block-end` de T8.
-  - [ ] T9.4 `tauri.conf.json`: la ventana `main` pasa a `"width": 1600`, `"height": 1000`, `"center": true`, `"minWidth": 1024` y `"minHeight": 600`. Test `ventana_por_defecto_y_minimos` en el módulo `tests` de `lib.rs`, con el mismo patrón que `csp_no_permite_http_directo` (`include_str!` + `serde_json`).
-  - [ ] T9.5 `window.rs`:
+  - [x] T9.1 Tests nuevos en `theme.test.ts`, en rojo primero. Reutilizan `ruleBody`, `appTopLevel` y `declaredPx`. Si hace falta, se añade un helper local `resolvePx(css, value)` que resuelve `var(--space-N)` y `Npx` a píxeles con los tokens de `:root`.
+  - [x] T9.2 `app.css`: tokens `--focus-ring-width`, `--focus-ring-offset` y `--focus-ring-space` en `:root` (D13), y la regla `button:focus-visible, input:focus-visible, select:focus-visible` pasa a usarlos. El aspecto no cambia (2 px + 2 px).
+  - [x] T9.3 `explore.css`: `.explore-list` añade `padding-inline-start: var(--focus-ring-space)` y `padding-block-start: var(--focus-ring-space)`. Se conservan `padding-inline-end` y `padding-block-end` de T8.
+  - [x] T9.4 `tauri.conf.json`: la ventana `main` pasa a `"width": 1600`, `"height": 1000`, `"center": true`, `"minWidth": 1024` y `"minHeight": 600`. Test `ventana_por_defecto_y_minimos` en el módulo `tests` de `lib.rs`, con el mismo patrón que `csp_no_permite_http_directo` (`include_str!` + `serde_json`).
+  - [x] T9.5 `window.rs`:
     - `pub(crate) fn exceeds_work_area(outer: PhysicalSize<u32>, work_area: PhysicalSize<u32>) -> bool`, que da `outer.width > work_area.width || outer.height > work_area.height`.
     - `pub(crate) fn fit_main_window<R: Runtime>(app: &AppHandle<R>)`. Obtiene `get_webview_window("main")`, `current_monitor()`, `outer_size()` y `work_area().size`, y llama a `maximize()` si `exceeds_work_area` da `true`. Cualquier `Err` o `None` termina sin hacer nada, sin `unwrap` ni `expect` y sin propagar el error.
     - Se llama al final de `setup` en `run()`, antes de `Ok(())`. `register()` no cambia, así que los tests de IPC con `mock_builder` no lo ejecutan.

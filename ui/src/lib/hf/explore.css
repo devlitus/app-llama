@@ -97,6 +97,8 @@ main:has(> .explore) {
   min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
+  padding-inline-start: var(--focus-ring-space);
+  padding-block-start: var(--focus-ring-space);
   padding-inline-end: var(--space-4);
   padding-block-end: var(--space-4);
 }

@@ -166,3 +166,27 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | af8fe7016fedb7704 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 foco sin recorte (tokens y padding de la lista) y ventana 1600x1000 con ajuste al área útil
+- C1 · reviewer · T9 aprobada; tokens de foco, padding de la lista, ventana 1600x1000 y fit_main_window con unidades físicas coherentes; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — ruleBody de theme.test.ts ignora comentarios en el selector, porque el comentario previo al @supports se pegaba a la regla de foco (C1)
+- **fuera-de-alcance-respetado** — restaurar desde maximizado en pantalla pequeña puede devolver la ventana de 1600x1000 con la barra fuera; se verifica en T7.9 (C1)
+- **limitacion-documentada** — fit_main_window sin test unitario (monitor real); la decisión pura exceeds_work_area tiene 6 tests y T7.9 cubre el resto (C1)
+- **refactor-equivalente** — ruleBody quita comentarios /* */ del selector; solo amplía coincidencias, no debilita tests previos (C1)
+
+### Errores
+
+- (ninguno)

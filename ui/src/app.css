@@ -28,6 +28,9 @@
   --space-6: 24px;
   --space-7: 32px;
   --space-8: 48px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-space: calc(var(--focus-ring-width) + var(--focus-ring-offset));
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
   font-family: var(--font-sans);
@@ -77,8 +80,8 @@ body {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .button-primary {

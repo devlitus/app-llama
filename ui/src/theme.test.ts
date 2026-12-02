@@ -177,7 +177,7 @@ function extractAtBlock(css: string, headerPattern: RegExp): AtBlock | null {
 function ruleBody(css: string, selector: string): string {
   const wanted = normalizeSpaces(selector);
   for (const [, rawSelector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-    if (normalizeSpaces(rawSelector) === wanted) return normalizeSpaces(body);
+    if (normalizeSpaces(rawSelector.replace(/\/\*[\s\S]*?\*\//g, "")) === wanted) return normalizeSpaces(body);
   }
   return "";
 }
@@ -301,5 +301,43 @@ describe("respiro visual y barras de scroll", () => {
     const body = ruleBody(explore.rest, ".variant-action .button-primary, .variant-action .button-secondary");
     expect(body).toContain("white-space: nowrap");
     expect(body).toContain("min-width: 7.5rem");
+  });
+  it("tokens_de_anillo_de_foco", () => {
+    expect(appCss).toContain("--focus-ring-width: 2px;");
+    expect(appCss).toContain("--focus-ring-offset: 2px;");
+    expect(appCss).toContain("--focus-ring-space: calc(var(--focus-ring-width) + var(--focus-ring-offset));");
+  });
+
+  it("foco_global_usa_los_tokens", () => {
+    const focus = ruleBody(appTopLevel, "button:focus-visible, input:focus-visible, select:focus-visible");
+    expect(focus).toContain("outline: var(--focus-ring-width) solid var(--color-accent)");
+    expect(focus).toContain("outline-offset: var(--focus-ring-offset)");
+    expect(focus).not.toContain("2px");
+  });
+
+  it("lista_reserva_el_anillo_de_foco", () => {
+    const list = ruleBody(explore.rest, ".explore-list");
+    expect(list).toContain("padding-inline-start: var(--focus-ring-space)");
+    expect(list).toContain("padding-block-start: var(--focus-ring-space)");
+  });
+
+  it("lados_finales_cubren_el_anillo", () => {
+    const ringSpace = declaredPx(appCss, "focus-ring-width") + declaredPx(appCss, "focus-ring-offset");
+    const list = ruleBody(explore.rest, ".explore-list");
+    const detail = ruleBody(explore.rest, ".explore-detail");
+    const declared = [
+      [list, "padding-inline-end"],
+      [list, "padding-block-end"],
+      [detail, "padding"],
+    ].map(([body, property]) => {
+      const token = new RegExp(String.raw`(?:^|[\s;])${property}:\s*var\(--(space-\d)\)`).exec(body);
+      return declaredPx(appCss, token?.[1] ?? "");
+    });
+    expect(declared).toEqual([16, 16, 24]);
+    for (const px of declared) expect(px).toBeGreaterThanOrEqual(ringSpace);
+  });
+
+  it("explore_sin_outline_propio", () => {
+    expect(exploreCss).not.toMatch(/\boutline(-offset)?\s*:/);
   });
 });
