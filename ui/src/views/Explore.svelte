@@ -6,6 +6,7 @@
   import ModelDetail from "../lib/hf/ModelDetail.svelte";
   import type { DownloadRequest, SortBy } from "../lib/hf/types";
   import { sectionLabel, type SectionId } from "../lib/navigation";
+  import "../lib/hf/explore.css";
 
   interface Props {
     onNavigate?: (id: SectionId) => void;
@@ -77,7 +78,7 @@
 
   <ul>
     {#each explore.items as item (item.model.id)}
-      <li><ModelCard {item} onOpen={(repoId) => (openRepoId = repoId)} /></li>
+      <li><ModelCard {item} selected={item.model.id === openRepoId} onSelect={(repoId) => (openRepoId = repoId)} /></li>
     {/each}
   </ul>
 

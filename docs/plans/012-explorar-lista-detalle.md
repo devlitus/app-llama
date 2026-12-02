@@ -165,10 +165,10 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** T1, T2
 - **Cubre:** CA5, CA11 (fila)
 - **Subtareas:**
-  - [ ] T4.1 Props `{ item, selected?: boolean, onSelect?: (repoId) => void }`. `<button type="button" class="result-row" aria-label={searchRowLabel(item)} aria-current={selected ? "true" : undefined}>`.
-  - [ ] T4.2 Contenido: `.fit-dot.fit-<tone>` (`aria-hidden="true"`, `title={fitHintTitle(hint)}`) solo si `fitTone(hint?.fit ?? null) !== null`; `strong` con `splitRepoId(id).name` y elipsis CSS; subtítulo `resultSubtitle`, si no está vacío; a la derecha, `formatCount(downloads)` y `formatCount(likes)` con iconos SVG `aria-hidden`; `.badge` "Restringido" si `gated !== "Open"`.
-  - [ ] T4.3 CSS de la fila en `explore.css` (solo `var(--…)`): `min-height: 44px`, hover, `[aria-current="true"]` con borde o fondo de acento, `text-overflow: ellipsis`.
-  - [ ] T4.4 `Explore.svelte` pasa `onSelect` (por ahora abre el detalle como antes) e importa `explore.css`.
+  - [x] T4.1 Props `{ item, selected?: boolean, onSelect?: (repoId) => void }`. `<button type="button" class="result-row" aria-label={searchRowLabel(item)} aria-current={selected ? "true" : undefined}>`.
+  - [x] T4.2 Contenido: `.fit-dot.fit-<tone>` (`aria-hidden="true"`, `title={fitHintTitle(hint)}`) solo si `fitTone(hint?.fit ?? null) !== null`; `strong` con `splitRepoId(id).name` y elipsis CSS; subtítulo `resultSubtitle`, si no está vacío; a la derecha, `formatCount(downloads)` y `formatCount(likes)` con iconos SVG `aria-hidden`; `.badge` "Restringido" si `gated !== "Open"`.
+  - [x] T4.3 CSS de la fila en `explore.css` (solo `var(--…)`): `min-height: 44px`, hover, `[aria-current="true"]` con borde o fondo de acento, `text-overflow: ellipsis`.
+  - [x] T4.4 `Explore.svelte` pasa `onSelect` (por ahora abre el detalle como antes) e importa `explore.css`.
 - **Tests unitarios** (`ModelCard.test.ts`, salvo los indicados):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

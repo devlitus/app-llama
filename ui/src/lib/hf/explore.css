@@ -1,0 +1,75 @@
+.result-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.result-row:hover {
+  border-color: var(--color-border-strong);
+}
+
+.result-row[aria-current="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+}
+
+.result-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.result-main strong,
+.result-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-subtitle {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.result-counts {
+  display: flex;
+  gap: 0.75rem;
+  flex: 0 0 auto;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.result-count {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.fit-dot {
+  flex: 0 0 auto;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.fit-dot.fit-gpu {
+  background: var(--color-fit-gpu);
+}
+
+.fit-dot.fit-ram {
+  background: var(--color-fit-ram);
+}
+
+.fit-dot.fit-nofit {
+  background: var(--color-fit-nofit);
+}

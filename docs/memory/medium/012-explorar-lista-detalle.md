@@ -70,3 +70,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — ningun test tiene fraccion < 0,5 (Math.ceil pasa, test.ts:316) y memory_usage_unified usa gpu = ram (test.ts:293); minor (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | a75d8ecea820985a4 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 fila compacta ModelCard (props selected/onSelect, punto de encaje, contadores con glifos aria-hidden), CSS con tokens y tests adaptados.
+- C1 · reviewer · T4 fila compacta ModelCard revisada; CA5 y CA11 (fila) cubiertos por 10 tests, gate verde, sin hallazgos
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests de Explore que buscaban el id por texto pasan a ByRole button con nombre anclado ^id, sin debilitar la intención (C1)
+- **fuera-de-alcance-respetado** — Explore.svelte solo cambia props e import de explore.css; la estructura queda para T5 (C1)
+- **tdd-verificado-por-mutacion** — Tests nuevos ejecutados en rojo (10 fallos) antes de implementar. (C1)
+
+### Errores
+
+- (ninguno)

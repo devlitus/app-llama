@@ -69,13 +69,13 @@ describe("Explore", () => {
     await search("llama");
 
     const cards = await screen.findAllByRole("listitem");
-    const gpu = within(cards[0]).getByText("≈ Cabe en GPU");
+    const gpu = cards[0].querySelector(".fit-dot.fit-gpu");
     expect(gpu).toHaveAttribute(
       "title",
       "Orientativa: estimada para una cuantización Q4_K_M típica (≈ 6,0 GiB)",
     );
-    expect(within(cards[1]).getByText("≈ No cabe")).toBeInTheDocument();
-    expect(within(cards[2]).queryByText(/≈/)).toBeNull();
+    expect(cards[1].querySelector(".fit-dot.fit-nofit")).not.toBeNull();
+    expect(cards[2].querySelector(".fit-dot")).toBeNull();
     expect(callsTo(calls, "hf_search")).toHaveLength(1);
   });
 
@@ -88,7 +88,8 @@ describe("Explore", () => {
     await search("llama");
 
     const card = await screen.findByRole("listitem");
-    expect(within(card).queryByText(/≈/)).toBeNull();
+    expect(card.querySelector(".fit-dot")).toBeNull();
+    expect(within(card).getByRole("button").getAttribute("aria-label")).not.toContain("≈");
   });
 
   it("explorar_sort_change_replaces_results", async () => {
@@ -98,11 +99,11 @@ describe("Explore", () => {
     render(Explore);
 
     await search("llama");
-    await screen.findByText("downloads/only");
+    await screen.findByRole("button", { name: /^downloads\/only,/ });
     await fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "likes" } });
 
-    expect(await screen.findByText("likes/only")).toBeInTheDocument();
-    expect(screen.queryByText("downloads/only")).toBeNull();
+    expect(await screen.findByRole("button", { name: /^likes\/only,/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^downloads\/only,/ })).toBeNull();
     expect(callsTo(calls, "hf_search")[1].args).toEqual({ query: "llama", sort: "likes" });
   });
 
@@ -171,7 +172,7 @@ describe("Explore", () => {
     failing = false;
     await fireEvent.click(retry);
 
-    expect(await screen.findByText("a/ok")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^a\/ok,/ })).toBeInTheDocument();
     expect(screen.queryByText("Sin conexión con Hugging Face")).toBeNull();
     const searches = callsTo(calls, "hf_search");
     expect(searches).toHaveLength(2);
@@ -268,7 +269,7 @@ describe("Explore", () => {
     await fireEvent.input(box, { target: { value: "qwen" } });
     await fireEvent.keyDown(box, { key: "Enter" });
 
-    await screen.findByText("a/1");
+    await screen.findByRole("button", { name: /^a\/1,/ });
     expect(callsTo(calls, "hf_search")).toHaveLength(1);
     expect(callsTo(calls, "hf_search")[0].args).toEqual({ query: "qwen", sort: "downloads" });
   });
