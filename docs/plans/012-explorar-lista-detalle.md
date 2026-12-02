@@ -190,10 +190,10 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** T4
 - **Cubre:** CA1, CA2, CA3, CA4, CA6, CA7, CA9, CA11 (vista), CA12 (CSS)
 - **Subtareas:**
-  - [ ] T5.1 Estructura: `.explore` (flex, `flex-wrap: wrap`) con dos columnas. `.explore-list` (`flex: 1 1 18rem`) contiene: cabecera (`h1` + `label` "Ordenar" con `select aria-label="Ordenar por"`), campo de búsqueda con el botón de lupa (D4), un alert con "Reintentar", el estado inicial, "Sin resultados", "Buscando…" (si `loading` y no hay elementos), `<ul aria-label="Resultados">`, la leyenda (`<p class="fit-legend">` con `fitLabel` de cada valor) y "Cargar más". `section.explore-detail` (`aria-label="Detalle del modelo"`, `flex: 2 1 24rem`) contiene: el estado vacío o, dentro de `{#key selectedRepoId}`, `ModelDetail` y encima el `role=alert` de `downloadError`.
-  - [ ] T5.2 Selección según D2: se elimina `closeDetail` y el botón "Volver", y `select(repoId)` limpia `downloadError`.
-  - [ ] T5.3 CSS: cabecera, campo con lupa (≥ 44 px), columnas con scroll independiente en modo ancho, apilado al envolver, leyenda y botón "Cargar más" secundario.
-  - [ ] T5.4 Reescribir `explorar_open_detail_and_back` como `explorar_seleccion_muestra_detalle` y acotar las consultas de `listitem` a `within(getByRole("list", { name: "Resultados" }))`.
+  - [x] T5.1 Estructura: `.explore` (flex, `flex-wrap: wrap`) con dos columnas. `.explore-list` (`flex: 1 1 18rem`) contiene: cabecera (`h1` + `label` "Ordenar" con `select aria-label="Ordenar por"`), campo de búsqueda con el botón de lupa (D4), un alert con "Reintentar", el estado inicial, "Sin resultados", "Buscando…" (si `loading` y no hay elementos), `<ul aria-label="Resultados">`, la leyenda (`<p class="fit-legend">` con `fitLabel` de cada valor) y "Cargar más". `section.explore-detail` (`aria-label="Detalle del modelo"`, `flex: 2 1 24rem`) contiene: el estado vacío o, dentro de `{#key selectedRepoId}`, `ModelDetail` y encima el `role=alert` de `downloadError`.
+  - [x] T5.2 Selección según D2: se elimina `closeDetail` y el botón "Volver", y `select(repoId)` limpia `downloadError`.
+  - [x] T5.3 CSS: cabecera, campo con lupa (≥ 44 px), columnas con scroll independiente en modo ancho, apilado al envolver, leyenda y botón "Cargar más" secundario.
+  - [x] T5.4 Reescribir `explorar_open_detail_and_back` como `explorar_seleccion_muestra_detalle` y acotar las consultas de `listitem` a `within(getByRole("list", { name: "Resultados" }))`.
 - **Tests unitarios** (`Explore.test.ts`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

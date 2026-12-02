@@ -93,3 +93,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | ada516dd1d1dd7db5 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 disposición lista + detalle en Explore.svelte con {#key}, estados vacíos, leyenda y CSS; Explore.test.ts reescrito (21 tests)
+- C1 · reviewer · T5 aprobada; lista + detalle con {#key}, CA1-CA4, CA6, CA7 y CA9 cubiertos; gate verde; 3 minor (CSS de apilado y altura, error de alta tardío, selección conservada sin test)
+
+### Decisiones
+
+- **condicion-sin-test** — D2 (selección conservada tras búsqueda nueva) no tiene test propio; se acepta como minor porque no es un CA (C1)
+- **fuera-de-alcance-respetado** — h2 del detalle se asierta por subcadena ("open"/"other") porque ModelDetail aún muestra el id completo; T6 lo afina (C1)
+- **limitacion-documentada** — el punto de ruptura 760px no coincide con el envoltorio real (~960px con nav 14rem y padding de main); se verificará en T7 (C1)
+
+### Errores
+
+- **reserva-sin-test** — enqueue sin guarda de selección: un fallo de downloads_enqueue_hf que llega tras cambiar de fila se muestra en el panel del otro modelo (minor) (C1)
