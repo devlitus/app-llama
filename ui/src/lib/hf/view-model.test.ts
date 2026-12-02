@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FitHint, MemoryBudget } from "./types";
+import type { FitHint, MemoryBudget, ModelSummary, SearchItem } from "./types";
 import {
   budgetLegend,
   estimateLabel,
@@ -10,8 +10,11 @@ import {
   tokenStatusLabel,
   tokenSaveErrorMessage,
   formatCount,
-  formatDate,
+  fitTone,
   formatGiB,
+  resultSubtitle,
+  searchRowLabel,
+  splitRepoId,
 } from "./view-model";
 
 const HINT_8B: FitHint = { estimate: { bytes: 6_481_006_131, kv_included: true }, fit: "Gpu" };
@@ -45,12 +48,6 @@ describe("formatCount", () => {
 
   it("format_count_small", () => {
     expect(formatCount(999)).toBe("999");
-  });
-});
-
-describe("formatDate", () => {
-  it("format_date_utc", () => {
-    expect(formatDate("2026-11-12T02:15:52.000Z")).toBe("12/11/2026");
   });
 });
 
@@ -160,3 +157,74 @@ describe("token", () => {
   });
 });
 
+
+const MODEL: ModelSummary = {
+  id: "bartowski/Llama-3-8B-GGUF",
+  downloads: 8_181_570,
+  likes: 999,
+  gated: "Open",
+  last_modified: null,
+  pipeline_tag: null,
+  gguf: { total: null, architecture: "llama", context_length: null },
+};
+
+describe("splitRepoId", () => {
+  it("split_repo_id_author_and_name", () => {
+    expect(splitRepoId("bartowski/Llama-3")).toEqual({ author: "bartowski", name: "Llama-3" });
+  });
+
+  it("split_repo_id_first_slash_only", () => {
+    expect(splitRepoId("a/b/c")).toEqual({ author: "a", name: "b/c" });
+  });
+
+  it("split_repo_id_without_author", () => {
+    expect(splitRepoId("gpt2")).toEqual({ author: null, name: "gpt2" });
+    expect(splitRepoId("/gpt2")).toEqual({ author: null, name: "/gpt2" });
+    expect(splitRepoId("a/")).toEqual({ author: null, name: "a/" });
+  });
+});
+
+describe("resultSubtitle", () => {
+  it("result_subtitle_author_and_architecture", () => {
+    expect(resultSubtitle(MODEL)).toBe("bartowski · llama");
+  });
+
+  it("result_subtitle_omits_missing_parts", () => {
+    expect(resultSubtitle({ ...MODEL, gguf: null })).toBe("bartowski");
+    expect(resultSubtitle({ ...MODEL, id: "gpt2" })).toBe("llama");
+    expect(
+      resultSubtitle({ ...MODEL, id: "gpt2", gguf: { total: null, architecture: "", context_length: null } }),
+    ).toBe("");
+  });
+});
+
+describe("fitTone", () => {
+  it("fit_tone_values", () => {
+    expect(fitTone("Gpu")).toBe("gpu");
+    expect(fitTone("Ram")).toBe("ram");
+    expect(fitTone("NoFit")).toBe("nofit");
+    expect(fitTone(null)).toBeNull();
+  });
+});
+
+describe("searchRowLabel", () => {
+  it("search_row_label_open_without_hint", () => {
+    expect(searchRowLabel({ model: MODEL, hint: null })).toBe(
+      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes",
+    );
+  });
+
+  it("search_row_label_with_hint_and_gated", () => {
+    const item: SearchItem = { model: { ...MODEL, gated: "Manual" }, hint: HINT_8B };
+    expect(searchRowLabel(item)).toBe(
+      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes, ≈ Cabe en GPU, Restringido",
+    );
+  });
+
+  it("search_row_label_hint_without_fit", () => {
+    const hint: FitHint = { estimate: HINT_8B.estimate, fit: null };
+    expect(searchRowLabel({ model: MODEL, hint })).toBe(
+      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes",
+    );
+  });
+});

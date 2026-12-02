@@ -117,11 +117,11 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** —
 - **Cubre:** CA5 (lógica)
 - **Subtareas:**
-  - [ ] T2.1 `splitRepoId(id): { author: string | null; name: string }`: se parte por la **primera** `/`. Si no hay `/` o algún lado queda vacío, devuelve `{ author: null, name: id }`.
-  - [ ] T2.2 `resultSubtitle(model: ModelSummary): string`: une con `" · "` el autor y `gguf?.architecture`, omitiendo los nulos y vacíos.
-  - [ ] T2.3 `fitTone(fit: Fit | null): "gpu" | "ram" | "nofit" | null`.
-  - [ ] T2.4 `searchRowLabel(item: SearchItem): string`: `id`, `"<formatCount> descargas"`, `"<formatCount> likes"`, `fitHintBadge(hint)` si no es nulo y `"Restringido"` si `gated !== "Open"`, unidos con `", "`.
-  - [ ] T2.5 Eliminar `formatDate` y su test (D9). En este commit `ModelCard` deja de mostrar la fecha (solo se borra esa línea y el import).
+  - [x] T2.1 `splitRepoId(id): { author: string | null; name: string }`: se parte por la **primera** `/`. Si no hay `/` o algún lado queda vacío, devuelve `{ author: null, name: id }`.
+  - [x] T2.2 `resultSubtitle(model: ModelSummary): string`: une con `" · "` el autor y `gguf?.architecture`, omitiendo los nulos y vacíos.
+  - [x] T2.3 `fitTone(fit: Fit | null): "gpu" | "ram" | "nofit" | null`.
+  - [x] T2.4 `searchRowLabel(item: SearchItem): string`: `id`, `"<formatCount> descargas"`, `"<formatCount> likes"`, `fitHintBadge(hint)` si no es nulo y `"Restringido"` si `gated !== "Open"`, unidos con `", "`.
+  - [x] T2.5 Eliminar `formatDate` y su test (D9). En este commit `ModelCard` deja de mostrar la fecha (solo se borra esa línea y el import).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

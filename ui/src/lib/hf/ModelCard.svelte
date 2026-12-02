@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { SearchItem } from "./types";
-  import { fitHintBadge, fitHintTitle, formatCount, formatDate } from "./view-model";
+  import { fitHintBadge, fitHintTitle, formatCount } from "./view-model";
 
   interface Props {
     item: SearchItem;
@@ -17,9 +17,6 @@
   <strong>{model.id}</strong>
   <span>{formatCount(model.downloads)} descargas</span>
   <span>{formatCount(model.likes)} likes</span>
-  {#if model.last_modified !== null}
-    <span>{formatDate(model.last_modified)}</span>
-  {/if}
   {#if model.gated !== "Open"}
     <span class="badge">Restringido</span>
   {/if}

@@ -27,3 +27,24 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-02 | 1 | a57c5622af406bb1e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 funciones de fila (splitRepoId, resultSubtitle, fitTone, searchRowLabel) con tests; formatDate eliminado y ModelCard sin fecha
+- C1 · reviewer · T2 view-model de fila correcto y gate verde; solo menores por casos de la tabla de tests no reproducidos literalmente
+
+### Decisiones
+
+- **refactor-equivalente** — ModelCard solo pierde fecha e import; formatDate sin otros usos (grep) (C1)
+
+### Errores
+
+- **aserto-debil** — faltan los casos de la tabla splitRepoId("") y resultSubtitle(id sin autor, gguf null); nombres de test difieren del plan (minor) (C1)
