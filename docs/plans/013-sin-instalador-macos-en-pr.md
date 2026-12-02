@@ -1,7 +1,7 @@
 # 013 — Sin instalador de macOS en las PR
 
 - **Tipo:** chore
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** chore/013-sin-instalador-macos-en-pr
 - **Fase del roadmap:** 7. Empaquetado ([docs/MVP.md](../MVP.md)), mantenimiento del workflow del plan 010
 
@@ -88,11 +88,12 @@ Notas:
 - **Depende de:** T1
 - **Cubre:** CA6
 - **Subtareas:**
-  - [ ] T2.1 Con el OK del usuario, push de `chore/013-sin-instalador-macos-en-pr` y apertura de la PR hacia `main`. Como la PR toca `release.yml`, el filtro `paths` dispara `Release`.
-  - [ ] T2.2 En la pestaña Checks de la PR, comprobar que el workflow `Release` muestra un único job de build, «Instaladores (windows)», en verde; que no aparece «Instaladores (macos)»; y que «Borrador de release» y «Subir instaladores y SHA256SUMS» están `skipped`. Descargar o al menos listar el artefacto `instaladores-windows` (un `.msi` y un `-setup.exe`). Alternativa por terminal: `gh pr checks <n>` no debe listar «Instaladores (macos)».
-  - [ ] T2.3 Comprobar que `CI` (quality gate) sigue corriendo en `windows-latest` y `macos-latest` sin cambios.
-  - [ ] T2.4 Anotar en este plan el número de run y el resultado.
+  - [x] T2.1 Con el OK del usuario, push de `chore/013-sin-instalador-macos-en-pr` y apertura de la PR hacia `main`. Como la PR toca `release.yml`, el filtro `paths` dispara `Release`.
+  - [x] T2.2 En la pestaña Checks de la PR, comprobar que el workflow `Release` muestra un único job de build, «Instaladores (windows)», en verde; que no aparece «Instaladores (macos)»; y que «Borrador de release» y «Subir instaladores y SHA256SUMS» están `skipped`. Descargar o al menos listar el artefacto `instaladores-windows` (un `.msi` y un `-setup.exe`). Alternativa por terminal: `gh pr checks <n>` no debe listar «Instaladores (macos)».
+  - [x] T2.3 Comprobar que `CI` (quality gate) sigue corriendo en `windows-latest` y `macos-latest` sin cambios.
+  - [x] T2.4 Anotar en este plan el número de run y el resultado.
 - **Tests unitarios:** no aplica (verificación manual en GitHub).
+- **Resultado (2026-12-02):** PR #176. Run de `Release` 46967980512: solo «Instaladores (windows)» (pass) con el artefacto `instaladores-windows`; sin «Instaladores (macos)»; «Borrador de release» y «Subir instaladores y SHA256SUMS» `skipped`. Run de `CI` 46967980647: quality gate en verde en `windows-latest` y `macos-latest` (el de macOS se canceló la primera vez sin runner tras 15 min y pasó al relanzarlo).
 
 ## Fuera de alcance
 
