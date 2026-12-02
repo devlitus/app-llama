@@ -63,12 +63,12 @@ Notas:
 - **Depende de:** —
 - **Cubre:** CA1, CA2, CA3, CA4, CA5, CA7
 - **Subtareas:**
-  - [ ] T1.1 Sustituir `strategy.matrix.include` estático por la expresión `fromJSON` exacta de «Decisión técnica», con los dos comentarios encima de `matrix:`. Mantener `fail-fast: false`. No tocar ninguna otra línea del workflow.
-  - [ ] T1.2 `docs/empaquetado.md`, «Workflow de release»:
+  - [x] T1.1 Sustituir `strategy.matrix.include` estático por la expresión `fromJSON` exacta de «Decisión técnica», con los dos comentarios encima de `matrix:`. Mantener `fail-fast: false`. No tocar ninguna otra línea del workflow.
+  - [x] T1.2 `docs/empaquetado.md`, «Workflow de release»:
     - en **Disparadores**, cambiar «En los PR es un ensayo sin firma» por «En los PR es un ensayo sin firma **solo de Windows**», añadiendo que el runner hospedado de macOS se quedaba en cola y que macOS se construye solo en los tags `v*` (plan 013);
     - en **Job `build`**, indicar que la matriz se calcula con `fromJSON` según `github.event_name`: `pull_request` → solo `windows-latest`; cualquier otro evento (tags `v*`) → `windows-latest` y `macos-latest`. Explicar en una línea por qué no se usa `if` (`matrix` no está disponible en `jobs.<id>.if` y un `if` por paso no evita pedir el runner).
-  - [ ] T1.3 `docs/empaquetado.md`, aviso de «Firma» (línea 76): sustituir «Solo están verificados el ensayo en PR y los tags sin secretos (T11)» por una frase que distinga: el build de macOS (universal, `lipo`, `codesign` ad hoc) solo se verifica en los tags `v*`; el ensayo de PR cubre solo Windows.
-  - [ ] T1.4 Ejecutar las comprobaciones estáticas de la tabla y `node scripts/quality-gate.mjs`.
+  - [x] T1.3 `docs/empaquetado.md`, aviso de «Firma» (línea 76): sustituir «Solo están verificados el ensayo en PR y los tags sin secretos (T11)» por una frase que distinga: el build de macOS (universal, `lipo`, `codesign` ad hoc) solo se verifica en los tags `v*`; el ensayo de PR cubre solo Windows.
+  - [x] T1.4 Ejecutar las comprobaciones estáticas de la tabla y `node scripts/quality-gate.mjs`.
 - **Tests unitarios:** no aplica. El cambio es YAML de un workflow y texto de documentación, sin lógica en `scripts/` ni en el código. Un test de `node --test` que leyese `.github/workflows/release.yml` dependería de un fichero fuera de un directorio temporal (R3) y no hay parser YAML en el repo; mismo criterio que el plan 010 T7, que verificó el workflow con comprobaciones estáticas. Ver Preguntas abiertas. En su lugar, comprobaciones estáticas deterministas (sin red, sin reloj), que el developer ejecuta y pega en su informe y el reviewer repite:
 
   | Comprobación | Entrada | Resultado esperado |
