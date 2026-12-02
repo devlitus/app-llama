@@ -95,6 +95,19 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
     | Botón Descargar | `.variant-action .button-primary, .variant-action .button-secondary` con `white-space: nowrap`, `min-width: 7.5rem` y `padding-inline: var(--space-4)` |
 
     Los demás `rem` sueltos de `explore.css` que sean márgenes, paddings o gaps pasan al token más cercano. Los tamaños de fuente y del punto de encaje no cambian. No se cambian estructura, lógica ni textos.
+- **D13 — Foco sin recorte y ventana por defecto más grande** (feedback del usuario tras T8, con captura en Windows/WebView2 a escala 100 %).
+  - **Causa del recorte.** El foco global (`app.css`, `button|input|select:focus-visible`) es un `outline` de 2 px con `outline-offset: 2px`: sobresale 4 px del borde del control. Desde T8, `.explore-list` tiene `overflow-y: auto`, y un contenedor con scroll recorta en el borde de su *padding box* (`overflow-x` pasa a `auto` de forma implícita). La lista no tiene padding a la izquierda ni arriba, así que el anillo del buscador, de las filas, de "Cargar más" y del `select` de la cabecera se corta por esos lados. `.explore-detail` no tiene el problema, porque su padding es de 24 px.
+  - **Solución elegida: reservar el espacio del anillo en el contenedor con scroll.** Tres tokens nuevos en `:root` de `app.css`: `--focus-ring-width: 2px`, `--focus-ring-offset: 2px` y `--focus-ring-space: calc(var(--focus-ring-width) + var(--focus-ring-offset))`. La regla de foco global pasa a `outline: var(--focus-ring-width) solid var(--color-accent)` y `outline-offset: var(--focus-ring-offset)`. `.explore-list` añade `padding-inline-start: var(--focus-ring-space)` y `padding-block-start: var(--focus-ring-space)`. Los lados finales ya tienen `var(--space-4)` (16 px ≥ 4 px). Una sola regla cubre todos los controles focusables de la lista, también en modo apilado: ahí la lista tiene `overflow: visible` y su padding la separa del borde de `.explore`, que es el que hace scroll.
+  - **Alternativas descartadas.**
+    - Anillo interior (`outline-offset` negativo o `box-shadow: inset`): sobre el acento (lupa, `button-primary`) un anillo de acento no se ve. Además obliga a cambiar el foco de toda la app o a duplicarlo por control.
+    - `:focus-within` en el contenedor del campo: solo arregla el buscador; las filas y los botones seguirían recortados.
+  - **Ventana.** En `src-tauri/tauri.conf.json`, la ventana `main` pasa a `width: 1600`, `height: 1000` y `center: true`, con `minWidth: 1024` y `minHeight: 600`. 1600×1000 lógicos se acercan a la captura del usuario (≈ 2000×1100 físicos, escala 100 %). Con el marco y la barra de título, la ventana mide unos 1040 de alto: no cabe en el área útil de un 1920×1080 con barra de tareas (≈ 1032), y ahí arranca maximizada (ver más abajo), que es lo deseable en esa pantalla. `minWidth: 1024` mantiene la vista lista + detalle lado a lado, porque el apilado empieza hacia los 976 px (D12).
+    - `minHeight` es 600 y no los 700 propuestos. Con 700, en 1920×1080 a escala 150 % (≈ 1280×690 lógicos útiles con la barra de tareas) el mínimo superaría la pantalla. 600 cabe en 1920×1080 al 150 % y en 1366×768 al 100 % (≈ 1366×728 útiles). Solo queda fuera 1366×768 al 125 % (≈ 582 útiles), que se apunta como riesgo.
+  - **Pantallas pequeñas.** Tauri 2 no ajusta la ventana al monitor. Con `center: true`, una ventana de 1000 de alto en 1366×768, o en 1920×1080 al 125 % (≈ 1536×824 lógicos útiles), queda con la barra de título fuera de la pantalla. El usuario no podría moverla. Para evitarlo hay un ajuste mínimo en el arranque (`src-tauri/src/window.rs`):
+    - En `setup`, se toman la ventana `main` y su `current_monitor()`.
+    - Si el `outer_size()` (físico) de la ventana supera el `work_area()` (físico) del monitor en ancho o en alto, se llama a `maximize()`. Si no, no se hace nada.
+    - La decisión es una función pura, `exceeds_work_area(outer, work_area) -> bool`, con tests. Si alguna llamada a la API de ventana o de monitor falla o devuelve `None`, no se hace nada y la app arranca igual: el ajuste no puede hacer fallar `setup`.
+    - No se tocan `tauri.windows.conf.json` ni `tauri.macos.conf.json`.
 
 ## Criterios de aceptación
 
@@ -123,6 +136,17 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
     - El `border-spacing` de la tabla de variantes usa `var(--space-2)`.
     - El botón Descargar tiene `white-space: nowrap` y `min-width`.
   - **Comprobación en T7:** separación título→buscador ≥ 24 px y lupa a ≥ 12 px del input (DevTools). "Ordenar" y los botones Descargar quedan a ≥ 16 px de la barra de scroll. "Descargar" se ve entero en todas las filas a 1280 px y a 2000 px.
+- **CA16 — Foco visible sin recorte (D13).**
+  - **Tests sobre el CSS:**
+    - `app.css` define `--focus-ring-width: 2px`, `--focus-ring-offset: 2px` y `--focus-ring-space: calc(var(--focus-ring-width) + var(--focus-ring-offset))`.
+    - La regla de foco global usa `outline: var(--focus-ring-width) solid var(--color-accent)` y `outline-offset: var(--focus-ring-offset)`.
+    - `.explore-list` declara `padding-inline-start` y `padding-block-start` con `var(--focus-ring-space)`. Sus `padding-inline-end` y `padding-block-end`, y el `padding` de `.explore-detail`, resueltos desde `:root`, miden ≥ 4 px.
+    - `explore.css` no declara `outline`.
+  - **Comprobación en T7:** con Tab, el anillo de foco se ve completo (los cuatro lados) en el buscador, la lupa, el selector "Ordenar", la primera y la última fila, "Cargar más" y los botones Descargar. Se comprueba en modo ancho (1600 px) y apilado (850 px).
+- **CA17 — Ventana por defecto (D13).**
+  - **Test Rust:** dado `src-tauri/tauri.conf.json`, la ventana `main` tiene `width` 1600, `height` 1000, `minWidth` 1024, `minHeight` 600 y `center` `true`.
+  - **Tests de `exceeds_work_area`:** con una ventana de 1616×1039 físicos (1600×1000 más el marco), da `false` para un área útil de 2560×1392 y para una igual a la ventana (1616×1039). Da `true` para 1920×1032 (solo falta alto), 1366×728 (faltan los dos) y 1600×1392 (solo falta ancho).
+  - **Comprobación en T7:** en el monitor del usuario (100 %, área útil mayor que la ventana), la app arranca centrada a 1600×1000 y caben a la vez la lista, el detalle con sus variantes y los botones Descargar, sin barra horizontal. No se puede reducir por debajo de 1024×600. Si se puede simular una pantalla pequeña (resolución 1366×768 en Windows, o escala 125 % en 1920×1080), la app arranca maximizada con la barra de título visible.
 
 ## Tareas
 
@@ -309,10 +333,41 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
   | `boton_descargar_no_se_recorta` | `explore.css?raw` | `ruleBody(".variant-action .button-primary, .variant-action .button-secondary")` contiene `white-space: nowrap` y `min-width: 7.5rem` |
   | Existentes (`tokens_definidos_con_su_valor`, `tokens_de_radio_y_fuente_definidos`, `sin_hex_fuera_de_root`, `celdas_sin_display_propio`, contrastes, `*_sin_style` de `ModelCard`, `Explore` y `ModelDetail`, `App.test.ts`) | sin cambios | siguen en verde sin modificarlos. `celdas_sin_display_propio` sigue sin encontrar `display` en las celdas, también dentro del `@container`. |
 
+### T9 — Foco del buscador sin recorte y ventana por defecto más grande
+- **Ficheros/módulos:** `ui/src/app.css`, `ui/src/lib/hf/explore.css`, `ui/src/theme.test.ts`, `src-tauri/tauri.conf.json`, `src-tauri/src/window.rs` (nuevo), `src-tauri/src/lib.rs` (`mod window`, llamada en `setup` y test de configuración). No se tocan `.svelte` ni `.ts` de producción, `tauri.windows.conf.json` ni `tauri.macos.conf.json`.
+- **Depende de:** T8
+- **Cubre:** CA16, CA17 (parte automatizable)
+- **Subtareas:**
+  - [ ] T9.1 Tests nuevos en `theme.test.ts`, en rojo primero. Reutilizan `ruleBody`, `appTopLevel` y `declaredPx`. Si hace falta, se añade un helper local `resolvePx(css, value)` que resuelve `var(--space-N)` y `Npx` a píxeles con los tokens de `:root`.
+  - [ ] T9.2 `app.css`: tokens `--focus-ring-width`, `--focus-ring-offset` y `--focus-ring-space` en `:root` (D13), y la regla `button:focus-visible, input:focus-visible, select:focus-visible` pasa a usarlos. El aspecto no cambia (2 px + 2 px).
+  - [ ] T9.3 `explore.css`: `.explore-list` añade `padding-inline-start: var(--focus-ring-space)` y `padding-block-start: var(--focus-ring-space)`. Se conservan `padding-inline-end` y `padding-block-end` de T8.
+  - [ ] T9.4 `tauri.conf.json`: la ventana `main` pasa a `"width": 1600`, `"height": 1000`, `"center": true`, `"minWidth": 1024` y `"minHeight": 600`. Test `ventana_por_defecto_y_minimos` en el módulo `tests` de `lib.rs`, con el mismo patrón que `csp_no_permite_http_directo` (`include_str!` + `serde_json`).
+  - [ ] T9.5 `window.rs`:
+    - `pub(crate) fn exceeds_work_area(outer: PhysicalSize<u32>, work_area: PhysicalSize<u32>) -> bool`, que da `outer.width > work_area.width || outer.height > work_area.height`.
+    - `pub(crate) fn fit_main_window<R: Runtime>(app: &AppHandle<R>)`. Obtiene `get_webview_window("main")`, `current_monitor()`, `outer_size()` y `work_area().size`, y llama a `maximize()` si `exceeds_work_area` da `true`. Cualquier `Err` o `None` termina sin hacer nada, sin `unwrap` ni `expect` y sin propagar el error.
+    - Se llama al final de `setup` en `run()`, antes de `Ok(())`. `register()` no cambia, así que los tests de IPC con `mock_builder` no lo ejecutan.
+- **Tests unitarios** (sin red, reloj ni aleatoriedad; CSS con `?raw` y configuración con `include_str!`):
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `tokens_de_anillo_de_foco` (`theme.test.ts`) | `app.css?raw` | contiene `--focus-ring-width: 2px;`, `--focus-ring-offset: 2px;` y `--focus-ring-space: calc(var(--focus-ring-width) + var(--focus-ring-offset));` |
+  | `foco_global_usa_los_tokens` (`theme.test.ts`) | `ruleBody(appTopLevel, "button:focus-visible, input:focus-visible, select:focus-visible")` | contiene `outline: var(--focus-ring-width) solid var(--color-accent)` y `outline-offset: var(--focus-ring-offset)`; no contiene `2px` |
+  | `lista_reserva_el_anillo_de_foco` (`theme.test.ts`) | `ruleBody(explore.rest, ".explore-list")` (CSS sin el bloque `@container`) | contiene `padding-inline-start: var(--focus-ring-space)` y `padding-block-start: var(--focus-ring-space)` |
+  | `lados_finales_cubren_el_anillo` (`theme.test.ts`) | `padding-inline-end` y `padding-block-end` de `.explore-list` y `padding` de `.explore-detail`, resueltos con los tokens de `:root` | cada uno ≥ `--focus-ring-width` + `--focus-ring-offset` resueltos (4 px); con los valores actuales, 16, 16 y 24 |
+  | `explore_sin_outline_propio` (`theme.test.ts`) | `explore.css?raw` | ninguna coincidencia de `/\boutline(-offset)?\s*:/` |
+  | `ventana_por_defecto_y_minimos` (`lib.rs`) | `include_str!("../tauri.conf.json")` | la entrada de `/app/windows` con `label` `"main"` tiene `width` 1600, `height` 1000, `minWidth` 1024, `minHeight` 600 y `center` `true` |
+  | `ventana_cabe_en_pantalla_grande` (`window.rs`) | outer 1616×1039, área 2560×1392 | `false` |
+  | `ventana_igual_al_area_cabe` (`window.rs`) | outer 1616×1039, área 1616×1039 | `false` (límite: igualdad no maximiza) |
+  | `ventana_sin_alto_suficiente` (`window.rs`) | outer 1616×1039, área 1920×1032 | `true` |
+  | `ventana_sin_ancho_suficiente` (`window.rs`) | outer 1616×1039, área 1600×1392 | `true` |
+  | `ventana_en_pantalla_pequena` (`window.rs`) | outer 1616×1039, área 1366×728 | `true` |
+  | `area_vacia_maximiza` (`window.rs`) | outer 1616×1039, área 0×0 | `true` (caso degenerado: maximizar deja la ventana manejable) |
+  | Existentes (`theme.test.ts` completo, `csp_no_permite_http_directo`, tests de IPC de `lib.rs`, `check-bundle.mjs` en el gate) | sin cambios | siguen en verde sin modificarlos |
+- **Nota:** `fit_main_window` no tiene test unitario, porque depende del monitor real y `mock_runtime` no expone uno con área útil configurable. Su lógica es solo la extracción de los datos y el `maximize()`; la decisión está en `exceeds_work_area`. Se verifica en T7.9.
+
 ### T7 — Verificación manual con CSP activa
 - **Ficheros/módulos:** `docs/plans/012-explorar-lista-detalle.md` (solo se anotan los resultados).
-- **Depende de:** T1–T6, T8
-- **Cubre:** CA11, CA12, CA13, CA14 y CA15 (parte manual)
+- **Depende de:** T1–T6, T8, T9
+- **Cubre:** CA11, CA12, CA13, CA14, CA15, CA16 y CA17 (parte manual)
 - **Subtareas:**
   - [ ] T7.1 `npm --prefix ui run tauri build -- --debug --no-bundle` y abrir el ejecutable. Buscar "qwen", seleccionar dos filas y pulsar Cargar más: 0 avisos de CSP en la consola del webview.
   - [ ] T7.2 Ventana a 1280 px y a 700 px de ancho: columnas lado a lado y apiladas, respectivamente, sin scroll horizontal.
@@ -331,6 +386,13 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
     - "Ordenar" y los botones Descargar quedan a ≥ 16 px de la barra de scroll.
     - El texto "Descargar" se ve entero en todas las filas a 1280 px y a 2000 px.
     - Las tarjetas de variante están separadas entre sí.
+  - [ ] T7.8 Foco sin recorte (CA16):
+    - Con la ventana a 1600 px, recorrer con Tab el buscador, la lupa, "Ordenar", la primera y la última fila, "Cargar más" y los botones Descargar. El anillo de acento se ve entero por los cuatro lados en todos.
+    - Repetir con la ventana a 850 px (apilado), con la lista desplazada al principio y al final.
+  - [ ] T7.9 Ventana por defecto (CA17):
+    - Cerrar la app y abrirla de nuevo: arranca centrada a 1600×1000 (DevTools, `window.innerWidth` × `window.innerHeight`, con escala 100 %). Lista, detalle con variantes y botones Descargar se ven a la vez, sin barra horizontal.
+    - Al reducir la ventana a mano, no baja de 1024×600.
+    - Si se puede, poner la resolución de Windows a 1366×768 (o la escala a 125 % en 1920×1080) y abrir la app: arranca maximizada, con la barra de título visible. Restaurar la configuración después. Si no se puede simular, se anota como no verificado.
 - **Tests unitarios:** no aplica (solo comprobación manual). El gate debe seguir en verde.
 
 ## Fuera de alcance
@@ -344,6 +406,8 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - Fuentes descargadas de la red.
 - Aplicar la escala de espaciado de D12 al resto de secciones: solo heredan las barras de scroll integradas y el scroll dentro de `main`.
 - Ocultar del todo las barras de scroll (descartado en D12).
+- Recordar el tamaño y la posición de la ventana entre sesiones (p. ej. `tauri-plugin-window-state`).
+- Revisar el recorte del foco en contenedores con scroll de otras secciones (`.log-console`, `.message-list`). Si se detecta en T7.5, se apunta como issue.
 
 ## Riesgos
 
@@ -360,6 +424,11 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 | Con `height: 100vh` en `.shell`, el contenido largo de otras secciones queda cortado | `main` lleva `min-height: 0` y `overflow-y: auto` (test `shell_ocupa_la_ventana`). T7.5 recorre todas las secciones. |
 | El punto de apilado y el ancho real de las columnas se desalinean (origen del issue #167) | Sin envoltorio implícito (`flex-wrap: nowrap`). El `@container` se calcula con los `flex-basis` y el gap, y `punto_de_apilado_coincide_con_columnas` falla si alguno cambia sin actualizar la consulta. |
 | `:has()` (Safari 15.4+), las consultas `@container` (Safari 16+) y `scrollbar-gutter` (Safari 17+) no están en WKWebView de macOS antiguos | En WebView2 están todos. En un macOS antiguo, la disposición se queda en modo ancho sin apilar, o se pierde el gutter estable; se degrada, pero no se rompe. Sin verificar por falta de Mac (`limitacion-documentada`, #144). |
+| Un control nuevo dentro de una columna con scroll vuelve a quedar con el foco recortado | El espacio del anillo se reserva en el contenedor con un token derivado del propio anillo (`--focus-ring-space`). Si cambian el grosor o el offset, el padding cambia con ellos. Tests `lista_reserva_el_anillo_de_foco` y `lados_finales_cubren_el_anillo`; comprobación con Tab en T7.8. |
+| La ventana de 1600×1000 no cabe en pantallas pequeñas o con escala alta, y la barra de título queda fuera de la pantalla | `fit_main_window` maximiza la ventana si su tamaño exterior supera el área útil del monitor (D13). La decisión, `exceeds_work_area`, tiene tests. Si la API de monitor falla, no se hace nada y la app arranca igual. |
+| Se ve un parpadeo al maximizar en el arranque en pantallas pequeñas | Es aceptable: solo ocurre cuando la ventana no cabe. Arrancar con `visible: false` y mostrarla tras el ajuste añade el riesgo de una ventana que no aparece; se descarta para mantener el cambio mínimo. |
+| `minHeight: 600` sigue por encima del área útil en 1366×768 al 125 % (≈ 582 lógicos) | Windows respeta el mínimo y la ventana maximizada sobresale unos 18 px por abajo, con la barra de título visible. Se acepta; bajar el mínimo dejaría la vista lista + detalle demasiado baja. |
+| `minWidth`/`minHeight` o `center` se ignoran en macOS | Son claves de la configuración común de Tauri 2. Sin verificar por falta de Mac (`limitacion-documentada`, #144). |
 | `container-type: inline-size` en `main` afecta a las demás secciones | Solo impide que el ancho de `main` dependa de su contenido. `main` ya es `flex: 1` con `min-width: 0`. Se comprueba en T7.5. |
 
 ## Preguntas abiertas
