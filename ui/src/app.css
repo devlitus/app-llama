@@ -1,15 +1,109 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color-scheme: light dark;
+  --color-bg: #141416;
+  --color-surface: #1C1D22;
+  --color-border: #2A2B31;
+  --color-border-strong: #34363E;
+  --color-text: #ECEDF0;
+  --color-text-muted: #9A9CA5;
+  --color-accent: #7C8CFF;
+  --color-on-accent: #141416;
+  --color-fit-gpu: #4ADE80;
+  --color-fit-gpu-text: #7FE0A8;
+  --color-fit-ram: #F5B14C;
+  --color-fit-ram-text: #F2C98A;
+  --color-fit-nofit: #6B6E78;
+  --color-fit-nofit-text: #B4B6BE;
+  --color-danger: #F87171;
+  --color-success: #4ADE80;
+  --color-warning: #F5B14C;
+  --color-info: #7C8CFF;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-space: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  font-family: var(--font-sans);
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-border-strong);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-border-strong), var(--color-text-muted) 40%);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Chromium >= 121 ignora ::-webkit-scrollbar si el elemento define estas propiedades. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.button-primary {
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-secondary {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
 }
 
 .shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
 }
 
 nav {
@@ -18,13 +112,15 @@ nav {
   gap: 0.25rem;
   width: 12rem;
   padding: 1rem;
-  border-right: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 nav button {
+  min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: none;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -33,13 +129,19 @@ nav button {
 }
 
 nav button[aria-current="page"] {
-  background: color-mix(in srgb, currentColor 15%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  color: var(--color-text);
   font-weight: 600;
 }
 
 main {
   flex: 1;
-  padding: 1.5rem;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6);
+  container: content / inline-size;
 }
 
 .field {
@@ -56,7 +158,7 @@ main {
 
 .field-error {
   flex-basis: 100%;
-  color: #c0392b;
+  color: var(--color-danger);
 }
 
 .badge {
@@ -66,15 +168,15 @@ main {
 }
 
 .badge-success {
-  background: color-mix(in srgb, #2e9d4f 35%, transparent);
+  background: color-mix(in srgb, var(--color-success) 35%, transparent);
 }
 
 .badge-busy {
-  background: color-mix(in srgb, #d8a313 35%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 35%, transparent);
 }
 
 .badge-error {
-  background: color-mix(in srgb, #c0392b 35%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 35%, transparent);
 }
 
 .error-message {
@@ -86,7 +188,7 @@ main {
   overflow-y: auto;
   padding: 0.5rem;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 0.85rem;
 }
 
@@ -96,7 +198,7 @@ main {
 }
 
 .log-line.stderr {
-  color: #c0392b;
+  color: var(--color-danger);
 }
 
 .align-left {
@@ -126,7 +228,7 @@ main {
 }
 
 .message-user {
-  background: color-mix(in srgb, #2d6cdf 15%, transparent);
+  background: color-mix(in srgb, var(--color-info) 15%, transparent);
 }
 
 .message-text {

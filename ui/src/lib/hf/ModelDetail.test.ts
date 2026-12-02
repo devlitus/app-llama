@@ -95,10 +95,89 @@ describe("ModelDetail", () => {
     expect(screen.getByText("Cargando…")).toBeInTheDocument();
     await screen.findByRole("table");
     expect(screen.queryByText("Cargando…")).toBeNull();
-    expect(screen.getByText("acme/model-GGUF")).toBeInTheDocument();
-    expect(screen.getByText(/apache-2.0/)).toBeInTheDocument();
-    expect(screen.getByText(/llama/)).toBeInTheDocument();
-    expect(screen.getByText(/32768/)).toBeInTheDocument();
+    expect(screen.getByText("acme")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^model-GGUF$/);
+    expect(screen.getByText("Arquitectura llama")).toBeInTheDocument();
+    expect(screen.getByText("Contexto 32768 tokens")).toBeInTheDocument();
+    expect(screen.getByText("Licencia apache-2.0")).toBeInTheDocument();
+  });
+
+  it("ficha_etiquetas_contadores", async () => {
+    await renderDetail(detail([variant("Q4_K_M")]));
+
+    const tags = within(screen.getByRole("list", { name: "Etiquetas" }));
+    expect(tags.getByText("10 descargas")).toBeInTheDocument();
+    expect(tags.getByText("1 likes")).toBeInTheDocument();
+  });
+
+  it("ficha_sin_autor", async () => {
+    const info = { ...detail([]).info, id: "gpt2" };
+    await renderDetail(detail([variant("Q4_K_M")], { info }));
+
+    expect(document.querySelector(".detail-author")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^gpt2$/);
+  });
+
+  it("ficha_tu_equipo", async () => {
+    await renderDetail(detail([variant("Q4_K_M")]));
+
+    const machine = within(screen.getByRole("region", { name: "Tu equipo" }));
+    expect(
+      machine.getByText("Comparado con 19,2 GiB de VRAM y 25,6 GiB de RAM utilizables (80 % del total)"),
+    ).toBeInTheDocument();
+    expect(machine.getByText(/con contexto de 8192 tokens/)).toBeInTheDocument();
+  });
+
+  it("ficha_barra_memoria_vram", async () => {
+    await renderDetail(detail([variant("Q4_K_M", { fit: "Gpu" })]));
+
+    const meter = within(dataRows()[0]).getByRole("meter", { name: "32 % de la VRAM utilizable" });
+    expect(meter).toHaveAttribute("value", "32");
+    expect(meter).toHaveClass("fit-gpu");
+  });
+
+  it("ficha_barra_tope", async () => {
+    const estimate = { bytes: 52_761_967_679, kv_included: true };
+    await renderDetail(detail([variant("Q8_0", { fit: "NoFit", estimate })]));
+
+    const meter = within(dataRows()[0]).getByRole("meter", { name: "Supera la VRAM utilizable" });
+    expect(meter).toHaveAttribute("value", "100");
+    expect(meter).toHaveClass("fit-nofit");
+  });
+
+  it("ficha_sin_barra_si_presupuesto_desconocido", async () => {
+    await renderDetail(detail([variant("Q4_K_M", { fit: null })], { budget: UNKNOWN_BUDGET }));
+
+    expect(screen.queryByRole("meter")).toBeNull();
+  });
+
+  it("ficha_sin_barra_si_incompleta", async () => {
+    await renderDetail(detail([variant("Q4_0", { complete: false, fit: null })]));
+
+    expect(within(dataRows()[0]).queryByRole("meter")).toBeNull();
+  });
+
+  it("ficha_quant_monoespaciada", async () => {
+    await renderDetail(detail([variant("Q4_K_M")]));
+
+    expect(within(dataRows()[0]).getByText("Q4_K_M")).toHaveClass("quant");
+  });
+
+  it("ficha_boton_primario_en_recomendada", async () => {
+    await renderDetail(detail([variant("Q2_K"), variant("Q4_0", { recommended: true })]));
+
+    const [first, second] = dataRows().map((row) => within(row).getByRole("button", { name: "Descargar" }));
+    expect(second).toHaveClass("button-primary");
+    expect(first).not.toHaveClass("button-primary");
+    expect(first).toHaveClass("button-secondary");
+  });
+
+  it("ficha_sin_style", async () => {
+    respondWith(detail([variant("Q4_K_M", { recommended: true })]));
+    const { container } = render(ModelDetail, { repoId: "acme/model-GGUF" });
+    await screen.findByRole("table");
+
+    expect(container.querySelector("[style]")).toBeNull();
   });
 
   it("ficha_unknown_quant_label", async () => {

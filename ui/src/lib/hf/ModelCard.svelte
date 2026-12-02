@@ -1,29 +1,54 @@
 <script lang="ts">
   import type { SearchItem } from "./types";
-  import { fitHintBadge, fitHintTitle, formatCount, formatDate } from "./view-model";
+  import {
+    fitHintTitle,
+    fitTone,
+    formatCount,
+    resultSubtitle,
+    searchRowLabel,
+    splitRepoId,
+  } from "./view-model";
 
   interface Props {
     item: SearchItem;
-    onOpen?: (repoId: string) => void;
+    selected?: boolean;
+    onSelect?: (repoId: string) => void;
   }
 
-  let { item, onOpen }: Props = $props();
+  let { item, selected = false, onSelect }: Props = $props();
 
   const model = $derived(item.model);
-  const badge = $derived(fitHintBadge(item.hint));
+  const tone = $derived(fitTone(item.hint?.fit ?? null));
+  const subtitle = $derived(resultSubtitle(model));
 </script>
 
-<button type="button" class="model-card" onclick={() => onOpen?.(model.id)}>
-  <strong>{model.id}</strong>
-  <span>{formatCount(model.downloads)} descargas</span>
-  <span>{formatCount(model.likes)} likes</span>
-  {#if model.last_modified !== null}
-    <span>{formatDate(model.last_modified)}</span>
+<button
+  type="button"
+  class="result-row"
+  aria-label={searchRowLabel(item)}
+  aria-current={selected ? "true" : undefined}
+  onclick={() => onSelect?.(model.id)}
+>
+  {#if tone !== null && item.hint !== null}
+    <span class="fit-dot fit-{tone}" aria-hidden="true" title={fitHintTitle(item.hint)}></span>
   {/if}
+  <span class="result-main">
+    <strong>{splitRepoId(model.id).name}</strong>
+    {#if subtitle !== ""}
+      <span class="result-subtitle">{subtitle}</span>
+    {/if}
+  </span>
+  <span class="result-counts">
+    <span class="result-count">
+      <span aria-hidden="true">↓</span>
+      <span>{formatCount(model.downloads)}</span>
+    </span>
+    <span class="result-count">
+      <span aria-hidden="true">♥</span>
+      <span>{formatCount(model.likes)}</span>
+    </span>
+  </span>
   {#if model.gated !== "Open"}
     <span class="badge">Restringido</span>
-  {/if}
-  {#if badge !== null && item.hint !== null}
-    <span class="badge" title={fitHintTitle(item.hint)}>{badge}</span>
   {/if}
 </button>

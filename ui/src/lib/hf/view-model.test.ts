@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { FitHint, MemoryBudget } from "./types";
+import type { FitHint, MemoryBudget, MemoryEstimate, ModelInfo, ModelSummary, SearchItem } from "./types";
 import {
   budgetLegend,
+  detailTags,
   estimateLabel,
   fitHintBadge,
   fitHintTitle,
@@ -10,8 +11,12 @@ import {
   tokenStatusLabel,
   tokenSaveErrorMessage,
   formatCount,
-  formatDate,
+  fitTone,
   formatGiB,
+  memoryUsage,
+  resultSubtitle,
+  searchRowLabel,
+  splitRepoId,
 } from "./view-model";
 
 const HINT_8B: FitHint = { estimate: { bytes: 6_481_006_131, kv_included: true }, fit: "Gpu" };
@@ -45,12 +50,6 @@ describe("formatCount", () => {
 
   it("format_count_small", () => {
     expect(formatCount(999)).toBe("999");
-  });
-});
-
-describe("formatDate", () => {
-  it("format_date_utc", () => {
-    expect(formatDate("2026-11-12T02:15:52.000Z")).toBe("12/11/2026");
   });
 });
 
@@ -160,3 +159,179 @@ describe("token", () => {
   });
 });
 
+
+const MODEL: ModelSummary = {
+  id: "bartowski/Llama-3-8B-GGUF",
+  downloads: 8_181_570,
+  likes: 999,
+  gated: "Open",
+  last_modified: null,
+  pipeline_tag: null,
+  gguf: { total: null, architecture: "llama", context_length: null },
+};
+
+describe("splitRepoId", () => {
+  it("split_repo_id_author_and_name", () => {
+    expect(splitRepoId("bartowski/Llama-3")).toEqual({ author: "bartowski", name: "Llama-3" });
+  });
+
+  it("split_repo_id_first_slash_only", () => {
+    expect(splitRepoId("a/b/c")).toEqual({ author: "a", name: "b/c" });
+  });
+
+  it("split_repo_id_without_author", () => {
+    expect(splitRepoId("gpt2")).toEqual({ author: null, name: "gpt2" });
+    expect(splitRepoId("/gpt2")).toEqual({ author: null, name: "/gpt2" });
+    expect(splitRepoId("a/")).toEqual({ author: null, name: "a/" });
+  });
+});
+
+describe("resultSubtitle", () => {
+  it("result_subtitle_author_and_architecture", () => {
+    expect(resultSubtitle(MODEL)).toBe("bartowski · llama");
+  });
+
+  it("result_subtitle_omits_missing_parts", () => {
+    expect(resultSubtitle({ ...MODEL, gguf: null })).toBe("bartowski");
+    expect(resultSubtitle({ ...MODEL, id: "gpt2" })).toBe("llama");
+    expect(
+      resultSubtitle({ ...MODEL, id: "gpt2", gguf: { total: null, architecture: "", context_length: null } }),
+    ).toBe("");
+  });
+});
+
+describe("fitTone", () => {
+  it("fit_tone_values", () => {
+    expect(fitTone("Gpu")).toBe("gpu");
+    expect(fitTone("Ram")).toBe("ram");
+    expect(fitTone("NoFit")).toBe("nofit");
+    expect(fitTone(null)).toBeNull();
+  });
+});
+
+describe("searchRowLabel", () => {
+  it("search_row_label_open_without_hint", () => {
+    expect(searchRowLabel({ model: MODEL, hint: null })).toBe(
+      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes",
+    );
+  });
+
+  it("search_row_label_with_hint_and_gated", () => {
+    const item: SearchItem = { model: { ...MODEL, gated: "Manual" }, hint: HINT_8B };
+    expect(searchRowLabel(item)).toBe(
+      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes, ≈ Cabe en GPU, Restringido",
+    );
+  });
+
+  it("search_row_label_hint_without_fit", () => {
+    const hint: FitHint = { estimate: HINT_8B.estimate, fit: null };
+    expect(searchRowLabel({ model: MODEL, hint })).toBe(
+      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes",
+    );
+  });
+});
+
+const INFO: ModelInfo = {
+  id: "acme/model-GGUF",
+  gated: "Open",
+  downloads: 10,
+  likes: 1,
+  gguf: { total: null, architecture: "llama", context_length: 32768 },
+  license: "apache-2.0",
+  sha: null,
+};
+
+describe("detailTags", () => {
+  it("detail_tags_known", () => {
+    expect(detailTags(INFO)).toEqual([
+      "Arquitectura llama",
+      "Contexto 32768 tokens",
+      "Licencia apache-2.0",
+      "10 descargas",
+      "1 likes",
+    ]);
+  });
+
+  it("detail_tags_unknown", () => {
+    const info: ModelInfo = { ...INFO, gguf: null, license: null, downloads: 12_345, likes: 0 };
+    expect(detailTags(info)).toEqual([
+      "Arquitectura desconocida",
+      "Contexto desconocido",
+      "Licencia desconocida",
+      "12,3 mil descargas",
+      "0 likes",
+    ]);
+  });
+});
+
+describe("memoryUsage", () => {
+  const estimate = (bytes: number): MemoryEstimate => ({ bytes, kv_included: true });
+  const budget = (overrides: Partial<MemoryBudget>): MemoryBudget => ({
+    gpu_bytes: null,
+    ram_bytes: null,
+    unified: false,
+    usable_percent: 80,
+    ...overrides,
+  });
+
+  it("memory_usage_vram", () => {
+    const b = budget({ gpu_bytes: 20_615_843_021, ram_bytes: 27_487_790_694 });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 32,
+      label: "32 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_ram_only", () => {
+    const b = budget({ ram_bytes: 27_487_790_694 });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 24,
+      label: "24 % de la RAM utilizable",
+    });
+  });
+
+  it("memory_usage_unified", () => {
+    const b = budget({ gpu_bytes: 13_743_895_347, ram_bytes: 13_743_895_347, unified: true });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 48,
+      label: "48 % de la memoria utilizable",
+    });
+  });
+
+  it("memory_usage_capped", () => {
+    const b = budget({ gpu_bytes: 20_615_843_021 });
+    expect(memoryUsage(estimate(52_761_967_679), b)).toEqual({
+      percent: 100,
+      label: "Supera la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_exact_fit", () => {
+    expect(memoryUsage(estimate(200), budget({ gpu_bytes: 200 }))).toEqual({
+      percent: 100,
+      label: "100 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_rounds_half_up", () => {
+    expect(memoryUsage(estimate(1), budget({ gpu_bytes: 200 }))).toEqual({
+      percent: 1,
+      label: "1 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_zero_bytes", () => {
+    expect(memoryUsage(estimate(0), budget({ gpu_bytes: 200 }))).toEqual({
+      percent: 0,
+      label: "0 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_unknown_budget", () => {
+    expect(memoryUsage(estimate(200), budget({}))).toBeNull();
+  });
+
+  it("memory_usage_zero_base", () => {
+    expect(memoryUsage(estimate(200), budget({ gpu_bytes: 0 }))).toBeNull();
+  });
+});

@@ -1,0 +1,343 @@
+import { describe, expect, it } from "vitest";
+import appCss from "./app.css?raw";
+import exploreCss from "./lib/hf/explore.css?raw";
+import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
+
+function channelToLinear(channel: number): number {
+  const c = channel / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => channelToLinear(parseInt(hex.slice(i, i + 2), 16)));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(hexA: string, hexB: string): number {
+  const [light, dark] = [luminance(hexA), luminance(hexB)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+const EXPECTED_TOKENS: Record<string, string> = {
+  "color-bg": "#141416",
+  "color-surface": "#1C1D22",
+  "color-border": "#2A2B31",
+  "color-border-strong": "#34363E",
+  "color-text": "#ECEDF0",
+  "color-text-muted": "#9A9CA5",
+  "color-accent": "#7C8CFF",
+  "color-on-accent": "#141416",
+  "color-fit-gpu": "#4ADE80",
+  "color-fit-gpu-text": "#7FE0A8",
+  "color-fit-ram": "#F5B14C",
+  "color-fit-ram-text": "#F2C98A",
+  "color-fit-nofit": "#6B6E78",
+  "color-fit-nofit-text": "#B4B6BE",
+  "color-danger": "#F87171",
+  "color-success": "#4ADE80",
+  "color-warning": "#F5B14C",
+  "color-info": "#7C8CFF",
+};
+
+const EXPECTED_NON_COLOR_TOKENS: Record<string, string> = {
+  "radius-sm": "8px",
+  "radius-md": "10px",
+  "radius-lg": "14px",
+  "font-sans": 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  "font-mono": 'ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace',
+};
+
+function parseColorTokens(css: string): Record<string, string> {
+  const tokens: Record<string, string> = {};
+  for (const match of css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)) {
+    tokens[match[1]] = match[2].toUpperCase();
+  }
+  return tokens;
+}
+
+function withoutRootBlock(css: string): string {
+  return css.replace(/:root\s*\{[^}]*\}/, "");
+}
+
+const tokens = parseColorTokens(appCss);
+
+describe("contrastRatio", () => {
+  it("contraste_blanco_negro_es_21", () => {
+    expect(contrastRatio("#FFFFFF", "#000000")).toBeCloseTo(21, 2);
+  });
+
+  it("contraste_mismo_color_es_1", () => {
+    expect(contrastRatio("#7C8CFF", "#7C8CFF")).toBe(1);
+  });
+});
+
+describe("tokens de tema", () => {
+  it("tokens_definidos_con_su_valor", () => {
+    expect(tokens).toEqual(EXPECTED_TOKENS);
+  });
+
+  it("tokens_de_radio_y_fuente_definidos", () => {
+    for (const [name, value] of Object.entries(EXPECTED_NON_COLOR_TOKENS)) {
+      expect(appCss).toContain(`--${name}: ${value};`);
+    }
+  });
+
+  it("tema_oscuro_global", () => {
+    expect(appCss).toContain("color-scheme: dark;");
+  });
+
+  it("contraste_texto_sobre_fondos", () => {
+    for (const text of ["color-text", "color-text-muted"]) {
+      for (const base of ["color-bg", "color-surface"]) {
+        expect(contrastRatio(tokens[text], tokens[base])).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("contraste_texto_de_encaje", () => {
+    for (const text of ["color-fit-gpu-text", "color-fit-ram-text", "color-fit-nofit-text"]) {
+      expect(contrastRatio(tokens[text], tokens["color-surface"])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("contraste_boton_primario", () => {
+    expect(contrastRatio(tokens["color-on-accent"], tokens["color-accent"])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("contraste_error", () => {
+    for (const base of ["color-bg", "color-surface"]) {
+      expect(contrastRatio(tokens["color-danger"], tokens[base])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("contraste_puntos_de_encaje", () => {
+    for (const dot of ["color-fit-gpu", "color-fit-ram", "color-fit-nofit"]) {
+      expect(contrastRatio(tokens[dot], tokens["color-surface"])).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("sin_hex_fuera_de_root", () => {
+    const hex = /#[0-9a-fA-F]{3,8}\b/;
+    expect(withoutRootBlock(appCss)).not.toMatch(hex);
+    expect(exploreCss).not.toMatch(hex);
+  });
+});
+
+function tableCellSelectors(): string[] {
+  const cellClasses = [...variantRowSource.matchAll(/<td class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/));
+  return ["td", "th", ...cellClasses.map((name) => `.${name}`)];
+}
+
+function selectorsDeclaringDisplay(css: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, , body]) => /(^|[\s;])display\s*:/.test(body))
+    .flatMap(([, selector]) => selector.split(","))
+    .map((selector) => selector.trim());
+}
+
+describe("tabla de variantes", () => {
+  it("celdas_sin_display_propio", () => {
+    const cells = tableCellSelectors();
+    const offenders = selectorsDeclaringDisplay(exploreCss).filter((selector) =>
+      cells.some((cell) => selector.split(/\s+/).pop() === cell),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
+function normalizeSpaces(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+interface AtBlock {
+  header: string;
+  content: string;
+  rest: string;
+}
+
+function extractAtBlock(css: string, headerPattern: RegExp): AtBlock | null {
+  const match = headerPattern.exec(css);
+  if (!match) return null;
+  const open = css.indexOf("{", match.index);
+  let depth = 0;
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === "{") depth++;
+    if (css[i] === "}") depth--;
+    if (depth === 0) {
+      return {
+        header: normalizeSpaces(css.slice(match.index, open)),
+        content: css.slice(open + 1, i),
+        rest: css.slice(0, match.index) + css.slice(i + 1),
+      };
+    }
+  }
+  return null;
+}
+
+function ruleBody(css: string, selector: string): string {
+  const wanted = normalizeSpaces(selector);
+  for (const [, rawSelector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    if (normalizeSpaces(rawSelector.replace(/\/\*[\s\S]*?\*\//g, "")) === wanted) return normalizeSpaces(body);
+  }
+  return "";
+}
+
+function containerBlock(css: string): { maxWidthRem: number; content: string; rest: string } {
+  const block = extractAtBlock(css, /@container\s+content\s*\(max-width:/);
+  const width = /max-width:\s*([\d.]+)rem/.exec(block?.header ?? "");
+  return { maxWidthRem: width ? Number(width[1]) : NaN, content: block?.content ?? "", rest: block?.rest ?? css };
+}
+
+const SUPPORTS_FALLBACK = /@supports\s+not\s+selector\(::-webkit-scrollbar\)/;
+const appSupports = extractAtBlock(appCss, SUPPORTS_FALLBACK);
+const appTopLevel = appSupports?.rest ?? appCss;
+const explore = containerBlock(exploreCss);
+
+function declaredPx(css: string, token: string): number {
+  const match = new RegExp(String.raw`--${token}:\s*(\d+)px;`).exec(css);
+  return match ? Number(match[1]) : NaN;
+}
+
+function flexBasisRem(declaration: string, property: string): number {
+  const match = new RegExp(String.raw`${property}:\s*\d+ \d+ ([\d.]+)rem`).exec(declaration);
+  return match ? Number(match[1]) : NaN;
+}
+
+describe("respiro visual y barras de scroll", () => {
+  it("tokens_de_espaciado_definidos", () => {
+    const scale = ["4px", "8px", "12px", "16px", "20px", "24px", "32px", "48px"];
+    scale.forEach((value, index) => {
+      expect(appCss).toContain(`--space-${index + 1}: ${value};`);
+    });
+  });
+
+  it("scrollbar_webkit_global", () => {
+    expect(ruleBody(appTopLevel, "::-webkit-scrollbar")).toContain("width: 8px");
+    expect(ruleBody(appTopLevel, "::-webkit-scrollbar")).toContain("height: 8px");
+    expect(ruleBody(appTopLevel, "::-webkit-scrollbar-track")).toContain("background: transparent");
+    const thumb = ruleBody(appTopLevel, "::-webkit-scrollbar-thumb");
+    expect(thumb).toContain("var(--color-border-strong)");
+    expect(thumb).toContain("var(--radius-sm)");
+    expect(ruleBody(appTopLevel, "::-webkit-scrollbar-thumb:hover")).toContain("var(--");
+  });
+
+  it("scrollbar_estandar_solo_sin_webkit", () => {
+    expect(appSupports).not.toBeNull();
+    expect(appSupports?.content).toContain("scrollbar-width: thin");
+    expect(appSupports?.content).toContain("scrollbar-color: var(--color-border-strong) transparent");
+    expect(appTopLevel).not.toMatch(/scrollbar-width|scrollbar-color/);
+  });
+
+  it("scrollbar_sin_colores_literales", () => {
+    const scrollbarBodies = [...appTopLevel.matchAll(/([^{}]*::-webkit-scrollbar[^{}]*)\{([^}]*)\}/g)].map((m) => m[2]);
+    expect(scrollbarBodies.length).toBeGreaterThan(0);
+    for (const body of [...scrollbarBodies, appSupports?.content ?? ""]) {
+      expect(body).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(body).not.toMatch(/rgb\(|hsl\(/);
+    }
+  });
+
+  it("shell_ocupa_la_ventana", () => {
+    const shell = ruleBody(appTopLevel, ".shell");
+    expect(shell).toContain("height: 100vh");
+    expect(shell).not.toContain("min-height: 100vh");
+    const main = ruleBody(appTopLevel, "main");
+    expect(main).toContain("min-height: 0");
+    expect(main).toContain("overflow-y: auto");
+    expect(main).toContain("container: content / inline-size");
+  });
+
+  it("explore_sin_alturas_magicas", () => {
+    expect(exploreCss).not.toMatch(/calc\(\s*100vh/);
+    expect(exploreCss).not.toMatch(/max-height/);
+    expect(exploreCss).not.toMatch(/@media\s*\(max-width:\s*760px\)/);
+  });
+
+  it("explore_sin_scroll_exterior", () => {
+    expect(ruleBody(explore.rest, "main:has(> .explore)")).toContain("overflow: hidden");
+    const exploreRule = ruleBody(explore.rest, ".explore");
+    expect(exploreRule).toContain("height: 100%");
+    expect(exploreRule).toContain("min-height: 0");
+    expect(exploreRule).toContain("flex-wrap: nowrap");
+  });
+
+  it("columnas_con_scroll_propio", () => {
+    for (const selector of [".explore-list", ".explore-detail"]) {
+      const body = ruleBody(explore.rest, selector);
+      for (const declaration of ["min-height: 0", "overflow-y: auto", "scrollbar-gutter: stable", "box-sizing: border-box"]) {
+        expect(body).toContain(declaration);
+      }
+    }
+  });
+
+  it("punto_de_apilado_coincide_con_columnas", () => {
+    const listBasis = flexBasisRem(ruleBody(explore.rest, ".explore-list"), "flex");
+    const detailBasis = flexBasisRem(ruleBody(explore.rest, ".explore-detail"), "flex");
+    const gapToken = /gap:\s*var\(--(space-\d)\)/.exec(ruleBody(explore.rest, ".explore"));
+    const gapRem = declaredPx(appCss, gapToken?.[1] ?? "") / 16;
+    expect(explore.maxWidthRem).toBe(listBasis + detailBasis + gapRem);
+    expect(explore.maxWidthRem).toBe(44);
+  });
+
+  it("apilado_un_solo_scroll", () => {
+    const stacked = ruleBody(explore.content, ".explore");
+    expect(stacked).toContain("flex-direction: column");
+    expect(stacked).toContain("overflow-y: auto");
+    const columns = ruleBody(explore.content, ".explore-list, .explore-detail");
+    expect(columns).toContain("overflow: visible");
+    expect(columns).toContain("flex: 0 0 auto");
+  });
+
+  it("explore_usa_tokens_de_espaciado", () => {
+    expect(ruleBody(explore.rest, ".search-field")).toContain("gap: var(--space-3)");
+    expect(ruleBody(explore.rest, ".explore")).toContain("gap: var(--space-7)");
+    expect(ruleBody(explore.rest, ".explore-detail")).toContain("padding: var(--space-6)");
+    expect(ruleBody(explore.rest, ".result-list")).toContain("gap: var(--space-2)");
+    expect(ruleBody(explore.rest, ".explore-detail table")).toContain("border-spacing: 0 var(--space-2)");
+    expect(ruleBody(explore.rest, ".explore-header")).toContain("padding-bottom: var(--space-2)");
+  });
+
+  it("boton_descargar_no_se_recorta", () => {
+    const body = ruleBody(explore.rest, ".variant-action .button-primary, .variant-action .button-secondary");
+    expect(body).toContain("white-space: nowrap");
+    expect(body).toContain("min-width: 7.5rem");
+  });
+  it("tokens_de_anillo_de_foco", () => {
+    expect(appCss).toContain("--focus-ring-width: 2px;");
+    expect(appCss).toContain("--focus-ring-offset: 2px;");
+    expect(appCss).toContain("--focus-ring-space: calc(var(--focus-ring-width) + var(--focus-ring-offset));");
+  });
+
+  it("foco_global_usa_los_tokens", () => {
+    const focus = ruleBody(appTopLevel, "button:focus-visible, input:focus-visible, select:focus-visible");
+    expect(focus).toContain("outline: var(--focus-ring-width) solid var(--color-accent)");
+    expect(focus).toContain("outline-offset: var(--focus-ring-offset)");
+    expect(focus).not.toContain("2px");
+  });
+
+  it("lista_reserva_el_anillo_de_foco", () => {
+    const list = ruleBody(explore.rest, ".explore-list");
+    expect(list).toContain("padding-inline-start: var(--focus-ring-space)");
+    expect(list).toContain("padding-block-start: var(--focus-ring-space)");
+  });
+
+  it("lados_finales_cubren_el_anillo", () => {
+    const ringSpace = declaredPx(appCss, "focus-ring-width") + declaredPx(appCss, "focus-ring-offset");
+    const list = ruleBody(explore.rest, ".explore-list");
+    const detail = ruleBody(explore.rest, ".explore-detail");
+    const declared = [
+      [list, "padding-inline-end"],
+      [list, "padding-block-end"],
+      [detail, "padding"],
+    ].map(([body, property]) => {
+      const token = new RegExp(String.raw`(?:^|[\s;])${property}:\s*var\(--(space-\d)\)`).exec(body);
+      return declaredPx(appCss, token?.[1] ?? "");
+    });
+    expect(declared).toEqual([16, 16, 24]);
+    for (const px of declared) expect(px).toBeGreaterThanOrEqual(ringSpace);
+  });
+
+  it("explore_sin_outline_propio", () => {
+    expect(exploreCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+});

@@ -4,7 +4,7 @@
   import { hfModelDetail } from "./api";
   import type { DownloadRequest, ModelDetail } from "./types";
   import VariantRow from "./VariantRow.svelte";
-  import { budgetLegend } from "./view-model";
+  import { budgetLegend, detailTags, splitRepoId } from "./view-model";
 
   interface Props {
     repoId: string;
@@ -36,12 +36,16 @@
 {:else if detail === null}
   <p>Cargando…</p>
 {:else}
-  <h2>{detail.info.id}</h2>
-  <p>
-    Licencia: {detail.info.license ?? "desconocida"}
-    · Arquitectura: {detail.info.gguf?.architecture ?? "desconocida"}
-    · Contexto máximo: {detail.info.gguf?.context_length ?? "desconocido"}
-  </p>
+  {@const title = splitRepoId(detail.info.id)}
+  {#if title.author !== null}
+    <p class="detail-author">{title.author}</p>
+  {/if}
+  <h2>{title.name}</h2>
+  <ul class="tags" aria-label="Etiquetas">
+    {#each detailTags(detail.info) as tag (tag)}
+      <li>{tag}</li>
+    {/each}
+  </ul>
   {#if detail.info.gated !== "Open"}
     <p>
       <span class="badge">Restringido</span>
@@ -55,18 +59,25 @@
     <thead>
       <tr>
         <th>Cuantización</th>
-        <th>Tamaño</th>
-        <th>Memoria estimada</th>
-        <th>Encaje</th>
+        <th>Encaje y tamaño</th>
         <th></th>
       </tr>
     </thead>
     <tbody>
       {#each detail.variants as view (view.variant.parts[0].path)}
-        <VariantRow {view} repoId={detail.info.id} revision={detail.revision} {onDownload} />
+        <VariantRow {view} budget={detail.budget} repoId={detail.info.id} revision={detail.revision} {onDownload} />
       {/each}
     </tbody>
   </table>
-  <p>RAM o VRAM aprox. con contexto de {detail.ctx} tokens</p>
-  <p>{budgetLegend(detail.budget)}</p>
+  <section class="machine" aria-label="Tu equipo">
+    <h3>
+      <svg class="machine-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <rect x="6" y="6" width="12" height="12" rx="2" />
+        <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+      </svg>
+      Tu equipo
+    </h3>
+    <p>{budgetLegend(detail.budget)}</p>
+    <p>RAM o VRAM aprox. con contexto de {detail.ctx} tokens</p>
+  </section>
 {/if}
