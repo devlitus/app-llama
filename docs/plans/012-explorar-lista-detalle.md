@@ -1,7 +1,7 @@
 # 012 — Explorar con lista y panel de detalle
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/012-explorar-lista-detalle
 - **Fase del roadmap:** Fase 2 (Hugging Face) de [docs/MVP.md](../MVP.md), funcionalidad B. Es una mejora visual posterior al MVP: no cambia la funcionalidad.
 
@@ -369,31 +369,32 @@ Que el usuario pueda recorrer los resultados de búsqueda y ver en el mismo siti
 - **Depende de:** T1–T6, T8, T9
 - **Cubre:** CA11, CA12, CA13, CA14, CA15, CA16 y CA17 (parte manual)
 - **Subtareas:**
-  - [ ] T7.1 `npm --prefix ui run tauri build -- --debug --no-bundle` y abrir el ejecutable. Buscar "qwen", seleccionar dos filas y pulsar Cargar más: 0 avisos de CSP en la consola del webview.
-  - [ ] T7.2 Ventana a 1280 px y a 700 px de ancho: columnas lado a lado y apiladas, respectivamente, sin scroll horizontal.
-  - [ ] T7.3 DevTools (estilo calculado): altura ≥ 44 px en las filas de resultados, Buscar, Descargar, Cargar más y los botones de la barra lateral.
-  - [ ] T7.4 Navegación con teclado: Tab llega al campo, la lupa, el selector, las filas y los botones del panel, con el foco visible; Enter o Espacio en una fila la selecciona.
-  - [ ] T7.5 Recorrer las demás secciones (Descargas, Biblioteca, Ejecutar, Chat, Ajustes):
+  - [x] T7.1 `npm --prefix ui run tauri build -- --debug --no-bundle` y abrir el ejecutable. Buscar "qwen", seleccionar dos filas y pulsar Cargar más: 0 avisos de CSP en la consola del webview.
+  - [x] T7.2 Ventana a 1280 px y a 700 px de ancho: columnas lado a lado y apiladas, respectivamente, sin scroll horizontal.
+  - [x] T7.3 DevTools (estilo calculado): altura ≥ 44 px en las filas de resultados, Buscar, Descargar, Cargar más y los botones de la barra lateral.
+  - [x] T7.4 Navegación con teclado: Tab llega al campo, la lupa, el selector, las filas y los botones del panel, con el foco visible; Enter o Espacio en una fila la selecciona.
+  - [x] T7.5 Recorrer las demás secciones (Descargas, Biblioteca, Ejecutar, Chat, Ajustes):
     - Anotar que el texto se lee sobre el fondo oscuro.
     - Comprobar que el contenido largo hace scroll dentro de `main`, con la barra fina y sin barra exterior.
     - Lo que no se lea bien o no haga scroll se apunta como issue, no se rediseña aquí.
-  - [ ] T7.6 Barras de scroll (CA14):
+  - [x] T7.6 Barras de scroll (CA14):
     - A 1280 px y a 2000 px no hay barra exterior a la derecha de la ventana.
     - Las barras de lista y detalle son finas (8 px en DevTools), sin pista visible, y el pulgar se aclara al pasar el ratón.
     - A 850 px, las columnas están apiladas y hay **una sola** barra de scroll, sin barras propias en las columnas.
-  - [ ] T7.7 Respiro (CA15), con DevTools:
+  - [x] T7.7 Respiro (CA15), con DevTools:
     - Hay ≥ 24 px entre el título "Explorar" y el buscador, y ≥ 12 px entre el input y la lupa.
     - "Ordenar" y los botones Descargar quedan a ≥ 16 px de la barra de scroll.
     - El texto "Descargar" se ve entero en todas las filas a 1280 px y a 2000 px.
     - Las tarjetas de variante están separadas entre sí.
-  - [ ] T7.8 Foco sin recorte (CA16):
+  - [x] T7.8 Foco sin recorte (CA16):
     - Con la ventana a 1600 px, recorrer con Tab el buscador, la lupa, "Ordenar", la primera y la última fila, "Cargar más" y los botones Descargar. El anillo de acento se ve entero por los cuatro lados en todos.
     - Repetir con la ventana a 850 px (apilado), con la lista desplazada al principio y al final.
-  - [ ] T7.9 Ventana por defecto (CA17):
+  - [x] T7.9 Ventana por defecto (CA17):
     - Cerrar la app y abrirla de nuevo: arranca centrada a 1600×1000 (DevTools, `window.innerWidth` × `window.innerHeight`, con escala 100 %). Lista, detalle con variantes y botones Descargar se ven a la vez, sin barra horizontal.
     - Al reducir la ventana a mano, no baja de 1024×600.
     - Si se puede, poner la resolución de Windows a 1366×768 (o la escala a 125 % en 1920×1080) y abrir la app: arranca maximizada, con la barra de título visible. Restaurar la configuración después. Si no se puede simular, se anota como no verificado.
 - **Tests unitarios:** no aplica (solo comprobación manual). El gate debe seguir en verde.
+- **Resultado (2026-12-02):** el usuario verificó a mano T7.1–T7.9 y todo pasó, sin avisos de CSP ni incidencias.
 
 ## Fuera de alcance
 
