@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import appCss from "./app.css?raw";
+import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
 import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
@@ -37,6 +38,8 @@ const EXPECTED_TOKENS: Record<string, string> = {
   "color-success": "#4ADE80",
   "color-warning": "#F5B14C",
   "color-info": "#7C8CFF",
+  "color-success-text": "#7FE0A8",
+  "color-warning-text": "#F2C98A",
 };
 
 const EXPECTED_NON_COLOR_TOKENS: Record<string, string> = {
@@ -100,6 +103,12 @@ describe("tokens de tema", () => {
     }
   });
 
+  it("contraste_textos_de_estado", () => {
+    for (const text of ["color-success-text", "color-warning-text", "color-accent", "color-text-muted"]) {
+      expect(contrastRatio(tokens[text], tokens["color-surface"])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("contraste_boton_primario", () => {
     expect(contrastRatio(tokens["color-on-accent"], tokens["color-accent"])).toBeGreaterThanOrEqual(4.5);
   });
@@ -120,6 +129,7 @@ describe("tokens de tema", () => {
     const hex = /#[0-9a-fA-F]{3,8}\b/;
     expect(withoutRootBlock(appCss)).not.toMatch(hex);
     expect(exploreCss).not.toMatch(hex);
+    expect(downloadsCss).not.toMatch(hex);
   });
 });
 
@@ -339,5 +349,26 @@ describe("respiro visual y barras de scroll", () => {
 
   it("explore_sin_outline_propio", () => {
     expect(exploreCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+
+  it("base_compartida_en_app_css", () => {
+    expect(ruleBody(appTopLevel, ".empty-state")).toContain("color: var(--color-text-muted)");
+    expect(ruleBody(appTopLevel, ".error-text")).toContain("color: var(--color-danger)");
+    expect(ruleBody(explore.rest, ".empty-state")).toBe("");
+    expect(ruleBody(explore.rest, ".error-text")).toBe("");
+  });
+
+  it("icon_button_tactil", () => {
+    const body = ruleBody(appTopLevel, ".icon-button");
+    expect(body).toContain("width: 44px");
+    expect(body).toContain("height: 44px");
+    expect(body).toContain("var(--radius-sm)");
+    expect(body).not.toContain("#");
+  });
+
+  it("link_button_tactil", () => {
+    const body = ruleBody(appTopLevel, ".link-button");
+    expect(body).toContain("min-height: 44px");
+    expect(body).toContain("color: var(--color-accent)");
   });
 });

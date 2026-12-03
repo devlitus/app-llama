@@ -113,10 +113,10 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** —
 - **Cubre:** CA11 (tokens, base compartida, sin hex)
 - **Subtareas:**
-  - [ ] T1.1 Tests en rojo en `theme.test.ts`: importar `./lib/downloads/downloads.css?raw`; ampliar `EXPECTED_TOKENS`; tests nuevos de la tabla.
-  - [ ] T1.2 `:root`: `--color-success-text: #7FE0A8;` y `--color-warning-text: #F2C98A;` (D13).
-  - [ ] T1.3 Mover `.empty-state` y `.error-text` de `explore.css` a `app.css`, con el mismo cuerpo.
-  - [ ] T1.4 Clases base `.icon-button` y `.link-button` en `app.css` (D12), solo con `var(--…)`.
+  - [x] T1.1 Tests en rojo en `theme.test.ts`: importar `./lib/downloads/downloads.css?raw`; ampliar `EXPECTED_TOKENS`; tests nuevos de la tabla.
+  - [x] T1.2 `:root`: `--color-success-text: #7FE0A8;` y `--color-warning-text: #F2C98A;` (D13).
+  - [x] T1.3 Mover `.empty-state` y `.error-text` de `explore.css` a `app.css`, con el mismo cuerpo.
+  - [x] T1.4 Clases base `.icon-button` y `.link-button` en `app.css` (D12), solo con `var(--…)`.
 - **Tests unitarios** (`theme.test.ts`; CSS con `?raw`, sin red, reloj ni aleatoriedad):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

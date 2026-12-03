@@ -17,6 +17,8 @@
   --color-success: #4ADE80;
   --color-warning: #F5B14C;
   --color-info: #7C8CFF;
+  --color-success-text: #7FE0A8;
+  --color-warning-text: #F2C98A;
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -99,6 +101,49 @@ select:focus-visible {
   background: transparent;
   color: var(--color-text);
   cursor: pointer;
+}
+
+.empty-state {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.error-text {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+.link-button {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
 }
 
 .shell {
