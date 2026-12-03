@@ -202,8 +202,8 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** —
 - **Cubre:** CA5, CA6 (lógica de órdenes)
 - **Subtareas:**
-  - [ ] T5.1 `ACTION_LABELS` y `actionAriaLabel(action, name)` (D11).
-  - [ ] T5.2 `runUnitCommand(action: Exclude<UnitAction, "remove">, id): Promise<string | null>`.
+  - [x] T5.1 `ACTION_LABELS` y `actionAriaLabel(action, name)` (D11).
+  - [x] T5.2 `runUnitCommand(action: Exclude<UnitAction, "remove">, id): Promise<string | null>`.
 - **Tests unitarios** (`mockIPC`, `clearMocks` en `afterEach`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

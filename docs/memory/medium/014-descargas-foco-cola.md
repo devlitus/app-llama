@@ -91,3 +91,24 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | af467bcd0f2c4fb7a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 unit-actions.ts (ACTION_LABELS, actionAriaLabel, runUnitCommand) con 4 tests de la tabla
+- C1 · reviewer · T5 unit-actions.ts conforme a D11; 4 tests de la tabla cubren etiquetas, aria-label, comandos y error; gate verde
+
+### Decisiones
+
+- **refactor-equivalente** — ACTION_LABELS y COMMANDS replican DownloadItem; duplicación temporal aceptada hasta T8 según plan (C1)
+
+### Errores
+
+- (ninguno)
