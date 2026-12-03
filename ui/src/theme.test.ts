@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import appCss from "./app.css?raw";
 import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
+import libraryCss from "./lib/library/library.css?raw";
 import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
 function channelToLinear(channel: number): number {
@@ -139,6 +140,7 @@ describe("tokens de tema", () => {
     expect(withoutRootBlock(appCss)).not.toMatch(hex);
     expect(exploreCss).not.toMatch(hex);
     expect(downloadsCss).not.toMatch(hex);
+    expect(libraryCss).not.toMatch(hex);
   });
 });
 
@@ -428,5 +430,113 @@ describe("respiro visual y barras de scroll", () => {
     const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
     expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens["color-text"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("biblioteca en tarjetas", () => {
+  it("biblioteca_css_sin_outline", () => {
+    expect(libraryCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+
+  it("rejilla_de_tarjetas_fluida", () => {
+    const body = ruleBody(libraryCss, ".library-grid");
+    expect(body).toContain("display: grid");
+    expect(body).toContain("grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr))");
+    expect(body).toContain("gap: var(--space-4)");
+    expect(body).toContain("list-style: none");
+  });
+
+  it("tarjeta_enlace_estirado", () => {
+    expect(ruleBody(libraryCss, ".library-card")).toContain("position: relative");
+    const stretched = ruleBody(libraryCss, ".card-open::after");
+    expect(stretched).toContain('content: ""');
+    expect(stretched).toContain("position: absolute");
+    expect(stretched).toContain("inset: 0");
+    const actions = ruleBody(libraryCss, ".card-actions");
+    expect(actions).toContain("position: relative");
+    expect(actions).toContain("z-index: 1");
+  });
+
+  it("tarjeta_estado_con_tokens", () => {
+    expect(ruleBody(libraryCss, ".card-status-warning")).toContain("color: var(--color-warning-text)");
+    expect(ruleBody(libraryCss, ".card-status-danger")).toContain("color: var(--color-danger)");
+  });
+
+  it("plantilla_sin_scroll_horizontal", () => {
+    const body = ruleBody(libraryCss, ".library-detail pre");
+    expect(body).toContain("white-space: pre-wrap");
+    expect(body).toContain("overflow-wrap: anywhere");
+  });
+
+  it("panel_superpuesto", () => {
+    const drawer = ruleBody(libraryCss, ".library-drawer");
+    for (const declaration of [
+      "position: absolute",
+      "inset-block: 0",
+      "inset-inline-end: 0",
+      "width: min(30rem, 100%)",
+      "overflow-y: auto",
+      "padding: var(--space-6)",
+    ]) {
+      expect(drawer).toContain(declaration);
+    }
+    const scrim = ruleBody(libraryCss, ".drawer-scrim");
+    expect(scrim).toContain("position: absolute");
+    expect(scrim).toContain("inset: 0");
+    const zIndex = (body: string) => Number(/z-index:\s*(\d+)/.exec(body)?.[1]);
+    expect(zIndex(scrim)).toBe(1);
+    expect(zIndex(drawer)).toBe(2);
+  });
+
+  it("biblioteca_sin_scroll_exterior", () => {
+    expect(ruleBody(libraryCss, "main:has(> .library)")).toContain("overflow: hidden");
+    const library = ruleBody(libraryCss, ".library");
+    for (const declaration of ["position: relative", "height: 100%", "min-height: 0"]) {
+      expect(library).toContain(declaration);
+    }
+    const content = ruleBody(libraryCss, ".library-content");
+    for (const declaration of ["height: 100%", "min-height: 0", "isolation: isolate"]) {
+      expect(content).toContain(declaration);
+    }
+  });
+
+  it("scroll_solo_en_la_rejilla", () => {
+    const body = ruleBody(libraryCss, ".library-scroll");
+    for (const declaration of [
+      "min-height: 0",
+      "overflow-y: auto",
+      "scrollbar-gutter: stable",
+      "padding: var(--focus-ring-space)",
+    ]) {
+      expect(body).toContain(declaration);
+    }
+  });
+
+  it("biblioteca_overflow_acotado", () => {
+    const selectors = [...libraryCss.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /(^|[\s;])overflow(-x|-y)?\s*:/.test(body))
+      .map(([, selector]) => normalizeSpaces(selector));
+    expect(selectors.sort()).toEqual([".library-drawer", ".library-scroll", "main:has(> .library)"]);
+  });
+
+  it("botones_de_herramientas_tactiles", () => {
+    for (const selector of [".import-panel button", ".models-dir button"]) {
+      expect(ruleBody(libraryCss, selector)).toContain("min-height: 44px");
+    }
+  });
+
+  it("biblioteca_reglas_clave_no_se_pisan", () => {
+    const selectors = [...libraryCss.matchAll(/([^{}]+)\{/g)].map(([, selector]) => normalizeSpaces(selector));
+    for (const key of [".library-grid", ".card-open::after", ".library-drawer"]) {
+      expect(selectors.filter((selector) => selector === key)).toHaveLength(1);
+    }
+  });
+
+  it("panel_reserva_el_anillo", () => {
+    const ringSpace = declaredPx(appCss, "focus-ring-width") + declaredPx(appCss, "focus-ring-offset");
+    const token = /(?:^|[\s;])padding:\s*var\(--(space-\d)\)/.exec(ruleBody(libraryCss, ".library-drawer"));
+    const padding = declaredPx(appCss, token?.[1] ?? "");
+    expect(padding).toBe(24);
+    expect(padding).toBeGreaterThanOrEqual(ringSpace);
   });
 });

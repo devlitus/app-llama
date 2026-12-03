@@ -1,21 +1,23 @@
 <script lang="ts">
   import type { UnlistenFn } from "@tauri-apps/api/event";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { onDownloadState } from "../lib/downloads/api";
   import { errorMessage } from "../lib/errors";
   import { confirmDelete, libraryDelete, libraryList, libraryReveal } from "../lib/library/api";
   import { deleteConfirmation } from "../lib/library/format";
+  import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ImportPanel from "../lib/library/ImportPanel.svelte";
-  import LibraryModelDetail from "../lib/library/LibraryModelDetail.svelte";
+  import ModelDrawer from "../lib/library/ModelDrawer.svelte";
   import ModelsDirPicker from "../lib/library/ModelsDirPicker.svelte";
-  import ModelRow from "../lib/library/ModelRow.svelte";
   import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";
+  import "../lib/library/library.css";
 
   let entries = $state<LibraryEntry[]>([]);
   let loading = $state(true);
   let error = $state<string | null>(null);
   let selectedId = $state<string | null>(null);
+  let trigger: HTMLElement | null = null;
   let latestRequest = 0;
 
   const selected = $derived(entries.find((entry) => entry.id === selectedId) ?? null);
@@ -28,12 +30,26 @@
       const list = await libraryList();
       if (request !== latestRequest) return;
       entries = list;
+      if (!list.some((entry) => entry.id === selectedId)) selectedId = null;
       error = null;
     } catch (failure) {
       if (request !== latestRequest) return;
       error = errorMessage(failure);
     }
     loading = false;
+  }
+
+  function openDetail(id: string, opener: HTMLElement): void {
+    selectedId = id;
+    trigger = opener;
+  }
+
+  // Un elemento inerte no recibe el foco: se espera a que se quite `inert` antes de devolverlo.
+  async function closeDetail(): Promise<void> {
+    selectedId = null;
+    await tick();
+    trigger?.focus();
+    trigger = null;
   }
 
   async function reveal(id: string): Promise<void> {
@@ -79,46 +95,35 @@
   });
 </script>
 
-<h1>{sectionLabel("library")}</h1>
+<div class="library">
+  <div class="library-content" inert={selected !== null}>
+    <header class="library-header">
+      <h1>{sectionLabel("library")}</h1>
+      <ImportPanel onImported={() => void load()} />
+    </header>
 
-{#if error !== null}
-  <p role="alert">{error}</p>
-{/if}
+    <ModelsDirPicker onChanged={() => void load()} />
 
-{#if loading}
-  <p>Cargando biblioteca…</p>
-{:else if entries.length > 0}
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Modelo</th>
-        <th scope="col">Arquitectura</th>
-        <th scope="col">Parámetros</th>
-        <th scope="col">Cuantización</th>
-        <th scope="col">Contexto</th>
-        <th scope="col">Tamaño</th>
-        <th scope="col">Shards</th>
-        <th scope="col">Estado</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each entries as entry (entry.id)}
-        <ModelRow
-          {entry}
-          selected={entry.id === selectedId} onSelect={(id) => (selectedId = id)}
-          onReveal={reveal}
-          onDelete={remove}
-        />
-      {/each}
-    </tbody>
-  </table>
-{:else if error === null}
-  <p>No hay modelos en la biblioteca</p>
-{/if}
+    {#if error !== null}
+      <p class="error-text" role="alert">{error}</p>
+    {/if}
 
-{#if selected !== null}
-  <LibraryModelDetail entry={selected} />
-{/if}
+    <div class="library-scroll">
+      {#if loading}
+        <p class="empty-state">Cargando biblioteca…</p>
+      {:else if entries.length > 0}
+        <ul class="library-grid" aria-label="Modelos">
+          {#each entries as entry (entry.id)}
+            <LibraryCard {entry} onSelect={openDetail} onReveal={reveal} onDelete={remove} />
+          {/each}
+        </ul>
+      {:else if error === null}
+        <p class="empty-state">No hay modelos en la biblioteca</p>
+      {/if}
+    </div>
+  </div>
 
-<ModelsDirPicker onChanged={() => void load()} />
-<ImportPanel onImported={() => void load()} />
+  {#if selected !== null}
+    <ModelDrawer entry={selected} onClose={() => void closeDetail()} />
+  {/if}
+</div>

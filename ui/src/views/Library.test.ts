@@ -3,8 +3,14 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DownloadSnapshot, UnitState } from "../lib/downloads/types";
-import { mockTauri, type Routes, settle as settleTauri } from "../lib/library/test-support";
-import type { GgufSummary, LibraryEntry } from "../lib/library/types";
+import {
+  entryFixture as readyEntry,
+  mockTauri,
+  type Routes,
+  settle as settleTauri,
+  summaryFixture as summary,
+} from "../lib/library/test-support";
+import type { LibraryEntry } from "../lib/library/types";
 import Library from "./Library.svelte";
 
 afterEach(() => {
@@ -13,37 +19,6 @@ afterEach(() => {
 });
 
 const TEMPLATE = "{% for m in messages %}{{ m.content }}{% endfor %}";
-
-function summary(overrides: Partial<GgufSummary> = {}): GgufSummary {
-  return {
-    version: 3,
-    architecture: "llama",
-    name: "Mistral 7B Instruct",
-    context_length: 4096,
-    block_count: 32,
-    parameter_count: 7_241_732_096,
-    size_label: "7B",
-    quantization: "Q4_K_M",
-    chat_template: TEMPLATE,
-    split: null,
-    tensor_count: 291,
-    ...overrides,
-  };
-}
-
-function readyEntry(overrides: Partial<LibraryEntry> = {}): LibraryEntry {
-  return {
-    id: "C:\\models\\mistral-7b-Q4_K_M.gguf",
-    display_name: "mistral-7b-Q4_K_M",
-    origin: "Local",
-    files: ["C:\\models\\mistral-7b-Q4_K_M.gguf"],
-    total_bytes: 4_402_341_478,
-    shards: 3,
-    summary: summary(),
-    status: "Ready",
-    ...overrides,
-  };
-}
 
 function invalidEntry(): LibraryEntry {
   return {
@@ -93,24 +68,24 @@ async function settle(): Promise<void> {
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
 }
 
-function dataRows(): HTMLElement[] {
-  return screen.getAllByRole("row").slice(1);
+function cards(): HTMLElement[] {
+  return within(screen.getByRole("list", { name: "Modelos" })).getAllByRole("listitem");
 }
 
 describe("Biblioteca", () => {
-  it("muestra_una_fila_por_modelo", async () => {
+  it("muestra_una_tarjeta_por_modelo", async () => {
     mockList(() => [readyEntry(), invalidEntry()]);
     render(Library);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Biblioteca");
     await screen.findByText("mistral-7b-Q4_K_M");
-    const rows = dataRows();
-    expect(rows).toHaveLength(2);
-    const first = within(rows[0]);
-    for (const text of ["mistral-7b-Q4_K_M", "llama", "7,2 B", "Q4_K_M", "4096", "4,1 GiB", "3"]) {
+    const list = cards();
+    expect(list).toHaveLength(2);
+    const first = within(list[0]);
+    for (const text of ["mistral-7b-Q4_K_M", "llama · 7,2 B", "Q4_K_M", "4,1 GiB"]) {
       expect(first.getByText(text)).toBeInTheDocument();
     }
-    expect(within(rows[1]).getByText("roto")).toBeInTheDocument();
+    expect(within(list[1]).getByText("roto")).toBeInTheDocument();
   });
 
   it("parametros_cero_muestra_size_label", async () => {
@@ -118,31 +93,31 @@ describe("Biblioteca", () => {
     render(Library);
 
     await screen.findByText("mistral-7b-Q4_K_M");
-    expect(within(dataRows()[0]).getByText("7B")).toBeInTheDocument();
+    expect(within(cards()[0]).getByText("llama · 7B")).toBeInTheDocument();
   });
 
-  it("fila_invalida_muestra_motivo", async () => {
+  it("tarjeta_invalida_muestra_motivo", async () => {
     mockList(() => [invalidEntry()]);
     render(Library);
 
     await screen.findByText("roto");
-    expect(dataRows()[0]).toHaveTextContent("fichero truncado");
+    expect(cards()[0]).toHaveTextContent("No válido: fichero truncado");
   });
 
-  it("fila_incompleta_muestra_shards_que_faltan", async () => {
+  it("tarjeta_incompleta_muestra_shards_que_faltan", async () => {
     mockList(() => [readyEntry({ status: { Incomplete: { missing: [2] } } })]);
     render(Library);
 
     await screen.findByText("mistral-7b-Q4_K_M");
-    expect(dataRows()[0]).toHaveTextContent("falta el shard 2");
+    expect(cards()[0]).toHaveTextContent("Incompleto: falta el shard 2");
   });
 
-  it("fila_perdida_avisa_de_que_el_fichero_no_existe", async () => {
+  it("tarjeta_perdida_avisa_de_que_el_fichero_no_existe", async () => {
     mockList(() => [readyEntry({ status: "Missing" })]);
     render(Library);
 
     await screen.findByText("mistral-7b-Q4_K_M");
-    expect(dataRows()[0]).toHaveTextContent("El fichero ya no existe");
+    expect(cards()[0]).toHaveTextContent("El fichero ya no existe");
   });
 
   it("tolera_campos_nulos_del_resumen", async () => {
@@ -159,22 +134,24 @@ describe("Biblioteca", () => {
     render(Library);
 
     await fireEvent.click(await screen.findByRole("button", { name: "mistral-7b-Q4_K_M" }));
-    expect(within(dataRows()[0]).getAllByText("—")).toHaveLength(4);
-    expect(screen.getByText("Sin plantilla de chat")).toBeInTheDocument();
+    expect(cards()[0].querySelector(".chip")).toBeNull();
+    const detail = within(screen.getByRole("dialog", { name: "mistral-7b-Q4_K_M" }));
+    expect(detail.getAllByText("—")).toHaveLength(5);
+    expect(detail.getByText("Sin plantilla de chat")).toBeInTheDocument();
   });
 
   it("estado_cargando_antes_de_la_respuesta", async () => {
     mockList(() => new Promise(() => {}));
     render(Library);
 
-    expect(await screen.findByText("Cargando biblioteca…")).toBeInTheDocument();
+    expect(await screen.findByText("Cargando biblioteca…")).toHaveClass("empty-state");
   });
 
   it("estado_vacio_con_boton_importar", async () => {
     mockList(() => []);
     render(Library);
 
-    expect(await screen.findByText("No hay modelos en la biblioteca")).toBeInTheDocument();
+    expect(await screen.findByText("No hay modelos en la biblioteca")).toHaveClass("empty-state");
     expect(screen.getByRole("button", { name: "Importar" })).toBeInTheDocument();
   });
 
@@ -182,7 +159,29 @@ describe("Biblioteca", () => {
     mockList(() => Promise.reject({ code: "Io", message: "Error de acceso al disco" }));
     render(Library);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Error de acceso al disco");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Error de acceso al disco");
+    expect(alert).toHaveClass("error-text");
+  });
+
+  it("cabecera_con_titulo_e_importar", async () => {
+    mockList(() => []);
+    render(Library);
+
+    await screen.findByText("No hay modelos en la biblioteca");
+    const header = screen.getByRole("heading", { level: 1, name: "Biblioteca" }).closest("header");
+    expect(header).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Importar" }).closest("header")).toBe(header);
+  });
+
+  it("directorio_antes_de_la_lista", async () => {
+    mockList(() => [readyEntry()]);
+    render(Library);
+
+    await screen.findByText("mistral-7b-Q4_K_M");
+    const region = screen.getByRole("region", { name: "Directorio de modelos" });
+    const list = screen.getByRole("list", { name: "Modelos" });
+    expect(region.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("detalle_muestra_plantilla_de_chat", async () => {
@@ -192,10 +191,11 @@ describe("Biblioteca", () => {
     expect(screen.queryByText(TEMPLATE)).not.toBeInTheDocument();
     await fireEvent.click(await screen.findByRole("button", { name: "mistral-7b-Q4_K_M" }));
 
-    const template = screen.getByText(TEMPLATE);
+    const detail = within(screen.getByRole("dialog", { name: "mistral-7b-Q4_K_M" }));
+    const template = detail.getByText(TEMPLATE);
     expect(template.tagName).toBe("PRE");
     expect(template.closest("details")).not.toBeNull();
-    expect(screen.getByText("Mistral 7B Instruct")).toBeInTheDocument();
+    expect(detail.getByText("Mistral 7B Instruct")).toBeInTheDocument();
   });
 
   it("recarga_al_completar_una_descarga", async () => {
@@ -253,8 +253,8 @@ function actionRoutes(entries: () => LibraryEntry[], overrides: Routes = {}): Ro
   };
 }
 
-async function clickIn(row: HTMLElement, name: string): Promise<void> {
-  await fireEvent.click(within(row).getByRole("button", { name }));
+async function clickIn(card: HTMLElement, name: string): Promise<void> {
+  await fireEvent.click(within(card).getByRole("button", { name }));
   await settleTauri();
 }
 
@@ -264,7 +264,7 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    await clickIn(dataRows()[0], "Borrar");
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
 
     expect(tauri.callsTo(CONFIRM)).toHaveLength(1);
     expect(tauri.callsTo("library_delete")).toHaveLength(0);
@@ -276,7 +276,7 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    await clickIn(dataRows()[0], "Borrar");
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
 
     expect(tauri.callsTo(CONFIRM)[0].args.message).toBe(
       "¿Borrar «mistral-7b-Q4_K_M» del disco? Se borrarán 3 ficheros (4,1 GiB).",
@@ -297,7 +297,7 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    await clickIn(dataRows()[0], "Borrar");
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
 
     expect(await screen.findByText("No hay modelos en la biblioteca")).toBeInTheDocument();
     expect(tauri.callsTo("library_delete").map((call) => call.args)).toEqual([
@@ -315,7 +315,7 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    await clickIn(dataRows()[0], "Borrar");
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
 
     expect(tauri.callsTo(CONFIRM)[0].args.message).toBe(
       "¿Quitar «mistral-7b-Q4_K_M» de la biblioteca? Solo se quitará de la lista: no se borrará el fichero de su ubicación (1 fichero, 4,1 GiB).",
@@ -333,7 +333,7 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    await clickIn(dataRows()[0], "Borrar");
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No se pudieron borrar todos los ficheros");
     expect(tauri.callsTo("library_list")).toHaveLength(2);
@@ -345,7 +345,7 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    await clickIn(dataRows()[0], "Abrir carpeta");
+    await clickIn(cards()[0], "Abrir carpeta de mistral-7b-Q4_K_M");
 
     expect(tauri.callsTo("library_reveal").map((call) => call.args)).toEqual([
       { id: "C:\\models\\mistral-7b-Q4_K_M.gguf" },
@@ -357,8 +357,8 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    expect(within(dataRows()[0]).queryByRole("button", { name: "Abrir carpeta" })).not.toBeInTheDocument();
-    expect(within(dataRows()[0]).getByRole("button", { name: "Borrar" })).toBeInTheDocument();
+    expect(within(cards()[0]).queryByRole("button", { name: "Abrir carpeta de mistral-7b-Q4_K_M" })).not.toBeInTheDocument();
+    expect(within(cards()[0]).getByRole("button", { name: "Borrar mistral-7b-Q4_K_M" })).toBeInTheDocument();
   });
 
   it("abrir_carpeta_con_error_lo_muestra", async () => {
@@ -370,7 +370,7 @@ describe("Biblioteca: acciones", () => {
     render(Library);
     await screen.findByText("mistral-7b-Q4_K_M");
 
-    await clickIn(dataRows()[0], "Abrir carpeta");
+    await clickIn(cards()[0], "Abrir carpeta de mistral-7b-Q4_K_M");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("El modelo ya no está");
   });
@@ -405,5 +405,156 @@ describe("Biblioteca: acciones", () => {
 
     expect(tauri.callsTo("library_import")).toHaveLength(1);
     expect(tauri.callsTo("library_list")).toHaveLength(2);
+  });
+
+  it("acciones_no_seleccionan", async () => {
+    const tauri = mockTauri(
+      actionRoutes(() => [readyEntry()], { [CONFIRM]: () => "Cancelar", library_reveal: () => null }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
+    await clickIn(cards()[0], "Abrir carpeta de mistral-7b-Q4_K_M");
+
+    expect(tauri.callsTo(CONFIRM)).toHaveLength(1);
+    expect(tauri.callsTo("library_reveal")).toHaveLength(1);
+    expect(screen.queryByText("Mistral 7B Instruct")).not.toBeInTheDocument();
+  });
+
+  it("vista_sin_style", async () => {
+    mockTauri(actionRoutes(() => [readyEntry(), invalidEntry()]));
+    const { container } = render(Library);
+
+    await fireEvent.click(await screen.findByRole("button", { name: "mistral-7b-Q4_K_M" }));
+
+    expect(screen.getByRole("dialog", { name: "mistral-7b-Q4_K_M" })).toBeInTheDocument();
+    expect(container.querySelector("[style]")).toBeNull();
+  });
+});
+
+const OPEN_NAME = "mistral-7b-Q4_K_M";
+
+// Svelte asigna `inert` como propiedad del DOM; jsdom no la refleja como atributo.
+function isInert(container: HTMLElement): boolean {
+  return (container.querySelector(".library-content") as HTMLElement).inert === true;
+}
+
+async function openDetail(container: HTMLElement): Promise<HTMLElement> {
+  const trigger = await screen.findByRole("button", { name: OPEN_NAME });
+  await fireEvent.click(trigger);
+  expect(isInert(container)).toBe(true);
+  return trigger;
+}
+
+function expectClosedWithFocusOn(container: HTMLElement, trigger: HTMLElement): void {
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(isInert(container)).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+}
+
+describe("Biblioteca: panel de detalle", () => {
+  it("abrir_detalle_vuelve_inerte_el_resto", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+
+    await openDetail(container);
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(isInert(container)).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cerrar detalle" }));
+  });
+
+  it("cerrar_con_boton_devuelve_el_foco", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    const trigger = await openDetail(container);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Cerrar detalle" }));
+    await settleTauri();
+
+    expectClosedWithFocusOn(container, trigger);
+  });
+
+  it("cerrar_con_escape_devuelve_el_foco", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    const trigger = await openDetail(container);
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    await settleTauri();
+
+    expectClosedWithFocusOn(container, trigger);
+  });
+
+  it("cerrar_con_velo", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    const trigger = await openDetail(container);
+
+    const scrim = container.querySelector(".drawer-scrim");
+    expect(scrim).not.toBeNull();
+    await fireEvent.click(scrim as Element);
+    await settleTauri();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("otras_teclas_no_cierran_el_panel", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    await openDetail(container);
+
+    await fireEvent.keyDown(window, { key: "Enter" });
+    await settleTauri();
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("escape_sin_panel_no_hace_nada", async () => {
+    const tauri = mockTauri(actionRoutes(() => [readyEntry()]));
+    render(Library);
+    await screen.findByText(OPEN_NAME);
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    await settleTauri();
+
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(cards()).toHaveLength(1);
+    expect(tauri.callsTo("library_list")).toHaveLength(1);
+  });
+
+  it("recarga_mantiene_el_detalle_abierto", async () => {
+    let models = [readyEntry()];
+    const calls = mockList(() => models);
+    const { container } = render(Library);
+    await openDetail(container);
+    await settle();
+
+    models = [readyEntry({ display_name: "mistral-nuevo" })];
+    await emit("downloads://state", download("Completed"));
+
+    expect(await screen.findByRole("dialog", { name: "mistral-nuevo" })).toBeInTheDocument();
+    expect(listCalls(calls)).toBe(2);
+  });
+
+  it("detalle_se_cierra_si_el_modelo_desaparece", async () => {
+    let models = [readyEntry()];
+    mockList(() => models);
+    const { container } = render(Library);
+    await openDetail(container);
+    await settle();
+
+    models = [];
+    await emit("downloads://state", download("Completed"));
+    await screen.findByText("No hay modelos en la biblioteca");
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(isInert(container)).toBe(false);
+
+    models = [readyEntry()];
+    await emit("downloads://state", download("Completed"));
+    await screen.findByRole("button", { name: OPEN_NAME });
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
   });
 });

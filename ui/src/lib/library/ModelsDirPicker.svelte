@@ -36,16 +36,16 @@
   });
 </script>
 
-<section aria-label="Directorio de modelos">
+<section class="models-dir" aria-label="Directorio de modelos">
   {#if dir !== null}
     <p>
-      Directorio de modelos: <code>{dir.path}</code>
+      Directorio de modelos: <code class="models-dir-path">{dir.path}</code>
       {#if dir.is_default}<span>(por defecto)</span>{/if}
     </p>
   {/if}
-  <button type="button" onclick={change} disabled={busy}>Cambiar</button>
-  <p>Los modelos que ya tengas no se mueven al cambiar de carpeta.</p>
+  <button type="button" class="button-secondary" onclick={change} disabled={busy}>Cambiar</button>
+  <p class="models-dir-note">Los modelos que ya tengas no se mueven al cambiar de carpeta.</p>
   {#if error !== null}
-    <p role="alert">{error}</p>
+    <p class="error-text" role="alert">{error}</p>
   {/if}
 </section>
