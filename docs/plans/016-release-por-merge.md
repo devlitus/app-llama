@@ -200,20 +200,20 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** T1
 - **Cubre:** CA2, CA3, CA4, CA7 (lógica)
 - **Subtareas:**
-  - [ ] T2.1 `compareVersions(a, b)` → negativo, 0 o positivo, comparando numéricamente major, minor y patch.
-  - [ ] T2.2 `latestTagVersion(tags)` → `{ tag, version }` del mayor tag de la forma `v` + versión que acepte `checkReleaseVersion` (importada de `release-version.mjs`), o `null`. Ignora el resto (`v0.2.0-beta.1`, `release-1`, `v01.0.0`).
-  - [ ] T2.3 `applyBump(version, level)` según la decisión 2 (regla `0.x`). Lanza un `Error` si `level` no es `major`/`minor`/`patch` o si el resultado no pasa `checkReleaseVersion` (con su mensaje).
-  - [ ] T2.4 `planRelease({ reachableTags, allTags, baseVersion, messages })` → `{ release, version, tag, previousTag, bump }`:
+  - [x] T2.1 `compareVersions(a, b)` → negativo, 0 o positivo, comparando numéricamente major, minor y patch.
+  - [x] T2.2 `latestTagVersion(tags)` → `{ tag, version }` del mayor tag de la forma `v` + versión que acepte `checkReleaseVersion` (importada de `release-version.mjs`), o `null`. Ignora el resto (`v0.2.0-beta.1`, `release-1`, `v01.0.0`).
+  - [x] T2.3 `applyBump(version, level)` según la decisión 2 (regla `0.x`). Lanza un `Error` si `level` no es `major`/`minor`/`patch` o si el resultado no pasa `checkReleaseVersion` (con su mensaje).
+  - [x] T2.4 `planRelease({ reachableTags, allTags, baseVersion, messages })` → `{ release, version, tag, previousTag, bump }`:
     - `previous = latestTagVersion(reachableTags)`;
     - `bump = highestBump(messages.map(m => bumpLevel(parseCommitMessage(m))))`;
     - si `bump` es `null`: `release: false`, `version = previous?.version ?? baseVersion`, sin más comprobaciones;
     - si no, `version = previous ? applyBump(previous.version, bump) : baseVersion` (primera release, decisión 3). `baseVersion` debe pasar `checkReleaseVersion`; si no, `Error`;
     - si `release`, la versión debe ser **estrictamente mayor** que `latestTagVersion(allTags)`. Si no, `Error` que nombra el tag existente (por ejemplo `"la versión calculada v0.2.0 no supera el tag existente v0.5.0"`);
     - `tag = "v" + version`, `previousTag = previous?.tag ?? null`.
-  - [ ] T2.5 `checkManualTag(tag, allTags)` → `null` o mensaje:
+  - [x] T2.5 `checkManualTag(tag, allTags)` → `null` o mensaje:
     - el tag debe empezar por `v` y el resto debe pasar `checkReleaseVersion`;
     - debe ser estrictamente mayor que `latestTagVersion(allTags sin el propio tag)`. Si no, el mensaje nombra ese tag mayor.
-  - [ ] T2.6 `formatPlanOutput(plan)` → `"release=<bool>\nversion=<v>\ntag=<t>\nprevious_tag=<t o vacío>"`, para `$GITHUB_OUTPUT`.
+  - [x] T2.6 `formatPlanOutput(plan)` → `"release=<bool>\nversion=<v>\ntag=<t>\nprevious_tag=<t o vacío>"`, para `$GITHUB_OUTPUT`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

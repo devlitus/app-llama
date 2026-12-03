@@ -27,3 +27,25 @@ estado: abierto
 ### Errores
 
 - **reserva-sin-test** — minor: parseGitLog con un trozo sin \x00 produce un sha truncado (indexOf -1); inalcanzable con el formato fijado, sin test (C1)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a37e63974f7eca5f2 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 plan 016: compareVersions, latestTagVersion, applyBump, planRelease, checkManualTag y formatPlanOutput en release-bump.mjs con 32 tests nuevos.
+- C1 · reviewer · T2 aprobada; compareVersions numérico, regla 0.x, primera release, tag manual y salida para GITHUB_OUTPUT correctos, gate verde
+
+### Decisiones
+
+- **formato-version-dual** — versiones y tags se validan con checkReleaseVersion antes de comparar o volcar a GITHUB_OUTPUT; solo baseVersion con release=false sale sin validar (viene de cargo, semver sin saltos de línea) (C1)
+- **fuera-de-alcance-respetado** — tag="v"+version con release=false es lo que pide T2.4; el workflow debe condicionar en release (C1)
+
+### Errores
+
+- **validacion-nivel-por-prototipo** — applyBump usa `level in LEVEL_RANK` y acepta "toString"/"constructor" como patch; minor, no alcanzable desde planRelease (C1)
