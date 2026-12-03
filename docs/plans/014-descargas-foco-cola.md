@@ -266,7 +266,7 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** T2, T6, T7
 - **Cubre:** CA1, CA4, CA5, CA6, CA9, CA10, CA11 (apilado), CA12 (vista)
 - **Subtareas:**
-  - [ ] T8.1 `Downloads.svelte` importa `downloads.css`, acepta `onNavigate` (D15, se usa en T9) y deriva `partitionUnits(store.units)`. Estructura D1 sin "Terminadas" (se añade en T9): avisos, foco dentro de `{#key focus.id}` o "Ninguna descarga en curso", y cola con `h2` `upcomingHeading` y `<ul>` de `QueueItem` o "Nada en cola".
+  - [x] T8.1 `Downloads.svelte` importa `downloads.css`, acepta `onNavigate` (D15, se usa en T9) y deriva `partitionUnits(store.units)`. Estructura D1 sin "Terminadas" (se añade en T9): avisos, foco dentro de `{#key focus.id}` o "Ninguna descarga en curso", y cola con `h2` `upcomingHeading` y `<ul>` de `QueueItem` o "Nada en cola".
   - [x] T8.2 CSS de D14: `.downloads`, `.downloads-layout`, `.downloads-focus`, `.downloads-aside`, paneles laterales y el `@container content (max-width: 45.5rem)`.
   - [x] T8.3 Borrar `DownloadItem.svelte` y `DownloadItem.test.ts` (grep: sin más usos).
   - [x] T8.4 Adaptar `vista_lista_inicial_y_eventos`: las dos unidades `Queued` se cuentan con `within(getByRole("region", { name: /^A continuación/ })).getAllByRole("listitem")` (antes, todos los `listitem` de la página; ahora hay más listas).
@@ -292,9 +292,9 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** T4, T8
 - **Cubre:** CA7, CA8
 - **Subtareas:**
-  - [ ] T9.1 Sección "Terminadas" de D8 (lista de terminadas o "Aún no hay descargas terminadas"); "Abrir" llama a `onNavigate?.("library")`.
-  - [ ] T9.2 `clearFinished()` según D9: ids capturados al pulsar, `clearing` como `$state` para `disabled`, bucle secuencial con `try/catch` por id y el primer mensaje al error global.
-  - [ ] T9.3 CSS de las filas de terminadas y del encabezado con "Limpiar" (≥ 44 px).
+  - [x] T9.1 Sección "Terminadas" de D8 (lista de terminadas o "Aún no hay descargas terminadas"); "Abrir" llama a `onNavigate?.("library")`.
+  - [x] T9.2 `clearFinished()` según D9: ids capturados al pulsar, `clearing` como `$state` para `disabled`, bucle secuencial con `try/catch` por id y el primer mensaje al error global.
+  - [x] T9.3 CSS de las filas de terminadas y del encabezado con "Limpiar" (≥ 44 px).
 - **Tests unitarios** (`Downloads.test.ts`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

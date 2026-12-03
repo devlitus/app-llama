@@ -193,6 +193,148 @@ describe("Downloads", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("fallo");
   });
 
+  describe("terminadas", () => {
+    const FINISHED = { name: "Terminadas" };
+    const TOTAL = 4.5 * 1024 ** 3;
+
+    function mockFinished(onCall?: (cmd: string, args: unknown) => unknown): void {
+      mockList(
+        [
+          { ...snapshot(4, "Completed"), total_bytes: TOTAL },
+          snapshot(5, "Cancelled"),
+          snapshot(6, "Paused"),
+        ],
+        onCall,
+      );
+    }
+
+    function buttonNames(region: HTMLElement): (string | null)[] {
+      return within(region)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+    }
+
+    it("terminadas_detalle", async () => {
+      mockList([{ ...snapshot(4, "Completed"), total_bytes: TOTAL }, snapshot(5, "Cancelled")]);
+      render(Downloads);
+
+      const finished = await screen.findByRole("region", FINISHED);
+      expect(within(finished).getByText("4,5 GiB · completada")).toBeInTheDocument();
+      expect(within(finished).getByText("Cancelada")).toBeInTheDocument();
+      expect(buttonNames(finished).sort()).toEqual(["Abrir modelo-4 en la Biblioteca", "Limpiar"]);
+    });
+
+    it("terminadas_abrir_navega", async () => {
+      const onNavigate = vi.fn();
+      const removes: unknown[] = [];
+      mockFinished((cmd, args) => {
+        if (cmd === "downloads_remove") removes.push(args);
+        return null;
+      });
+      render(Downloads, { onNavigate });
+
+      await fireEvent.click(
+        await screen.findByRole("button", { name: "Abrir modelo-4 en la Biblioteca" }),
+      );
+
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+      expect(onNavigate).toHaveBeenCalledWith("library");
+      expect(removes).toEqual([]);
+    });
+
+    it("terminadas_vacia", async () => {
+      mockList([snapshot(1)]);
+      render(Downloads);
+
+      const finished = await screen.findByRole("region", FINISHED);
+      expect(within(finished).getByText("Aún no hay descargas terminadas")).toBeInTheDocument();
+      expect(within(finished).queryByRole("button", { name: "Limpiar" })).toBeNull();
+    });
+
+    it("limpiar_quita_todas_las_terminadas", async () => {
+      const removes: unknown[] = [];
+      mockFinished((cmd, args) => {
+        if (cmd === "downloads_remove") removes.push(args);
+        return null;
+      });
+      render(Downloads);
+
+      await fireEvent.click(await screen.findByRole("button", { name: "Limpiar" }));
+
+      const finished = screen.getByRole("region", FINISHED);
+      await waitFor(() =>
+        expect(within(finished).getByText("Aún no hay descargas terminadas")).toBeInTheDocument(),
+      );
+      expect(removes).toEqual([{ id: 4 }, { id: 5 }]);
+      expect(screen.getByText("modelo-6")).toBeInTheDocument();
+    });
+
+    it("limpiar_fallo_parcial", async () => {
+      const removes: unknown[] = [];
+      mockIPC(
+        (cmd, args) => {
+          if (cmd === "downloads_list") {
+            return [snapshot(4, "Completed"), snapshot(5, "Cancelled")];
+          }
+          if (cmd === "downloads_remove") {
+            removes.push(args);
+            if ((args as { id: number }).id === 4) {
+              throw { code: "UnknownDownload", message: "Descarga desconocida" };
+            }
+          }
+          return null;
+        },
+        { shouldMockEvents: true },
+      );
+      render(Downloads);
+
+      await fireEvent.click(await screen.findByRole("button", { name: "Limpiar" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Descarga desconocida");
+      expect(removes).toEqual([{ id: 4 }, { id: 5 }]);
+      const finished = screen.getByRole("region", FINISHED);
+      expect(within(finished).getByText("modelo-4")).toBeInTheDocument();
+      expect(within(finished).queryByText("modelo-5")).toBeNull();
+    });
+
+    it("limpiar_no_duplica_peticiones", async () => {
+      const releases: (() => void)[] = [];
+      const removes: unknown[] = [];
+      mockList(
+        [snapshot(4, "Completed"), snapshot(5, "Cancelled"), snapshot(6, "Paused")],
+        (cmd, args) => {
+          if (cmd !== "downloads_remove") return undefined;
+          removes.push(args);
+          return new Promise<null>((resolve) => releases.push(() => resolve(null)));
+        },
+      );
+      render(Downloads);
+
+      const clear = await screen.findByRole("button", { name: "Limpiar" });
+      await fireEvent.click(clear);
+      await waitFor(() => expect(clear).toBeDisabled());
+      await fireEvent.click(clear);
+
+      expect(removes).toHaveLength(1);
+      releases[0]?.();
+      await waitFor(() => expect(releases).toHaveLength(2));
+      releases[1]?.();
+      const finished = screen.getByRole("region", FINISHED);
+      await waitFor(() =>
+        expect(within(finished).getByText("Aún no hay descargas terminadas")).toBeInTheDocument(),
+      );
+      expect(removes).toHaveLength(2);
+    });
+
+    it("terminadas_sin_style", async () => {
+      mockFinished();
+      const { container } = render(Downloads);
+
+      await screen.findByRole("region", FINISHED);
+      expect(container.querySelector("[style]")).toBeNull();
+    });
+  });
+
   it("vista_sin_style", async () => {
     mockMixedGroups();
     const { container } = render(Downloads);

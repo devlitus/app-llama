@@ -4,13 +4,20 @@
   import FocusedDownload from "../lib/downloads/FocusedDownload.svelte";
   import QueueItem from "../lib/downloads/QueueItem.svelte";
   import { DownloadsStore } from "../lib/downloads/store.svelte";
-  import { partitionUnits, upcomingHeading } from "../lib/downloads/view-model";
+  import { finishedDetail, partitionUnits, upcomingHeading } from "../lib/downloads/view-model";
   import { errorMessage } from "../lib/errors";
-  import { sectionLabel } from "../lib/navigation";
+  import { sectionLabel, type SectionId } from "../lib/navigation";
   import "../lib/downloads/downloads.css";
+
+  interface Props {
+    onNavigate?: (id: SectionId) => void;
+  }
+
+  let { onNavigate }: Props = $props();
 
   const store = new DownloadsStore();
   let error = $state<string | null>(null);
+  let clearing = $state(false);
 
   const groups = $derived(partitionUnits(store.units));
 
@@ -25,6 +32,23 @@
     } catch (failure) {
       error = errorMessage(failure);
     }
+  }
+
+  // Secuencial y sin abortar: una petición fallida no deja las demás sin quitar.
+  async function clearFinished(): Promise<void> {
+    if (clearing) return;
+    const ids = groups.finished.map((unit) => unit.id);
+    clearing = true;
+    let firstFailure: string | null = null;
+    for (const id of ids) {
+      try {
+        await store.remove(id);
+      } catch (failure) {
+        firstFailure ??= errorMessage(failure);
+      }
+    }
+    clearing = false;
+    if (firstFailure !== null) error = firstFailure;
   }
 </script>
 
@@ -66,6 +90,60 @@
             <ul class="queue-list">
               {#each groups.upcoming as unit (unit.id)}
                 <QueueItem {unit} />
+              {/each}
+            </ul>
+          {/if}
+        </section>
+
+        <section class="downloads-panel" aria-labelledby="downloads-finished">
+          <div class="finished-header">
+            <h2 id="downloads-finished">Terminadas</h2>
+            {#if groups.finished.length > 0}
+              <button
+                type="button"
+                class="button-secondary"
+                disabled={clearing}
+                onclick={clearFinished}>Limpiar</button
+              >
+            {/if}
+          </div>
+          {#if groups.finished.length === 0}
+            <p class="empty-state">Aún no hay descargas terminadas</p>
+          {:else}
+            <ul class="finished-list">
+              {#each groups.finished as unit (unit.id)}
+                <li class="finished-item">
+                  <svg
+                    class="finished-icon finished-{unit.state === 'Completed' ? 'done' : 'cancelled'}"
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    {#if unit.state === "Completed"}
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    {:else}
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    {/if}
+                  </svg>
+                  <div class="queue-info">
+                    <strong>{unit.display_name}</strong>
+                    <span class="status-muted">{finishedDetail(unit)}</span>
+                  </div>
+                  {#if unit.state === "Completed"}
+                    <button
+                      type="button"
+                      class="link-button"
+                      aria-label="Abrir {unit.display_name} en la Biblioteca"
+                      onclick={() => onNavigate?.("library")}>Abrir</button
+                    >
+                  {/if}
+                </li>
               {/each}
             </ul>
           {/if}

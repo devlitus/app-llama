@@ -185,3 +185,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — regla del foco posterior al @container anulaba el apilado, issue #177 (C1, C2 · #177)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a8a16e69bbcdff470 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 bloque Terminadas con Abrir (onNavigate) y Limpiar secuencial en Downloads.svelte, CSS y 7 tests.
+- C1 · reviewer · T9 Terminadas con Abrir y Limpiar secuencial cumple D8, D9, D15, CA7 y CA8 con 7 tests; gate verde y T8.1 completa.
+
+### Decisiones
+
+- **aserto-por-identidad** — terminadas_detalle ordena los nombres de botón antes de comparar; el conjunto exacto sigue verificado. (C1)
+- **condicion-sin-test** — limpiar_no_duplica_peticiones fallaría con 2 llamadas tras el segundo clic si se duplicara el bucle; la unidad Paused mantiene la vista montada. (C1)
+- **limitacion-documentada** — la guarda if (clearing) return duplica a disabled porque jsdom despacha clics en botones disabled; inocua en WebView. (C1)
+
+### Errores
+
+- (ninguno)
