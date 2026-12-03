@@ -1,7 +1,7 @@
 # 014 — Descargas: foco en la activa y cola
 
 - **Tipo:** feature
-- **Estado:** aprobado
+- **Estado:** hecho
 - **Rama:** feat/014-descargas-foco-cola
 - **Fase del roadmap:** Fase 3 (Descargas) de [docs/MVP.md](../MVP.md), funcionalidad B. Es una mejora visual posterior al MVP: no cambia la funcionalidad del gestor de descargas.
 
@@ -311,12 +311,13 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** T1–T9
 - **Cubre:** CA12, CA13 (parte manual)
 - **Subtareas:**
-  - [ ] T10.1 `npm --prefix ui run tauri build -- --debug --no-bundle`. Encolar dos variantes pequeñas desde Explorar: la primera en el foco con las fases, la segunda en "A continuación". Pausar, reanudar, cancelar una, dejar que otra termine y pulsar "Limpiar": 0 avisos de CSP en la consola del webview.
-  - [ ] T10.2 Forzar un error (p. ej. desconectar la red durante una descarga): aparece el aviso arriba; "Reintentar" la devuelve a la cola.
-  - [ ] T10.3 A 1600 px y 1024 px, foco y lateral en fila; a 850 px, apilados sin scroll horizontal.
-  - [ ] T10.4 DevTools: botones de icono, "Abrir", "Limpiar", "Reintentar", "Pausar" y "Cancelar" ≥ 44 px de alto. Con Tab, anillo de foco entero en todos ellos.
-  - [ ] T10.5 La barra gruesa usa el acento, la de verificación el color de éxito y la de pausa el gris; el paso de verificación en curso se resalta en verde. "Abrir" lleva a Biblioteca y el modelo aparece en ella.
+  - [x] T10.1 `npm --prefix ui run tauri build -- --debug --no-bundle`. Encolar dos variantes pequeñas desde Explorar: la primera en el foco con las fases, la segunda en "A continuación". Pausar, reanudar, cancelar una, dejar que otra termine y pulsar "Limpiar": 0 avisos de CSP en la consola del webview.
+  - [x] T10.2 Forzar un error (p. ej. desconectar la red durante una descarga): aparece el aviso arriba; "Reintentar" la devuelve a la cola.
+  - [x] T10.3 A 1600 px y 1024 px, foco y lateral en fila; a 850 px, apilados sin scroll horizontal.
+  - [x] T10.4 DevTools: botones de icono, "Abrir", "Limpiar", "Reintentar", "Pausar" y "Cancelar" ≥ 44 px de alto. Con Tab, anillo de foco entero en todos ellos.
+  - [x] T10.5 La barra gruesa usa el acento, la de verificación el color de éxito y la de pausa el gris; el paso de verificación en curso se resalta en verde. "Abrir" lleva a Biblioteca y el modelo aparece en ella.
 - **Tests unitarios:** no aplica (solo comprobación manual). El gate debe seguir en verde.
+- **Resultado (2026-12-03):** verificación manual hecha por el usuario sobre `tauri build --debug --no-bundle` (bb7f8a3): T10.1–T10.5 correctos, sin incidencias.
 
 ## Fuera de alcance
 
