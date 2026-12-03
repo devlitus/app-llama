@@ -138,8 +138,8 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** T1, T2
 - **Cubre:** CA4 (contenido), CA10 (detalle)
 - **Subtareas:**
-  - [ ] T3.1 Raíz `div.library-detail`, prop `headingId` y `dl` de D6 (Estado, Arquitectura, Cuantización, Contexto y Shards nuevos).
-  - [ ] T3.2 CSS: `.library-detail dl` en rejilla de dos columnas (`dt` en `--color-text-muted`), lista de ficheros en `--font-mono` con `overflow-wrap: anywhere`, `.library-detail pre` (D6).
+  - [x] T3.1 Raíz `div.library-detail`, prop `headingId` y `dl` de D6 (Estado, Arquitectura, Cuantización, Contexto y Shards nuevos).
+  - [x] T3.2 CSS: `.library-detail dl` en rejilla de dos columnas (`dt` en `--color-text-muted`), lista de ficheros en `--font-mono` con `overflow-wrap: anywhere`, `.library-detail pre` (D6).
 - **Tests unitarios** (`LibraryModelDetail.test.ts`; helper `pairs()` que lee cada `dt` con su `dd` siguiente):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

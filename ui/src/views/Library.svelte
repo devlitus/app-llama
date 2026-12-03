@@ -117,7 +117,7 @@
 {/if}
 
 {#if selected !== null}
-  <LibraryModelDetail entry={selected} />
+  <LibraryModelDetail entry={selected} headingId="library-detail-title" />
 {/if}
 
 <ModelsDirPicker onChanged={() => void load()} />

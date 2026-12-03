@@ -49,3 +49,25 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — tarjeta_iconos_ocultos solo exige icons.length > 0; no fija 2 SVG con Ready y 3 con Incomplete (minor) (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a1357cc8b56b83c2e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 plan 015: LibraryModelDetail con div.library-detail, headingId y dl de 13 campos, CSS del detalle y tests
+- C1 · reviewer · LibraryModelDetail con raíz div.library-detail, headingId y dl de 13 pares en el orden de D6; CSS del detalle y 7 tests del plan; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — pairs() compara la lista exacta de 13 pares y detalle_sin_resumen fija las 8 etiquetas con guion en orden (C1)
+- **fuera-de-alcance-respetado** — Library.svelte solo pasa headingId; library.css aún no se importa en la vista (llega en T5) (C1)
+
+### Errores
+
+- (ninguno)

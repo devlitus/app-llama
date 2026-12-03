@@ -461,4 +461,10 @@ describe("biblioteca en tarjetas", () => {
     expect(ruleBody(libraryCss, ".card-status-warning")).toContain("color: var(--color-warning-text)");
     expect(ruleBody(libraryCss, ".card-status-danger")).toContain("color: var(--color-danger)");
   });
+
+  it("plantilla_sin_scroll_horizontal", () => {
+    const body = ruleBody(libraryCss, ".library-detail pre");
+    expect(body).toContain("white-space: pre-wrap");
+    expect(body).toContain("overflow-wrap: anywhere");
+  });
 });
