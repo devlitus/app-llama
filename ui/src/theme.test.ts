@@ -371,4 +371,17 @@ describe("respiro visual y barras de scroll", () => {
     expect(body).toContain("min-height: 44px");
     expect(body).toContain("color: var(--color-accent)");
   });
+
+  it("descargas_css_sin_outline_ni_overflow", () => {
+    expect(downloadsCss).not.toMatch(/\boutline(-offset)?\s*:/);
+    expect(downloadsCss).not.toMatch(/\boverflow(-[xy])?\s*:/);
+  });
+
+  it("barras_con_pseudo_elementos", () => {
+    expect(ruleBody(downloadsCss, ".progress-bar")).toContain("appearance: none");
+    expect(ruleBody(downloadsCss, ".progress-bar::-webkit-progress-bar")).toContain("var(--");
+    expect(ruleBody(downloadsCss, ".progress-bar::-webkit-progress-value")).toContain("var(--");
+    expect(ruleBody(downloadsCss, ".progress-thick")).toContain("height: 12px");
+    expect(ruleBody(downloadsCss, ".progress-thin")).toContain("height: 4px");
+  });
 });

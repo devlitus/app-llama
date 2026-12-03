@@ -217,9 +217,9 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** T1, T3, T5
 - **Cubre:** CA2, CA3, CA12 (foco)
 - **Subtareas:**
-  - [ ] T6.1 Props `{ unit: UnitView }`. Estructura de D3 con los textos del view-model; `<progress>` gruesa y fina; `ol.phases` con `aria-current="step"` y clases `phase-<id> phase-<status>`; botones con `ACTION_LABELS` y `runUnitCommand`. "remove" no aparece porque `actionsFor` no lo da para estados no terminales.
-  - [ ] T6.2 CSS en `downloads.css`: `.downloads-focus` (panel), antetítulo en mayúsculas pequeñas `--color-text-muted`, porcentaje grande con `font-variant-numeric: tabular-nums`, "X de Y" y subtítulo en `--font-mono`, `.progress-bar`/`.progress-thick`/`.progress-thin`/tonos (D12), `.phases` en rejilla de 3 columnas con borde superior de 3 px (`--color-border-strong`; en curso `--color-accent`; `.phase-verify.phase-current` `--color-success`; hecho `--color-accent`).
-  - [ ] T6.3 Escribir los tests de foco que heredan la intención de los de `DownloadItem.test.ts` (columna "antes" de la tabla).
+  - [x] T6.1 Props `{ unit: UnitView }`. Estructura de D3 con los textos del view-model; `<progress>` gruesa y fina; `ol.phases` con `aria-current="step"` y clases `phase-<id> phase-<status>`; botones con `ACTION_LABELS` y `runUnitCommand`. "remove" no aparece porque `actionsFor` no lo da para estados no terminales.
+  - [x] T6.2 CSS en `downloads.css`: `.downloads-focus` (panel), antetítulo en mayúsculas pequeñas `--color-text-muted`, porcentaje grande con `font-variant-numeric: tabular-nums`, "X de Y" y subtítulo en `--font-mono`, `.progress-bar`/`.progress-thick`/`.progress-thin`/tonos (D12), `.phases` en rejilla de 3 columnas con borde superior de 3 px (`--color-border-strong`; en curso `--color-accent`; `.phase-verify.phase-current` `--color-success`; hecho `--color-accent`).
+  - [x] T6.3 Escribir los tests de foco que heredan la intención de los de `DownloadItem.test.ts` (columna "antes" de la tabla).
 - **Tests unitarios** (`FocusedDownload.test.ts`, salvo indicación):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

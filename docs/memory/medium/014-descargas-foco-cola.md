@@ -112,3 +112,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a922425406d4e22f3 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · FocusedDownload con fases y barras gruesa/fina, CSS de foco y 2 tests de CSS en theme.test.ts
+- C1 · reviewer · FocusedDownload cumple D3/D12 (fases, barras gruesa/fina, acciones compartidas), CA2/CA3/CA12 cubiertos y gate verde; un minor de asertos por posicion
+
+### Decisiones
+
+- **csp-estricta** — barras progress con pseudo-elementos webkit y sin atributos style, verificado por foco_sin_style y barras_con_pseudo_elementos (C1)
+- **fuera-de-alcance-respetado** — el panel .downloads-focus y el {#key} quedan para T8; DownloadItem intacto hasta su borrado (C1)
+
+### Errores
+
+- **aserto-debil** — foco_verificando_no_retrocede y foco_verificando_sin_evento identifican las barras por posicion y no por nombre accesible (minor) (C1)
