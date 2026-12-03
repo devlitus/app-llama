@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import appCss from "./app.css?raw";
+import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
 import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
@@ -16,6 +17,15 @@ function luminance(hex: string): number {
 function contrastRatio(hexA: string, hexB: string): number {
   const [light, dark] = [luminance(hexA), luminance(hexB)].sort((a, b) => b - a);
   return (light + 0.05) / (dark + 0.05);
+}
+
+function mixSrgb(hexA: string, hexB: string, percentA: number): string {
+  const channels = [1, 3, 5].map((i) => {
+    const a = parseInt(hexA.slice(i, i + 2), 16);
+    const b = parseInt(hexB.slice(i, i + 2), 16);
+    return Math.round((a * percentA + b * (100 - percentA)) / 100);
+  });
+  return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
 const EXPECTED_TOKENS: Record<string, string> = {
@@ -37,6 +47,8 @@ const EXPECTED_TOKENS: Record<string, string> = {
   "color-success": "#4ADE80",
   "color-warning": "#F5B14C",
   "color-info": "#7C8CFF",
+  "color-success-text": "#7FE0A8",
+  "color-warning-text": "#F2C98A",
 };
 
 const EXPECTED_NON_COLOR_TOKENS: Record<string, string> = {
@@ -100,6 +112,12 @@ describe("tokens de tema", () => {
     }
   });
 
+  it("contraste_textos_de_estado", () => {
+    for (const text of ["color-success-text", "color-warning-text", "color-accent", "color-text-muted"]) {
+      expect(contrastRatio(tokens[text], tokens["color-surface"])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("contraste_boton_primario", () => {
     expect(contrastRatio(tokens["color-on-accent"], tokens["color-accent"])).toBeGreaterThanOrEqual(4.5);
   });
@@ -120,6 +138,7 @@ describe("tokens de tema", () => {
     const hex = /#[0-9a-fA-F]{3,8}\b/;
     expect(withoutRootBlock(appCss)).not.toMatch(hex);
     expect(exploreCss).not.toMatch(hex);
+    expect(downloadsCss).not.toMatch(hex);
   });
 });
 
@@ -339,5 +358,75 @@ describe("respiro visual y barras de scroll", () => {
 
   it("explore_sin_outline_propio", () => {
     expect(exploreCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+
+  it("base_compartida_en_app_css", () => {
+    expect(ruleBody(appTopLevel, ".empty-state")).toContain("color: var(--color-text-muted)");
+    expect(ruleBody(appTopLevel, ".error-text")).toContain("color: var(--color-danger)");
+    expect(ruleBody(explore.rest, ".empty-state")).toBe("");
+    expect(ruleBody(explore.rest, ".error-text")).toBe("");
+  });
+
+  it("icon_button_tactil", () => {
+    const body = ruleBody(appTopLevel, ".icon-button");
+    expect(body).toContain("width: 44px");
+    expect(body).toContain("height: 44px");
+    expect(body).toContain("var(--radius-sm)");
+    expect(body).not.toContain("#");
+  });
+
+  it("link_button_tactil", () => {
+    const body = ruleBody(appTopLevel, ".link-button");
+    expect(body).toContain("min-height: 44px");
+    expect(body).toContain("color: var(--color-accent)");
+  });
+
+  it("descargas_css_sin_outline_ni_overflow", () => {
+    expect(downloadsCss).not.toMatch(/\boutline(-offset)?\s*:/);
+    expect(downloadsCss).not.toMatch(/\boverflow(-[xy])?\s*:/);
+  });
+
+  it("barras_con_pseudo_elementos", () => {
+    expect(ruleBody(downloadsCss, ".progress-bar")).toContain("appearance: none");
+    expect(ruleBody(downloadsCss, ".progress-bar::-webkit-progress-bar")).toContain("var(--");
+    expect(ruleBody(downloadsCss, ".progress-bar::-webkit-progress-value")).toContain("var(--");
+    expect(ruleBody(downloadsCss, ".progress-thick")).toContain("height: 12px");
+    expect(ruleBody(downloadsCss, ".progress-thin")).toContain("height: 4px");
+  });
+
+  it("descargas_punto_de_apilado", () => {
+    const stacking = containerBlock(downloadsCss);
+    const focusBasis = flexBasisRem(ruleBody(stacking.rest, ".downloads-focus"), "flex");
+    const asideBasis = flexBasisRem(ruleBody(stacking.rest, ".downloads-aside"), "flex");
+    const gapToken = /gap:\s*var\(--(space-\d)\)/.exec(ruleBody(stacking.rest, ".downloads-layout"));
+    const gapRem = declaredPx(appCss, gapToken?.[1] ?? "") / 16;
+    expect(stacking.maxWidthRem).toBe(focusBasis + asideBasis + gapRem);
+    expect(stacking.maxWidthRem).toBe(45.5);
+  });
+
+  it("descargas_fila_sin_envoltorio", () => {
+    const stacking = containerBlock(downloadsCss);
+    const layout = ruleBody(stacking.rest, ".downloads-layout");
+    expect(layout).toContain("flex-wrap: nowrap");
+    expect(layout).toContain("gap: var(--space-6)");
+    expect(ruleBody(stacking.content, ".downloads-layout")).toContain("flex-direction: column");
+    expect(ruleBody(stacking.content, ".downloads-focus, .downloads-aside")).toContain("flex: 0 0 auto");
+  });
+
+  it("descargas_apilado_gana_en_la_cascada", () => {
+    const stacking = containerBlock(downloadsCss);
+    const afterBlock = downloadsCss.slice(downloadsCss.indexOf(stacking.content) + stacking.content.length);
+    expect(afterBlock).not.toMatch(/\.downloads-(layout|focus|aside)\b/);
+  });
+
+  it("contraste_aviso_de_error", () => {
+    const background =
+      /background:\s*color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-surface\)\)/.exec(
+        ruleBody(downloadsCss, ".download-alert"),
+      );
+    expect(background).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
+    expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["color-text"], mixed)).toBeGreaterThanOrEqual(4.5);
   });
 });

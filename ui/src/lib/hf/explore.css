@@ -192,16 +192,6 @@ main:has(> .explore) {
   list-style: none;
 }
 
-.empty-state {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.error-text {
-  margin: 0;
-  color: var(--color-danger);
-}
-
 .fit-legend {
   display: flex;
   flex-wrap: wrap;
