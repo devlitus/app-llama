@@ -1,7 +1,7 @@
 # 016 — Release automática en cada merge a main
 
 - **Tipo:** feature
-- **Estado:** aprobado
+- **Estado:** en curso
 - **Rama:** feat/016-release-por-merge
 - **Fase del roadmap:** 7. Empaquetado ([docs/MVP.md](../MVP.md)), evolución del workflow de los planes 010 y 013
 
@@ -160,15 +160,15 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** —
 - **Cubre:** CA1
 - **Subtareas:**
-  - [ ] T1.1 `parseCommitMessage(message)` → `{ type, scope, breaking, description }` o `null`.
+  - [x] T1.1 `parseCommitMessage(message)` → `{ type, scope, breaking, description }` o `null`.
     - Normaliza `\r\n` a `\n`.
     - Asunto = primera línea. Regex de asunto: `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(([a-z0-9][a-z0-9-]*)\))?(!)?: (\S.*)$`, los mismos tipos y ámbito que R9, sin límite de longitud.
     - `Revert "X"` (asunto exacto que genera git) → `{ type: "revert", scope: null, breaking: false, description: "X" }`.
     - `breaking` es `true` si hay `!` o si alguna línea **del cuerpo** (después de la primera) empieza por `BREAKING CHANGE: ` o `BREAKING-CHANGE: `.
     - Cualquier otro asunto (`Merge …`, texto libre, tipo desconocido o en mayúsculas) → `null`.
-  - [ ] T1.2 `bumpLevel(parsed)` → `"major" | "minor" | "patch" | null`, según la decisión 2. `null` de entrada → `null`.
-  - [ ] T1.3 `highestBump(levels)` → el mayor de la lista (`major` > `minor` > `patch`), ignorando los `null`. Lista vacía o solo `null` → `null`.
-  - [ ] T1.4 `parseGitLog(text)` → `[{ sha, message }]`, a partir de la salida de `git log --format=%H%x00%B%x1e`: separa por `\x1e`, descarta los trozos vacíos tras `trim()` y parte cada uno por el primer `\x00`. El mensaje conserva sus saltos de línea internos y se le quita el espacio sobrante al final.
+  - [x] T1.2 `bumpLevel(parsed)` → `"major" | "minor" | "patch" | null`, según la decisión 2. `null` de entrada → `null`.
+  - [x] T1.3 `highestBump(levels)` → el mayor de la lista (`major` > `minor` > `patch`), ignorando los `null`. Lista vacía o solo `null` → `null`.
+  - [x] T1.4 `parseGitLog(text)` → `[{ sha, message }]`, a partir de la salida de `git log --format=%H%x00%B%x1e`: separa por `\x1e`, descarta los trozos vacíos tras `trim()` y parte cada uno por el primer `\x00`. El mensaje conserva sus saltos de línea internos y se le quita el espacio sobrante al final.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
