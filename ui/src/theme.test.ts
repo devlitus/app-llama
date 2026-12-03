@@ -467,4 +467,32 @@ describe("biblioteca en tarjetas", () => {
     expect(body).toContain("white-space: pre-wrap");
     expect(body).toContain("overflow-wrap: anywhere");
   });
+
+  it("panel_superpuesto", () => {
+    const drawer = ruleBody(libraryCss, ".library-drawer");
+    for (const declaration of [
+      "position: absolute",
+      "inset-block: 0",
+      "inset-inline-end: 0",
+      "width: min(30rem, 100%)",
+      "overflow-y: auto",
+      "padding: var(--space-6)",
+    ]) {
+      expect(drawer).toContain(declaration);
+    }
+    const scrim = ruleBody(libraryCss, ".drawer-scrim");
+    expect(scrim).toContain("position: absolute");
+    expect(scrim).toContain("inset: 0");
+    const zIndex = (body: string) => Number(/z-index:\s*(\d+)/.exec(body)?.[1]);
+    expect(zIndex(scrim)).toBe(1);
+    expect(zIndex(drawer)).toBe(2);
+  });
+
+  it("panel_reserva_el_anillo", () => {
+    const ringSpace = declaredPx(appCss, "focus-ring-width") + declaredPx(appCss, "focus-ring-offset");
+    const token = /(?:^|[\s;])padding:\s*var\(--(space-\d)\)/.exec(ruleBody(libraryCss, ".library-drawer"));
+    const padding = declaredPx(appCss, token?.[1] ?? "");
+    expect(padding).toBe(24);
+    expect(padding).toBeGreaterThanOrEqual(ringSpace);
+  });
 });

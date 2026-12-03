@@ -71,3 +71,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | ac655a7e4a3750939 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 ModelDrawer (velo, dialogo, Escape, foco inicial) con CSS y tests de componente y tema
+- C1 · reviewer · ModelDrawer cumple D7 y D10 (dialogo con aria-labelledby, cierre con boton/Escape/velo, foco inicial, oyente ligado al montaje); gate verde, sin hallazgos
+
+### Decisiones
+
+- **aserto-por-identidad** — Asertos exactos: onClose 0/1 veces, activeElement por identidad, z-index 1 y 2, aria-hidden ["true"] (C1)
+- **csp-estricta** — Panel sin style= y CSS solo con tokens y color-mix; panel_sin_style lo cubre (C1)
+- **fuera-de-alcance-respetado** — overflow acotado y reglas no pisadas de .library-drawer quedan para T6 segun el plan (C1)
+
+### Errores
+
+- (ninguno)

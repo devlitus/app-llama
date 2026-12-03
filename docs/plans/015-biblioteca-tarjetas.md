@@ -157,9 +157,9 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** T3
 - **Cubre:** CA4, CA5 (componente), CA9 (panel), CA10 (panel)
 - **Subtareas:**
-  - [ ] T4.1 Estructura de D7: velo, `role="dialog"` con `aria-labelledby`, "Cerrar detalle", `LibraryModelDetail`.
-  - [ ] T4.2 Escape con `<svelte:window onkeydown>` y foco inicial en "Cerrar detalle" (`onMount`).
-  - [ ] T4.3 CSS `.drawer-scrim`, `.library-drawer`, `.drawer-bar` (D10).
+  - [x] T4.1 Estructura de D7: velo, `role="dialog"` con `aria-labelledby`, "Cerrar detalle", `LibraryModelDetail`.
+  - [x] T4.2 Escape con `<svelte:window onkeydown>` y foco inicial en "Cerrar detalle" (`onMount`).
+  - [x] T4.3 CSS `.drawer-scrim`, `.library-drawer`, `.drawer-bar` (D10).
 - **Tests unitarios** (`ModelDrawer.test.ts`; `onClose = vi.fn()`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
