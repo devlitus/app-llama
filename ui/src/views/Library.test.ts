@@ -135,8 +135,9 @@ describe("Biblioteca", () => {
 
     await fireEvent.click(await screen.findByRole("button", { name: "mistral-7b-Q4_K_M" }));
     expect(cards()[0].querySelector(".chip")).toBeNull();
-    expect(screen.getAllByText("—")).toHaveLength(5);
-    expect(screen.getByText("Sin plantilla de chat")).toBeInTheDocument();
+    const detail = within(screen.getByRole("dialog", { name: "mistral-7b-Q4_K_M" }));
+    expect(detail.getAllByText("—")).toHaveLength(5);
+    expect(detail.getByText("Sin plantilla de chat")).toBeInTheDocument();
   });
 
   it("estado_cargando_antes_de_la_respuesta", async () => {
@@ -190,10 +191,11 @@ describe("Biblioteca", () => {
     expect(screen.queryByText(TEMPLATE)).not.toBeInTheDocument();
     await fireEvent.click(await screen.findByRole("button", { name: "mistral-7b-Q4_K_M" }));
 
-    const template = screen.getByText(TEMPLATE);
+    const detail = within(screen.getByRole("dialog", { name: "mistral-7b-Q4_K_M" }));
+    const template = detail.getByText(TEMPLATE);
     expect(template.tagName).toBe("PRE");
     expect(template.closest("details")).not.toBeNull();
-    expect(screen.getByText("Mistral 7B Instruct")).toBeInTheDocument();
+    expect(detail.getByText("Mistral 7B Instruct")).toBeInTheDocument();
   });
 
   it("recarga_al_completar_una_descarga", async () => {
@@ -426,7 +428,133 @@ describe("Biblioteca: acciones", () => {
 
     await fireEvent.click(await screen.findByRole("button", { name: "mistral-7b-Q4_K_M" }));
 
-    expect(screen.getByText("Mistral 7B Instruct")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "mistral-7b-Q4_K_M" })).toBeInTheDocument();
     expect(container.querySelector("[style]")).toBeNull();
+  });
+});
+
+const OPEN_NAME = "mistral-7b-Q4_K_M";
+
+// Svelte asigna `inert` como propiedad del DOM; jsdom no la refleja como atributo.
+function isInert(container: HTMLElement): boolean {
+  return (container.querySelector(".library-content") as HTMLElement).inert === true;
+}
+
+async function openDetail(container: HTMLElement): Promise<HTMLElement> {
+  const trigger = await screen.findByRole("button", { name: OPEN_NAME });
+  await fireEvent.click(trigger);
+  expect(isInert(container)).toBe(true);
+  return trigger;
+}
+
+function expectClosedWithFocusOn(container: HTMLElement, trigger: HTMLElement): void {
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(isInert(container)).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+}
+
+describe("Biblioteca: panel de detalle", () => {
+  it("abrir_detalle_vuelve_inerte_el_resto", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+
+    await openDetail(container);
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(isInert(container)).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cerrar detalle" }));
+  });
+
+  it("cerrar_con_boton_devuelve_el_foco", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    const trigger = await openDetail(container);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Cerrar detalle" }));
+    await settleTauri();
+
+    expectClosedWithFocusOn(container, trigger);
+  });
+
+  it("cerrar_con_escape_devuelve_el_foco", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    const trigger = await openDetail(container);
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    await settleTauri();
+
+    expectClosedWithFocusOn(container, trigger);
+  });
+
+  it("cerrar_con_velo", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    const trigger = await openDetail(container);
+
+    const scrim = container.querySelector(".drawer-scrim");
+    expect(scrim).not.toBeNull();
+    await fireEvent.click(scrim as Element);
+    await settleTauri();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("otras_teclas_no_cierran_el_panel", async () => {
+    mockTauri(actionRoutes(() => [readyEntry()]));
+    const { container } = render(Library);
+    await openDetail(container);
+
+    await fireEvent.keyDown(window, { key: "Enter" });
+    await settleTauri();
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("escape_sin_panel_no_hace_nada", async () => {
+    const tauri = mockTauri(actionRoutes(() => [readyEntry()]));
+    render(Library);
+    await screen.findByText(OPEN_NAME);
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    await settleTauri();
+
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(cards()).toHaveLength(1);
+    expect(tauri.callsTo("library_list")).toHaveLength(1);
+  });
+
+  it("recarga_mantiene_el_detalle_abierto", async () => {
+    let models = [readyEntry()];
+    const calls = mockList(() => models);
+    const { container } = render(Library);
+    await openDetail(container);
+    await settle();
+
+    models = [readyEntry({ display_name: "mistral-nuevo" })];
+    await emit("downloads://state", download("Completed"));
+
+    expect(await screen.findByRole("dialog", { name: "mistral-nuevo" })).toBeInTheDocument();
+    expect(listCalls(calls)).toBe(2);
+  });
+
+  it("detalle_se_cierra_si_el_modelo_desaparece", async () => {
+    let models = [readyEntry()];
+    mockList(() => models);
+    const { container } = render(Library);
+    await openDetail(container);
+    await settle();
+
+    models = [];
+    await emit("downloads://state", download("Completed"));
+    await screen.findByText("No hay modelos en la biblioteca");
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(isInert(container)).toBe(false);
+
+    models = [readyEntry()];
+    await emit("downloads://state", download("Completed"));
+    await screen.findByRole("button", { name: OPEN_NAME });
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
   });
 });

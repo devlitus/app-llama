@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { UnlistenFn } from "@tauri-apps/api/event";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { onDownloadState } from "../lib/downloads/api";
   import { errorMessage } from "../lib/errors";
   import { confirmDelete, libraryDelete, libraryList, libraryReveal } from "../lib/library/api";
   import { deleteConfirmation } from "../lib/library/format";
   import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ImportPanel from "../lib/library/ImportPanel.svelte";
-  import LibraryModelDetail from "../lib/library/LibraryModelDetail.svelte";
+  import ModelDrawer from "../lib/library/ModelDrawer.svelte";
   import ModelsDirPicker from "../lib/library/ModelsDirPicker.svelte";
   import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";
@@ -17,6 +17,7 @@
   let loading = $state(true);
   let error = $state<string | null>(null);
   let selectedId = $state<string | null>(null);
+  let trigger: HTMLElement | null = null;
   let latestRequest = 0;
 
   const selected = $derived(entries.find((entry) => entry.id === selectedId) ?? null);
@@ -29,12 +30,26 @@
       const list = await libraryList();
       if (request !== latestRequest) return;
       entries = list;
+      if (!list.some((entry) => entry.id === selectedId)) selectedId = null;
       error = null;
     } catch (failure) {
       if (request !== latestRequest) return;
       error = errorMessage(failure);
     }
     loading = false;
+  }
+
+  function openDetail(id: string, opener: HTMLElement): void {
+    selectedId = id;
+    trigger = opener;
+  }
+
+  // Un elemento inerte no recibe el foco: se espera a que se quite `inert` antes de devolverlo.
+  async function closeDetail(): Promise<void> {
+    selectedId = null;
+    await tick();
+    trigger?.focus();
+    trigger = null;
   }
 
   async function reveal(id: string): Promise<void> {
@@ -81,7 +96,7 @@
 </script>
 
 <div class="library">
-  <div class="library-content">
+  <div class="library-content" inert={selected !== null}>
     <header class="library-header">
       <h1>{sectionLabel("library")}</h1>
       <ImportPanel onImported={() => void load()} />
@@ -99,16 +114,16 @@
       {:else if entries.length > 0}
         <ul class="library-grid" aria-label="Modelos">
           {#each entries as entry (entry.id)}
-            <LibraryCard {entry} onSelect={(id) => (selectedId = id)} onReveal={reveal} onDelete={remove} />
+            <LibraryCard {entry} onSelect={openDetail} onReveal={reveal} onDelete={remove} />
           {/each}
         </ul>
       {:else if error === null}
         <p class="empty-state">No hay modelos en la biblioteca</p>
       {/if}
-
-      {#if selected !== null}
-        <LibraryModelDetail entry={selected} headingId="library-detail-title" />
-      {/if}
     </div>
   </div>
+
+  {#if selected !== null}
+    <ModelDrawer entry={selected} onClose={() => void closeDetail()} />
+  {/if}
 </div>

@@ -232,10 +232,10 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** T4, T6
 - **Cubre:** CA4, CA5, CA6
 - **Subtareas:**
-  - [ ] T7.1 Sustituir el detalle de debajo de la rejilla por `ModelDrawer` (D2); `inert={selected !== null}` en `div.library-content`.
-  - [ ] T7.2 `openDetail(id, trigger)` y `closeDetail()` con `await tick()` antes de devolver el foco (D8).
-  - [ ] T7.3 En `load()`, limpiar `selectedId` si el modelo ya no está (D8).
-  - [ ] T7.4 Adaptar `detalle_muestra_plantilla_de_chat` y `tolera_campos_nulos_del_resumen`: el detalle se busca con `within(getByRole("dialog", { name: "mistral-7b-Q4_K_M" }))`.
+  - [x] T7.1 Sustituir el detalle de debajo de la rejilla por `ModelDrawer` (D2); `inert={selected !== null}` en `div.library-content`.
+  - [x] T7.2 `openDetail(id, trigger)` y `closeDetail()` con `await tick()` antes de devolver el foco (D8).
+  - [x] T7.3 En `load()`, limpiar `selectedId` si el modelo ya no está (D8).
+  - [x] T7.4 Adaptar `detalle_muestra_plantilla_de_chat` y `tolera_campos_nulos_del_resumen`: el detalle se busca con `within(getByRole("dialog", { name: "mistral-7b-Q4_K_M" }))`.
 - **Tests unitarios** (`Library.test.ts`; `settle()` tras cerrar para dejar correr el `tick`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

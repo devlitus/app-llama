@@ -139,3 +139,25 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — biblioteca_reglas_clave_no_se_pisan no quita comentarios del selector (ruleBody sí): una redefinición precedida de /* */ pasaría sin detectarse (minor) (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a0019897562c10e68 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 Library.svelte usa ModelDrawer con inert, foco devuelto tras tick y limpieza de selectedId al recargar; 8 tests nuevos y 3 adaptados.
+- C1 · reviewer · T7 aprobada: ModelDrawer hermano de library-content con inert, foco devuelto tras tick, selectedId limpiado en load; gate verde (610 tests UI, 0 omitidos)
+
+### Decisiones
+
+- **aserto-por-identidad** — aserto sobre la propiedad .inert aceptado: Svelte asigna inert como propiedad (DOM_BOOLEAN_ATTRIBUTES) y en WebView2/WKWebView se refleja como atributo (C1)
+- **limitacion-documentada** — jsdom 31 no implementa inert ni lo tiene en cuenta al enfocar: el await tick() de closeDetail no es verificable en unitarios y lo cubre T8.4 manual (C1)
+
+### Errores
+
+- **condicion-sin-test** — si el modelo desaparece con el panel abierto, el foco cae en body y trigger queda apuntando a un nodo desmontado (minor, sin issue) (C1)
