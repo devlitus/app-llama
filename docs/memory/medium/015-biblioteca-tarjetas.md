@@ -94,3 +94,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a259d9d1c43b5edf5 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 vista de Biblioteca en cuadrícula de LibraryCard, ModelRow borrado, tests adaptados a tarjetas
+- C1 · reviewer · T5 sustituye la tabla por ul.library-grid de LibraryCard, borra ModelRow y adapta Library.test.ts; lógica de load/remove/reveal/oyente intacta; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — los asertos adaptados son más estrictos (textos completos de estado, nombres de botón únicos, clases empty-state/error-text); contexto y shards los cubre detalle_campos_completos (C1)
+- **refactor-equivalente** — script de Library.svelte sin cambios de lógica; fixtures locales sustituidos por entryFixture/summaryFixture idénticos campo a campo (C1)
+
+### Errores
+
+- **formato-manual** — minor: Library.svelte:12 import con sangría de 4 espacios y LibraryCard importado fuera del orden alfabético (C1)

@@ -5,12 +5,13 @@
   import { errorMessage } from "../lib/errors";
   import { confirmDelete, libraryDelete, libraryList, libraryReveal } from "../lib/library/api";
   import { deleteConfirmation } from "../lib/library/format";
+  import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ImportPanel from "../lib/library/ImportPanel.svelte";
   import LibraryModelDetail from "../lib/library/LibraryModelDetail.svelte";
   import ModelsDirPicker from "../lib/library/ModelsDirPicker.svelte";
-  import ModelRow from "../lib/library/ModelRow.svelte";
-  import type { LibraryEntry } from "../lib/library/types";
+    import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";
+  import "../lib/library/library.css";
 
   let entries = $state<LibraryEntry[]>([]);
   let loading = $state(true);
@@ -82,38 +83,19 @@
 <h1>{sectionLabel("library")}</h1>
 
 {#if error !== null}
-  <p role="alert">{error}</p>
+  <p class="error-text" role="alert">{error}</p>
 {/if}
 
 {#if loading}
-  <p>Cargando biblioteca…</p>
+  <p class="empty-state">Cargando biblioteca…</p>
 {:else if entries.length > 0}
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Modelo</th>
-        <th scope="col">Arquitectura</th>
-        <th scope="col">Parámetros</th>
-        <th scope="col">Cuantización</th>
-        <th scope="col">Contexto</th>
-        <th scope="col">Tamaño</th>
-        <th scope="col">Shards</th>
-        <th scope="col">Estado</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each entries as entry (entry.id)}
-        <ModelRow
-          {entry}
-          selected={entry.id === selectedId} onSelect={(id) => (selectedId = id)}
-          onReveal={reveal}
-          onDelete={remove}
-        />
-      {/each}
-    </tbody>
-  </table>
+  <ul class="library-grid" aria-label="Modelos">
+    {#each entries as entry (entry.id)}
+      <LibraryCard {entry} onSelect={(id) => (selectedId = id)} onReveal={reveal} onDelete={remove} />
+    {/each}
+  </ul>
 {:else if error === null}
-  <p>No hay modelos en la biblioteca</p>
+  <p class="empty-state">No hay modelos en la biblioteca</p>
 {/if}
 
 {#if selected !== null}

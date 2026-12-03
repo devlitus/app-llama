@@ -180,9 +180,9 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** T2, T3
 - **Cubre:** CA1, CA2, CA3, CA7 (estados), CA8, CA10 (vista)
 - **Subtareas:**
-  - [ ] T5.1 `Library.svelte` importa `library.css`; sustituye la tabla por `ul.library-grid aria-label="Modelos"` de `LibraryCard`; `onSelect(id)` sigue fijando `selectedId` (el `trigger` se usa en T7); el detalle sigue **debajo** de la rejilla hasta T7. Clases `empty-state` y `error-text` en los estados.
-  - [ ] T5.2 Borrar `ModelRow.svelte`.
-  - [ ] T5.3 Adaptar `Library.test.ts`: el helper `dataRows()` pasa a `cards()` = `within(getByRole("list", { name: "Modelos" })).getAllByRole("listitem")`; `clickIn` recibe los nombres nuevos.
+  - [x] T5.1 `Library.svelte` importa `library.css`; sustituye la tabla por `ul.library-grid aria-label="Modelos"` de `LibraryCard`; `onSelect(id)` sigue fijando `selectedId` (el `trigger` se usa en T7); el detalle sigue **debajo** de la rejilla hasta T7. Clases `empty-state` y `error-text` en los estados.
+  - [x] T5.2 Borrar `ModelRow.svelte`.
+  - [x] T5.3 Adaptar `Library.test.ts`: el helper `dataRows()` pasa a `cards()` = `within(getByRole("list", { name: "Modelos" })).getAllByRole("listitem")`; `clickIn` recibe los nombres nuevos.
 - **Tests unitarios** (`Library.test.ts`). Cambios en los existentes:
   | Test | Entrada | Resultado esperado |
   |---|---|---|
