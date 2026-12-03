@@ -1,4 +1,55 @@
+.downloads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.downloads h1,
+.downloads h2 {
+  margin: 0;
+}
+
+.downloads-failures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.downloads-layout {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-6);
+  align-items: flex-start;
+}
+
+.downloads-aside {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.downloads-panel {
+  box-sizing: border-box;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.downloads-panel h2 {
+  margin-bottom: var(--space-3);
+}
+
+.queue-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .downloads-focus {
+  flex: 2 1 26rem;
   box-sizing: border-box;
   min-width: 0;
   padding: var(--space-6);
@@ -206,4 +257,16 @@
 .download-alert-actions button {
   min-height: 44px;
   padding: 0 var(--space-4);
+}
+
+@container content (max-width: 45.5rem) {
+  .downloads-layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .downloads-focus,
+  .downloads-aside {
+    flex: 0 0 auto;
+  }
 }

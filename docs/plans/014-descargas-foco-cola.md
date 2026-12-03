@@ -267,9 +267,9 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Cubre:** CA1, CA4, CA5, CA6, CA9, CA10, CA11 (apilado), CA12 (vista)
 - **Subtareas:**
   - [ ] T8.1 `Downloads.svelte` importa `downloads.css`, acepta `onNavigate` (D15, se usa en T9) y deriva `partitionUnits(store.units)`. Estructura D1 sin "Terminadas" (se añade en T9): avisos, foco dentro de `{#key focus.id}` o "Ninguna descarga en curso", y cola con `h2` `upcomingHeading` y `<ul>` de `QueueItem` o "Nada en cola".
-  - [ ] T8.2 CSS de D14: `.downloads`, `.downloads-layout`, `.downloads-focus`, `.downloads-aside`, paneles laterales y el `@container content (max-width: 45.5rem)`.
-  - [ ] T8.3 Borrar `DownloadItem.svelte` y `DownloadItem.test.ts` (grep: sin más usos).
-  - [ ] T8.4 Adaptar `vista_lista_inicial_y_eventos`: las dos unidades `Queued` se cuentan con `within(getByRole("region", { name: /^A continuación/ })).getAllByRole("listitem")` (antes, todos los `listitem` de la página; ahora hay más listas).
+  - [x] T8.2 CSS de D14: `.downloads`, `.downloads-layout`, `.downloads-focus`, `.downloads-aside`, paneles laterales y el `@container content (max-width: 45.5rem)`.
+  - [x] T8.3 Borrar `DownloadItem.svelte` y `DownloadItem.test.ts` (grep: sin más usos).
+  - [x] T8.4 Adaptar `vista_lista_inicial_y_eventos`: las dos unidades `Queued` se cuentan con `within(getByRole("region", { name: /^A continuación/ })).getAllByRole("listitem")` (antes, todos los `listitem` de la página; ahora hay más listas).
 - **Tests unitarios** (`Downloads.test.ts`, `mockIPC(..., { shouldMockEvents: true })`; `theme.test.ts` donde se indica):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

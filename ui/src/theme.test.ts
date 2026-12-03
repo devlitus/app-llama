@@ -394,6 +394,31 @@ describe("respiro visual y barras de scroll", () => {
     expect(ruleBody(downloadsCss, ".progress-thin")).toContain("height: 4px");
   });
 
+  it("descargas_punto_de_apilado", () => {
+    const stacking = containerBlock(downloadsCss);
+    const focusBasis = flexBasisRem(ruleBody(stacking.rest, ".downloads-focus"), "flex");
+    const asideBasis = flexBasisRem(ruleBody(stacking.rest, ".downloads-aside"), "flex");
+    const gapToken = /gap:\s*var\(--(space-\d)\)/.exec(ruleBody(stacking.rest, ".downloads-layout"));
+    const gapRem = declaredPx(appCss, gapToken?.[1] ?? "") / 16;
+    expect(stacking.maxWidthRem).toBe(focusBasis + asideBasis + gapRem);
+    expect(stacking.maxWidthRem).toBe(45.5);
+  });
+
+  it("descargas_fila_sin_envoltorio", () => {
+    const stacking = containerBlock(downloadsCss);
+    const layout = ruleBody(stacking.rest, ".downloads-layout");
+    expect(layout).toContain("flex-wrap: nowrap");
+    expect(layout).toContain("gap: var(--space-6)");
+    expect(ruleBody(stacking.content, ".downloads-layout")).toContain("flex-direction: column");
+    expect(ruleBody(stacking.content, ".downloads-focus, .downloads-aside")).toContain("flex: 0 0 auto");
+  });
+
+  it("descargas_apilado_gana_en_la_cascada", () => {
+    const stacking = containerBlock(downloadsCss);
+    const afterBlock = downloadsCss.slice(downloadsCss.indexOf(stacking.content) + stacking.content.length);
+    expect(afterBlock).not.toMatch(/\.downloads-(layout|focus|aside)\b/);
+  });
+
   it("contraste_aviso_de_error", () => {
     const background =
       /background:\s*color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-surface\)\)/.exec(

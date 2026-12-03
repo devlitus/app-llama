@@ -157,3 +157,31 @@ estado: abierto
 ### Errores
 
 - **reserva-sin-test** — minor: QueueItem no deshabilita el boton mientras la orden esta pendiente; doble clic envia dos ordenes (mismo patron que el foco de T6) (C1)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | af45051975c9a9a2e | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-03 | 2 | acdc0bb8d6d06748f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 disposición de Descargas (avisos, foco, cola), CSS de apilado D14, borrado de DownloadItem y tests de vista.
+- C1 · reviewer · Vista de Descargas con avisos, foco y cola correcta y con tests; el @container no anula el flex del foco por orden de cascada
+- C2 · developer · T8 ciclo 2: bloque @container movido al final de downloads.css, test de cascada y dos asertos reforzados en Downloads.test.ts
+- C2 · developer · Revertido el reformateo de prettier en theme.test.ts (solo 3 tests añadidos) y reformateado Downloads.test.ts al estilo del repo (~100 cols)
+- C2 · reviewer · ciclo 2 de T8; #177 resuelto (@container al final y test de cascada), minors del ciclo 1 corregidos, gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — el orden en cascada del @container queda fijado por descargas_apilado_gana_en_la_cascada; #177 cerrado (C2)
+- **fuera-de-alcance-respetado** — onNavigate sin declarar en T8 es aceptable (App.svelte lo pasa por cast a todas las vistas); se declara en T9 con su uso (C1)
+- **refactor-equivalente** — Sin config de prettier en el repo: no se ejecuta; formato a mano sin cambiar tests ni asertos (C2)
+- **tdd-verificado-por-mutacion** — test descargas_apilado_gana_en_la_cascada visto en rojo con el CSS previo y verde tras mover el bloque (C2)
+
+### Errores
+
+- **aserto-debil** — regla del foco posterior al @container anulaba el apilado, issue #177 (C1, C2 · #177)
