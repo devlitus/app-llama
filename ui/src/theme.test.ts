@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import appCss from "./app.css?raw";
 import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
+import libraryCss from "./lib/library/library.css?raw";
 import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
 function channelToLinear(channel: number): number {
@@ -139,6 +140,7 @@ describe("tokens de tema", () => {
     expect(withoutRootBlock(appCss)).not.toMatch(hex);
     expect(exploreCss).not.toMatch(hex);
     expect(downloadsCss).not.toMatch(hex);
+    expect(libraryCss).not.toMatch(hex);
   });
 });
 
@@ -428,5 +430,35 @@ describe("respiro visual y barras de scroll", () => {
     const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
     expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens["color-text"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("biblioteca en tarjetas", () => {
+  it("biblioteca_css_sin_outline", () => {
+    expect(libraryCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+
+  it("rejilla_de_tarjetas_fluida", () => {
+    const body = ruleBody(libraryCss, ".library-grid");
+    expect(body).toContain("display: grid");
+    expect(body).toContain("grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr))");
+    expect(body).toContain("gap: var(--space-4)");
+    expect(body).toContain("list-style: none");
+  });
+
+  it("tarjeta_enlace_estirado", () => {
+    expect(ruleBody(libraryCss, ".library-card")).toContain("position: relative");
+    const stretched = ruleBody(libraryCss, ".card-open::after");
+    expect(stretched).toContain('content: ""');
+    expect(stretched).toContain("position: absolute");
+    expect(stretched).toContain("inset: 0");
+    const actions = ruleBody(libraryCss, ".card-actions");
+    expect(actions).toContain("position: relative");
+    expect(actions).toContain("z-index: 1");
+  });
+
+  it("tarjeta_estado_con_tokens", () => {
+    expect(ruleBody(libraryCss, ".card-status-warning")).toContain("color: var(--color-warning-text)");
+    expect(ruleBody(libraryCss, ".card-status-danger")).toContain("color: var(--color-danger)");
   });
 });

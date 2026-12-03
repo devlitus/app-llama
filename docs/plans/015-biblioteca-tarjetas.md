@@ -111,9 +111,9 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** T1
 - **Cubre:** CA1, CA2, CA9 (tarjeta, rejilla), CA10 (tarjeta)
 - **Subtareas:**
-  - [ ] T2.1 Props `{ entry; onSelect: (id: string, trigger: HTMLButtonElement) => void; onReveal: (id: string) => void; onDelete: (entry: LibraryEntry) => void }`. Estructura de D3.
-  - [ ] T2.2 `library.css`: `.library-grid`, `.library-card` (+ `tone-*`, `:hover`, `:has(.card-open:focus-visible)`), `.card-title`, `.card-open` y `.card-open::after`, `.card-chips`, `.chip`, `.chip-quant`, `.card-status`, `.card-status-warning`, `.card-status-danger`, `.card-footer`, `.card-size`, `.card-actions` (D10).
-  - [ ] T2.3 `theme.test.ts` importa `./lib/library/library.css?raw` y amplía `sin_hex_fuera_de_root`.
+  - [x] T2.1 Props `{ entry; onSelect: (id: string, trigger: HTMLButtonElement) => void; onReveal: (id: string) => void; onDelete: (entry: LibraryEntry) => void }`. Estructura de D3.
+  - [x] T2.2 `library.css`: `.library-grid`, `.library-card` (+ `tone-*`, `:hover`, `:has(.card-open:focus-visible)`), `.card-title`, `.card-open` y `.card-open::after`, `.card-chips`, `.chip`, `.chip-quant`, `.card-status`, `.card-status-warning`, `.card-status-danger`, `.card-footer`, `.card-size`, `.card-actions` (D10).
+  - [x] T2.3 `theme.test.ts` importa `./lib/library/library.css?raw` y amplía `sin_hex_fuera_de_root`.
 - **Tests unitarios** (`LibraryCard.test.ts` con `entryFixture`; `theme.test.ts` donde se indica):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

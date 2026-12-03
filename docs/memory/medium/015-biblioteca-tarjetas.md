@@ -26,3 +26,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a679b64bf233e845f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · LibraryCard con enlace estirado, library.css base (rejilla, tarjeta, chips, estado) y tests de CSS en theme.test.ts
+- C1 · reviewer · LibraryCard y library.css base conformes a D3/D4/D5/D10; gate verde, todos los tests de T2 presentes con asertos exactos
+
+### Decisiones
+
+- **aserto-por-identidad** — tarjeta_seleccionar compara con entry.id del fixture en vez del literal del plan; equivalente, aceptado como minor (C1)
+- **csp-estricta** — tono por clases tone-* y card-status-*, sin style= y sin hex en library.css (test tarjeta_sin_style y sin_hex ampliado) (C1)
+- **fuera-de-alcance-respetado** — ModelRow.svelte y Library.svelte intactos hasta T5 (C1)
+
+### Errores
+
+- **aserto-debil** — tarjeta_iconos_ocultos solo exige icons.length > 0; no fija 2 SVG con Ready y 3 con Incomplete (minor) (C1)
