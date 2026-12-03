@@ -68,14 +68,16 @@
   onDestroy(releaseListener);
 </script>
 
-<section aria-label="Importar un modelo">
-  <button type="button" onclick={pick} disabled={busy}>Importar</button>
+<section class="import-panel" aria-label="Importar un modelo">
+  <button type="button" class="button-primary" onclick={pick} disabled={busy}>Importar</button>
 
   {#if chosenPath !== null}
-    <p>¿Cómo quieres importar «{fileNameOf(chosenPath)}»?</p>
-    <button type="button" onclick={() => start("copy")}>Copiar a la biblioteca</button>
-    <button type="button" onclick={() => start("reference")}>Usar en su ubicación</button>
-    <button type="button" onclick={() => (chosenPath = null)}>Cancelar</button>
+    <div class="import-choice">
+      <p>¿Cómo quieres importar «{fileNameOf(chosenPath)}»?</p>
+      <button type="button" class="button-primary" onclick={() => start("copy")}>Copiar a la biblioteca</button>
+      <button type="button" class="button-secondary" onclick={() => start("reference")}>Usar en su ubicación</button>
+      <button type="button" class="button-secondary" onclick={() => (chosenPath = null)}>Cancelar</button>
+    </div>
   {/if}
 
   {#if importing !== null}
@@ -86,6 +88,6 @@
   {/if}
 
   {#if error !== null}
-    <p role="alert">{error}</p>
+    <p class="error-text" role="alert">{error}</p>
   {/if}
 </section>

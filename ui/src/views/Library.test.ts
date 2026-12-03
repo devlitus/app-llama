@@ -163,6 +163,26 @@ describe("Biblioteca", () => {
     expect(alert).toHaveClass("error-text");
   });
 
+  it("cabecera_con_titulo_e_importar", async () => {
+    mockList(() => []);
+    render(Library);
+
+    await screen.findByText("No hay modelos en la biblioteca");
+    const header = screen.getByRole("heading", { level: 1, name: "Biblioteca" }).closest("header");
+    expect(header).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Importar" }).closest("header")).toBe(header);
+  });
+
+  it("directorio_antes_de_la_lista", async () => {
+    mockList(() => [readyEntry()]);
+    render(Library);
+
+    await screen.findByText("mistral-7b-Q4_K_M");
+    const region = screen.getByRole("region", { name: "Directorio de modelos" });
+    const list = screen.getByRole("list", { name: "Modelos" });
+    expect(region.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("detalle_muestra_plantilla_de_chat", async () => {
     mockList(() => [readyEntry()]);
     render(Library);

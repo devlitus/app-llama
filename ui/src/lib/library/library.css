@@ -1,3 +1,93 @@
+main:has(> .library) {
+  overflow: hidden;
+}
+
+.library {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+
+.library-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+  min-height: 0;
+  isolation: isolate;
+}
+
+.library-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.library-header h1 {
+  margin: 0;
+}
+
+.library-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--focus-ring-space);
+}
+
+.import-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.import-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.import-choice p {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: right;
+}
+
+.import-panel button {
+  min-height: 44px;
+}
+
+.models-dir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.models-dir button {
+  min-height: 44px;
+}
+
+.models-dir p {
+  margin: 0;
+}
+
+.models-dir-path {
+  font-family: var(--font-mono);
+}
+
+.models-dir-note {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
 .library-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));

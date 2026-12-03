@@ -33,6 +33,41 @@ async function chooseFile(): Promise<void> {
 }
 
 describe("Importar un modelo", () => {
+  it("importar_es_boton_primario", () => {
+    mockTauri(routes());
+    render(ImportPanel, { onImported: vi.fn() });
+
+    expect(screen.getByRole("button", { name: "Importar" })).toHaveClass("button-primary");
+  });
+
+  it("eleccion_agrupada", async () => {
+    mockTauri(routes());
+    render(ImportPanel, { onImported: vi.fn() });
+
+    await chooseFile();
+
+    const copy = await screen.findByRole("button", { name: "Copiar a la biblioteca" });
+    const reference = screen.getByRole("button", { name: "Usar en su ubicación" });
+    const cancel = screen.getByRole("button", { name: "Cancelar" });
+    const group = copy.closest(".import-choice");
+    expect(group).not.toBeNull();
+    expect(reference.closest(".import-choice")).toBe(group);
+    expect(cancel.closest(".import-choice")).toBe(group);
+    expect(copy).toHaveClass("button-primary");
+    expect(reference).toHaveClass("button-secondary");
+    expect(cancel).toHaveClass("button-secondary");
+  });
+
+  it("error_de_importacion_con_clase", async () => {
+    mockTauri(routes({ library_import: () => Promise.reject({ code: "Io", message: "fallo" }) }));
+    render(ImportPanel, { onImported: vi.fn() });
+
+    await chooseFile();
+    await fireEvent.click(await screen.findByRole("button", { name: "Usar en su ubicación" }));
+
+    expect(await screen.findByRole("alert")).toHaveClass("error-text");
+  });
+
   it("importar_por_referencia", async () => {
     const onImported = vi.fn();
     const tauri = mockTauri(routes());

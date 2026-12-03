@@ -488,6 +488,50 @@ describe("biblioteca en tarjetas", () => {
     expect(zIndex(drawer)).toBe(2);
   });
 
+  it("biblioteca_sin_scroll_exterior", () => {
+    expect(ruleBody(libraryCss, "main:has(> .library)")).toContain("overflow: hidden");
+    const library = ruleBody(libraryCss, ".library");
+    for (const declaration of ["position: relative", "height: 100%", "min-height: 0"]) {
+      expect(library).toContain(declaration);
+    }
+    const content = ruleBody(libraryCss, ".library-content");
+    for (const declaration of ["height: 100%", "min-height: 0", "isolation: isolate"]) {
+      expect(content).toContain(declaration);
+    }
+  });
+
+  it("scroll_solo_en_la_rejilla", () => {
+    const body = ruleBody(libraryCss, ".library-scroll");
+    for (const declaration of [
+      "min-height: 0",
+      "overflow-y: auto",
+      "scrollbar-gutter: stable",
+      "padding: var(--focus-ring-space)",
+    ]) {
+      expect(body).toContain(declaration);
+    }
+  });
+
+  it("biblioteca_overflow_acotado", () => {
+    const selectors = [...libraryCss.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /(^|[\s;])overflow(-x|-y)?\s*:/.test(body))
+      .map(([, selector]) => normalizeSpaces(selector));
+    expect(selectors.sort()).toEqual([".library-drawer", ".library-scroll", "main:has(> .library)"]);
+  });
+
+  it("botones_de_herramientas_tactiles", () => {
+    for (const selector of [".import-panel button", ".models-dir button"]) {
+      expect(ruleBody(libraryCss, selector)).toContain("min-height: 44px");
+    }
+  });
+
+  it("biblioteca_reglas_clave_no_se_pisan", () => {
+    const selectors = [...libraryCss.matchAll(/([^{}]+)\{/g)].map(([, selector]) => normalizeSpaces(selector));
+    for (const key of [".library-grid", ".card-open::after", ".library-drawer"]) {
+      expect(selectors.filter((selector) => selector === key)).toHaveLength(1);
+    }
+  });
+
   it("panel_reserva_el_anillo", () => {
     const ringSpace = declaredPx(appCss, "focus-ring-width") + declaredPx(appCss, "focus-ring-offset");
     const token = /(?:^|[\s;])padding:\s*var\(--(space-\d)\)/.exec(ruleBody(libraryCss, ".library-drawer"));

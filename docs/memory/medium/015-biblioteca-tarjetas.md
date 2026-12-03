@@ -116,3 +116,26 @@ estado: abierto
 ### Errores
 
 - **formato-manual** — minor: Library.svelte:12 import con sangría de 4 espacios y LibraryCard importado fuera del orden alfabético (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | aea3015b52d2d83db | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 cabecera, herramientas y scroll de la Biblioteca (estructura D2 sin panel, clases D9, CSS D10) con gate verde
+- C1 · reviewer · T6 aprobada; estructura D2, clases D9 y CSS D10 correctos, textos y lógica de ImportPanel/ModelsDirPicker/Library sin cambios, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — Asertos exactos (toBe sobre compareDocumentPosition, listas exactas de selectores con overflow) (C1)
+- **fuera-de-alcance-respetado** — la corrección de sangría del import (#181) se acepta por trivial; el orden alfabético sigue en #181 (C1)
+- **refactor-equivalente** — Library.svelte solo reordena el marcado (cabecera, directorio, scroll); load/reveal/remove y oyentes intactos (C1)
+
+### Errores
+
+- **aserto-debil** — biblioteca_reglas_clave_no_se_pisan no quita comentarios del selector (ruleBody sí): una redefinición precedida de /* */ pasaría sin detectarse (minor) (C1)

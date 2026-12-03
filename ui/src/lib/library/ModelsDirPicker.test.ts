@@ -17,6 +17,26 @@ function routes(overrides: Routes = {}): Routes {
 }
 
 describe("Directorio de modelos", () => {
+  it("ruta_en_monoespaciada", async () => {
+    mockTauri(routes());
+    render(ModelsDirPicker, { onChanged: vi.fn() });
+
+    const path = await screen.findByText("C:\\m");
+    expect(path.tagName).toBe("CODE");
+    expect(path).toHaveClass("models-dir-path");
+    expect(screen.getByRole("button", { name: "Cambiar" })).toHaveClass("button-secondary");
+    expect(screen.getByText("Los modelos que ya tengas no se mueven al cambiar de carpeta.")).toHaveClass(
+      "models-dir-note",
+    );
+  });
+
+  it("error_del_directorio_con_clase", async () => {
+    mockTauri(routes({ library_models_dir: () => Promise.reject({ code: "Io", message: "fallo" }) }));
+    render(ModelsDirPicker, { onChanged: vi.fn() });
+
+    expect(await screen.findByRole("alert")).toHaveClass("error-text");
+  });
+
   it("muestra_directorio_por_defecto", async () => {
     mockTauri(routes());
     render(ModelsDirPicker, { onChanged: vi.fn() });

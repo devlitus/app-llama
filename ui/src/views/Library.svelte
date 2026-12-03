@@ -9,7 +9,7 @@
   import ImportPanel from "../lib/library/ImportPanel.svelte";
   import LibraryModelDetail from "../lib/library/LibraryModelDetail.svelte";
   import ModelsDirPicker from "../lib/library/ModelsDirPicker.svelte";
-    import type { LibraryEntry } from "../lib/library/types";
+  import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";
   import "../lib/library/library.css";
 
@@ -80,27 +80,35 @@
   });
 </script>
 
-<h1>{sectionLabel("library")}</h1>
+<div class="library">
+  <div class="library-content">
+    <header class="library-header">
+      <h1>{sectionLabel("library")}</h1>
+      <ImportPanel onImported={() => void load()} />
+    </header>
 
-{#if error !== null}
-  <p class="error-text" role="alert">{error}</p>
-{/if}
+    <ModelsDirPicker onChanged={() => void load()} />
 
-{#if loading}
-  <p class="empty-state">Cargando biblioteca…</p>
-{:else if entries.length > 0}
-  <ul class="library-grid" aria-label="Modelos">
-    {#each entries as entry (entry.id)}
-      <LibraryCard {entry} onSelect={(id) => (selectedId = id)} onReveal={reveal} onDelete={remove} />
-    {/each}
-  </ul>
-{:else if error === null}
-  <p class="empty-state">No hay modelos en la biblioteca</p>
-{/if}
+    {#if error !== null}
+      <p class="error-text" role="alert">{error}</p>
+    {/if}
 
-{#if selected !== null}
-  <LibraryModelDetail entry={selected} headingId="library-detail-title" />
-{/if}
+    <div class="library-scroll">
+      {#if loading}
+        <p class="empty-state">Cargando biblioteca…</p>
+      {:else if entries.length > 0}
+        <ul class="library-grid" aria-label="Modelos">
+          {#each entries as entry (entry.id)}
+            <LibraryCard {entry} onSelect={(id) => (selectedId = id)} onReveal={reveal} onDelete={remove} />
+          {/each}
+        </ul>
+      {:else if error === null}
+        <p class="empty-state">No hay modelos en la biblioteca</p>
+      {/if}
 
-<ModelsDirPicker onChanged={() => void load()} />
-<ImportPanel onImported={() => void load()} />
+      {#if selected !== null}
+        <LibraryModelDetail entry={selected} headingId="library-detail-title" />
+      {/if}
+    </div>
+  </div>
+</div>

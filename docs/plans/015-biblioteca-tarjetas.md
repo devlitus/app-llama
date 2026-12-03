@@ -207,9 +207,9 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** T5
 - **Cubre:** CA7, CA9 (altura y scroll), CA11 (parte automatizable)
 - **Subtareas:**
-  - [ ] T6.1 Estructura de D2 en `Library.svelte` (sin el panel todavía): `div.library` > `div.library-content` > `header.library-header`, `ModelsDirPicker`, error y `div.library-scroll`.
-  - [ ] T6.2 Clases de D9 en `ImportPanel` y `ModelsDirPicker` (sin cambiar textos ni lógica).
-  - [ ] T6.3 CSS: `main:has(> .library)`, `.library`, `.library-content`, `.library-header`, `.library-scroll`, `.import-panel`, `.import-choice`, `.models-dir*` y `min-height: 44px` de sus botones (D9, D10).
+  - [x] T6.1 Estructura de D2 en `Library.svelte` (sin el panel todavía): `div.library` > `div.library-content` > `header.library-header`, `ModelsDirPicker`, error y `div.library-scroll`.
+  - [x] T6.2 Clases de D9 en `ImportPanel` y `ModelsDirPicker` (sin cambiar textos ni lógica).
+  - [x] T6.3 CSS: `main:has(> .library)`, `.library`, `.library-content`, `.library-header`, `.library-scroll`, `.import-panel`, `.import-choice`, `.models-dir*` y `min-height: 44px` de sus botones (D9, D10).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
