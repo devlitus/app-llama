@@ -134,3 +134,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — foco_verificando_no_retrocede y foco_verificando_sin_evento identifican las barras por posicion y no por nombre accesible (minor) (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | ac92e53f36af75646 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 hecha: QueueItem, FailureNotice, CSS de cola y aviso, test de contraste del aviso; gate verde.
+- C1 · reviewer · QueueItem y FailureNotice cumplen D10-D12 y los 14 tests de la tabla; gate verde; diff limitado a T7 tras el prettier restaurado
+
+### Decisiones
+
+- **aserto-por-identidad** — Botones de la cola y del aviso localizados por nombre accesible (aria-label con el nombre del modelo), barras por getByRole name. (C1)
+- **condicion-sin-test** — rama defensiva de FailureNotice con estado no Failed (motivo vacio) aceptada sin test: el padre solo pasa fallidas (C1)
+- **fuera-de-alcance-respetado** — sin role=alert anidado: el error de reintento va en p.error-text dentro del aviso, como pide D10 (C1)
+
+### Errores
+
+- **reserva-sin-test** — minor: QueueItem no deshabilita el boton mientras la orden esta pendiente; doble clic envia dos ordenes (mismo patron que el foco de T6) (C1)

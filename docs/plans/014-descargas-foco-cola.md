@@ -240,9 +240,9 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** T1, T4, T5
 - **Cubre:** CA5, CA6, CA11 (aviso), CA12 (cola y avisos)
 - **Subtareas:**
-  - [ ] T7.1 `QueueItem` con props `{ unit }`: `strong` nombre, `<progress class="progress-bar progress-thin tone-<tone>" aria-label={label}>` si `queueProgress` no es `null`, `span.status-<tone>` con `queueStatus(...).text`, un `button.icon-button` por acción (SVG: aspa para cancelar, pausa con dos barras, triángulo para reanudar; trazo, `aria-hidden`), error en `p.error-text role=alert`.
-  - [ ] T7.2 `FailureNotice` con props `{ unit, onRemove }` según D10.
-  - [ ] T7.3 CSS: filas de cola con separador `--color-border`, `.status-*`, `.download-alert` (D12) con flex que envuelve los botones.
+  - [x] T7.1 `QueueItem` con props `{ unit }`: `strong` nombre, `<progress class="progress-bar progress-thin tone-<tone>" aria-label={label}>` si `queueProgress` no es `null`, `span.status-<tone>` con `queueStatus(...).text`, un `button.icon-button` por acción (SVG: aspa para cancelar, pausa con dos barras, triángulo para reanudar; trazo, `aria-hidden`), error en `p.error-text role=alert`.
+  - [x] T7.2 `FailureNotice` con props `{ unit, onRemove }` según D10.
+  - [x] T7.3 CSS: filas de cola con separador `--color-border`, `.status-*`, `.download-alert` (D12) con flex que envuelve los botones.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

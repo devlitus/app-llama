@@ -19,6 +19,15 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+function mixSrgb(hexA: string, hexB: string, percentA: number): string {
+  const channels = [1, 3, 5].map((i) => {
+    const a = parseInt(hexA.slice(i, i + 2), 16);
+    const b = parseInt(hexB.slice(i, i + 2), 16);
+    return Math.round((a * percentA + b * (100 - percentA)) / 100);
+  });
+  return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
 const EXPECTED_TOKENS: Record<string, string> = {
   "color-bg": "#141416",
   "color-surface": "#1C1D22",
@@ -383,5 +392,16 @@ describe("respiro visual y barras de scroll", () => {
     expect(ruleBody(downloadsCss, ".progress-bar::-webkit-progress-value")).toContain("var(--");
     expect(ruleBody(downloadsCss, ".progress-thick")).toContain("height: 12px");
     expect(ruleBody(downloadsCss, ".progress-thin")).toContain("height: 4px");
+  });
+
+  it("contraste_aviso_de_error", () => {
+    const background =
+      /background:\s*color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-surface\)\)/.exec(
+        ruleBody(downloadsCss, ".download-alert"),
+      );
+    expect(background).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
+    expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["color-text"], mixed)).toBeGreaterThanOrEqual(4.5);
   });
 });
