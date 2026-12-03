@@ -48,3 +48,24 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — minor sin issue: upcomingRank repite la regla en ejecucion de isRunning (privada en store.svelte.ts); TDD sin rojo verificado, mitigado por tests que fallan al quitar el sort o el orden de pickFocus. (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | adb903882913f0a64 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 view-model del foco (mainProgress, progressPercent, rateDetail, phaseSteps, focusEyebrow, focusSubtitle) con TDD rojo-verde
+- C1 · reviewer · T3 aprobada; mainProgress, progressPercent, rateDetail, phaseSteps, focusEyebrow y focusSubtitle cumplen D3-D6 y los 15 tests de la tabla; gate verde
+
+### Decisiones
+
+- **refactor-equivalente** — mainProgress replica literalmente bytesOnDisk/main de DownloadItem; DownloadItem se deja intacto hasta T8 como manda el plan (C1)
+
+### Errores
+
+- (ninguno)

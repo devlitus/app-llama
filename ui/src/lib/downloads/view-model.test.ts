@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { UnitView } from "./store.svelte";
 import type { UnitState } from "./types";
-import { isFailed, isFinished, isVerifying, partitionUnits } from "./view-model";
+import {
+  focusEyebrow,
+  focusSubtitle,
+  isFailed,
+  isFinished,
+  isVerifying,
+  mainProgress,
+  partitionUnits,
+  phaseSteps,
+  progressPercent,
+  rateDetail,
+} from "./view-model";
 
 function unit(id: number, state: UnitState, overrides: Partial<UnitView> = {}): UnitView {
   return {
@@ -112,5 +123,153 @@ describe("predicados de estado", () => {
     expect(isFinished("Completed")).toBe(true);
     expect(isFinished("Cancelled")).toBe(true);
     expect(isFinished("Queued")).toBe(false);
+  });
+});
+
+const TOTAL = 4_831_838_208;
+const GIB = 1_073_741_824;
+
+const downloadEvent = {
+  downloaded_bytes: 1_288_490_189,
+  total_bytes: TOTAL,
+  bytes_per_sec: 12_897_485,
+  eta_secs: 200,
+};
+
+const verifyEvent = {
+  downloaded_bytes: 0,
+  total_bytes: TOTAL,
+  bytes_per_sec: 1_610_612_736,
+  eta_secs: 3,
+};
+
+const downloadingPhases = [
+  { id: "download", label: "1 · Descarga", status: "current", detail: "12,3 MiB/s · quedan 3 min 20 s" },
+  { id: "verify", label: "2 · Verificación SHA256", status: "pending", detail: "Pendiente" },
+  { id: "library", label: "3 · En Biblioteca", status: "pending", detail: "Pendiente" },
+];
+
+describe("mainProgress", () => {
+  it("main_progress_con_evento", () => {
+    const u = unit(1, "Downloading", { progress: { phase: "Download", download: downloadEvent } });
+    expect(mainProgress(u)).toEqual({ value: 1_288_490_189, max: TOTAL });
+  });
+
+  it("main_progress_sin_evento_usa_snapshot", () => {
+    const u = unit(1, "Paused", {
+      files: [
+        { relative_path: "a.gguf", size: GIB, status: "Verified" },
+        { relative_path: "b.gguf", size: TOTAL - GIB, status: "Pending" },
+      ],
+    });
+    expect(mainProgress(u)).toEqual({ value: GIB, max: TOTAL });
+  });
+
+  it("main_progress_completada_llena", () => {
+    const u = unit(1, "Completed", {
+      files: [
+        { relative_path: "a.gguf", size: TOTAL / 2, status: "Verified" },
+        { relative_path: "b.gguf", size: TOTAL / 2, status: "Preexisting" },
+      ],
+    });
+    expect(mainProgress(u)).toEqual({ value: TOTAL, max: TOTAL });
+  });
+});
+
+describe("progressPercent", () => {
+  it("percent_trunca", () => {
+    expect(progressPercent(1_288_490_189, TOTAL)).toBe(26);
+    expect(progressPercent(199, 200)).toBe(99);
+  });
+
+  it("percent_limites", () => {
+    expect(progressPercent(0, 0)).toBe(0);
+    expect(progressPercent(5, 0)).toBe(0);
+    expect(progressPercent(0, 10)).toBe(0);
+    expect(progressPercent(10, 10)).toBe(100);
+    expect(progressPercent(15, 10)).toBe(100);
+  });
+});
+
+describe("rateDetail", () => {
+  it("rate_detail_con_eta", () => {
+    expect(rateDetail({ bytes_per_sec: 12_897_485, eta_secs: 200 })).toBe(
+      "12,3 MiB/s · quedan 3 min 20 s",
+    );
+  });
+
+  it("rate_detail_sin_eta", () => {
+    expect(rateDetail({ bytes_per_sec: 12_897_485, eta_secs: null })).toBe("12,3 MiB/s");
+  });
+});
+
+describe("phaseSteps", () => {
+  it("fases_descargando", () => {
+    const u = unit(1, "Downloading", { progress: { phase: "Download", download: downloadEvent } });
+    expect(phaseSteps(u)).toEqual(downloadingPhases);
+  });
+
+  it("fases_descargando_sin_evento", () => {
+    const steps = phaseSteps(unit(1, "Downloading"));
+    expect(steps[0]).toEqual({
+      id: "download",
+      label: "1 · Descarga",
+      status: "current",
+      detail: "En curso",
+    });
+  });
+
+  it("fases_verificando_con_evento", () => {
+    const u = unit(1, "Downloading", {
+      progress: { phase: "Verify", download: downloadEvent, verify: verifyEvent },
+    });
+    expect(phaseSteps(u)).toEqual([
+      { id: "download", label: "1 · Descarga", status: "done", detail: "Completada" },
+      {
+        id: "verify",
+        label: "2 · Verificación SHA256",
+        status: "current",
+        detail: "0 % · 1,5 GiB/s · quedan 3 s",
+      },
+      { id: "library", label: "3 · En Biblioteca", status: "pending", detail: "Pendiente" },
+    ]);
+  });
+
+  it("fases_verificando_sin_evento", () => {
+    const steps = phaseSteps(unit(1, "Verifying"));
+    expect(steps[0]).toMatchObject({ id: "download", status: "done" });
+    expect(steps[1]).toMatchObject({ id: "verify", status: "current", detail: "En curso" });
+  });
+});
+
+describe("textos del foco", () => {
+  it("eyebrow_por_fase", () => {
+    expect(focusEyebrow(unit(1, "Downloading", { progress: { phase: "Download" } }))).toBe(
+      "Descargando ahora",
+    );
+    expect(focusEyebrow(unit(1, "Verifying"))).toBe("Verificando ahora");
+  });
+
+  it("subtitulo_un_fichero", () => {
+    const u = unit(1, "Downloading", {
+      repo_id: "ana/m-GGUF",
+      files: [{ relative_path: "m-Q4_K_M.gguf", size: 1, status: "Pending" }],
+    });
+    expect(focusSubtitle(u)).toBe("ana/m-GGUF · m-Q4_K_M.gguf");
+  });
+
+  it("subtitulo_varias_partes", () => {
+    const files = ["m-00001-of-00003.gguf", "m-00002-of-00003.gguf", "m-00003-of-00003.gguf"].map(
+      (relative_path) => ({ relative_path, size: 1, status: "Pending" as const }),
+    );
+    expect(focusSubtitle(unit(1, "Downloading", { repo_id: "ana/m-GGUF", files }))).toBe(
+      "ana/m-GGUF · m-00001-of-00003.gguf · 3 partes",
+    );
+  });
+
+  it("subtitulo_sin_ficheros", () => {
+    expect(focusSubtitle(unit(1, "Downloading", { repo_id: "ana/m-GGUF", files: [] }))).toBe(
+      "ana/m-GGUF",
+    );
   });
 });

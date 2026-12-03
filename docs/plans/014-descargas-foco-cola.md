@@ -154,9 +154,9 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** T2 (mismo fichero)
 - **Cubre:** CA2, CA3 (lógica)
 - **Subtareas:**
-  - [ ] T3.1 `mainProgress(unit): { value; max }` (se mueve la lógica `bytesOnDisk`/`main` de `DownloadItem`, sin cambiarla).
-  - [ ] T3.2 `progressPercent(value, max)` (D5) y `rateDetail(rate)` (D4).
-  - [ ] T3.3 `phaseSteps(unit)` (D4), `focusEyebrow(unit)` (D3) y `focusSubtitle(unit)` (D6).
+  - [x] T3.1 `mainProgress(unit): { value; max }` (se mueve la lógica `bytesOnDisk`/`main` de `DownloadItem`, sin cambiarla).
+  - [x] T3.2 `progressPercent(value, max)` (D5) y `rateDetail(rate)` (D4).
+  - [x] T3.3 `phaseSteps(unit)` (D4), `focusEyebrow(unit)` (D3) y `focusSubtitle(unit)` (D6).
 - **Tests unitarios** (`TOTAL = 4_831_838_208`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
