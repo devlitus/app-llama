@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { UnitView } from "./store.svelte";
 import type { UnitState } from "./types";
 import {
+  finishedDetail,
   focusEyebrow,
   focusSubtitle,
   isFailed,
@@ -11,7 +12,10 @@ import {
   partitionUnits,
   phaseSteps,
   progressPercent,
+  queueProgress,
+  queueStatus,
   rateDetail,
+  upcomingHeading,
 } from "./view-model";
 
 function unit(id: number, state: UnitState, overrides: Partial<UnitView> = {}): UnitView {
@@ -271,5 +275,90 @@ describe("textos del foco", () => {
     expect(focusSubtitle(unit(1, "Downloading", { repo_id: "ana/m-GGUF", files: [] }))).toBe(
       "ana/m-GGUF",
     );
+  });
+});
+
+const verifying580 = {
+  phase: "Verify" as const,
+  verify: { downloaded_bytes: 580, total_bytes: 1000, bytes_per_sec: 1, eta_secs: 1 },
+};
+const downloading250 = {
+  phase: "Download" as const,
+  download: { downloaded_bytes: 250, total_bytes: 1000, bytes_per_sec: 1, eta_secs: 1 },
+};
+const pausedWithGib = () =>
+  unit(1, "Paused", { files: [{ relative_path: "a.gguf", size: GIB, status: "Verified" }] });
+
+describe("estado de la cola", () => {
+  it("estado_cola_verificando_con_evento", () => {
+    expect(queueStatus(unit(1, "Verifying", { progress: verifying580 }))).toEqual({
+      text: "Verificando · 58 %",
+      tone: "success",
+    });
+  });
+
+  it("estado_cola_verificando_sin_evento", () => {
+    expect(queueStatus(unit(1, "Verifying"))).toEqual({ text: "Verificando", tone: "success" });
+  });
+
+  it("estado_cola_descargando", () => {
+    expect(queueStatus(unit(1, "Downloading", { progress: downloading250 }))).toEqual({
+      text: "Descargando · 25 %",
+      tone: "accent",
+    });
+  });
+
+  it("estado_cola_en_pausa", () => {
+    expect(queueStatus(pausedWithGib())).toEqual({
+      text: "En pausa · 1,0 GiB de 4,5 GiB",
+      tone: "warning",
+    });
+  });
+
+  it("estado_cola_en_cola", () => {
+    expect(queueStatus(unit(1, "Queued"))).toEqual({ text: "En cola · 4,5 GiB", tone: "muted" });
+  });
+});
+
+describe("barra de la cola", () => {
+  it("barra_cola_verificando", () => {
+    expect(queueProgress(unit(1, "Verifying", { progress: verifying580 }))).toEqual({
+      value: 580,
+      max: 1000,
+      label: "Verificación",
+      tone: "success",
+    });
+  });
+
+  it("barra_cola_sin_barra", () => {
+    expect(queueProgress(unit(1, "Queued"))).toBeNull();
+    expect(queueProgress(unit(1, "Verifying"))).toBeNull();
+  });
+
+  it("barra_cola_pausa_y_descarga", () => {
+    expect(queueProgress(pausedWithGib())).toEqual({
+      value: GIB,
+      max: TOTAL,
+      label: "Descarga",
+      tone: "muted",
+    });
+    expect(queueProgress(unit(1, "Downloading", { progress: downloading250 }))).toEqual({
+      value: 250,
+      max: 1000,
+      label: "Descarga",
+      tone: "accent",
+    });
+  });
+});
+
+describe("textos de la lista", () => {
+  it("titulo_a_continuacion", () => {
+    expect(upcomingHeading(0)).toBe("A continuación · 0");
+    expect(upcomingHeading(3)).toBe("A continuación · 3");
+  });
+
+  it("detalle_terminada", () => {
+    expect(finishedDetail(unit(1, "Completed"))).toBe("4,5 GiB · completada");
+    expect(finishedDetail(unit(2, "Cancelled"))).toBe("Cancelada");
   });
 });

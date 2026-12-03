@@ -69,3 +69,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | abbfff268068a2d9b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 view-model de cola y terminadas (queueStatus, queueProgress, upcomingHeading, finishedDetail) con TDD.
+- C1 · reviewer · T4 queueStatus/queueProgress/upcomingHeading/finishedDetail conformes a D7/D8; 10 tests de la tabla presentes; gate verde; sin hallazgos.
+
+### Decisiones
+
+- **condicion-sin-test** — Paused sin bytes en disco da barra con value 0 y Downloading sin evento usa el snapshot vía mainProgress; coherente con el foco (T3), sin test propio pero sin riesgo. (C1)
+- **fuera-de-alcance-respetado** — La rama por defecto "En cola" para estados no activos se acepta: partitionUnits nunca pasa Failed/Completed/Cancelled a la cola. (C1)
+
+### Errores
+
+- (ninguno)

@@ -1,4 +1,4 @@
-import { formatEta, formatSpeed } from "./format";
+import { formatBytes, formatEta, formatSpeed } from "./format";
 import type { PhaseProgress, UnitView } from "./store.svelte";
 import type { FailureKind, FileSnapshot, UnitState } from "./types";
 
@@ -137,4 +137,67 @@ export function focusSubtitle(unit: UnitView): string {
   const parts = [unit.repo_id, first.relative_path];
   if (unit.files.length > 1) parts.push(`${unit.files.length} partes`);
   return parts.join(" · ");
+}
+
+export type QueueTone = "success" | "accent" | "warning" | "muted";
+
+export interface QueueStatus {
+  text: string;
+  tone: QueueTone;
+}
+
+export interface QueueProgress extends MainProgress {
+  label: "Descarga" | "Verificación";
+  tone: QueueTone;
+}
+
+function withPercent(text: string, progress: MainProgress): string {
+  return `${text} · ${progressPercent(progress.value, progress.max)} %`;
+}
+
+export function queueStatus(unit: UnitView): QueueStatus {
+  if (isVerifying(unit)) {
+    const verify = unit.progress?.verify;
+    const text = verify
+      ? withPercent("Verificando", { value: verify.downloaded_bytes, max: verify.total_bytes })
+      : "Verificando";
+    return { text, tone: "success" };
+  }
+  if (unit.state === "Downloading") {
+    return { text: withPercent("Descargando", mainProgress(unit)), tone: "accent" };
+  }
+  if (unit.state === "Paused") {
+    const { value, max } = mainProgress(unit);
+    return { text: `En pausa · ${formatBytes(value)} de ${formatBytes(max)}`, tone: "warning" };
+  }
+  return { text: `En cola · ${formatBytes(unit.total_bytes)}`, tone: "muted" };
+}
+
+export function queueProgress(unit: UnitView): QueueProgress | null {
+  if (isVerifying(unit)) {
+    const verify = unit.progress?.verify;
+    if (!verify) return null;
+    return {
+      value: verify.downloaded_bytes,
+      max: verify.total_bytes,
+      label: "Verificación",
+      tone: "success",
+    };
+  }
+  if (unit.state === "Downloading") {
+    return { ...mainProgress(unit), label: "Descarga", tone: "accent" };
+  }
+  if (unit.state === "Paused") {
+    return { ...mainProgress(unit), label: "Descarga", tone: "muted" };
+  }
+  return null;
+}
+
+export function upcomingHeading(count: number): string {
+  return `A continuación · ${count}`;
+}
+
+export function finishedDetail(unit: UnitView): string {
+  // "completada" y no "verificada": el SHA256 solo se comprueba si HF lo publica.
+  return unit.state === "Completed" ? `${formatBytes(unit.total_bytes)} · completada` : "Cancelada";
 }

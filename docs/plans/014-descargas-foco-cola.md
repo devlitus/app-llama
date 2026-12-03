@@ -181,8 +181,8 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** T3 (mismo fichero; usa `mainProgress` y `progressPercent`)
 - **Cubre:** CA5, CA7 (lógica)
 - **Subtareas:**
-  - [ ] T4.1 `queueStatus(unit): { text; tone: "success" | "accent" | "warning" | "muted" }` y `queueProgress(unit)` (D7).
-  - [ ] T4.2 `upcomingHeading(n)` y `finishedDetail(unit)` (D8).
+  - [x] T4.1 `queueStatus(unit): { text; tone: "success" | "accent" | "warning" | "muted" }` y `queueProgress(unit)` (D7).
+  - [x] T4.2 `upcomingHeading(n)` y `finishedDetail(unit)` (D8).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
