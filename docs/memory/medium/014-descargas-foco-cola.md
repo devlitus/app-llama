@@ -27,3 +27,24 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a8f774f9b798cff39 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 view-model con isFailed, isFinished, isVerifying y partitionUnits (D2) con sus tests.
+- C1 · reviewer · partitionUnits y predicados de estado conformes a D2; 10 tests del plan mas uno extra, gate verde.
+
+### Decisiones
+
+- **refactor-equivalente** — filter + sort estable sobre copia: no muta la entrada (cubierto con Object.freeze) y conserva el orden del store por rango. (C1)
+
+### Errores
+
+- **aserto-debil** — minor sin issue: upcomingRank repite la regla en ejecucion de isRunning (privada en store.svelte.ts); TDD sin rojo verificado, mitigado por tests que fallan al quitar el sort o el orden de pickFocus. (C1)

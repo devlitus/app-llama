@@ -133,8 +133,8 @@ Variante C "Foco en la activa + cola" (`Foco.dc.html`, fuera del repo; solo refe
 - **Depende de:** —
 - **Cubre:** CA1
 - **Subtareas:**
-  - [ ] T2.1 `isFailed(state)`, `isFinished(state)` y `isVerifying(unit)` (`state === "Verifying" || progress?.phase === "Verify"`).
-  - [ ] T2.2 `partitionUnits(units: readonly UnitView[]): { failed; focus: UnitView | null; upcoming; finished }` según D2, sin mutar la entrada.
+  - [x] T2.1 `isFailed(state)`, `isFinished(state)` y `isVerifying(unit)` (`state === "Verifying" || progress?.phase === "Verify"`).
+  - [x] T2.2 `partitionUnits(units: readonly UnitView[]): { failed; focus: UnitView | null; upcoming; finished }` según D2, sin mutar la entrada.
 - **Tests unitarios** (`view-model.test.ts`; fixtures `unit(id, state, overrides)` como en `DownloadItem.test.ts`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
