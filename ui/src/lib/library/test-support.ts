@@ -1,4 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
+import type { GgufSummary, LibraryEntry } from "./types";
 
 export type Args = Record<string, unknown>;
 export type Routes = Record<string, (args: Args) => unknown>;
@@ -69,4 +70,35 @@ export function mockTauri(routes: Routes): TauriMock {
 /** Deja que las promesas pendientes del mock (p. ej. un `listen`) se resuelvan en microtareas. */
 export async function settle(): Promise<void> {
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
+}
+
+export function summaryFixture(overrides: Partial<GgufSummary> = {}): GgufSummary {
+  return {
+    version: 3,
+    architecture: "llama",
+    name: "Mistral 7B Instruct",
+    context_length: 4096,
+    block_count: 32,
+    parameter_count: 7_241_732_096,
+    size_label: "7B",
+    quantization: "Q4_K_M",
+    chat_template: "{% for m in messages %}{{ m.content }}{% endfor %}",
+    split: null,
+    tensor_count: 291,
+    ...overrides,
+  };
+}
+
+export function entryFixture(overrides: Partial<LibraryEntry> = {}): LibraryEntry {
+  return {
+    id: "C:\\models\\mistral-7b-Q4_K_M.gguf",
+    display_name: "mistral-7b-Q4_K_M",
+    origin: "Local",
+    files: ["C:\\models\\mistral-7b-Q4_K_M.gguf"],
+    total_bytes: 4_402_341_478,
+    shards: 3,
+    summary: summaryFixture(),
+    status: "Ready",
+    ...overrides,
+  };
 }

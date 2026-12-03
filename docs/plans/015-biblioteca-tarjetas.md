@@ -1,7 +1,7 @@
 # 015 — Biblioteca en cuadrícula de tarjetas con panel lateral
 
 - **Tipo:** feature
-- **Estado:** aprobado
+- **Estado:** en curso
 - **Rama:** feat/015-biblioteca-tarjetas
 - **Fase del roadmap:** Fase 4 (Biblioteca + GGUF) de [docs/MVP.md](../MVP.md), funcionalidad C. Es una mejora visual posterior al MVP: no cambia la funcionalidad de la biblioteca.
 
@@ -92,9 +92,9 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** —
 - **Cubre:** CA1, CA2 (lógica)
 - **Subtareas:**
-  - [ ] T1.1 Fixtures `summaryFixture(overrides)` y `entryFixture(overrides)` en `test-support.ts` con los valores de `READY` (los mismos que `summary()`/`readyEntry()` de `Library.test.ts`, que no se toca aquí).
-  - [ ] T1.2 `cardSpecs(summary: GgufSummary | null): string`: une con `" · "` la arquitectura (si no es `null`) y `parametersLabel(summary)` (si no es `NO_VALUE`).
-  - [ ] T1.3 `statusTone(status: ModelStatus): "warning" | "danger" | null` (D5), `revealLabel(name)` y `deleteLabel(name)` (D4).
+  - [x] T1.1 Fixtures `summaryFixture(overrides)` y `entryFixture(overrides)` en `test-support.ts` con los valores de `READY` (los mismos que `summary()`/`readyEntry()` de `Library.test.ts`, que no se toca aquí).
+  - [x] T1.2 `cardSpecs(summary: GgufSummary | null): string`: une con `" · "` la arquitectura (si no es `null`) y `parametersLabel(summary)` (si no es `NO_VALUE`).
+  - [x] T1.3 `statusTone(status: ModelStatus): "warning" | "danger" | null` (D5), `revealLabel(name)` y `deleteLabel(name)` (D4).
 - **Tests unitarios** (`view-model.test.ts`, sin IPC):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
