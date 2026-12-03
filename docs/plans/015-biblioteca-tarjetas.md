@@ -1,7 +1,7 @@
 # 015 — Biblioteca en cuadrícula de tarjetas con panel lateral
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/015-biblioteca-tarjetas
 - **Fase del roadmap:** Fase 4 (Biblioteca + GGUF) de [docs/MVP.md](../MVP.md), funcionalidad C. Es una mejora visual posterior al MVP: no cambia la funcionalidad de la biblioteca.
 
@@ -255,12 +255,13 @@ Fixture común `READY`: `display_name` "mistral-7b-Q4_K_M", `id` "C:\\models\\mi
 - **Depende de:** T1–T7
 - **Cubre:** CA10, CA11 (parte manual)
 - **Subtareas:**
-  - [ ] T8.1 `npm --prefix ui run tauri build -- --debug --no-bundle`. Con al menos 4 modelos (uno incompleto o inválido si es posible): abrir y cerrar el panel (botón, Escape, velo), abrir carpeta, borrar (cancelando y confirmando), cambiar directorio e importar: 0 avisos de CSP en la consola del webview.
-  - [ ] T8.2 A 1024 px, 3 columnas; a 1600 px, 5; sin scroll horizontal. Con muchos modelos, solo hace scroll la rejilla; la cabecera queda fija y el panel cubre toda la altura de la vista aunque se haya hecho scroll.
-  - [ ] T8.3 DevTools: botones de icono, "Importar", "Cambiar" y "Cerrar detalle" ≥ 44 px de alto.
-  - [ ] T8.4 Con Tab: anillo entero en el nombre de cada tarjeta (y borde de acento en la tarjeta), en sus acciones y en "Cerrar detalle"; con el panel abierto, Tab no llega a las tarjetas ni a la cabecera; al cerrar, el foco vuelve a la tarjeta.
-  - [ ] T8.5 Clicar en el chip, en el tamaño o en el aviso de una tarjeta abre el panel; clicar en sus botones no. El aviso de estado se ve en ámbar (incompleto) o rojo (inválido o perdido).
+  - [x] T8.1 `npm --prefix ui run tauri build -- --debug --no-bundle`. Con al menos 4 modelos (uno incompleto o inválido si es posible): abrir y cerrar el panel (botón, Escape, velo), abrir carpeta, borrar (cancelando y confirmando), cambiar directorio e importar: 0 avisos de CSP en la consola del webview.
+  - [x] T8.2 A 1024 px, 3 columnas; a 1600 px, 5; sin scroll horizontal. Con muchos modelos, solo hace scroll la rejilla; la cabecera queda fija y el panel cubre toda la altura de la vista aunque se haya hecho scroll.
+  - [x] T8.3 DevTools: botones de icono, "Importar", "Cambiar" y "Cerrar detalle" ≥ 44 px de alto.
+  - [x] T8.4 Con Tab: anillo entero en el nombre de cada tarjeta (y borde de acento en la tarjeta), en sus acciones y en "Cerrar detalle"; con el panel abierto, Tab no llega a las tarjetas ni a la cabecera; al cerrar, el foco vuelve a la tarjeta.
+  - [x] T8.5 Clicar en el chip, en el tamaño o en el aviso de una tarjeta abre el panel; clicar en sus botones no. El aviso de estado se ve en ámbar (incompleto) o rojo (inválido o perdido).
 - **Tests unitarios:** no aplica (solo comprobación manual). El gate debe seguir en verde.
+- **Resultado (2026-12-03):** verificación manual hecha por el usuario sobre `tauri build --debug --no-bundle` (78f2137): T8.1–T8.5 correctos, sin incidencias.
 
 ## Fuera de alcance
 
