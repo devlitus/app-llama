@@ -284,21 +284,21 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** —
 - **Cubre:** CA6
 - **Subtareas:**
-  - [ ] T4.1 `setWorkspaceVersion(cargoToml, version)`:
+  - [x] T4.1 `setWorkspaceVersion(cargoToml, version)`:
     - valida `version` con `checkReleaseVersion` (lanza `Error` con su mensaje);
     - sustituye el valor de la primera línea `version = "…"` que esté **dentro** de la sección `[workspace.package]`, hasta la siguiente cabecera `[…]`;
     - conserva el resto del texto byte a byte, incluidos los finales de línea `\r\n`;
     - lanza `Error` si falta la sección o la clave.
-  - [ ] T4.2 `setLockVersions(lockText, packageNames, version)`:
+  - [x] T4.2 `setLockVersions(lockText, packageNames, version)`:
     - en cada bloque `[[package]]` cuyo `name = "…"` coincide **exactamente** con un nombre de la lista, sustituye su línea `version = "…"`;
     - lanza `Error` si un nombre no aparece en exactamente un bloque;
     - no toca nada más (por ejemplo, la línea `version = 4` de cabecera del lock).
-  - [ ] T4.3 CLI `node scripts/set-version.mjs <X.Y.Z>`:
+  - [x] T4.3 CLI `node scripts/set-version.mjs <X.Y.Z>`:
     - lee `cargo metadata --no-deps --format-version 1`: los `packages[].name` son los miembros del workspace;
     - reescribe `Cargo.toml` y `Cargo.lock` de la raíz (rutas con `node:path`);
     - vuelve a ejecutar `cargo metadata --no-deps --format-version 1 --locked` y comprueba con `appVersionFromMetadata` que `app-llama` vale `<X.Y.Z>`;
     - imprime `version=<X.Y.Z>` y sale con 0, o imprime el error y sale con 1. Con una versión inválida sale con 1 **antes** de escribir.
-  - [ ] T4.4 Verificación manual del developer (anotada en su entrada de memoria): `node scripts/set-version.mjs 0.2.0`, `cargo metadata --no-deps --format-version 1 --locked` (las dos versiones valen `0.2.0`), `git diff --stat` (solo `Cargo.toml` y `Cargo.lock`) y `git checkout -- Cargo.toml Cargo.lock`. Después, `node scripts/set-version.mjs 0.2` → código 1 y `git status` limpio.
+  - [x] T4.4 Verificación manual del developer (anotada en su entrada de memoria): `node scripts/set-version.mjs 0.2.0`, `cargo metadata --no-deps --format-version 1 --locked` (las dos versiones valen `0.2.0`), `git diff --stat` (solo `Cargo.toml` y `Cargo.lock`) y `git checkout -- Cargo.toml Cargo.lock`. Después, `node scripts/set-version.mjs 0.2` → código 1 y `git status` limpio.
 - **Tests unitarios** (fixtures literales, sin disco):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

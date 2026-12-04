@@ -70,3 +70,26 @@ estado: abierto
 ### Errores
 
 - **reserva-sin-test** — si ni la primera entrada cabe, devuelve cabecera+pie sin la linea "y N cambios mas" (minor, sin test) (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | ae6e3ca0859cd8227 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 set-version: lib pura (setWorkspaceVersion, setLockVersions) con tests y CLI fino; verificado manualmente con 0.2.0 y 0.2
+- C1 · reviewer · T4 set-version revisado: edición por líneas acotada a [workspace.package] y a bloques [[package]] por nombre exacto, CRLF conservado sobre los Cargo reales, gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — checkTag sigue en release-version.mjs; su retirada es T5.3 (C1)
+- **limitacion-documentada** — si falla la comprobación final con cargo metadata, Cargo.toml/Cargo.lock quedan modificados sin rollback; aceptable porque en CI el job falla y en local se restaura con git checkout (C1)
+- **refactor-equivalente** — la primera lectura de cargo metadata usa --locked (el plan no lo pide); es más estricta y falla antes de escribir, sin cambiar el resultado (C1)
+
+### Errores
+
+- (ninguno)
