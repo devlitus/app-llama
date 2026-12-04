@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { appendLog, droppedLabel, endpointUrl, LOG_CAPACITY, mergeLogs, statusView } from "./view-model";
-import type { LogLine, ServerState } from "./types";
+import {
+  appendLog,
+  droppedLabel,
+  emptyLogLabel,
+  endpointUrl,
+  LOG_CAPACITY,
+  mergeLogs,
+  serverFailureOf,
+  statusView,
+  suggestedPortFor,
+  visibleLines,
+} from "./view-model";
+import type { ServerFailure } from "./view-model";
+import type { LogLine, LogStream, ServerState } from "./types";
 
-function line(seq: number): LogLine {
-  return { seq, stream: "Stdout", text: `línea ${seq}` };
+function line(seq: number, stream: LogStream = "Stdout"): LogLine {
+  return { seq, stream, text: `línea ${seq}` };
 }
 
 const seqs = (lines: readonly LogLine[]) => lines.map((entry) => entry.seq);
@@ -165,6 +177,83 @@ describe("statusView", () => {
       canStop: false,
       port: null,
     });
+  });
+});
+
+describe("líneas visibles de la consola", () => {
+  it("visibles_todo_devuelve_la_misma_lista", () => {
+    const lines = [line(0), line(1, "Stderr")];
+
+    expect(visibleLines(lines, "all")).toBe(lines);
+  });
+
+  it("visibles_solo_stderr_en_orden", () => {
+    const lines = [line(0), line(1, "Stderr"), line(2), line(3, "Stderr")];
+
+    expect(seqs(visibleLines(lines, "stderr"))).toEqual([1, 3]);
+  });
+
+  it("visibles_solo_stderr_sin_coincidencias", () => {
+    expect(visibleLines([line(0), line(1)], "stderr")).toEqual([]);
+  });
+
+  it("visibles_lista_vacia", () => {
+    expect(visibleLines([], "all")).toEqual([]);
+    expect(visibleLines([], "stderr")).toEqual([]);
+  });
+
+  it("visibles_no_muta_la_entrada", () => {
+    const lines = Object.freeze([line(0), line(1, "Stderr")]);
+
+    expect(() => visibleLines(lines, "stderr")).not.toThrow();
+    expect(lines).toHaveLength(2);
+  });
+
+  it("vacio_segun_filtro", () => {
+    expect(emptyLogLabel("all")).toBe("Sin registro todavía");
+    expect(emptyLogLabel("stderr")).toBe("No hay líneas de stderr");
+  });
+});
+
+describe("fallo del servidor", () => {
+  const failure = (kind: ServerFailure["kind"], suggested: number | null): ServerFailure => ({
+    kind,
+    message: "x",
+    suggested_port: suggested,
+  });
+
+  it("fallo_del_estado", () => {
+    expect(serverFailureOf("Stopped")).toBeNull();
+    expect(serverFailureOf({ Ready: { port: 8080 } })).toBeNull();
+    expect(serverFailureOf({ Error: failure("Exited", null) })).toEqual({
+      kind: "Exited",
+      message: "x",
+      suggested_port: null,
+    });
+  });
+
+  it("puerto_sugerido_con_perfil", () => {
+    expect(suggestedPortFor(failure("PortBusy", 8081), true)).toBe(8081);
+  });
+
+  it("puerto_sugerido_sin_perfil", () => {
+    expect(suggestedPortFor(failure("PortBusy", 8081), false)).toBeNull();
+  });
+
+  it("puerto_sugerido_otro_tipo", () => {
+    expect(suggestedPortFor(failure("Exited", 8081), true)).toBeNull();
+  });
+
+  it("puerto_sugerido_sin_sugerencia", () => {
+    expect(suggestedPortFor(failure("PortBusy", null), true)).toBeNull();
+  });
+
+  it("puerto_sugerido_sin_fallo", () => {
+    expect(suggestedPortFor(null, true)).toBeNull();
+  });
+
+  it("puerto_sugerido_cero_es_valido", () => {
+    expect(suggestedPortFor(failure("PortBusy", 0), true)).toBe(0);
   });
 });
 

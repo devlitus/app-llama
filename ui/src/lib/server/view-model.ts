@@ -51,6 +51,30 @@ export function droppedLabel(dropped: number): string | null {
   return dropped === 1 ? "1 línea descartada" : `${dropped} líneas descartadas`;
 }
 
+export type LogFilter = "all" | "stderr";
+
+export function visibleLines(lines: readonly LogLine[], filter: LogFilter): readonly LogLine[] {
+  if (filter === "all") return lines;
+  return lines.filter((line) => line.stream === "Stderr");
+}
+
+export function emptyLogLabel(filter: LogFilter): string {
+  return filter === "all" ? "Sin registro todavía" : "No hay líneas de stderr";
+}
+
+export type ServerFailure = Extract<ServerState, { Error: unknown }>["Error"];
+
+export function serverFailureOf(state: ServerState): ServerFailure | null {
+  if (typeof state === "string" || !("Error" in state)) return null;
+  return state.Error;
+}
+
+/** Solo un puerto ocupado con perfil cargado permite reintentar con otro puerto. */
+export function suggestedPortFor(failure: ServerFailure | null, hasProfile: boolean): number | null {
+  if (failure === null || failure.kind !== "PortBusy" || !hasProfile) return null;
+  return failure.suggested_port;
+}
+
 /** Plantillas integradas de llama.cpp que ofrece el formulario; `null` en el perfil es "la del modelo". */
 export const CHAT_TEMPLATES = ["chatml", "llama3", "mistral-v7", "gemma", "phi4", "deepseek3"] as const;
 

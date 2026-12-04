@@ -99,9 +99,9 @@ Fixtures: los de `Run.test.ts` (`MODEL_ID`, `readyEntry()`, `defaultProfile()`, 
 - **Depende de:** —
 - **Cubre:** CA4, CA5 (lógica)
 - **Subtareas:**
-  - [ ] T1.1 `export type LogFilter = "all" | "stderr"`; `visibleLines(lines: readonly LogLine[], filter: LogFilter): readonly LogLine[]` (con `"all"` devuelve la misma referencia; con `"stderr"`, un array nuevo filtrado por `stream === "Stderr"`).
-  - [ ] T1.2 `emptyLogLabel(filter: LogFilter): string` → `"Sin registro todavía"` / `"No hay líneas de stderr"`.
-  - [ ] T1.3 `export type ServerFailure = Extract<ServerState, { Error: unknown }>["Error"]`; `serverFailureOf(state: ServerState): ServerFailure | null`; `suggestedPortFor(failure: ServerFailure | null, hasProfile: boolean): number | null`.
+  - [x] T1.1 `export type LogFilter = "all" | "stderr"`; `visibleLines(lines: readonly LogLine[], filter: LogFilter): readonly LogLine[]` (con `"all"` devuelve la misma referencia; con `"stderr"`, un array nuevo filtrado por `stream === "Stderr"`).
+  - [x] T1.2 `emptyLogLabel(filter: LogFilter): string` → `"Sin registro todavía"` / `"No hay líneas de stderr"`.
+  - [x] T1.3 `export type ServerFailure = Extract<ServerState, { Error: unknown }>["Error"]`; `serverFailureOf(state: ServerState): ServerFailure | null`; `suggestedPortFor(failure: ServerFailure | null, hasProfile: boolean): number | null`.
 - **Tests unitarios** (`view-model.test.ts`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
