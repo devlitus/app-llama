@@ -158,10 +158,10 @@ Fixtures: los de `Run.test.ts` (`MODEL_ID`, `readyEntry()`, `defaultProfile()`, 
 - **Depende de:** T2
 - **Cubre:** CA2, CA3, CA9 (barra), CA10 (barra)
 - **Subtareas:**
-  - [ ] T3.1 `RunBar` con las props y el orden de D3.
-  - [ ] T3.2 `EndpointBox` compacto (D4).
-  - [ ] T3.3 CSS `.run-bar`, `.run-model`, `.run-status` + tonos + `::before`, `.run-actions` (+ 44 px), `.endpoint-*` (+ 44 px); quitar `.badge*` de `app.css`.
-  - [ ] T3.4 Adaptar `Run.test.ts`: `botones_e_insignia_segun_estado_%s` cambia `getByText(label, { selector: ".badge" })` por `getByRole("status")` con texto `label` y clase `run-status-{tono}` (nueva columna del `it.each`: `neutral`, `busy`, `success`, `busy`, `error`).
+  - [x] T3.1 `RunBar` con las props y el orden de D3.
+  - [x] T3.2 `EndpointBox` compacto (D4).
+  - [x] T3.3 CSS `.run-bar`, `.run-model`, `.run-status` + tonos + `::before`, `.run-actions` (+ 44 px), `.endpoint-*` (+ 44 px); quitar `.badge*` de `app.css`.
+  - [x] T3.4 Adaptar `Run.test.ts`: `botones_e_insignia_segun_estado_%s` cambia `getByText(label, { selector: ".badge" })` por `getByRole("status")` con texto `label` y clase `run-status-{tono}` (nueva columna del `it.each`: `neutral`, `busy`, `success`, `busy`, `error`).
 - **Tests unitarios** (`RunBar.test.ts` con props explícitas; callbacks `vi.fn()`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

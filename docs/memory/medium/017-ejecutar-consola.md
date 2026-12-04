@@ -54,3 +54,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — .log-toolbar button y .log-toolbar label con min-height 44px (CA9) sin aserto en theme.test.ts; ninguna otra tarea lo cubre (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | a7d3925fb2297ccee | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · RunBar y EndpointBox compacto con CSS de barra y tonos; Run.svelte usa RunBar; tests adaptados y nuevos
+- C1 · reviewer · RunBar y EndpointBox compacto correctos; gate verde; CA2/CA3/CA9-barra/CA10-barra cubiertos; desviaciones aceptadas con corrección de plan
+
+### Decisiones
+
+- **limitacion-documentada** — texto de la píldora en color de tono en vez de --color-text; contraste calculado >= 5,07 sobre la mezcla al 12 %, pero sin test (C1)
+- **refactor-equivalente** — .badge base se queda en app.css (Chat y HF); solo salen .badge-success/-busy/-error, sin usos fuera de Ejecutar (grep) (C1)
+
+### Errores
+
+- **aserto-debil** — contraste de la píldora no probado sobre su fondo color-mix 12 %; solo se prueba tono sobre --color-surface (minor) (C1)

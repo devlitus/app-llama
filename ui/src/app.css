@@ -212,18 +212,6 @@ main {
   background: color-mix(in srgb, currentColor 15%, transparent);
 }
 
-.badge-success {
-  background: color-mix(in srgb, var(--color-success) 35%, transparent);
-}
-
-.badge-busy {
-  background: color-mix(in srgb, var(--color-warning) 35%, transparent);
-}
-
-.badge-error {
-  background: color-mix(in srgb, var(--color-danger) 35%, transparent);
-}
-
 .error-message {
   white-space: pre-wrap;
 }

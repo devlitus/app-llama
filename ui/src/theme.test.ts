@@ -572,3 +572,39 @@ describe("consola de Ejecutar", () => {
     expect(ruleBody(appTopLevel, ".log-line.stderr")).toBe("");
   });
 });
+
+describe("barra superior de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("barra_tactil", () => {
+    expect(ruleBody(run.rest, ".run-actions button, .endpoint-box button")).toContain("min-height: 44px");
+  });
+
+  it("barra_envuelve", () => {
+    const bar = ruleBody(run.rest, ".run-bar");
+    for (const declaration of ["display: flex", "flex-wrap: wrap", "background: var(--color-surface)"]) {
+      expect(bar).toContain(declaration);
+    }
+    expect(ruleBody(run.rest, ".run-actions")).toContain("margin-inline-start: auto");
+  });
+
+  it("tonos_de_estado_con_tokens", () => {
+    const expected: Record<string, string> = {
+      ".run-status-neutral": "var(--color-text-muted)",
+      ".run-status-busy": "var(--color-warning-text)",
+      ".run-status-success": "var(--color-success-text)",
+      ".run-status-error": "var(--color-danger)",
+    };
+    for (const [selector, token] of Object.entries(expected)) {
+      expect(ruleBody(run.rest, selector)).toContain(`color: ${token}`);
+    }
+  });
+
+  it("app_css_sin_variantes_de_insignia_de_ejecutar", () => {
+    for (const selector of [".badge-success", ".badge-busy", ".badge-error"]) {
+      expect(ruleBody(appTopLevel, selector)).toBe("");
+    }
+    expect(ruleBody(appTopLevel, ".badge")).not.toBe("");
+    expect(ruleBody(appTopLevel, ".error-message")).toContain("white-space: pre-wrap");
+  });
+});

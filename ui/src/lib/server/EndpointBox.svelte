@@ -20,10 +20,10 @@
   }
 </script>
 
-<section aria-label="Dirección del servidor">
-  <label for="endpoint-url">Endpoint</label>
-  <input id="endpoint-url" type="text" readonly value={url} />
-  <button type="button" onclick={copy}>Copiar</button>
-  {#if copied}<span>Copiado</span>{/if}
-  {#if failed}<span role="alert">No se pudo copiar</span>{/if}
+<section class="endpoint-box" aria-label="Dirección del servidor">
+  <label class="endpoint-label" for="endpoint-url">Endpoint</label>
+  <input id="endpoint-url" class="endpoint-url" type="text" readonly size={url.length} value={url} />
+  <button type="button" class="button-secondary" onclick={copy}>Copiar</button>
+  {#if copied}<span class="endpoint-feedback">Copiado</span>{/if}
+  {#if failed}<span class="endpoint-feedback" role="alert">No se pudo copiar</span>{/if}
 </section>

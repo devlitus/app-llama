@@ -359,16 +359,18 @@ describe("Ejecutar: servidor", () => {
     expect(stopButton()).toBeDisabled();
   });
 
-  it.each<[string, ServerState, string, boolean, boolean]>([
-    ["detenido", "Stopped", "Detenido", true, false],
-    ["cargando", { Starting: { port: 8080 } }, "Cargando", false, true],
-    ["listo", { Ready: { port: 8080 } }, "Listo", false, true],
-    ["parando", "Stopping", "Parando", false, false],
-    ["error", { Error: { kind: "Exited", message: "x", suggested_port: null } }, "Error", true, false],
-  ])("botones_e_insignia_segun_estado_%s", async (_name, state, label, canStart, canStop) => {
+  it.each<[string, ServerState, string, string, boolean, boolean]>([
+    ["detenido", "Stopped", "Detenido", "neutral", true, false],
+    ["cargando", { Starting: { port: 8080 } }, "Cargando", "busy", false, true],
+    ["listo", { Ready: { port: 8080 } }, "Listo", "success", false, true],
+    ["parando", "Stopping", "Parando", "busy", false, false],
+    ["error", { Error: { kind: "Exited", message: "x", suggested_port: null } }, "Error", "error", true, false],
+  ])("botones_e_insignia_segun_estado_%s", async (_name, state, label, tone, canStart, canStop) => {
     mount({ state });
     await chooseModel();
-    await waitFor(() => expect(screen.getByText(label, { selector: ".badge" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(label));
+
+    expect(screen.getByRole("status")).toHaveClass(`run-status-${tone}`);
 
     expect(startButton().hasAttribute("disabled")).toBe(!canStart);
     expect(stopButton().hasAttribute("disabled")).toBe(!canStop);

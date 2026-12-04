@@ -8,9 +8,9 @@
   import { runtimeStatus } from "../lib/runtime/api";
   import type { RuntimeStatus } from "../lib/runtime/types";
   import { profileGet, profileReset, profileSave, serverStart, serverStop } from "../lib/server/api";
-  import EndpointBox from "../lib/server/EndpointBox.svelte";
   import LogConsole from "../lib/server/LogConsole.svelte";
   import ProfileForm from "../lib/server/ProfileForm.svelte";
+  import RunBar from "../lib/server/RunBar.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
   import type { FieldError, ModelProfile } from "../lib/server/types";
   import { endpointUrl, statusView } from "../lib/server/view-model";
@@ -143,17 +143,18 @@
   });
 </script>
 
-<h1>{sectionLabel("run")}</h1>
-
-<section aria-label="Selección de modelo">
-  <label for="run-model">Modelo</label>
-  <select id="run-model" value={modelId} onchange={(event) => void selectModel(event.currentTarget.value)}>
-    <option value="">Elige un modelo</option>
-    {#each models as entry (entry.id)}
-      <option value={entry.id}>{entry.display_name}</option>
-    {/each}
-  </select>
-</section>
+<RunBar
+  title={sectionLabel("run")}
+  {models}
+  {modelId}
+  {view}
+  endpoint={view.port === null ? null : endpointUrl(view.port)}
+  {canStart}
+  {canStop}
+  onSelectModel={(id) => void selectModel(id)}
+  onStart={() => void runCommand(() => serverStart(modelId))}
+  onStop={() => void runCommand(serverStop)}
+/>
 
 {#if draft !== null}
   <ProfileForm bind:draft errors={fieldErrors} busy={profileBusy} onSave={save} onReset={reset} />
@@ -161,14 +162,6 @@
     <p>Los cambios se aplicarán al reiniciar el servidor</p>
   {/if}
 {/if}
-
-<section aria-label="Servidor">
-  <span class="badge badge-{view.tone}">{view.label}</span>
-  <button type="button" disabled={!canStart} onclick={() => void runCommand(() => serverStart(modelId))}>
-    Iniciar
-  </button>
-  <button type="button" disabled={!canStop} onclick={() => void runCommand(serverStop)}>Parar</button>
-</section>
 
 {#if runtimeMissing}
   <p>
@@ -192,10 +185,6 @@
 
 {#if error !== null}
   <p role="alert">{error}</p>
-{/if}
-
-{#if view.port !== null}
-  <EndpointBox url={endpointUrl(view.port)} />
 {/if}
 
 <LogConsole lines={server.lines} dropped={server.dropped} onClear={() => server.clearView()} />

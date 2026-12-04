@@ -33,4 +33,25 @@ describe("EndpointBox", () => {
     expect(await screen.findByText("Copiado")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("endpoint_compacto", () => {
+    render(EndpointBox, { url: URL });
+
+    const input = screen.getByLabelText("Endpoint");
+    expect(input).toHaveClass("endpoint-url");
+    expect(input).toHaveAttribute("readonly");
+    expect(input).toHaveValue(URL);
+    expect(screen.getByRole("button", { name: "Copiar" })).toHaveClass("button-secondary");
+    expect(screen.getByRole("region", { name: "Dirección del servidor" })).toHaveClass("endpoint-box");
+  });
+
+  it("endpoint_sin_style", async () => {
+    stubClipboard(vi.fn().mockResolvedValue(undefined));
+    const { container } = render(EndpointBox, { url: URL });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
+    await screen.findByText("Copiado");
+
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+  });
 });
