@@ -648,3 +648,76 @@ describe("panel de perfil de Ejecutar", () => {
     expect(ruleBody(appTopLevel, ".field-error")).toBe("");
   });
 });
+
+describe("disposición de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  function ruleSelectors(css: string): string[] {
+    return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
+      selectors
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .split(",")
+        .map(normalizeSpaces),
+    );
+  }
+
+  function selectorsDeclaringOverflow(css: string): string[] {
+    return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
+      .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
+      .sort();
+  }
+
+  it("ejecutar_sin_scroll_exterior", () => {
+    expect(ruleBody(run.rest, "main:has(> .run)")).toContain("overflow: hidden");
+    const view = ruleBody(run.rest, ".run");
+    for (const declaration of ["display: flex", "flex-direction: column", "height: 100%", "min-height: 0"]) {
+      expect(view).toContain(declaration);
+    }
+    const body = ruleBody(run.rest, ".run-body");
+    for (const declaration of ["flex-wrap: nowrap", "min-height: 0", "gap: var(--space-6)"]) {
+      expect(body).toContain(declaration);
+    }
+  });
+
+  it("ejecutar_punto_de_apilado", () => {
+    const consoleBasis = flexBasisRem(ruleBody(run.rest, ".run-console"), "flex");
+    const profileBasis = flexBasisRem(ruleBody(run.rest, ".run-profile"), "flex");
+    const gap = declaredPx(appCss, "space-6") / 16;
+    expect(run.maxWidthRem).toBe(consoleBasis + profileBasis + gap);
+  });
+
+  it("ejecutar_apilado_un_solo_scroll", () => {
+    const body = ruleBody(run.content, ".run-body");
+    expect(body).toContain("flex-direction: column");
+    expect(body).toContain("overflow-y: auto");
+    expect(ruleBody(run.content, ".run-console, .run-profile")).toContain("flex: 0 0 auto");
+    expect(ruleBody(run.content, ".run-profile")).toContain("overflow: visible");
+    expect(ruleBody(run.content, ".log-console")).toContain("height: 20rem");
+  });
+
+  it("ejecutar_overflow_acotado", () => {
+    expect(selectorsDeclaringOverflow(run.rest)).toEqual([".log-console", ".run-profile", "main:has(> .run)"]);
+  });
+
+  it("ejecutar_reglas_clave_no_se_pisan", () => {
+    const selectors = ruleSelectors(run.rest);
+    for (const selector of [".run-body", ".log-console", ".run-profile"]) {
+      expect(selectors.filter((candidate) => candidate === selector)).toHaveLength(1);
+    }
+    const afterBlock = runCss.slice(runCss.indexOf(run.content) + run.content.length);
+    for (const selector of [".run-body", ".run-console", ".run-profile", ".log-console"]) {
+      expect(afterBlock).not.toContain(selector);
+    }
+  });
+
+  it("ejecutar_no_toca_el_sidebar", () => {
+    const selectors = ruleSelectors(runCss);
+    for (const selector of ["nav", ".shell", "main"]) {
+      expect(selectors).not.toContain(selector);
+    }
+    expect(runCss).not.toMatch(/\bnav\b/);
+    expect(runCss).not.toContain(".shell");
+    expect(runCss).not.toMatch(/\bmain\s*\{/);
+  });
+});

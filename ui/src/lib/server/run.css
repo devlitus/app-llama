@@ -1,3 +1,24 @@
+main:has(> .run) {
+  overflow: hidden;
+}
+
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+  min-height: 0;
+}
+
+.run-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-6);
+  min-height: 0;
+}
+
 .run-console {
   display: flex;
   flex: 1 1 24rem;
@@ -220,4 +241,25 @@
 
 .run-profile-notice {
   color: var(--color-warning-text);
+}
+
+@container content (max-width: 43.5rem) {
+  .run-body {
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .run-console,
+  .run-profile {
+    flex: 0 0 auto;
+  }
+
+  .run-profile {
+    overflow: visible;
+  }
+
+  .log-console {
+    height: 20rem;
+  }
 }

@@ -243,9 +243,9 @@ Fixtures: los de `Run.test.ts` (`MODEL_ID`, `readyEntry()`, `defaultProfile()`, 
 - **Depende de:** T2, T3, T4, T5
 - **Cubre:** CA1, CA9, CA10 (vista), CA11 (parte automatizable)
 - **Subtareas:**
-  - [ ] T6.1 Estructura de D2: `div.run` > `RunBar`, `RunNotices`, `div.run-body` > `LogConsole`, `ProfilePanel`.
-  - [ ] T6.2 CSS de altura y apilado de D8: `main:has(> .run)`, `.run`, `.run-body`, `.run-profile` y el bloque `@container content (max-width: 43.5rem)` **al final** del fichero.
-  - [ ] T6.3 Comprobar CA1 con `git diff --exit-code main -- ui/src/App.svelte ui/src/lib/navigation.ts ui/src/App.test.ts ui/src/lib/navigation.test.ts` y revisar que el diff de `app.css` no toca `.shell`, `nav*` ni `main`.
+  - [x] T6.1 Estructura de D2: `div.run` > `RunBar`, `RunNotices`, `div.run-body` > `LogConsole`, `ProfilePanel`.
+  - [x] T6.2 CSS de altura y apilado de D8: `main:has(> .run)`, `.run`, `.run-body`, `.run-profile` y el bloque `@container content (max-width: 43.5rem)` **al final** del fichero.
+  - [x] T6.3 Comprobar CA1 con `git diff --exit-code main -- ui/src/App.svelte ui/src/lib/navigation.ts ui/src/App.test.ts ui/src/lib/navigation.test.ts` y revisar que el diff de `app.css` no toca `.shell`, `nav*` ni `main`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -142,37 +142,41 @@
   });
 </script>
 
-<RunBar
-  title={sectionLabel("run")}
-  {models}
-  {modelId}
-  {view}
-  endpoint={view.port === null ? null : endpointUrl(view.port)}
-  {canStart}
-  {canStop}
-  onSelectModel={(id) => void selectModel(id)}
-  onStart={() => void runCommand(() => serverStart(modelId))}
-  onStop={() => void runCommand(serverStop)}
-/>
+<div class="run">
+  <RunBar
+    title={sectionLabel("run")}
+    {models}
+    {modelId}
+    {view}
+    endpoint={view.port === null ? null : endpointUrl(view.port)}
+    {canStart}
+    {canStop}
+    onSelectModel={(id) => void selectModel(id)}
+    onStart={() => void runCommand(() => serverStart(modelId))}
+    onStop={() => void runCommand(serverStop)}
+  />
 
-<RunNotices
-  {runtimeMissing}
-  failure={serverFailure}
-  suggestedPort={suggestedPortFor(serverFailure, draft !== null)}
-  {error}
-  portBusy={profileBusy}
-  onUsePort={(port) => void useSuggestedPort(port)}
-  onGoSettings={() => onNavigate?.("settings")}
-/>
+  <RunNotices
+    {runtimeMissing}
+    failure={serverFailure}
+    suggestedPort={suggestedPortFor(serverFailure, draft !== null)}
+    {error}
+    portBusy={profileBusy}
+    onUsePort={(port) => void useSuggestedPort(port)}
+    onGoSettings={() => onNavigate?.("settings")}
+  />
 
-<ProfilePanel
-  bind:draft
-  modelSelected={modelId !== ""}
-  errors={fieldErrors}
-  busy={profileBusy}
-  {restartNotice}
-  onSave={save}
-  onReset={reset}
-/>
+  <div class="run-body">
+    <LogConsole lines={server.lines} dropped={server.dropped} onClear={() => server.clearView()} />
 
-<LogConsole lines={server.lines} dropped={server.dropped} onClear={() => server.clearView()} />
+    <ProfilePanel
+      bind:draft
+      modelSelected={modelId !== ""}
+      errors={fieldErrors}
+      busy={profileBusy}
+      {restartNotice}
+      onSave={save}
+      onReset={reset}
+    />
+  </div>
+</div>

@@ -121,3 +121,25 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — banda_entre_barra_y_cuerpo no distingue la posicion previa (alerta tras el panel de perfil): falta comprobar que precede al complementary Perfil (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | aba83a0437197f539 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 plan 017: Run.svelte en div.run > RunBar, RunNotices, div.run-body (consola, perfil); CSS de altura completa y apilado a 43,5rem en run.css.
+- C1 · reviewer · T6 aprobada; div.run > RunBar, RunNotices, div.run-body (consola, perfil) y CSS de altura/apilado en run.css; gate verde, CA1 verificado
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — App.svelte, navigation.ts, sus tests y .shell/nav/main de app.css sin cambios frente a main (C1)
+- **tdd-verificado-por-mutacion** — vista_raiz_run y consola_antes_que_el_perfil fallan con la estructura de T5 (sin .run y perfil antes que consola); los de theme.test fallan sin las reglas (C1)
+
+### Errores
+
+- **aserto-debil** — minor: vista_sin_style no discrimina por construcción (guardia CSP); align-items: stretch redundante y scrollbar-gutter en el @container no pedidos por D8 (C1)

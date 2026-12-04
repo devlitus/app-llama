@@ -530,9 +530,51 @@ describe("Ejecutar: endpoint y errores", () => {
     const alert = await screen.findByRole("alert");
 
     const bar = document.querySelector("header.run-bar");
-    const console = screen.getByRole("region", { name: "Consola del servidor" });
+    const consoleRegion = screen.getByRole("region", { name: "Consola del servidor" });
+    const profile = screen.getByRole("complementary", { name: "Perfil" });
+    const body = document.querySelector(".run-body");
     expect(bar?.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(alert.compareDocumentPosition(console)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(alert.compareDocumentPosition(consoleRegion)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(alert.compareDocumentPosition(profile)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(alert.compareDocumentPosition(body as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+describe("Ejecutar: disposición", () => {
+  it("vista_raiz_run", () => {
+    const { container } = render(Run, { onNavigate: () => undefined });
+    const root = container.firstElementChild;
+
+    expect(root?.classList.contains("run")).toBe(true);
+    const bar = root?.querySelector("header.run-bar") as Element;
+    const body = root?.querySelector(".run-body") as Element;
+    expect(bar.compareDocumentPosition(body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("consola_antes_que_el_perfil", async () => {
+    mount();
+    await chooseModel();
+
+    const body = document.querySelector(".run-body") as Element;
+    const consoleRegion = screen.getByRole("region", { name: "Consola del servidor" });
+    const profile = screen.getByRole("complementary", { name: "Perfil" });
+    expect(consoleRegion.parentElement).toBe(body);
+    expect(profile.parentElement).toBe(body);
+    expect(consoleRegion.compareDocumentPosition(profile)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("vista_sin_style", async () => {
+    const errors: FieldError[] = [{ field: "port", reason: "puerto no válido" }];
+    mount({
+      state: { Error: { kind: "PortBusy", message: "x", suggested_port: 8081 } },
+      logs: { lines: [line(1, "Stderr")], dropped: 0 },
+      overrides: { profile_save: () => errors },
+    });
+    await chooseModel();
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    await settle();
+
+    expect(document.querySelectorAll("[style]")).toHaveLength(0);
   });
 });
 
