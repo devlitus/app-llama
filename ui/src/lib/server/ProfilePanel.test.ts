@@ -1,0 +1,121 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ProfilePanel from "./ProfilePanel.svelte";
+import { defaultProfile } from "./test-support";
+
+afterEach(cleanup);
+
+function renderPanel(overrides: Record<string, unknown> = {}) {
+  const callbacks = { onSave: vi.fn(), onReset: vi.fn() };
+  render(ProfilePanel, {
+    draft: defaultProfile(),
+    modelSelected: true,
+    errors: [],
+    busy: false,
+    restartNotice: false,
+    ...callbacks,
+    ...overrides,
+  });
+  return callbacks;
+}
+
+const panel = () => screen.getByRole("complementary", { name: "Perfil" });
+
+describe("ProfilePanel", () => {
+  it("panel_sin_modelo", () => {
+    renderPanel({ modelSelected: false, draft: null });
+
+    const empty = within(panel()).getByText("Elige un modelo para editar su perfil");
+    expect(empty).toHaveClass("empty-state");
+    expect(screen.queryByRole("button", { name: "Restablecer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Guardar perfil" })).not.toBeInTheDocument();
+  });
+
+  it("panel_cargando", () => {
+    renderPanel({ modelSelected: true, draft: null });
+
+    expect(within(panel()).getByText("Cargando perfil…")).toHaveClass("empty-state");
+    expect(screen.queryByRole("button", { name: "Restablecer" })).not.toBeInTheDocument();
+  });
+
+  it("panel_con_perfil", () => {
+    renderPanel();
+
+    const labels = Array.from(panel().querySelectorAll(".profile-row label"), (label) => label.textContent);
+    expect(labels).toEqual([
+      "Contexto",
+      "Capas en GPU",
+      "Hilos",
+      "Lote",
+      "Puerto",
+      "Flash attention",
+      "Plantilla",
+      "Temperatura",
+      "Top-p",
+    ]);
+    const reset = screen.getByRole("button", { name: "Restablecer" });
+    const title = screen.getByRole("heading", { name: "Perfil" });
+    expect(reset.closest(".run-profile-header")).not.toBeNull();
+    expect(reset.closest(".run-profile-header")).toBe(title.closest(".run-profile-header"));
+    const save = screen.getByRole("button", { name: "Guardar perfil" });
+    expect(save).toHaveAttribute("type", "submit");
+    const buttons = within(panel()).getAllByRole("button");
+    expect(buttons[buttons.length - 1]).toBe(save);
+  });
+
+  it("panel_restablecer", async () => {
+    const callbacks = renderPanel();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+
+    expect(callbacks.onReset).toHaveBeenCalledTimes(1);
+    expect(callbacks.onSave).not.toHaveBeenCalled();
+  });
+
+  it("panel_guardar", async () => {
+    const callbacks = renderPanel();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    expect(callbacks.onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("panel_ocupado", () => {
+    renderPanel({ busy: true });
+
+    expect(screen.getByRole("button", { name: "Restablecer" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Guardar perfil" })).toBeDisabled();
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("panel_aviso_de_reinicio_%s", (restartNotice, count) => {
+    renderPanel({ restartNotice });
+
+    expect(screen.queryAllByText("Los cambios se aplicarán al reiniciar el servidor")).toHaveLength(count);
+  });
+
+  it("panel_error_de_campo", () => {
+    renderPanel({ errors: [{ field: "port", reason: "puerto no válido" }] });
+
+    const port = screen.getByLabelText("Puerto");
+    expect(port).toHaveAccessibleDescription("puerto no válido");
+    expect(port).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Lote")).not.toHaveAccessibleDescription();
+  });
+
+  it("panel_sin_style", () => {
+    const { container } = render(ProfilePanel, {
+      draft: defaultProfile(),
+      modelSelected: true,
+      errors: [{ field: "port", reason: "puerto no válido" }],
+      busy: false,
+      restartNotice: true,
+      onSave: vi.fn(),
+      onReset: vi.fn(),
+    });
+
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+  });
+});

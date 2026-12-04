@@ -1,0 +1,265 @@
+main:has(> .run) {
+  overflow: hidden;
+}
+
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+  min-height: 0;
+}
+
+.run-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-6);
+  min-height: 0;
+}
+
+.run-console {
+  display: flex;
+  flex: 1 1 24rem;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.log-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.log-toolbar [role="group"] {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.log-toolbar button,
+.log-toolbar label {
+  min-height: 44px;
+}
+
+.log-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.log-toolbar button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+.log-console {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.log-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log-line.stderr {
+  color: var(--color-danger);
+}
+
+.log-footer {
+  margin: 0;
+  padding-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.run-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.run-bar h1 {
+  margin: 0;
+}
+
+.run-model {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.run-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.run-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.run-status-neutral {
+  color: var(--color-text-muted);
+}
+
+.run-status-busy {
+  color: var(--color-warning-text);
+}
+
+.run-status-success {
+  color: var(--color-success-text);
+}
+
+.run-status-error {
+  color: var(--color-danger);
+}
+
+.run-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.run-actions button,
+.endpoint-box button {
+  min-height: 44px;
+}
+
+.endpoint-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.endpoint-label {
+  color: var(--color-text-muted);
+}
+
+.endpoint-url {
+  font-family: var(--font-mono);
+}
+
+.run-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+  border-radius: var(--radius-md);
+}
+
+.run-alert .error-message {
+  margin: 0;
+}
+
+.run-alert button {
+  min-height: 44px;
+}
+
+.run-notice {
+  margin: 0;
+  color: var(--color-warning-text);
+}
+
+.run-profile {
+  flex: 0 0 18rem;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+
+.run-profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.run-profile-header h2 {
+  margin: 0;
+}
+
+.run-profile-header button,
+.run-profile button[type="submit"] {
+  min-height: 44px;
+}
+
+.run-profile button[type="submit"] {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.profile-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.profile-row input,
+.profile-row select {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.profile-row .field-error {
+  grid-column: 1 / -1;
+  color: var(--color-danger);
+}
+
+.run-profile-notice {
+  color: var(--color-warning-text);
+}
+
+@container content (max-width: 43.5rem) {
+  .run-body {
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .run-console,
+  .run-profile {
+    flex: 0 0 auto;
+  }
+
+  .run-profile {
+    overflow: visible;
+  }
+
+  .log-console {
+    height: 20rem;
+  }
+}

@@ -3,6 +3,7 @@ import appCss from "./app.css?raw";
 import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
 import libraryCss from "./lib/library/library.css?raw";
+import runCss from "./lib/server/run.css?raw";
 import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
 function channelToLinear(channel: number): number {
@@ -141,6 +142,7 @@ describe("tokens de tema", () => {
     expect(exploreCss).not.toMatch(hex);
     expect(downloadsCss).not.toMatch(hex);
     expect(libraryCss).not.toMatch(hex);
+    expect(runCss).not.toMatch(hex);
   });
 });
 
@@ -538,5 +540,184 @@ describe("biblioteca en tarjetas", () => {
     const padding = declaredPx(appCss, token?.[1] ?? "");
     expect(padding).toBe(24);
     expect(padding).toBeGreaterThanOrEqual(ringSpace);
+  });
+});
+
+describe("consola de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("consola_css_sin_outline", () => {
+    expect(runCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+
+  it("consola_ocupa_la_altura", () => {
+    const body = ruleBody(run.rest, ".log-console");
+    for (const declaration of ["flex: 1 1 auto", "min-height: 0", "overflow-y: auto", "background: var(--color-bg)"]) {
+      expect(body).toContain(declaration);
+    }
+    expect(body).not.toContain("max-height");
+  });
+
+  it("stderr_con_token", () => {
+    expect(ruleBody(run.rest, ".log-line.stderr")).toContain("color: var(--color-danger)");
+  });
+
+  it("consola_tactil", () => {
+    expect(ruleBody(run.rest, ".log-toolbar button, .log-toolbar label")).toContain("min-height: 44px");
+  });
+
+  it("app_css_sin_reglas_de_consola", () => {
+    expect(ruleBody(appTopLevel, ".log-console")).toBe("");
+    expect(ruleBody(appTopLevel, ".log-line")).toBe("");
+    expect(ruleBody(appTopLevel, ".log-line.stderr")).toBe("");
+  });
+});
+
+describe("barra superior de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("barra_tactil", () => {
+    expect(ruleBody(run.rest, ".run-actions button, .endpoint-box button")).toContain("min-height: 44px");
+  });
+
+  it("barra_envuelve", () => {
+    const bar = ruleBody(run.rest, ".run-bar");
+    for (const declaration of ["display: flex", "flex-wrap: wrap", "background: var(--color-surface)"]) {
+      expect(bar).toContain(declaration);
+    }
+    expect(ruleBody(run.rest, ".run-actions")).toContain("margin-inline-start: auto");
+  });
+
+  it("tonos_de_estado_con_tokens", () => {
+    const expected: Record<string, string> = {
+      ".run-status-neutral": "var(--color-text-muted)",
+      ".run-status-busy": "var(--color-warning-text)",
+      ".run-status-success": "var(--color-success-text)",
+      ".run-status-error": "var(--color-danger)",
+    };
+    for (const [selector, token] of Object.entries(expected)) {
+      expect(ruleBody(run.rest, selector)).toContain(`color: ${token}`);
+    }
+  });
+
+  it("app_css_sin_variantes_de_insignia_de_ejecutar", () => {
+    for (const selector of [".badge-success", ".badge-busy", ".badge-error"]) {
+      expect(ruleBody(appTopLevel, selector)).toBe("");
+    }
+    expect(ruleBody(appTopLevel, ".badge")).not.toBe("");
+    expect(ruleBody(appTopLevel, ".error-message")).toContain("white-space: pre-wrap");
+  });
+});
+
+describe("bandas de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("contraste_banda_de_ejecutar", () => {
+    const background =
+      /background:\s*color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-surface\)\)/.exec(
+        ruleBody(run.rest, ".run-alert"),
+      );
+    expect(background).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
+    expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["color-text"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("banda_tactil", () => {
+    expect(ruleBody(run.rest, ".run-alert button")).toContain("min-height: 44px");
+  });
+});
+
+describe("panel de perfil de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("perfil_tactil", () => {
+    expect(ruleBody(run.rest, ".run-profile-header button, .run-profile button[type=\"submit\"]")).toContain(
+      "min-height: 44px",
+    );
+  });
+
+  it("filas_de_perfil_en_rejilla", () => {
+    expect(ruleBody(run.rest, ".profile-row")).toContain("display: grid");
+    expect(ruleBody(run.rest, ".profile-row .field-error")).toContain("grid-column: 1 / -1");
+  });
+
+  it("app_css_sin_campos", () => {
+    expect(ruleBody(appTopLevel, ".field")).toBe("");
+    expect(ruleBody(appTopLevel, ".field label")).toBe("");
+    expect(ruleBody(appTopLevel, ".field-error")).toBe("");
+  });
+});
+
+describe("disposición de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  function ruleSelectors(css: string): string[] {
+    return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
+      selectors
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .split(",")
+        .map(normalizeSpaces),
+    );
+  }
+
+  function selectorsDeclaringOverflow(css: string): string[] {
+    return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
+      .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
+      .sort();
+  }
+
+  it("ejecutar_sin_scroll_exterior", () => {
+    expect(ruleBody(run.rest, "main:has(> .run)")).toContain("overflow: hidden");
+    const view = ruleBody(run.rest, ".run");
+    for (const declaration of ["display: flex", "flex-direction: column", "height: 100%", "min-height: 0"]) {
+      expect(view).toContain(declaration);
+    }
+    const body = ruleBody(run.rest, ".run-body");
+    for (const declaration of ["flex-wrap: nowrap", "min-height: 0", "gap: var(--space-6)"]) {
+      expect(body).toContain(declaration);
+    }
+  });
+
+  it("ejecutar_punto_de_apilado", () => {
+    const consoleBasis = flexBasisRem(ruleBody(run.rest, ".run-console"), "flex");
+    const profileBasis = flexBasisRem(ruleBody(run.rest, ".run-profile"), "flex");
+    const gap = declaredPx(appCss, "space-6") / 16;
+    expect(run.maxWidthRem).toBe(consoleBasis + profileBasis + gap);
+  });
+
+  it("ejecutar_apilado_un_solo_scroll", () => {
+    const body = ruleBody(run.content, ".run-body");
+    expect(body).toContain("flex-direction: column");
+    expect(body).toContain("overflow-y: auto");
+    expect(ruleBody(run.content, ".run-console, .run-profile")).toContain("flex: 0 0 auto");
+    expect(ruleBody(run.content, ".run-profile")).toContain("overflow: visible");
+    expect(ruleBody(run.content, ".log-console")).toContain("height: 20rem");
+  });
+
+  it("ejecutar_overflow_acotado", () => {
+    expect(selectorsDeclaringOverflow(run.rest)).toEqual([".log-console", ".run-profile", "main:has(> .run)"]);
+  });
+
+  it("ejecutar_reglas_clave_no_se_pisan", () => {
+    const selectors = ruleSelectors(run.rest);
+    for (const selector of [".run-body", ".log-console", ".run-profile"]) {
+      expect(selectors.filter((candidate) => candidate === selector)).toHaveLength(1);
+    }
+    const afterBlock = runCss.slice(runCss.indexOf(run.content) + run.content.length);
+    for (const selector of [".run-body", ".run-console", ".run-profile", ".log-console"]) {
+      expect(afterBlock).not.toContain(selector);
+    }
+  });
+
+  it("ejecutar_no_toca_el_sidebar", () => {
+    const selectors = ruleSelectors(runCss);
+    for (const selector of ["nav", ".shell", "main"]) {
+      expect(selectors).not.toContain(selector);
+    }
+    expect(runCss).not.toMatch(/\bnav\b/);
+    expect(runCss).not.toContain(".shell");
+    expect(runCss).not.toMatch(/\bmain\s*\{/);
   });
 });

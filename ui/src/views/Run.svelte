@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "../lib/server/run.css";
   import { onMount } from "svelte";
   import { errorMessage } from "../lib/errors";
   import { libraryList } from "../lib/library/api";
@@ -7,12 +8,13 @@
   import { runtimeStatus } from "../lib/runtime/api";
   import type { RuntimeStatus } from "../lib/runtime/types";
   import { profileGet, profileReset, profileSave, serverStart, serverStop } from "../lib/server/api";
-  import EndpointBox from "../lib/server/EndpointBox.svelte";
   import LogConsole from "../lib/server/LogConsole.svelte";
-  import ProfileForm from "../lib/server/ProfileForm.svelte";
+  import ProfilePanel from "../lib/server/ProfilePanel.svelte";
+  import RunBar from "../lib/server/RunBar.svelte";
+  import RunNotices from "../lib/server/RunNotices.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
   import type { FieldError, ModelProfile } from "../lib/server/types";
-  import { endpointUrl, statusView } from "../lib/server/view-model";
+  import { endpointUrl, serverFailureOf, statusView, suggestedPortFor } from "../lib/server/view-model";
 
   interface Props {
     onNavigate?: (id: SectionId) => void;
@@ -38,9 +40,7 @@
   let latestProfileRequest = 0;
 
   const view = $derived(statusView(server.state));
-  const serverFailure = $derived(
-    typeof server.state === "object" && "Error" in server.state ? server.state.Error : null,
-  );
+  const serverFailure = $derived(serverFailureOf(server.state));
   const runtimeReady = $derived(typeof runtime === "object" && runtime !== null && "Ready" in runtime);
   const runtimeMissing = $derived(runtime !== null && !runtimeReady);
   const canStart = $derived(view.canStart && runtimeReady && modelId !== "" && !commandBusy);
@@ -142,59 +142,41 @@
   });
 </script>
 
-<h1>{sectionLabel("run")}</h1>
+<div class="run">
+  <RunBar
+    title={sectionLabel("run")}
+    {models}
+    {modelId}
+    {view}
+    endpoint={view.port === null ? null : endpointUrl(view.port)}
+    {canStart}
+    {canStop}
+    onSelectModel={(id) => void selectModel(id)}
+    onStart={() => void runCommand(() => serverStart(modelId))}
+    onStop={() => void runCommand(serverStop)}
+  />
 
-<section aria-label="Selección de modelo">
-  <label for="run-model">Modelo</label>
-  <select id="run-model" value={modelId} onchange={(event) => void selectModel(event.currentTarget.value)}>
-    <option value="">Elige un modelo</option>
-    {#each models as entry (entry.id)}
-      <option value={entry.id}>{entry.display_name}</option>
-    {/each}
-  </select>
-</section>
+  <RunNotices
+    {runtimeMissing}
+    failure={serverFailure}
+    suggestedPort={suggestedPortFor(serverFailure, draft !== null)}
+    {error}
+    portBusy={profileBusy}
+    onUsePort={(port) => void useSuggestedPort(port)}
+    onGoSettings={() => onNavigate?.("settings")}
+  />
 
-{#if draft !== null}
-  <ProfileForm bind:draft errors={fieldErrors} busy={profileBusy} onSave={save} onReset={reset} />
-  {#if restartNotice}
-    <p>Los cambios se aplicarán al reiniciar el servidor</p>
-  {/if}
-{/if}
+  <div class="run-body">
+    <LogConsole lines={server.lines} dropped={server.dropped} onClear={() => server.clearView()} />
 
-<section aria-label="Servidor">
-  <span class="badge badge-{view.tone}">{view.label}</span>
-  <button type="button" disabled={!canStart} onclick={() => void runCommand(() => serverStart(modelId))}>
-    Iniciar
-  </button>
-  <button type="button" disabled={!canStop} onclick={() => void runCommand(serverStop)}>Parar</button>
-</section>
-
-{#if runtimeMissing}
-  <p>
-    No hay un runtime de llama.cpp listo.
-    <button type="button" onclick={() => onNavigate?.("settings")}>Ir a Ajustes</button>
-  </p>
-{/if}
-
-{#if serverFailure !== null}
-  <div role="alert">
-    <p class="error-message">{serverFailure.message}</p>
-    <!-- Sin perfil cargado no hay nada que guardar: el botón no se ofrece. -->
-    {#if serverFailure.kind === "PortBusy" && serverFailure.suggested_port !== null && draft !== null}
-      {@const suggested = serverFailure.suggested_port}
-      <button type="button" disabled={profileBusy} onclick={() => void useSuggestedPort(suggested)}>
-        Usar puerto {suggested}
-      </button>
-    {/if}
+    <ProfilePanel
+      bind:draft
+      modelSelected={modelId !== ""}
+      errors={fieldErrors}
+      busy={profileBusy}
+      {restartNotice}
+      onSave={save}
+      onReset={reset}
+    />
   </div>
-{/if}
-
-{#if error !== null}
-  <p role="alert">{error}</p>
-{/if}
-
-{#if view.port !== null}
-  <EndpointBox url={endpointUrl(view.port)} />
-{/if}
-
-<LogConsole lines={server.lines} dropped={server.dropped} onClear={() => server.clearView()} />
+</div>

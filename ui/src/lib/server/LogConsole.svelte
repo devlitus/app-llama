@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { LogLine } from "./types";
-  import { droppedLabel } from "./view-model";
+  import { droppedLabel, emptyLogLabel, visibleLines, type LogFilter } from "./view-model";
 
   interface Props {
     lines: readonly LogLine[];
@@ -13,10 +13,16 @@
   // Margen para considerar "al final" pese al redondeo de los píxeles fraccionarios.
   const BOTTOM_TOLERANCE_PX = 4;
 
-  let viewport = $state<HTMLElement>();
-  // No es reactivo a propósito: el efecto solo debe reaccionar a las líneas nuevas.
-  let following = true;
+  const FILTERS: readonly { value: LogFilter; label: string }[] = [
+    { value: "all", label: "Todo" },
+    { value: "stderr", label: "Solo stderr" },
+  ];
 
+  let viewport = $state<HTMLElement>();
+  let filter = $state<LogFilter>("all");
+  let following = $state(true);
+
+  const visible = $derived(visibleLines(lines, filter));
   const droppedText = $derived(droppedLabel(dropped));
 
   function trackScroll(): void {
@@ -26,20 +32,39 @@
   }
 
   $effect(() => {
-    if (lines.length > 0 && following && viewport !== undefined) {
+    void visible;
+    if (following && viewport !== undefined) {
       viewport.scrollTop = viewport.scrollHeight;
     }
   });
 </script>
 
-<section aria-label="Consola del servidor">
+<section class="run-console" aria-label="Consola del servidor">
   <div class="log-toolbar">
-    {#if droppedText !== null}<span>{droppedText}</span>{/if}
-    <button type="button" onclick={onClear}>Limpiar vista</button>
+    <div role="group" aria-label="Filtro del registro">
+      {#each FILTERS as option (option.value)}
+        <button
+          type="button"
+          class="button-secondary"
+          aria-pressed={filter === option.value}
+          onclick={() => (filter = option.value)}>{option.label}</button
+        >
+      {/each}
+    </div>
+    <label>
+      <input type="checkbox" role="switch" bind:checked={following} />
+      Seguir al final
+    </label>
+    <button type="button" class="button-secondary" onclick={onClear}>Limpiar vista</button>
   </div>
   <div class="log-console" role="log" bind:this={viewport} onscroll={trackScroll}>
-    {#each lines as entry (entry.seq)}
+    {#each visible as entry (entry.seq)}
       <div class="log-line" class:stderr={entry.stream === "Stderr"}>{entry.text}</div>
+    {:else}
+      <p class="empty-state">{emptyLogLabel(filter)}</p>
     {/each}
   </div>
+  {#if droppedText !== null}
+    <p class="log-footer">{droppedText}</p>
+  {/if}
 </section>
