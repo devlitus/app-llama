@@ -49,3 +49,24 @@ estado: abierto
 ### Errores
 
 - **validacion-nivel-por-prototipo** — applyBump usa `level in LEVEL_RANK` y acepta "toString"/"constructor" como patch; minor, no alcanzable desde planRelease (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-03 | 1 | a76c9c6e2cea07758 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 buildReleaseNotes con agrupado por tipo, truncado y pie fijo en release-notes.mjs
+- C1 · reviewer · T3 notas de release correctas; 12 tests del plan + 2 extra, gate verde; truncado mide en UTF-16 (sobrecuenta, seguro frente a los 125000 caracteres de GitHub)
+
+### Decisiones
+
+- **limite-incluye-elipsis** — el truncado cuenta la linea "- … y N cambios mas" y el pie; N = entradas omitidas, verificado por test (C1)
+
+### Errores
+
+- **reserva-sin-test** — si ni la primera entrada cabe, devuelve cabecera+pie sin la linea "y N cambios mas" (minor, sin test) (C1)

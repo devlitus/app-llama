@@ -255,14 +255,14 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** T1
 - **Cubre:** CA5
 - **Subtareas:**
-  - [ ] T3.1 `buildReleaseNotes({ commits, previousTag, maxLength = 125000 })`, con `commits = [{ sha, message }]` en el orden de `git log`. Usa `parseCommitMessage` y `bumpLevel` de T1. Formato exacto de la decisión 10:
+  - [x] T3.1 `buildReleaseNotes({ commits, previousTag, maxLength = 125000 })`, con `commits = [{ sha, message }]` en el orden de `git log`. Usa `parseCommitMessage` y `bumpLevel` de T1. Formato exacto de la decisión 10:
     - cabecera;
     - línea en blanco;
     - secciones `## Cambios incompatibles`, `## Novedades`, `## Correcciones`, `## Rendimiento` y `## Reversiones`, cada una con sus entradas y separadas por una línea en blanco;
     - pie.
     - El texto del pie es una constante exportada, `RELEASE_NOTES_FOOTER`: `"Instaladores de Windows (.msi y -setup.exe) sin firmar: ver docs/instalacion-sin-firma.md. El .dmg de macOS solo se publica con tags manuales (docs/empaquetado.md)."`.
     - Termina con `\n`.
-  - [ ] T3.2 Truncado: si el resultado supera `maxLength`, quita entradas del final (la última sección primero; las secciones que se vacían desaparecen) hasta que el texto, con la línea `- … y N cambios más` añadida al final de la última sección que quede, no supere `maxLength`. N es el número de entradas quitadas.
+  - [x] T3.2 Truncado: si el resultado supera `maxLength`, quita entradas del final (la última sección primero; las secciones que se vacían desaparecen) hasta que el texto, con la línea `- … y N cambios más` añadida al final de la última sección que quede, no supere `maxLength`. N es el número de entradas quitadas.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
