@@ -118,3 +118,29 @@ estado: abierto
 - **aserto-debil** — release-plan.mjs imprime el stderr de git dos veces porque error.message de execFileSync ya lo incluye (minor). (C1)
 - **condicion-sin-test** — Los CLI no tienen tests: un literal roto en check-release-tag.mjs pasó el gate y solo lo vio la ejecución manual (C1)
 - **reserva-sin-test** — parsePlanArgs acepta otra opción como valor de --notes-out: "--notes-out --sha HEAD" escribe las notas en un fichero llamado "--sha" y sale con 0 (minor). (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | a5fbb0df909e2291f | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-04 | 1 | a1775ea7b16c09270 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 workflow release.yml: job plan-release, disparador main, matriz por tipo de ref e inyección de versión tras rust-cache.
+- C1 · reviewer · T6 release.yml correcto en permisos, if, matriz y env, pero plan-release falla siempre por ENOENT en --notes-out
+- C2 · developer · T6 ciclo 2: release-plan.mjs crea la carpeta de --notes-out antes de escribir (#191).
+- C2 · reviewer · ciclo 2 de T6; el blocker #191 queda resuelto con mkdirSync recursivo, reproducido con y sin el arreglo; workflow sin cambios desde el ciclo 1; gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — el mkdirSync del CLI no tiene test automatizado porque el CLI depende de git y cargo; se acepta con verificación manual reproducida (C1, C2)
+- **fuera-de-alcance-respetado** — Arreglo en el CLI con mkdirSync recursive; sin test unitario (CLI con git/cargo), verificado a mano en directorio temporal. (C1, C2)
+- **limitacion-documentada** — version_por_env da 3 líneas (2 en paths exigidas por T6.1); incoherencia del plan aceptada (C1)
+
+### Errores
+
+- **reserva-sin-test** — plan-release fallaba con ENOENT al no existir la carpeta de notas en runner limpio (#191). (C1, C2 · #191)

@@ -343,18 +343,18 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** T4, T5
 - **Cubre:** CA8, CA9, CA10
 - **Subtareas:**
-  - [ ] T6.1 Disparadores:
+  - [x] T6.1 Disparadores:
     - se añade `push.branches: [main]` junto a `push.tags: ["v*"]`;
     - en `pull_request.paths` se añaden `scripts/release-plan.mjs`, `scripts/set-version.mjs`, `scripts/lib/release-bump.mjs`, `scripts/lib/release-notes.mjs` y `scripts/lib/set-version.mjs`;
     - `concurrency` y `permissions: contents: read` de nivel de workflow **no cambian**.
-  - [ ] T6.2 Job `plan-release` («Plan de release»):
+  - [x] T6.2 Job `plan-release` («Plan de release»):
     - `if: ${{ !startsWith(github.ref, 'refs/tags/v') }}`, `runs-on: ubuntu-latest`, `permissions: contents: read`;
     - `actions/checkout@v4` con `fetch-depth: 0` y `persist-credentials: false`, `setup-node@v4` (24) y toolchain (`rustup show active-toolchain || rustup toolchain install`, solo para `cargo metadata`). Sin `npm ci` ni `rust-cache`;
     - paso `id: plan`: `node scripts/release-plan.mjs --sha "$GITHUB_SHA" --notes-out "$RUNNER_TEMP/notas/release-notes.md" >> "$GITHUB_OUTPUT"` con `set -euo pipefail`;
     - paso de resumen: escribe en `$GITHUB_STEP_SUMMARY` las salidas y el contenido de las notas;
     - `actions/upload-artifact@v4` con `name: notas-release`, la carpeta `$RUNNER_TEMP/notas` e `if-no-files-found: error`;
     - `outputs`: `release`, `version` y `tag` desde `steps.plan.outputs`.
-  - [ ] T6.3 Job `build`:
+  - [x] T6.3 Job `build`:
     - `needs: [create-release, plan-release]`;
     - `if:` = `!cancelled()` y cada uno de los dos `needs` en `success` o `skipped`, y además `(github.ref != 'refs/heads/main' || needs.plan-release.outputs.release == 'true')`. En `main` sin release, `build` sale `skipped`;
     - la matriz se calcula con `startsWith(github.ref, 'refs/tags/v')` en lugar de `github.event_name == 'pull_request'`, con los literales **intercambiados** (la rama verdadera es la completa). Forma exacta, en una sola línea:
@@ -362,11 +362,11 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
               include: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '[{"os":"windows-latest","platform":"windows","args":""},{"os":"macos-latest","platform":"macos","args":"--target universal-apple-darwin"}]' || '[{"os":"windows-latest","platform":"windows","args":""}]') }}
       ```
     - se actualizan los dos comentarios de encima: PR y `main`, solo Windows (planes 013 y 016); tags `v*`, las dos plataformas.
-  - [ ] T6.4 Paso «Inyectar versión», en `build`, **justo después** de `Swatinem/rust-cache@v2`. Así la clave de caché se calcula con el `Cargo.lock` versionado y no cambia en cada release:
+  - [x] T6.4 Paso «Inyectar versión», en `build`, **justo después** de `Swatinem/rust-cache@v2`. Así la clave de caché se calcula con el `Cargo.lock` versionado y no cambia en cada release:
     - `if: ${{ needs.create-release.outputs.version != '' || needs.plan-release.outputs.version != '' }}`, `shell: bash`;
     - `env: VERSION: ${{ needs.create-release.outputs.version || needs.plan-release.outputs.version }}`;
     - `run: node scripts/set-version.mjs "$VERSION"`. La versión entra por variable de entorno, nunca interpolada en el script.
-  - [ ] T6.5 Comprobaciones estáticas de la tabla.
+  - [x] T6.5 Comprobaciones estáticas de la tabla.
 - **Tests unitarios:** no aplica (YAML; mismo criterio que el plan 010 T7 y el plan 013 T1). Comprobaciones estáticas, que el developer pega en su informe y el reviewer repite:
   | Comprobación | Entrada | Resultado esperado |
   |---|---|---|

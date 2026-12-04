@@ -4,7 +4,7 @@
 // La salida `version`/`tag` solo es válida si `release=true`.
 
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -49,6 +49,7 @@ function planAndNotes({ sha, notesOut }) {
     baseVersion: readBaseVersion(),
     messages: commits.map((commit) => commit.message),
   });
+  mkdirSync(dirname(notesOut), { recursive: true });
   writeFileSync(notesOut, buildReleaseNotes({ commits, previousTag: plan.previousTag }));
   return formatPlanOutput(plan);
 }
