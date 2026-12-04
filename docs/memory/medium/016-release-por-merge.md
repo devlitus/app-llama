@@ -192,3 +192,29 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | ae3ee9b2128367ef5 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-04 | 1 | a9426a5afe83c1515 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 documentación: empaquetado.md (modos, plan-release, versionado automático, publicar y relanzar) y R9 en GOVERNANCE.md
+- C1 · reviewer · T9 docs contrastada con release.yml y scripts; exacta salvo dos afirmaciones de protección de main que no existe
+- C2 · developer · T9 ciclo 2: eliminadas las afirmaciones falsas de main protegida en empaquetado.md
+- C2 · reviewer · ciclo 2 de T9; los dos major sobre la protección de main quedan resueltos y el gate está en verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — R9 gana solo una viñeta; commit-msg no depende de su texto y sigue coherente (C1)
+- **limitacion-documentada** — la doc ya no da main por protegida y justifica la exposición de secretos por el permiso de escritura, igual que con los tags (C2)
+
+### Errores
+
+- **aserto-debil** — empaquetado.md, viñeta «La versión vive en el tag»: cita dos veces los tests que fijan 0.1.0 (minor, redacción redundante) (C2)
+- **doc-inexacta** — empaquetado.md:80 y :87 afirman que main está protegida y que solo se entra por PR con CI; la API dice Branch not protected y rulesets vacíos (C1)

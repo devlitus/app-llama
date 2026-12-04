@@ -452,23 +452,23 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** T6, T7, T8
 - **Cubre:** CA14
 - **Subtareas:**
-  - [ ] T9.1 `docs/empaquetado.md` § «Workflow de release»:
+  - [x] T9.1 `docs/empaquetado.md` § «Workflow de release»:
     - los tres modos (PR: ensayo de Windows con la versión que se publicaría; `main`: release automática de Windows; tag `v*`: borrador de Windows y macOS);
     - la matriz por tipo de ref;
     - el job `plan-release` y sus salidas;
     - la inyección de versión y por qué va después de `rust-cache`.
-  - [ ] T9.2 Sección nueva «Versionado automático»: la tabla de tipo → nivel (con `revert`), la regla `0.x` y cómo pasar a `1.0.0` (tag manual), la primera release (`0.1.0` desde la base), que la versión publicada vive en el tag y que `[workspace.package] version` en `main` es la versión base y no se toca (motivo: los tests que fijan `0.1.0` y la protección de `main`), y las notas.
-  - [ ] T9.3 Sección «Publicar una versión», reescrita:
+  - [x] T9.2 Sección nueva «Versionado automático»: la tabla de tipo → nivel (con `revert`), la regla `0.x` y cómo pasar a `1.0.0` (tag manual), la primera release (`0.1.0` desde la base), que la versión publicada vive en el tag y que `[workspace.package] version` en `main` es la versión base y no se toca (motivo: los tests que fijan `0.1.0` y la protección de `main`), y las notas.
+  - [x] T9.3 Sección «Publicar una versión», reescrita:
     - el camino normal es el merge;
     - el tag manual sirve para el `.dmg` o para un salto a mano, debe ser mayor que todos los tags y produce un borrador que se publica a mano;
     - se elimina el paso «subir la versión en `Cargo.toml` por PR».
-  - [ ] T9.4 «Relanzar un run», para el camino de `main`:
+  - [x] T9.4 «Relanzar un run», para el camino de `main`:
     - se relanza siempre con **«Re-run all jobs»** y **no** con «Re-run failed jobs». Con «all jobs», `plan-release` vuelve a calcular, ve el tag si ya se creó y sale `release=false` (decisión 4). Con «failed jobs» se reutilizan las salidas antiguas de `plan-release` (`release=true` y el mismo tag) y `publish-release` intentaría publicar otra vez sobre una release que puede existir ya;
     - *Re-run all jobs* es seguro (rango vacío si ya publicó; si falló a medias, borra el borrador huérfano);
     - qué significa el error «no supera el tag existente».
     - Se mantienen las instrucciones del tag manual.
-  - [ ] T9.5 Párrafo de permisos y firma: `publish-release` es el único job con escritura en `main`; la firma se activa en `push` (tags y `main`).
-  - [ ] T9.6 `docs/GOVERNANCE.md` R9: una viñeta más: «El tipo decide la release automática al fusionar en `main` (plan 016): `feat` → minor, `fix`/`perf`/`revert` → patch, `!` o `BREAKING CHANGE` → major (minor mientras la versión sea `0.x`); el resto no publica.»
+  - [x] T9.5 Párrafo de permisos y firma: `publish-release` es el único job con escritura en `main`; la firma se activa en `push` (tags y `main`).
+  - [x] T9.6 `docs/GOVERNANCE.md` R9: una viñeta más: «El tipo decide la release automática al fusionar en `main` (plan 016): `feat` → minor, `fix`/`perf`/`revert` → patch, `!` o `BREAKING CHANGE` → major (minor mientras la versión sea `0.x`); el resto no publica.»
 - **Tests unitarios:** no aplica (documentación). **Verificación:** `rg -n "^## " docs/empaquetado.md` incluye `Versionado automático`. El reviewer comprueba que cada orden y cada nombre de job, salida o script de la doc coinciden con `release.yml` y `scripts/`.
 
 ### T10 — Verificación en vivo (O, con el usuario)
