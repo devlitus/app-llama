@@ -318,7 +318,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** T2, T3
 - **Cubre:** CA3, CA4, CA7
 - **Subtareas:**
-  - [ ] T5.1 `node scripts/release-plan.mjs --sha <sha> --notes-out <fichero>`:
+  - [x] T5.1 `node scripts/release-plan.mjs --sha <sha> --notes-out <fichero>`:
     - `allTags` = `git tag --list "v*"`; `reachableTags` = `git tag --merged <sha> --list "v*"`;
     - base = `appVersionFromMetadata(cargo metadata --no-deps --format-version 1 --locked)`;
     - `previous = latestTagVersion(reachableTags)`; rango = `<previous.tag>..<sha>`, o `<sha>` si no hay previo;
@@ -326,14 +326,14 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
     - ejecuta `planRelease` y escribe las notas de `buildReleaseNotes` en `--notes-out`;
     - imprime `formatPlanOutput` por stdout y sale con 0, o imprime el error por stderr y sale con 1;
     - si `git` falla (por ejemplo, un clon superficial sin el tag), sale con 1 y muestra el stderr de git.
-  - [ ] T5.2 `scripts/check-release-tag.mjs <tag>` cambia de semántica (decisión 6):
+  - [x] T5.2 `scripts/check-release-tag.mjs <tag>` cambia de semántica (decisión 6):
     - lee `git tag --list "v*"` y aplica `checkManualTag`;
     - imprime `version=<X.Y.Z>` y sale con 0, o el error y sale con 1;
     - ya no ejecuta `cargo metadata`;
     - el subcomando `pick-draft` no cambia;
     - se actualiza el comentario de uso de la cabecera.
-  - [ ] T5.3 `checkTag` queda sin uso: se elimina de `release-version.mjs` con sus tests `tag_coincide`, `tag_no_coincide` y `tag_sin_v_rechazado` (R7, sin código muerto). Su papel lo cubren `checkManualTag` (T2) y la comprobación final de `set-version.mjs` (T4.3). `appVersionFromMetadata` sigue en uso (T4.3, T5.1).
-  - [ ] T5.4 Verificación manual del developer (en memoria):
+  - [x] T5.3 `checkTag` queda sin uso: se elimina de `release-version.mjs` con sus tests `tag_coincide`, `tag_no_coincide` y `tag_sin_v_rechazado` (R7, sin código muerto). Su papel lo cubren `checkManualTag` (T2) y la comprobación final de `set-version.mjs` (T4.3). `appVersionFromMetadata` sigue en uso (T4.3, T5.1).
+  - [x] T5.4 Verificación manual del developer (en memoria):
     - `node scripts/release-plan.mjs --sha HEAD --notes-out <tmp>/notas.md` en la rama imprime `release=true`, `version=0.1.0`, `tag=v0.1.0` y `previous_tag=`, y las notas contienen `## Novedades`;
     - `node scripts/check-release-tag.mjs v0.1.0` → código 0; `node scripts/check-release-tag.mjs v0.1.0-beta.1` → código 1.
 - **Tests unitarios:** la lógica está en T1–T3. Se eliminan los tres tests de `checkTag` (T5.3) y el resto de `release-version.test.mjs` no cambia.

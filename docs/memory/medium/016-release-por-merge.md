@@ -93,3 +93,28 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | a1bcdec61af4260db | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 CLI release-plan.mjs, check-release-tag con checkManualTag y eliminado checkTag
+- C1 · reviewer · CLI release-plan y check-release-tag con checkManualTag correctos; execFileSync sin shell, sha con "-" rechazado, salidas validadas sin saltos de línea; gate verde; solo minor.
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — release.yml no se toca; sigue llamando a check-release-tag.mjs con el mismo uso (C1)
+- **limitacion-documentada** — Entre T5 y T8 el tag manual con checkout superficial ve solo su propio tag y la validación pasa sin comparar; no se publica nada hasta T8 (fetch-depth 0). (C1)
+- **refactor-equivalente** — Los 5 tests de checkTag eliminados quedan cubiertos por tag_manual_* (prerelease, sin v, excede msi, no mayor) y checkReleaseVersion. (C1)
+
+### Errores
+
+- **aserto-debil** — release-plan.mjs imprime el stderr de git dos veces porque error.message de execFileSync ya lo incluye (minor). (C1)
+- **condicion-sin-test** — Los CLI no tienen tests: un literal roto en check-release-tag.mjs pasó el gate y solo lo vio la ejecución manual (C1)
+- **reserva-sin-test** — parsePlanArgs acepta otra opción como valor de --notes-out: "--notes-out --sha HEAD" escribe las notas en un fichero llamado "--sha" y sale con 0 (minor). (C1)
