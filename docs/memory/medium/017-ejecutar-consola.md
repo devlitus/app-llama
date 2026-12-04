@@ -26,3 +26,31 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | a308076552d2e8487 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-04 | 1 | a9c81f5ed954bc6ce | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · LogConsole con filtro Todo/Solo stderr, interruptor Seguir al final reactivo, estado vacío y pie de descartadas; run.css nuevo y reglas movidas de app.css
+- C1 · reviewer · consola con filtro, interruptor y pie correctos y gate verde; falta el test de theme.test de los 44 px de la toolbar exigido por CA9
+- C2 · developer · T2 ciclo 2, añadido test consola_tactil (CA9) en theme.test.ts
+- C2 · reviewer · ciclo 2 de T2 aprobado; consola_tactil cubre min-height 44px de toolbar (CA9) y el resto de CA5-CA7/CA10 siguen cubiertos; gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — el hallazgo major del ciclo 1 (44px sin test) queda cerrado con consola_tactil sobre el selector exacto de run.css (C2)
+- **fuera-de-alcance-respetado** — bloques @container y altura de .run se dejan para T6 como fija el plan; sin cambios en store, api ni sidebar (C1)
+- **limitacion-documentada** — sin max-height ni layout de T6, entre T2 y T6 la consola crece sin límite y el auto-scroll no actúa; aceptado por el orden del plan (C1)
+- **refactor-equivalente** — las reglas .log-console/.log-line/.log-line.stderr salen de app.css sin otros usos en ui/src (C2)
+- **tdd-verificado-por-mutacion** — consola_tactil falla al quitar min-height de run.css y pasa al restaurarlo (C2)
+
+### Errores
+
+- **condicion-sin-test** — .log-toolbar button y .log-toolbar label con min-height 44px (CA9) sin aserto en theme.test.ts; ninguna otra tarea lo cubre (C1)

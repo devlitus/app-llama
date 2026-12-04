@@ -1,0 +1,65 @@
+.run-console {
+  display: flex;
+  flex: 1 1 24rem;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.log-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.log-toolbar [role="group"] {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.log-toolbar button,
+.log-toolbar label {
+  min-height: 44px;
+}
+
+.log-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.log-toolbar button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+.log-console {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.log-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log-line.stderr {
+  color: var(--color-danger);
+}
+
+.log-footer {
+  margin: 0;
+  padding-top: var(--space-2);
+  color: var(--color-text-muted);
+}

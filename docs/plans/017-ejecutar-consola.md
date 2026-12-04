@@ -124,9 +124,9 @@ Fixtures: los de `Run.test.ts` (`MODEL_ID`, `readyEntry()`, `defaultProfile()`, 
 - **Depende de:** T1
 - **Cubre:** CA5, CA6, CA7, CA9 (consola), CA10 (consola)
 - **Subtareas:**
-  - [ ] T2.1 Estructura y reglas de D6; `following` como `$state` enlazado al interruptor; efecto que depende de las líneas visibles y de `following`.
-  - [ ] T2.2 `run.css` con `.run-console`, `.log-toolbar` (+ botones y label a 44 px), `.log-console`, `.log-line`, `.log-line.stderr`, `.log-footer`, `[aria-pressed="true"]` del filtro con `color-mix` del acento. Mover las reglas de `app.css`.
-  - [ ] T2.3 `theme.test.ts` importa `./lib/server/run.css?raw` y lo añade a `sin_hex_fuera_de_root`.
+  - [x] T2.1 Estructura y reglas de D6; `following` como `$state` enlazado al interruptor; efecto que depende de las líneas visibles y de `following`.
+  - [x] T2.2 `run.css` con `.run-console`, `.log-toolbar` (+ botones y label a 44 px), `.log-console`, `.log-line`, `.log-line.stderr`, `.log-footer`, `[aria-pressed="true"]` del filtro con `color-mix` del acento. Mover las reglas de `app.css`.
+  - [x] T2.3 `theme.test.ts` importa `./lib/server/run.css?raw` y lo añade a `sin_hex_fuera_de_root`.
 - **Tests unitarios** (`LogConsole.test.ts`; reutiliza `layout()` y `line()`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

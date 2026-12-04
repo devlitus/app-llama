@@ -3,6 +3,7 @@ import appCss from "./app.css?raw";
 import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
 import libraryCss from "./lib/library/library.css?raw";
+import runCss from "./lib/server/run.css?raw";
 import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
 function channelToLinear(channel: number): number {
@@ -141,6 +142,7 @@ describe("tokens de tema", () => {
     expect(exploreCss).not.toMatch(hex);
     expect(downloadsCss).not.toMatch(hex);
     expect(libraryCss).not.toMatch(hex);
+    expect(runCss).not.toMatch(hex);
   });
 });
 
@@ -538,5 +540,35 @@ describe("biblioteca en tarjetas", () => {
     const padding = declaredPx(appCss, token?.[1] ?? "");
     expect(padding).toBe(24);
     expect(padding).toBeGreaterThanOrEqual(ringSpace);
+  });
+});
+
+describe("consola de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("consola_css_sin_outline", () => {
+    expect(runCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+
+  it("consola_ocupa_la_altura", () => {
+    const body = ruleBody(run.rest, ".log-console");
+    for (const declaration of ["flex: 1 1 auto", "min-height: 0", "overflow-y: auto", "background: var(--color-bg)"]) {
+      expect(body).toContain(declaration);
+    }
+    expect(body).not.toContain("max-height");
+  });
+
+  it("stderr_con_token", () => {
+    expect(ruleBody(run.rest, ".log-line.stderr")).toContain("color: var(--color-danger)");
+  });
+
+  it("consola_tactil", () => {
+    expect(ruleBody(run.rest, ".log-toolbar button, .log-toolbar label")).toContain("min-height: 44px");
+  });
+
+  it("app_css_sin_reglas_de_consola", () => {
+    expect(ruleBody(appTopLevel, ".log-console")).toBe("");
+    expect(ruleBody(appTopLevel, ".log-line")).toBe("");
+    expect(ruleBody(appTopLevel, ".log-line.stderr")).toBe("");
   });
 });

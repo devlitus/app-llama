@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "../lib/server/run.css";
   import { onMount } from "svelte";
   import { errorMessage } from "../lib/errors";
   import { libraryList } from "../lib/library/api";
