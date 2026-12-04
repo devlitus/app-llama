@@ -1,7 +1,7 @@
 # 016 — Release automática en cada merge a main
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/016-release-por-merge
 - **Fase del roadmap:** 7. Empaquetado ([docs/MVP.md](../MVP.md)), evolución del workflow de los planes 010 y 013
 
@@ -475,10 +475,13 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** T1–T9
 - **Cubre:** CA10, CA11, CA12, CA13
 - **Subtareas:**
-  - [ ] T10.1 `node scripts/quality-gate.mjs` y `node scripts/check-bundle.mjs` en verde, y `git diff main -- Cargo.toml Cargo.lock ui/package.json src-tauri/tauri.conf.json` vacío (CA13).
-  - [ ] T10.2 Con el OK del usuario, push de la rama y PR. Comprobar CA10 en el run de `Release` (resumen de `plan-release`, artefacto `instaladores-windows` con `0.1.0`, jobs de escritura `skipped`) y que `gh release list` está vacío. Anotar el número de run.
-  - [ ] T10.3 *(Opcional, con el OK del usuario; el runner de macOS puede tardar, ver plan 013)* Tag de prueba `v0.0.1` sobre el último commit de la rama (`git tag v0.0.1 && git push origin v0.0.1`). Comprobar CA11. Después, `gh release delete v0.0.1 --cleanup-tag --yes` y `git tag -d v0.0.1`, y comprobar que `gh release list` y `git ls-remote --tags origin` están vacíos. Si el usuario no lo hace, se anota que el camino del tag manual queda verificado solo estáticamente (T8).
+  - [x] T10.1 `node scripts/quality-gate.mjs` y `node scripts/check-bundle.mjs` en verde, y `git diff main -- Cargo.toml Cargo.lock ui/package.json src-tauri/tauri.conf.json` vacío (CA13).
+  - [x] T10.2 Con el OK del usuario, push de la rama y PR. Comprobar CA10 en el run de `Release` (resumen de `plan-release`, artefacto `instaladores-windows` con `0.1.0`, jobs de escritura `skipped`) y que `gh release list` está vacío. Anotar el número de run.
+    - **Resultado (2026-12-04):** PR #197, run de `Release` 47399174752 en `success`. `Plan de release` y `Instaladores (windows)` en `success`; `Borrador de release`, `Publicar release` y `Subir instaladores y SHA256SUMS` en `skipped`. Artefacto `instaladores-windows` con `app-llama_0.1.0_x64-setup.exe`, `app-llama_0.1.0_x64_en-US.msi` y `SHA256SUMS-windows.txt`; artefacto `notas-release` que empieza por «Primera release de app-llama.». `gh release list` vacío y ningún tag en `origin`.
+  - [x] T10.3 *(Opcional, con el OK del usuario; el runner de macOS puede tardar, ver plan 013)* Tag de prueba `v0.0.1` sobre el último commit de la rama (`git tag v0.0.1 && git push origin v0.0.1`). Comprobar CA11. Después, `gh release delete v0.0.1 --cleanup-tag --yes` y `git tag -d v0.0.1`, y comprobar que `gh release list` y `git ls-remote --tags origin` están vacíos. Si el usuario no lo hace, se anota que el camino del tag manual queda verificado solo estáticamente (T8).
+    - **Resultado (2026-12-04):** el usuario eligió no hacer el tag de prueba. El camino del tag manual (CA11) queda verificado solo estáticamente (T7.4 y T8).
   - [ ] T10.4 Tras el merge de la PR (lo hace el usuario), comprobar CA12 en el run de `Release` de `main`. Como la rama ya está integrada, el resultado se anota en un comentario de la PR, no en este plan. Si falla, se abre un issue y se corrige en un plan `fix/NNN-…` aparte, nunca en esta rama (R10).
+    - **Pendiente tras el merge:** el resultado de CA12 se anota en un comentario de la PR #197.
 - **Tests unitarios:** no aplica (verificación manual en GitHub).
 
 ## Fuera de alcance
