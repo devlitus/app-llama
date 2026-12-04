@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   appVersionFromMetadata,
   checkReleaseVersion,
-  checkTag,
   parsePaginatedReleases,
   pickDraftRelease,
 } from "./release-version.mjs";
@@ -55,26 +54,6 @@ test("version_patch_excede_msi", () => {
 
 test("version_cero_inicial_rechazada", () => {
   assert.equal(typeof checkReleaseVersion("01.0.0"), "string");
-});
-
-test("tag_coincide", () => {
-  assert.equal(checkTag("v0.1.0", "0.1.0"), null);
-});
-
-test("tag_no_coincide", () => {
-  assert.match(checkTag("v0.2.0", "0.1.0"), /v0\.1\.0/);
-});
-
-test("tag_con_version_fuera_de_rango_rechazado", () => {
-  assert.match(checkTag("v256.0.0", "256.0.0"), /256\.0\.0/);
-});
-
-test("tag_con_version_prerelease_rechazado", () => {
-  assert.notEqual(checkTag("v0.1.0-beta.1", "0.1.0-beta.1"), null);
-});
-
-test("tag_sin_v_rechazado", () => {
-  assert.match(checkTag("0.1.0", "0.1.0"), /v0\.1\.0/);
 });
 
 test("borrador_reutilizado", () => {

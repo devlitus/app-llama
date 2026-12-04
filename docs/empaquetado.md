@@ -26,8 +26,18 @@
 
 Fichero: `.github/workflows/release.yml`.
 
-- **Disparadores:** `pull_request` filtrado por paths (el propio workflow, `src-tauri/tauri*.conf.json`, iconos y los scripts de empaquetado, firma, artefactos y tag) y `push` de tags `v*`. En los PR es un ensayo sin firma solo de Windows: el runner hospedado de macOS se quedaba en cola y bloqueaba las PR, así que macOS se construye solo en los tags `v*` (plan 013). En los tags `v*` el job de build construye Windows y macOS.
-- **Job `build`** (matriz, `fail-fast: false`): `strategy.matrix.include` se calcula con `fromJSON` según `github.event_name`: `pull_request` → solo `windows-latest`; cualquier otro evento (tags `v*`) → `windows-latest` y `macos-latest`. No se usa `if` porque `matrix` no está disponible en `jobs.<id>.if` y un `if` por paso no evita pedir el runner.
+- **Disparadores:** `pull_request` filtrado por paths (el propio workflow, `src-tauri/tauri*.conf.json`, iconos y los scripts de empaquetado, firma, artefactos, tag, plan de release e inyección de versión), `push` a `main` y `push` de tags `v*`.
+- **Tres modos**, según la ref:
+
+  | Modo | Disparo | Qué hace |
+  |---|---|---|
+  | PR | `pull_request` | Ensayo solo de Windows, sin firma ni publicación. `plan-release` calcula la versión que se publicaría y se construye con ella. Los jobs de escritura salen `skipped` |
+  | `main` | merge a `main` | Release automática: si algún commit nuevo lo merece, publica una release con los instaladores de Windows (ver [Versionado automático](#versionado-automático)) |
+  | Tag `v*` | tag manual | Borrador de release con Windows y macOS (único camino del `.dmg`) que publica una persona |
+
+- **Job `plan-release`** (PR y `main`, no en tags; `ubuntu-latest`, `contents: read`, checkout con `fetch-depth: 0` y `persist-credentials: false`): ejecuta `scripts/release-plan.mjs --sha "$GITHUB_SHA"`, que calcula la versión y escribe las notas. Solo usa `git`, `cargo metadata --no-deps` (no compila ni ejecuta `build.rs`) y scripts propios. Salidas: `release` (`true` si hay algo que publicar), `version` y `tag`. Vuelca las salidas y las notas en el resumen del run y sube las notas como artefacto `notas-release`.
+- **Job `build`** (matriz, `fail-fast: false`): `strategy.matrix.include` se calcula con `fromJSON` según el tipo de ref: `startsWith(github.ref, 'refs/tags/v')` → `windows-latest` y `macos-latest`; cualquier otra ref (PR o `main`) → solo `windows-latest`. El runner hospedado de macOS se quedaba en cola y bloqueaba las PR, así que macOS se construye solo en los tags (planes 013 y 016). No se usa `if` porque `matrix` no está disponible en `jobs.<id>.if` y un `if` por paso no evita pedir el runner. En `main`, `build` solo corre si `plan-release` informa `release=true`.
+  - **Inyección de versión:** el paso «Inyectar versión» ejecuta `node scripts/set-version.mjs "$VERSION"`, con la versión del tag manual (`create-release`) o la calculada (`plan-release`), pasada por variable de entorno. Reescribe `[workspace.package] version` de `Cargo.toml` y los miembros del workspace en `Cargo.lock` solo en la copia de trabajo del job, y lo comprueba con `cargo metadata --locked`. Va **después** de `Swatinem/rust-cache@v2` para que la clave de caché se calcule con el `Cargo.lock` versionado y no cambie en cada release. Así el instalador, Ajustes y el `User-Agent` llevan la versión publicada.
   - `windows-latest`: genera los instaladores `.msi` y `.exe` (NSIS).
   - `macos-latest`: añade los targets `aarch64-apple-darwin` y `x86_64-apple-darwin`, compila con `--target universal-apple-darwin`, comprueba con `lipo` que cada binario de la `.app` contiene `x86_64` y `arm64`, y verifica la firma con `codesign`.
   - En ambas: validación con `scripts/check-bundle.mjs`, build con `tauri-apps/tauri-action@v1`, selección de instaladores con `scripts/release-artifacts.mjs select` y subida como artefacto `instaladores-<plataforma>`.
@@ -39,15 +49,42 @@ Fichero: `.github/workflows/release.yml`.
 
 ### Borrador de release y sumas de verificación
 
-- **Job `create-release`** (solo en tags `v*`, `ubuntu-latest`, `contents: write`): valida el tag con `scripts/check-release-tag.mjs`, lista las releases con `gh api --paginate` y decide con `check-release-tag.mjs pick-draft <tag>` (lee el JSON por stdin; `--paginate` concatena un array por página y `parsePaginatedReleases` los une). Reutiliza el borrador existente o crea uno con `gh api -X POST`, y expone `release_id`. Falla si el tag ya está publicado o hay varios borradores.
-- **Job `build`:** `needs: create-release` con `if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') }}`: corre si el run no se canceló y `create-release` terminó bien o se saltó (no `always()`: cancelar el run detiene los builds). En los PR `create-release` queda `skipped`; si falla en un tag, `build` no corre. Solo construye: tauri-action no recibe `releaseId`, `tagName` ni token, y los instaladores salen del job como artefactos `instaladores-*`.
+- **Job `create-release`** (solo en tags `v*`, `ubuntu-latest`, `contents: write`): hace checkout con `fetch-depth: 0` para ver todos los tags, valida el tag con `scripts/check-release-tag.mjs` (formato `vX.Y.Z` y estrictamente mayor que cualquier otro tag `v*`; expone `version`), lista las releases con `gh api --paginate` y decide con `check-release-tag.mjs pick-draft <tag>` (lee el JSON por stdin; `--paginate` concatena un array por página y `parsePaginatedReleases` los une). Reutiliza el borrador existente o crea uno con `gh api -X POST`, y expone `release_id`. Falla si el tag ya está publicado o hay varios borradores.
+- **Job `build`:** `needs: [create-release, plan-release]` con un `if` que empieza por `!cancelled()` y acepta `success` o `skipped` en cada uno (no `always()`: cancelar el run detiene los builds). Cada `needs` se salta según la ref (`create-release` en PR y `main`, `plan-release` en tags); si falla uno, `build` no corre. Solo construye: tauri-action no recibe `releaseId`, `tagName` ni token, y los instaladores salen del job como artefactos `instaladores-*`.
 - **Permisos de `build`:** `contents: read` siempre y checkout con `persist-credentials: false`. `build` ejecuta código de dependencias (`npm ci`, `build.rs`), así que el token con escritura nunca está a su alcance (issue #156).
-- **Job `publish-assets`** (solo en tags, `needs: [create-release, build]`, `contents: write`, sin `npm ci` ni compilación): descarga los artefactos `instaladores-*` con `merge-multiple`, ejecuta `release-artifacts.mjs merge dist`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`, y sube los cuatro al borrador con `gh release upload "$GITHUB_REF_NAME" … --clobber`. Es el único job que sube instaladores. Si `gh` no encontrase el borrador por tag, la alternativa es subir con `release_id` (se decide con el log real en T11.2).
-- **Publicación:** el workflow nunca publica la release; pasar de borrador a publicada es un paso manual.
+- **Job `publish-assets`** (solo en tags, `needs: [create-release, build]`, `if` con `!cancelled()` y `result == 'success'` de ambos, `contents: write`, sin `npm ci` ni compilación): descarga los artefactos `instaladores-*` con `merge-multiple`, ejecuta `release-artifacts.mjs merge dist`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`, y sube los cuatro al borrador con `gh release upload "$GITHUB_REF_NAME" … --clobber`. Es el único job que sube instaladores. Si `gh` no encontrase el borrador por tag, la alternativa es subir con `release_id` (se decide con el log real en T11.2).
+- **Job `publish-release`** (solo en `main`, `needs: [plan-release, build]`, `contents: write`, sin `npm ci`, toolchain de Rust ni `cargo`): corre solo si `plan-release` y `build` terminaron en `success` y `release=true`. Descarga `instaladores-windows` y `notas-release`, une las sumas con `release-artifacts.mjs merge`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, ningún `.dmg` y `SHA256SUMS.txt`, borra un borrador huérfano del mismo tag (`pick-draft` → `action=reuse`) y publica con `gh release create "$TAG" … --target "$GITHUB_SHA" --notes-file notas/release-notes.md --latest`. `gh` crea un borrador, sube los ficheros y publica, en ese orden (compatible con las releases inmutables). El tag lo crea GitHub sobre el SHA del merge y, como lo hace `GITHUB_TOKEN`, no dispara el flujo de tags.
+- **Condiciones de job:** todo job con `needs` empieza por `!cancelled()` y comprueba `needs.<job>.result == 'success'` de forma explícita. Sin función de estado, GitHub antepone `success()`, que cuenta los ancestros `skipped` (siempre hay uno según la ref), y el job se saltaría en silencio con el run en verde.
+- **Publicación:** el borrador de un tag manual nunca se publica solo: pasar a publicada es un paso manual. La release de `main` se publica directamente.
+
+### Permisos
+
+Solo `create-release`, `publish-assets` y `publish-release` declaran `contents: write`; ninguno instala dependencias ni compila. `plan-release` y `build` van con `contents: read` y checkout con `persist-credentials: false`, y `build` no recibe token ni `releaseId`. En `main`, el único job con escritura es `publish-release`.
+
+## Versionado automático
+
+La versión publicada sale de los commits (Conventional Commits, [R9](GOVERNANCE.md)). Cada merge a `main` se compara con el último tag `v*` alcanzable, y el nivel es el **mayor** de todos los commits del rango, incluidos los de la rama fusionada.
+
+| Commit | Nivel |
+|---|---|
+| `!` en el asunto o pie `BREAKING CHANGE:` / `BREAKING-CHANGE:`, sea cual sea el tipo | major (minor en `0.x`) |
+| `feat` | minor |
+| `fix`, `perf`, `revert` (incluido el `Revert "…"` de git) | patch |
+| `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore` | sin release |
+| `Merge pull request …` y asuntos no convencionales | se ignoran |
+
+- **Regla `0.x`:** mientras la versión sea `0.y.z`, un cambio incompatible o un `feat` suben el minor (`0.(y+1).0`) y un patch sube `0.y.(z+1)`. Desde `x.y.z` con x ≥ 1, un cambio incompatible sube `(x+1).0.0`. Pasar a `1.0.0` lo decide una persona con un tag manual `v1.0.0`; desde ahí rige la regla normal.
+- **Sin release:** un merge cuyos commits no tienen ningún tipo publicable (solo `docs`, `chore`, `test`…) no publica nada. Un commit mal tipado (un `chore` que en realidad corrige algo) no publica; el siguiente `fix` o `feat` lo acumula.
+- **Primera release:** si no hay ningún tag `v*` alcanzable, la versión es la base de `Cargo.toml` (`0.1.0`) tal cual, sin bump, y se publica si hay algún commit publicable.
+- **Límites del `.msi`:** la versión calculada debe ser `X.Y.Z` numérica (X e Y ≤ 255, Z ≤ 65535). Si se supera, `plan-release` falla sin publicar.
+- **La versión vive en el tag.** `[workspace.package] version` del `Cargo.toml` raíz es la **versión base** y en `main` se queda en `0.1.0`: no se toca ni se commitea ningún bump. Motivos: hay tests que fijan `0.1.0` (`about.rs`, `ipc_app_info_responde`) y, con un bump commiteado, dejarían de pasar (`crates/core/src/about.rs` y `ipc_app_info_responde` en `src-tauri/src/lib.rs`). Además, ese commit lo empujaría el workflow directamente a `main`, sin pasar por el hook `commit-msg`, el quality gate ni la CI de una PR. El build inyecta la versión del tag solo en su copia de trabajo.
+- **Notas de release:** se generan con los commits del rango, agrupados en «Cambios incompatibles», «Novedades», «Correcciones», «Rendimiento» y «Reversiones» (las secciones vacías se omiten y `docs`, `chore`, etc. no aparecen), con la cabecera `Cambios desde vX.Y.Z.` o `Primera release de app-llama.` y un pie fijo sobre la firma y el `.dmg`. Se truncan a 125 000 caracteres, el máximo que admite GitHub.
+- **Vista previa:** `node scripts/release-plan.mjs --sha HEAD --notes-out <fichero>` imprime `release`, `version`, `tag` y `previous_tag` y escribe las notas, sin tocar el repo. En un PR, el resumen del job `plan-release` muestra lo mismo.
+- **Concurrencia:** los runs de `main` comparten grupo y se ejecutan de uno en uno. Si llegan varios merges seguidos, GitHub cancela los pendientes intermedios y el run que queda acumula sus commits en una sola release; nunca salen dos con la misma versión.
 
 ## Firma
 
-La firma es opcional y solo se intenta en los tags `v*`; en los PR los pasos de firma salen como `skipped`. Los secretos se declaran únicamente en el paso "Resolver firma" del job `build` (y, para Windows, en "Importar certificado de Windows"). Ese paso ejecuta `scripts/signing-env.mjs`, que vuelca a `$GITHUB_ENV` solo las variables de los grupos completos. `build` conserva `contents: read` aunque firme: Tauri firma y notariza al empaquetar, y `publish-assets` sube los instaladores tal como salen en los artefactos.
+La firma es opcional y se intenta en cualquier `push` (tags `v*` y `main`, con `if: github.event_name == 'push'`); en los PR los pasos de firma salen como `skipped`. Una release publicada debe ir firmada en cuanto existan certificados. Cualquiera con permiso de escritura puede empujar a `main` igual que puede crear un tag `v*`, así que la exposición de los secretos es la misma que con los tags; el flujo del equipo (R10) solo entra en `main` por PR. Los secretos se declaran únicamente en el paso "Resolver firma" del job `build` (y, para Windows, en "Importar certificado de Windows"). Ese paso ejecuta `scripts/signing-env.mjs`, que vuelca a `$GITHUB_ENV` solo las variables de los grupos completos. `build` conserva `contents: read` aunque firme: Tauri firma y notariza al empaquetar, y `publish-assets` y `publish-release` suben los instaladores tal como salen en los artefactos.
 
 | Secreto | Plataforma | Grupo | Cómo obtenerlo |
 |---|---|---|---|
@@ -77,16 +114,30 @@ En macOS firmado, el job comprueba `Authority=Developer ID Application` con `cod
 
 ## Publicar una versión
 
-1. **Subir la versión** en un PR:
-   - Edita `[workspace.package] version` en el `Cargo.toml` **raíz**. No toques `src-tauri/Cargo.toml`, que la hereda (`version.workspace = true`); `crates/core` la hereda también.
-   - Actualiza `Cargo.lock` con `cargo update --workspace` (solo toca los miembros del workspace).
-   - Solo se admite `X.Y.Z` numérico (X e Y ≤ 255, Z ≤ 65535), sin prerelease, por el límite del `.msi`.
-   - Comprueba el tag esperado: `node scripts/check-release-tag.mjs vX.Y.Z` debe imprimir `version=X.Y.Z` y salir con 0.
-2. **Tras el merge**, desde `main` actualizado: `git tag vX.Y.Z` y `git push origin vX.Y.Z`. El tag debe ser exactamente `v` + la versión del paquete `app-llama`; si no, `create-release` falla y no se construye nada.
-3. **Revisar el borrador** de la release en GitHub (instaladores `.msi`, `-setup.exe`, `.dmg` y `SHA256SUMS.txt`). Si hay un Mac disponible, pasar [checklist-prueba-mac.md](checklist-prueba-mac.md); si no, indicarlo en las notas de la release.
-4. **Publicar a mano.** El workflow nunca publica.
+### Camino normal: el merge
 
-### Relanzar un tag fallido
+1. Trabaja en tu rama con commits convencionales (R9): el tipo decide la release (ver [Versionado automático](#versionado-automático)).
+2. Al fusionar la PR en `main`, el run de `Release` calcula la versión y, si hay algún commit publicable, publica sola una release con `.msi`, `-setup.exe` y `SHA256SUMS.txt`, marcada como *Latest*. No hay que tocar `Cargo.toml` ni crear tags.
+3. Comprueba en Actions que el job «Publicar release» terminó y que la release tiene los tres ficheros.
+
+### Tag manual (`.dmg` o salto a mano)
+
+Sirve para lo que la release automática no hace: el `.dmg` de macOS o una versión decidida a mano (por ejemplo `v1.0.0`).
+
+1. Elige una versión `vX.Y.Z` **estrictamente mayor** que todos los tags `v*` existentes. Solo se admite `X.Y.Z` numérico (X e Y ≤ 255, Z ≤ 65535), sin prerelease, por el límite del `.msi`. Compruébalo: `node scripts/check-release-tag.mjs vX.Y.Z` debe imprimir `version=X.Y.Z` y salir con 0.
+2. Desde `main` actualizado: `git tag vX.Y.Z` y `git push origin vX.Y.Z`. El build inyecta esa versión; `Cargo.toml` no cambia.
+3. **Revisar el borrador** de la release en GitHub (instaladores `.msi`, `-setup.exe`, `.dmg` y `SHA256SUMS.txt`). Si hay un Mac disponible, pasar [checklist-prueba-mac.md](checklist-prueba-mac.md); si no, indicarlo en las notas de la release.
+4. **Publicar a mano.** El workflow no publica los borradores de los tags manuales.
+
+La siguiente release automática parte del mayor tag alcanzable desde `main`, también si es manual.
+
+### Relanzar un run de `main`
+
+- Se relanza siempre con **«Re-run all jobs»**, **no** con «Re-run failed jobs». Con «all jobs», `plan-release` vuelve a calcular: si el tag ya se creó, el rango queda vacío y sale `release=false`, sin hacer nada. Con «failed jobs» se reutilizarían las salidas antiguas de `plan-release` (`release=true` y el mismo tag) y `publish-release` intentaría publicar otra vez sobre una release que puede existir ya.
+- *Re-run all jobs* es seguro: si ya publicó, no hace nada; si falló a medias, `publish-release` borra el borrador huérfano de ese tag y vuelve a crear la release.
+- Error **«la versión calculada vX.Y.Z no supera el tag existente vA.B.C»**: se relanzó un run antiguo cuando ya hay tags posteriores, o un tag manual ocupa esa versión. Falla de forma segura y no publica nada; el último run de `main` ya acumula esos commits.
+
+### Relanzar un tag manual fallido
 
 - Borrar el borrador y el tag y empezar de nuevo, o
 - **Re-run all jobs** del workflow: `create-release` reutiliza el borrador existente y `publish-assets` vuelve a subir los cuatro ficheros con `--clobber`, sobrescribiendo los de un intento anterior.

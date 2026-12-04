@@ -1,0 +1,124 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildReleaseNotes, RELEASE_NOTES_FOOTER } from "./release-notes.mjs";
+
+const commit = (message, sha = "abcdef1234") => ({ sha, message });
+const notesOf = (messages, previousTag = null, maxLength) =>
+  buildReleaseNotes({ commits: messages.map((message) => commit(message)), previousTag, maxLength });
+
+test("notas_agrupadas_en_orden", () => {
+  const notes = notesOf(["revert: r", "perf: p", "fix: f", "feat(ui): n"]);
+  assert.equal(
+    notes,
+    [
+      "Primera release de app-llama.",
+      "",
+      "## Novedades",
+      "",
+      "- **ui:** n (abcdef1)",
+      "",
+      "## Correcciones",
+      "",
+      "- f (abcdef1)",
+      "",
+      "## Rendimiento",
+      "",
+      "- p (abcdef1)",
+      "",
+      "## Reversiones",
+      "",
+      "- r (abcdef1)",
+      "",
+      RELEASE_NOTES_FOOTER,
+      "",
+    ].join("\n"),
+  );
+});
+
+test("notas_omiten_no_publicables", () => {
+  const notes = notesOf(["docs: d", "chore: c", "Merge pull request #1 from a/b", "feat: n"]);
+  assert.ok(notes.includes("- n (abcdef1)"));
+  assert.ok(!notes.includes("- d "));
+  assert.ok(!notes.includes("- c "));
+  assert.ok(!notes.includes("Merge pull"));
+});
+
+test("notas_breaking_solo_en_incompatibles", () => {
+  const notes = notesOf(["feat(core)!: api"]);
+  assert.equal(notes.split("- **core:** api (abcdef1)").length, 2);
+  assert.ok(notes.includes("## Cambios incompatibles\n\n- **core:** api (abcdef1)\n"));
+  assert.ok(!notes.includes("## Novedades"));
+});
+
+test("notas_incompatibles_antes_que_novedades", () => {
+  const notes = notesOf(["feat: n", "fix!: roto"]);
+  assert.ok(notes.indexOf("## Cambios incompatibles") < notes.indexOf("## Novedades"));
+});
+
+test("notas_formato_con_ambito", () => {
+  const notes = buildReleaseNotes({ commits: [commit("fix(hf): token")], previousTag: null });
+  assert.ok(notes.split("\n").includes("- **hf:** token (abcdef1)"));
+});
+
+test("notas_formato_sin_ambito", () => {
+  const notes = buildReleaseNotes({ commits: [commit("fix: token")], previousTag: null });
+  assert.ok(notes.split("\n").includes("- token (abcdef1)"));
+});
+
+test("notas_conservan_orden_de_entrada", () => {
+  const notes = notesOf(["feat: b", "feat: a"]);
+  assert.ok(notes.indexOf("- b (") < notes.indexOf("- a ("));
+});
+
+test("notas_cabecera_con_previo", () => {
+  assert.ok(notesOf(["feat: n"], "v0.1.0").startsWith("Cambios desde v0.1.0.\n\n"));
+});
+
+test("notas_cabecera_primera", () => {
+  assert.ok(notesOf(["feat: n"], null).startsWith("Primera release de app-llama.\n\n"));
+});
+
+test("notas_pie_fijo", () => {
+  const notes = notesOf(["feat: n"]);
+  assert.equal(
+    RELEASE_NOTES_FOOTER,
+    "Instaladores de Windows (.msi y -setup.exe) sin firmar: ver docs/instalacion-sin-firma.md. El .dmg de macOS solo se publica con tags manuales (docs/empaquetado.md).",
+  );
+  assert.ok(notes.endsWith(`\n\n${RELEASE_NOTES_FOOTER}\n`));
+});
+
+test("notas_sin_publicables", () => {
+  assert.equal(
+    notesOf(["docs: d"], "v0.1.0"),
+    `Cambios desde v0.1.0.\n\n${RELEASE_NOTES_FOOTER}\n`,
+  );
+});
+
+test("notas_truncadas", () => {
+  const messages = Array.from({ length: 50 }, (_, i) => `feat: entrada-${String(i).padStart(2, "0")}`);
+  const withTen = notesOf(messages.slice(0, 10));
+  const maxLength = withTen.length + 40;
+  const notes = notesOf(messages, null, maxLength);
+  const lines = notes.split("\n");
+  const entries = lines.filter((line) => line.startsWith("- "));
+  const last = entries[entries.length - 1];
+  const visible = entries.length - 1;
+  assert.ok(notes.length <= maxLength);
+  assert.match(last, /^- … y \d+ cambios más$/);
+  assert.equal(last, `- … y ${50 - visible} cambios más`);
+  assert.ok(visible >= 10);
+  assert.ok(notes.endsWith(`${last}\n\n${RELEASE_NOTES_FOOTER}\n`));
+});
+
+test("notas_truncado_elimina_secciones_vacias", () => {
+  const messages = ["feat: aaaaaaaaaaaaaaaa", "fix: bbbbbbbbbbbbbbbb"];
+  const full = notesOf(messages);
+  const notes = notesOf(messages, null, full.length - 1);
+  assert.ok(!notes.includes("## Correcciones"));
+  assert.ok(notes.includes("- … y 1 cambios más\n"));
+});
+
+test("notas_sin_truncar_si_caben", () => {
+  const notes = notesOf(["feat: a", "feat: b", "fix: c"]);
+  assert.ok(!notes.includes("cambios más"));
+});

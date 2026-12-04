@@ -1,32 +1,23 @@
 #!/usr/bin/env node
-// Comprueba el tag de release y decide qué borrador de release usar.
-// Uso: node scripts/check-release-tag.mjs <tag>
+// Valida un tag de release manual y decide qué borrador de release usar.
+// Uso: node scripts/check-release-tag.mjs <tag>   (imprime version=X.Y.Z)
 //      gh api repos/<repo>/releases --paginate | node scripts/check-release-tag.mjs pick-draft <tag>
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import {
-  appVersionFromMetadata,
-  checkTag,
-  parsePaginatedReleases,
-  pickDraftRelease,
-} from "./lib/release-version.mjs";
+import { checkManualTag } from "./lib/release-bump.mjs";
+import { parsePaginatedReleases, pickDraftRelease } from "./lib/release-version.mjs";
 
-function readCargoMetadata() {
-  const output = execFileSync(
-    "cargo",
-    ["metadata", "--no-deps", "--format-version", "1", "--locked"],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-  );
-  return JSON.parse(output);
+function readAllTags() {
+  const output = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" });
+  return output.split("\n").filter(Boolean);
 }
 
 function checkReleaseTag(tag) {
   if (!tag) throw new Error("uso: check-release-tag.mjs <tag>");
-  const version = appVersionFromMetadata(readCargoMetadata());
-  const error = checkTag(tag, version);
+  const error = checkManualTag(tag, readAllTags());
   if (error) throw new Error(error);
-  return `version=${version}`;
+  return `version=${tag.slice(1)}`;
 }
 
 function pickDraft(tag) {

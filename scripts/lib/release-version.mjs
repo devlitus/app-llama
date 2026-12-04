@@ -29,15 +29,6 @@ export function checkReleaseVersion(version) {
   return null;
 }
 
-export function checkTag(tag, version) {
-  const versionError = checkReleaseVersion(version);
-  if (versionError) return `v${version}: ${versionError}`;
-  if (tag !== `v${version}`) {
-    return `el tag "${tag}" no coincide con la versión de la app; se esperaba v${version}`;
-  }
-  return null;
-}
-
 export function pickDraftRelease(releases, tag) {
   const sameTag = releases.filter((release) => release.tag_name === tag);
   if (sameTag.some((release) => !release.draft)) {

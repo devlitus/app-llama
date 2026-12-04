@@ -11,11 +11,17 @@ on:
       - "scripts/signing-env.mjs"
       - "scripts/release-artifacts.mjs"
       - "scripts/check-release-tag.mjs"
+      - "scripts/release-plan.mjs"
+      - "scripts/set-version.mjs"
       - "scripts/lib/bundle-config.mjs"
       - "scripts/lib/signing-env.mjs"
       - "scripts/lib/release-artifacts.mjs"
       - "scripts/lib/release-version.mjs"
+      - "scripts/lib/release-bump.mjs"
+      - "scripts/lib/release-notes.mjs"
+      - "scripts/lib/set-version.mjs"
   push:
+    branches: [main]
     tags: ["v*"]
 
 concurrency:
@@ -34,18 +40,23 @@ jobs:
       contents: write
     outputs:
       release_id: ${{ steps.draft.outputs.release_id }}
+      version: ${{ steps.tag.outputs.version }}
     steps:
+      # Todos los tags: checkManualTag compara contra los existentes.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
 
-      - name: Toolchain Rust (rust-toolchain.toml)
-        run: rustup show active-toolchain || rustup toolchain install
-
-      - name: Validar tag contra la versión de la app
-        run: node scripts/check-release-tag.mjs "$GITHUB_REF_NAME"
+      - name: Validar el tag manual
+        id: tag
+        run: |
+          set -euo pipefail
+          node scripts/check-release-tag.mjs "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Crear o reutilizar el borrador
         id: draft
@@ -67,20 +78,74 @@ jobs:
             grep '^release_id=' <<<"$choice" >> "$GITHUB_OUTPUT"
           fi
 
+  plan-release:
+    name: Plan de release
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    # Solo git, cargo metadata (no compila ni ejecuta build.rs) y scripts propios.
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Toolchain Rust (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Calcular versión y notas
+        id: plan
+        run: |
+          set -euo pipefail
+          node scripts/release-plan.mjs --sha "$GITHUB_SHA" --notes-out "$RUNNER_TEMP/notas/release-notes.md" >> "$GITHUB_OUTPUT"
+
+      - name: Resumen del plan
+        env:
+          RELEASE: ${{ steps.plan.outputs.release }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Plan de release"
+            echo
+            echo "- release=$RELEASE"
+            echo "- version=$VERSION"
+            echo "- tag=$TAG"
+            echo
+            cat "$RUNNER_TEMP/notas/release-notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notas-release
+          path: ${{ runner.temp }}/notas
+          if-no-files-found: error
+
   build:
     name: Instaladores (${{ matrix.platform }})
-    needs: create-release
-    # create-release se salta en los PR; si falla en un tag, build no corre.
-    if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') }}
+    needs: [create-release, plan-release]
+    # Cada needs se salta según el tipo de ref (create-release en PR y main,
+    # plan-release en tags); si falla uno, build no corre. En main sin release, tampoco.
+    if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') && (needs.plan-release.result == 'success' || needs.plan-release.result == 'skipped') && (github.ref != 'refs/heads/main' || needs.plan-release.outputs.release == 'true') }}
     # build ejecuta código de dependencias (npm ci, build.rs): sin escritura ni token.
     permissions:
       contents: read
     strategy:
       fail-fast: false
-      # En los PR solo Windows: el runner hospedado de macOS se queda en cola (plan 013).
+      # En los PR y en main solo Windows: el runner hospedado de macOS se queda en cola (planes 013 y 016).
       # En los tags v* se construyen las dos plataformas.
       matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"windows-latest","platform":"windows","args":""}]' || '[{"os":"windows-latest","platform":"windows","args":""},{"os":"macos-latest","platform":"macos","args":"--target universal-apple-darwin"}]') }}
+        include: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '[{"os":"windows-latest","platform":"windows","args":""},{"os":"macos-latest","platform":"macos","args":"--target universal-apple-darwin"}]' || '[{"os":"windows-latest","platform":"windows","args":""}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -101,6 +166,14 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # Después de rust-cache: su clave usa el Cargo.lock versionado y no cambia en cada release.
+      - name: Inyectar versión
+        if: ${{ needs.create-release.outputs.version != '' || needs.plan-release.outputs.version != '' }}
+        shell: bash
+        env:
+          VERSION: ${{ needs.create-release.outputs.version || needs.plan-release.outputs.version }}
+        run: node scripts/set-version.mjs "$VERSION"
+
       - name: Dependencias UI
         run: npm ci --prefix ui
 
@@ -111,7 +184,7 @@ jobs:
       # recibe ya filtrados por scripts/signing-env.mjs ($GITHUB_ENV).
       - name: Resolver firma
         id: signing
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push'
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -127,7 +200,7 @@ jobs:
 
       - name: Importar certificado de Windows
         id: windows-cert
-        if: startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'
+        if: github.event_name == 'push' && matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'
         shell: pwsh
         env:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
@@ -222,10 +295,83 @@ jobs:
           path: ${{ runner.temp }}/dist
           if-no-files-found: error
 
+  publish-release:
+    name: Publicar release
+    needs: [plan-release, build]
+    # Sin función de estado GitHub añade success(), que cuenta el create-release saltado (ancestro vía build) y saltaría el job.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan-release.result == 'success' && needs.build.result == 'success' && needs.plan-release.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    # Escribe en la release: no instala dependencias ni compila (issue #156).
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: instaladores-windows
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: notas-release
+          path: notas
+
+      - name: Unir sumas de verificación
+        run: node scripts/release-artifacts.mjs merge dist
+
+      - name: Comprobar los ficheros de la release
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for pattern in "*.msi" "*-setup.exe"; do
+            files=(dist/$pattern)
+            [ "${#files[@]}" -eq 1 ] || { echo "se esperaba un $pattern, hay ${#files[@]}"; exit 1; }
+          done
+          dmgs=(dist/*.dmg)
+          [ "${#dmgs[@]}" -eq 0 ] || { echo "no se esperaba ningún .dmg, hay ${#dmgs[@]}"; exit 1; }
+          [ -f dist/SHA256SUMS.txt ] || { echo "falta dist/SHA256SUMS.txt"; exit 1; }
+          [ -f notas/release-notes.md ] || { echo "falta notas/release-notes.md"; exit 1; }
+
+      # Un run anterior pudo fallar a medias y dejar un borrador; si ya hay una
+      # release publicada con ese tag, pick-draft falla y el job también.
+      - name: Limpiar borrador huérfano
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan-release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          choice="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            | node scripts/check-release-tag.mjs pick-draft "$TAG")"
+          if grep -qx "action=reuse" <<<"$choice"; then
+            id="$(grep '^release_id=' <<<"$choice" | cut -d= -f2)"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          fi
+
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan-release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/*.msi dist/*-setup.exe dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "app-llama $TAG" \
+            --notes-file notas/release-notes.md \
+            --latest
+
   publish-assets:
     name: Subir instaladores y SHA256SUMS
     needs: [create-release, build]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Sin función de estado GitHub añade success(), que cuenta el plan-release saltado (ancestro vía build) y saltaría el job.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.create-release.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

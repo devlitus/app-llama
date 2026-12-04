@@ -77,6 +77,7 @@ Retirada en el plan 002 por decisión del usuario: los agentes pueden modificar 
 - Asunto en español, sin punto final, máximo 72 caracteres. Cuerpo opcional separado por una línea en blanco.
 - **Prohibida cualquier línea de atribución**: trailers `*-by:` (`Co-Authored-By`, `Signed-off-by`…), `Generated with/by`, `noreply@anthropic.com` y 🤖.
 - `fixup!`/`squash!`/`amend!` se permiten en local, pero se integran con `git rebase --autosquash` antes del PR: la CI los rechaza.
+- El tipo decide la release automática al fusionar en `main` (plan 016): `feat` → minor, `fix`/`perf`/`revert` → patch, `!` o `BREAKING CHANGE` → major (minor mientras la versión sea `0.x`); el resto no publica. Detalle en [docs/empaquetado.md](empaquetado.md#versionado-automático).
 - Lo aplica `.githooks/commit-msg` en local y la CI sobre los commits del PR.
 
 ### R10 — Una rama dedicada por feature
