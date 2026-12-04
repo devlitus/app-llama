@@ -429,14 +429,14 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Depende de:** T5, T6
 - **Cubre:** CA7, CA8, CA11
 - **Subtareas:**
-  - [ ] T8.1 `create-release`:
+  - [x] T8.1 `create-release`:
     - checkout con `fetch-depth: 0` y `persist-credentials: false` (necesita todos los tags para `checkManualTag`);
     - se quita el paso de toolchain de Rust (decisión 5);
     - el paso de validación pasa a tener `id: tag` y `node scripts/check-release-tag.mjs "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"`, con `set -euo pipefail`;
     - nueva salida `version: ${{ steps.tag.outputs.version }}`, que consume T6.4;
     - el resto (crear o reutilizar el borrador y el cuerpo) no cambia.
-  - [ ] T8.2 Pasos «Resolver firma» e «Importar certificado de Windows»: `startsWith(github.ref, 'refs/tags/v')` pasa a `github.event_name == 'push'` (decisión 9). La segunda condición conserva `&& matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'`.
-  - [ ] T8.3 `publish-assets` no cambia en T8: su condición `if:` ya se corrigió en T7.4 y el resto del job se mantiene. Los cambios de T8 en `create-release` (salida `version`, sin toolchain) no alteran su `result`, así que la condición de T7.4 sigue siendo válida.
+  - [x] T8.2 Pasos «Resolver firma» e «Importar certificado de Windows»: `startsWith(github.ref, 'refs/tags/v')` pasa a `github.event_name == 'push'` (decisión 9). La segunda condición conserva `&& matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'`.
+  - [x] T8.3 `publish-assets` no cambia en T8: su condición `if:` ya se corrigió en T7.4 y el resto del job se mantiene. Los cambios de T8 en `create-release` (salida `version`, sin toolchain) no alteran su `result`, así que la condición de T7.4 sigue siendo válida.
 - **Tests unitarios:** no aplica (YAML). Comprobaciones estáticas:
   | Comprobación | Entrada | Resultado esperado |
   |---|---|---|

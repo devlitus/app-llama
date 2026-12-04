@@ -171,3 +171,24 @@ estado: abierto
 
 - **reserva-sin-test** — success() implícito saltaba publish-release/publish-assets por ancestros skipped; corregido, ver #193 y #194 (C2 · #193, #194)
 - **skip-transitivo-needs** — success() implicito evalua ancestros transitivos: publish-release se salta en main (#193) y publish-assets en tags desde T6 (#194) (C1 · #193, #194)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | aab2be5257afae7d7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 en release.yml: create-release con fetch-depth 0, salida version y sin Rust; firma en cualquier push.
+- C1 · reviewer · T8 conforme al plan; create-release sin rust ni npm ci, fetch-depth 0 da todos los tags v* y el tag se valida antes del borrador; firma en push sin secretos fuera de los dos pasos; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — publish-assets intacto salvo la condicion de T7.4; npm ci antes de Resolver firma es riesgo heredado del plan 010 aceptado en la decision 9 (C1)
+
+### Errores
+
+- (ninguno)
