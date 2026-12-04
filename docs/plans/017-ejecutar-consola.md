@@ -1,7 +1,7 @@
 # 017 — Ejecutar con la consola primero
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/017-ejecutar-consola
 - **Fase del roadmap:** Fase 5 (Ejecución) de [docs/MVP.md](../MVP.md). Mejora visual posterior al MVP: no cambia la funcionalidad del servidor ni los comandos Tauri.
 
@@ -266,11 +266,12 @@ Fixtures: los de `Run.test.ts` (`MODEL_ID`, `readyEntry()`, `defaultProfile()`, 
 - **Depende de:** T1–T6
 - **Cubre:** CA10, CA11 (parte manual)
 - **Subtareas:**
-  - [ ] T7.1 `npm --prefix ui run tauri build -- --debug --no-bundle`. Con un modelo listo: iniciar, esperar "Listo", copiar el endpoint, filtrar "Solo stderr" y volver a "Todo", subir en la consola (el interruptor se desmarca), reactivar "Seguir al final", limpiar la vista, guardar un perfil con un error de campo y sin él, parar. 0 avisos de CSP en la consola del webview.
-  - [ ] T7.2 Forzar `PortBusy` (otro proceso en el puerto) y usar "Usar puerto N"; con el runtime quitado, ver "Ir a Ajustes".
-  - [ ] T7.3 A 1024 px y 1600 px: consola a altura completa, panel a la derecha, sin scroll horizontal; estrechar hasta apilar: un solo scroll. La barra envuelve sin recortar.
-  - [ ] T7.4 DevTools: botones de la barra, la toolbar, el panel y la banda ≥ 44 px. Con Tab, anillo de foco visible en todos los controles.
-  - [ ] T7.5 El sidebar se ve y se comporta igual que en `main` (texto, ancho, sección activa).
+  - [x] T7.1 `npm --prefix ui run tauri build -- --debug --no-bundle`. Con un modelo listo: iniciar, esperar "Listo", copiar el endpoint, filtrar "Solo stderr" y volver a "Todo", subir en la consola (el interruptor se desmarca), reactivar "Seguir al final", limpiar la vista, guardar un perfil con un error de campo y sin él, parar. 0 avisos de CSP en la consola del webview.
+  - [x] T7.2 Forzar `PortBusy` (otro proceso en el puerto) y usar "Usar puerto N"; con el runtime quitado, ver "Ir a Ajustes".
+  - [x] T7.3 A 1024 px y 1600 px: consola a altura completa, panel a la derecha, sin scroll horizontal; estrechar hasta apilar: un solo scroll. La barra envuelve sin recortar.
+  - [x] T7.4 DevTools: botones de la barra, la toolbar, el panel y la banda ≥ 44 px. Con Tab, anillo de foco visible en todos los controles.
+  - [x] T7.5 El sidebar se ve y se comporta igual que en `main` (texto, ancho, sección activa).
+- **Resultado (2026-12-04):** el usuario verificó T7.1–T7.5 sobre `target/debug/app-llama.exe` (build de 8c0f690): todo correcto, sin avisos de CSP.
 - **Tests unitarios:** no aplica (solo comprobación manual). El gate `node scripts/quality-gate.mjs` debe seguir en verde.
 
 ## Fuera de alcance
