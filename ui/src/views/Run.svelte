@@ -9,7 +9,7 @@
   import type { RuntimeStatus } from "../lib/runtime/types";
   import { profileGet, profileReset, profileSave, serverStart, serverStop } from "../lib/server/api";
   import LogConsole from "../lib/server/LogConsole.svelte";
-  import ProfileForm from "../lib/server/ProfileForm.svelte";
+  import ProfilePanel from "../lib/server/ProfilePanel.svelte";
   import RunBar from "../lib/server/RunBar.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
   import type { FieldError, ModelProfile } from "../lib/server/types";
@@ -156,12 +156,15 @@
   onStop={() => void runCommand(serverStop)}
 />
 
-{#if draft !== null}
-  <ProfileForm bind:draft errors={fieldErrors} busy={profileBusy} onSave={save} onReset={reset} />
-  {#if restartNotice}
-    <p>Los cambios se aplicarán al reiniciar el servidor</p>
-  {/if}
-{/if}
+<ProfilePanel
+  bind:draft
+  modelSelected={modelId !== ""}
+  errors={fieldErrors}
+  busy={profileBusy}
+  {restartNotice}
+  onSave={save}
+  onReset={reset}
+/>
 
 {#if runtimeMissing}
   <p>

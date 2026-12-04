@@ -142,3 +142,57 @@
 .endpoint-url {
   font-family: var(--font-mono);
 }
+
+.run-profile {
+  flex: 0 0 18rem;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+
+.run-profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.run-profile-header h2 {
+  margin: 0;
+}
+
+.run-profile-header button,
+.run-profile button[type="submit"] {
+  min-height: 44px;
+}
+
+.run-profile button[type="submit"] {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.profile-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.profile-row input,
+.profile-row select {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.profile-row .field-error {
+  grid-column: 1 / -1;
+  color: var(--color-danger);
+}
+
+.run-profile-notice {
+  color: var(--color-warning-text);
+}

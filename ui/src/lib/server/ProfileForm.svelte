@@ -8,10 +8,9 @@
     errors: readonly FieldError[];
     busy: boolean;
     onSave: () => void;
-    onReset: () => void;
   }
 
-  let { draft = $bindable(), errors, busy, onSave, onReset }: Props = $props();
+  let { draft = $bindable(), errors, busy, onSave }: Props = $props();
 
   type GpuMode = "Auto" | "All" | "Exact";
   type ThreadsMode = "Auto" | "Exact";
@@ -109,7 +108,7 @@
     {/snippet}
   </Field>
 
-  <Field name="chat_template" label="Plantilla de chat" error={errorFor("chat_template")}>
+  <Field name="chat_template" label="Plantilla" error={errorFor("chat_template")}>
     {#snippet control(attributes)}
       <select
         {...attributes}
@@ -136,6 +135,5 @@
     {/snippet}
   </Field>
 
-  <button type="submit" disabled={busy}>Guardar</button>
-  <button type="button" onclick={onReset} disabled={busy}>Restablecer</button>
+  <button type="submit" class="button-primary" disabled={busy}>Guardar perfil</button>
 </form>

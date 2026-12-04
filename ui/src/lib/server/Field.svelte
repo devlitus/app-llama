@@ -20,7 +20,7 @@
   const errorId = $derived(`${id}-error`);
 </script>
 
-<div class="field">
+<div class="profile-row">
   <label for={id}>{label}</label>
   {@render control({
     id,

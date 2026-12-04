@@ -1,0 +1,36 @@
+<script lang="ts">
+  import ProfileForm from "./ProfileForm.svelte";
+  import type { FieldError, ModelProfile } from "./types";
+
+  interface Props {
+    draft: ModelProfile | null;
+    modelSelected: boolean;
+    errors: readonly FieldError[];
+    busy: boolean;
+    restartNotice: boolean;
+    onSave: () => void;
+    onReset: () => void;
+  }
+
+  let { draft = $bindable(), modelSelected, errors, busy, restartNotice, onSave, onReset }: Props = $props();
+</script>
+
+<aside class="run-profile" aria-labelledby="run-profile-title">
+  <div class="run-profile-header">
+    <h2 id="run-profile-title">Perfil</h2>
+    {#if draft !== null}
+      <button type="button" class="button-secondary" onclick={onReset} disabled={busy}>Restablecer</button>
+    {/if}
+  </div>
+
+  {#if !modelSelected}
+    <p class="empty-state">Elige un modelo para editar su perfil</p>
+  {:else if draft === null}
+    <p class="empty-state">Cargando perfil…</p>
+  {:else}
+    <ProfileForm bind:draft {errors} {busy} {onSave} />
+    {#if restartNotice}
+      <p class="run-profile-notice">Los cambios se aplicarán al reiniciar el servidor</p>
+    {/if}
+  {/if}
+</aside>

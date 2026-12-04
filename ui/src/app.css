@@ -189,23 +189,6 @@ main {
   container: content / inline-size;
 }
 
-.field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.field label {
-  min-width: 10rem;
-}
-
-.field-error {
-  flex-basis: 100%;
-  color: var(--color-danger);
-}
-
 .badge {
   padding: 0.125rem 0.5rem;
   border-radius: 0.75rem;

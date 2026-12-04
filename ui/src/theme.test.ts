@@ -608,3 +608,24 @@ describe("barra superior de Ejecutar", () => {
     expect(ruleBody(appTopLevel, ".error-message")).toContain("white-space: pre-wrap");
   });
 });
+
+describe("panel de perfil de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("perfil_tactil", () => {
+    expect(ruleBody(run.rest, ".run-profile-header button, .run-profile button[type=\"submit\"]")).toContain(
+      "min-height: 44px",
+    );
+  });
+
+  it("filas_de_perfil_en_rejilla", () => {
+    expect(ruleBody(run.rest, ".profile-row")).toContain("display: grid");
+    expect(ruleBody(run.rest, ".profile-row .field-error")).toContain("grid-column: 1 / -1");
+  });
+
+  it("app_css_sin_campos", () => {
+    expect(ruleBody(appTopLevel, ".field")).toBe("");
+    expect(ruleBody(appTopLevel, ".field label")).toBe("");
+    expect(ruleBody(appTopLevel, ".field-error")).toBe("");
+  });
+});

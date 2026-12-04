@@ -76,3 +76,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — contraste de la píldora no probado sobre su fondo color-mix 12 %; solo se prueba tono sobre --color-surface (minor) (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | a5f29f645a6e1a721 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 panel lateral de perfil (ProfilePanel, Field en rejilla, ProfileForm sin Restablecer, CSS y tests)
+- C1 · reviewer · T4 panel lateral de perfil revisado; gate verde, CA8 y CA9/CA10 (panel) cubiertos por tests; solo minors
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — defaultProfile movido a lib/server/test-support.ts; sin cambios en store, api, types ni Rust (C1)
+- **refactor-equivalente** — retirada de .field, .field label y .field-error de app.css verificada por grep en ui/ (solo Field y ProfileForm las usaban) (C1)
+
+### Errores
+
+- **condicion-sin-test** — si profile_get falla, el panel queda en "Cargando perfil…" indefinidamente junto al alert (minor, hueco del plan) (C1)
+- **limitacion-documentada** — con modo número en Capas/Hilos, el input extra cae en la columna de la etiqueta de la rejilla .profile-row (minor, revisar en T7) (C1)

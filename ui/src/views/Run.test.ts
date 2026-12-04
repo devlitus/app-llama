@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryEntry } from "../lib/library/types";
 import { mockTauri, type Routes, settle, type TauriMock } from "../lib/library/test-support";
+import { defaultProfile } from "../lib/server/test-support";
 import type { ActiveRuntime } from "../lib/runtime/types";
 import type { FieldError, LogLine, LogsDto, ModelProfile, ServerState } from "../lib/server/types";
 import Run from "./Run.svelte";
@@ -32,21 +33,6 @@ function readyEntry(overrides: Partial<LibraryEntry> = {}): LibraryEntry {
     shards: 1,
     summary: null,
     status: "Ready",
-    ...overrides,
-  };
-}
-
-function defaultProfile(overrides: Partial<ModelProfile> = {}): ModelProfile {
-  return {
-    ctx_size: 8192,
-    n_gpu_layers: "Auto",
-    threads: null,
-    batch_size: 2048,
-    port: 8080,
-    flash_attn: "Auto",
-    chat_template: null,
-    temperature: 0.8,
-    top_p: 0.95,
     ...overrides,
   };
 }
@@ -93,6 +79,14 @@ const startButton = () => screen.getByRole("button", { name: "Iniciar" });
 const stopButton = () => screen.getByRole("button", { name: "Parar" });
 
 describe("Ejecutar: perfil", () => {
+  it("vista_sin_modelo_muestra_panel_vacio", async () => {
+    const tauri = mount();
+    await screen.findByRole("option", { name: "mistral-7b-Q4_K_M" });
+
+    expect(screen.getByText("Elige un modelo para editar su perfil")).toBeInTheDocument();
+    expect(tauri.callsTo("profile_get")).toHaveLength(0);
+  });
+
   it("formulario_muestra_defectos", async () => {
     mount();
     await chooseModel();
@@ -103,7 +97,7 @@ describe("Ejecutar: perfil", () => {
     expect(screen.getByLabelText("Lote")).toHaveValue(2048);
     expect(screen.getByLabelText("Puerto")).toHaveValue(8080);
     expect(screen.getByLabelText("Flash attention")).toHaveDisplayValue("auto");
-    expect(screen.getByLabelText("Plantilla de chat")).toHaveDisplayValue("La del modelo");
+    expect(screen.getByLabelText("Plantilla")).toHaveDisplayValue("La del modelo");
     expect(screen.getByLabelText("Temperatura")).toHaveValue(0.8);
     expect(screen.getByLabelText("Top-p")).toHaveValue(0.95);
     expect(screen.queryByLabelText("Número de capas")).not.toBeInTheDocument();
@@ -125,7 +119,7 @@ describe("Ejecutar: perfil", () => {
     expect(screen.getByLabelText("Hilos")).toHaveDisplayValue("número");
     expect(screen.getByLabelText("Número de hilos")).toHaveValue(6);
     expect(screen.getByLabelText("Flash attention")).toHaveDisplayValue("on");
-    expect(screen.getByLabelText("Plantilla de chat")).toHaveDisplayValue("llama3");
+    expect(screen.getByLabelText("Plantilla")).toHaveDisplayValue("llama3");
   });
 
   it("formulario_muestra_error_de_campo", async () => {
@@ -133,7 +127,7 @@ describe("Ejecutar: perfil", () => {
     mount({ overrides: { profile_save: () => errors } });
     await chooseModel();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
     await settle();
 
     expect(screen.getByLabelText("Top-p")).toHaveAccessibleDescription("top_p debe estar entre 0 y 1");
@@ -149,9 +143,9 @@ describe("Ejecutar: perfil", () => {
     await fireEvent.change(screen.getByLabelText("Hilos"), { target: { value: "Exact" } });
     await fireEvent.input(screen.getByLabelText("Número de hilos"), { target: { value: "4" } });
     await fireEvent.change(screen.getByLabelText("Flash attention"), { target: { value: "On" } });
-    await fireEvent.change(screen.getByLabelText("Plantilla de chat"), { target: { value: "chatml" } });
+    await fireEvent.change(screen.getByLabelText("Plantilla"), { target: { value: "chatml" } });
 
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
     await settle();
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -176,9 +170,9 @@ describe("Ejecutar: perfil", () => {
     await chooseModel();
     await fireEvent.change(screen.getByLabelText("Capas en GPU"), { target: { value: "All" } });
     await fireEvent.change(screen.getByLabelText("Hilos"), { target: { value: "Auto" } });
-    await fireEvent.change(screen.getByLabelText("Plantilla de chat"), { target: { value: "" } });
+    await fireEvent.change(screen.getByLabelText("Plantilla"), { target: { value: "" } });
 
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
     await settle();
 
     expect(tauri.callsTo("profile_save")[0].args).toEqual({
@@ -191,7 +185,7 @@ describe("Ejecutar: perfil", () => {
     mount({ state: { Ready: { port: 8080 } }, overrides: { profile_save: () => [] } });
     await chooseModel();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
 
     expect(await screen.findByText("Los cambios se aplicarán al reiniciar el servidor")).toBeInTheDocument();
   });
@@ -203,7 +197,7 @@ describe("Ejecutar: perfil", () => {
     });
     await chooseModel();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
     await settle();
 
     expect(screen.queryByText(/Los cambios se aplicarán/)).not.toBeInTheDocument();
@@ -215,7 +209,7 @@ describe("Ejecutar: perfil", () => {
     });
     await chooseModel();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Error de acceso al disco");
   });
@@ -233,7 +227,7 @@ describe("Ejecutar: perfil", () => {
       },
     });
     await chooseModel();
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
     await settle();
     expect(screen.getByLabelText("Top-p")).toHaveAccessibleDescription("top_p debe estar entre 0 y 1");
 
@@ -475,7 +469,7 @@ describe("Ejecutar: endpoint y errores", () => {
     });
     await chooseModel();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
 
     expect(await screen.findByText("Error de acceso al disco")).toBeInTheDocument();
     expect(screen.getByText("llama-server terminó con el código 1")).toBeInTheDocument();

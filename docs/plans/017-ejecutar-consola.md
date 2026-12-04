@@ -190,10 +190,10 @@ Fixtures: los de `Run.test.ts` (`MODEL_ID`, `readyEntry()`, `defaultProfile()`, 
 - **Depende de:** T3
 - **Cubre:** CA8, CA9 (panel), CA10 (panel)
 - **Subtareas:**
-  - [ ] T4.1 `ProfilePanel` (D7) con estados vacío, cargando y formulario.
-  - [ ] T4.2 `ProfileForm` sin "Restablecer" ni `onReset`; "Guardar perfil"; etiqueta "Plantilla". `Field` con `div.profile-row`.
-  - [ ] T4.3 CSS `.run-profile`, `.run-profile-header` (+ 44 px), `.profile-row` (rejilla `grid-template-columns: minmax(0, 7rem) minmax(0, 1fr)`; `.field-error` con `grid-column: 1 / -1`), controles al 100 % del ancho de su celda, `.run-profile-notice` (`--color-warning-text`), submit a 44 px. Quitar `.field*` de `app.css`.
-  - [ ] T4.4 Adaptar `Run.test.ts` (ver tabla).
+  - [x] T4.1 `ProfilePanel` (D7) con estados vacío, cargando y formulario.
+  - [x] T4.2 `ProfileForm` sin "Restablecer" ni `onReset`; "Guardar perfil"; etiqueta "Plantilla". `Field` con `div.profile-row`.
+  - [x] T4.3 CSS `.run-profile`, `.run-profile-header` (+ 44 px), `.profile-row` (rejilla `grid-template-columns: minmax(0, 7rem) minmax(0, 1fr)`; `.field-error` con `grid-column: 1 / -1`), controles al 100 % del ancho de su celda, `.run-profile-notice` (`--color-warning-text`), submit a 44 px. Quitar `.field*` de `app.css`.
+  - [x] T4.4 Adaptar `Run.test.ts` (ver tabla).
 - **Tests unitarios** (`ProfilePanel.test.ts`; `defaultProfile()` copiado o movido a un helper compartido en `ui/src/lib/server/test-support.ts`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
