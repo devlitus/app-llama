@@ -36,6 +36,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - **Releases inmutables** (opcionales por repo): una vez publicada, el tag y los ficheros no se pueden cambiar. Se recomienda crear un borrador, adjuntar los ficheros y luego publicar (<https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases>). `gh release create` ya sigue ese orden.
 - **Cuerpo de una release**: la API rechaza más de 125 000 caracteres («body is too long (maximum is 125000 characters)»). No está en la doc oficial; lo confirman issues de herramientas que truncan las notas, como release-it#965 e intuit/auto#2418.
 - `actions/checkout` con `fetch-depth: 0` trae todo el historial y todos los tags.
+- **`success()` implícito en `if:` de job** (añadido en la revisión de T7, ciclo 1; issues #193 y #194): si la condición de un job no incluye una función de estado (`success()`, `always()`, `cancelled()`, `failure()`), GitHub antepone `success()`, y un job con un `needs` `skipped` se salta aunque su condición sea verdadera (<https://github.com/actions/runner/issues/491>). Según el reviewer, ese `success()` mira también los ancestros indirectos. Este workflow tiene siempre un ancestro `skipped` (`create-release` en PR y `main`; `plan-release` en tags), así que **todo job con `needs` debe empezar por `!cancelled()` y comprobar explícitamente `needs.<job>.result == 'success'`** de los jobs de los que depende. Así el resultado no depende de cómo trate GitHub a los ancestros indirectos.
 
 ### Decisiones de diseño
 
@@ -84,7 +85,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 6. **Tag manual `v*`: se conserva el flujo actual (borrador, Windows y macOS) con un solo cambio de validación.**
    - Hoy el tag tiene que coincidir con Cargo. Con la decisión 1, Cargo se queda en `0.1.0`, así que la regla pasa a ser: el tag cumple `checkReleaseVersion` y es **estrictamente mayor** que cualquier otro tag `v*` válido del repo (`checkManualTag`).
    - El build inyecta la versión del tag igual que en `main`. Sigue saliendo un borrador que publica una persona, como en el plan 010.
-   - Es la opción más simple: no hay disparador nuevo, `publish-assets` no cambia y es la única vía para el `.dmg`.
+   - Es la opción más simple: no hay disparador nuevo, `publish-assets` solo cambia su condición `if:` (T7.4, para que no se salte al depender `build` de `plan-release`) y es la única vía para el `.dmg`.
    - Sirve para lo que la automática no hace: macOS y saltos decididos a mano (`v1.0.0`).
    - La siguiente release automática parte del tag manual si es alcanzable desde `main`, porque se toma el mayor tag alcanzable.
    - Alternativa descartada: `workflow_dispatch` que añada el `.dmg` a una release ya publicada. Es más trabajo y choca con las releases inmutables. Ver Preguntas abiertas.
@@ -126,7 +127,8 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
   - `plan-release` y `build` declaran `contents: read` y su checkout lleva `persist-credentials: false`;
   - `publish-release` no contiene `npm ci`, `rustup` ni `cargo`;
   - `rg -n "releaseId|GITHUB_TOKEN" .github/workflows/release.yml` no devuelve líneas dentro de `build`;
-  - todas las líneas `secrets.(APPLE|WINDOWS)` están en pasos con `if: github.event_name == 'push'`.
+  - todas las líneas `secrets.(APPLE|WINDOWS)` están en pasos con `if: github.event_name == 'push'`;
+  - el `if:` de cada job con `needs` (`build`, `publish-release`, `publish-assets`) empieza por `!cancelled()` y comprueba `needs.<job>.result` de forma explícita.
 - **CA9** — Dado `release.yml`, cuando se extraen los literales de la matriz, entonces la rama de `startsWith(github.ref, 'refs/tags/v')` es la matriz completa (Windows y macOS), la otra es solo Windows, y `macos-latest` aparece en una sola línea.
 - **CA10** — Dada la PR de esta rama (toca `release.yml`), cuando corre `Release`, entonces:
   - `plan-release` termina en verde y su resumen muestra `release=true`, `version=0.1.0`, `tag=v0.1.0` y las notas;
@@ -375,27 +377,40 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
   | `macos_una_linea` | `rg -c "macos-latest" .github/workflows/release.yml` | `1` |
   | `push_main` | `rg -n "branches: \[main\]" .github/workflows/release.yml` | una línea dentro de `on.push` |
   | `plan_solo_lectura` | bloque `plan-release` | `contents: read`, `fetch-depth: 0`, `persist-credentials: false`; sin `npm ci` |
-  | `version_por_env` | `rg -n "set-version.mjs" .github/workflows/release.yml` | una línea, `node scripts/set-version.mjs "$VERSION"` |
+  | `version_por_env` | `rg -n 'set-version.mjs "\$VERSION"' .github/workflows/release.yml` | una línea, `run: node scripts/set-version.mjs "$VERSION"` (las otras dos apariciones de `set-version.mjs` son las rutas de `pull_request.paths` que exige T6.1; corregido en la revisión de T7, issue #192) |
   | `gate_verde` | `node scripts/quality-gate.mjs` | código 0 |
 
 ### T7 — Workflow: job `publish-release` en `main` (developer)
 - **Ficheros/módulos:** `.github/workflows/release.yml`
 - **Depende de:** T6
-- **Cubre:** CA8, CA12
+- **Cubre:** CA8, CA11 (condición de `publish-assets`), CA12
 - **Subtareas:**
-  - [ ] T7.1 Job `publish-release` («Publicar release»):
+  - [x] T7.1 Job `publish-release` («Publicar release»):
     - `needs: [plan-release, build]`;
-    - `if: ${{ github.ref == 'refs/heads/main' && needs.plan-release.outputs.release == 'true' }}` (sin función de estado: implica `success()`, así que si `build` falla o se cancela, no corre);
+    - `if:` exacto, en una sola línea (corregido en la revisión de T7, issue #193):
+      ```yaml
+          if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan-release.result == 'success' && needs.build.result == 'success' && needs.plan-release.outputs.release == 'true' }}
+      ```
+      Motivo: sin función de estado GitHub antepone `success()`, y en `main` `create-release` sale `skipped` y es ancestro a través de `build`, así que el job se saltaría y el run acabaría en verde sin publicar (ver «Comportamiento de GitHub verificado»). Con `!cancelled()` y los dos `result == 'success'` explícitos, el job no corre si `build` (cualquier plataforma de la matriz) o `plan-release` fallan, se cancelan o se saltan;
+    - el comentario de encima del `if:` explica esa razón; se elimina el actual («Sin función de estado: implica success()…»), que es incorrecto;
     - `runs-on: ubuntu-latest`, `permissions: contents: write`;
     - checkout con `persist-credentials: false` (solo para `scripts/`), `setup-node@v4`. **Sin** `npm ci`, toolchain de Rust ni `cargo`.
-  - [ ] T7.2 Pasos:
+  - [x] T7.2 Pasos:
     1. `actions/download-artifact@v4` de `instaladores-windows` a `dist/` y de `notas-release` a `notas/`.
     2. `node scripts/release-artifacts.mjs merge dist`.
     3. Comprobar que en `dist/` hay exactamente un `*.msi`, un `*-setup.exe`, **ningún** `*.dmg` y `SHA256SUMS.txt` (mismo estilo `bash` que `publish-assets`).
     4. «Limpiar borrador huérfano»: `gh api "repos/$GITHUB_REPOSITORY/releases" --paginate | node scripts/check-release-tag.mjs pick-draft "$TAG"`. Si devuelve `action=reuse`, se borra con `gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/<id>"`. Si hay una release publicada con ese tag, `pick-draft` falla y el job también.
     5. «Publicar»: `gh release create "$TAG" dist/*.msi dist/*-setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "app-llama $TAG" --notes-file notas/release-notes.md --latest`.
     - `TAG` llega por `env: TAG: ${{ needs.plan-release.outputs.tag }}` y `GH_TOKEN: ${{ github.token }}`, solo en los pasos 4 y 5.
-  - [ ] T7.3 El job no añade `--draft`: la release automática se publica (decisión del usuario 2). `publish-assets` (tags) **no cambia** y sigue sin publicar.
+  - [x] T7.3 El job no añade `--draft`: la release automática se publica (decisión del usuario 2). `publish-assets` (tags) sigue sin publicar: solo cambia su condición (T7.4).
+  - [x] T7.4 Condición de `publish-assets` (corrige una regresión de T6, issue #194). Desde T6.3 `build` depende de `plan-release`, que en un tag `v*` sale `skipped`; con el `if: startsWith(github.ref, 'refs/tags/v')` actual (sin función de estado) `publish-assets` se saltaría y el borrador quedaría sin ficheros. Se va en T7 y no en T8 porque es el mismo patrón y el mismo fichero, y así ningún commit posterior a T7 deja roto el camino del tag:
+    - `if:` exacto, en una sola línea:
+      ```yaml
+          if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.create-release.result == 'success' && needs.build.result == 'success' }}
+      ```
+    - un comentario de una línea encima, con el mismo motivo que en T7.1;
+    - `needs`, permisos y pasos de `publish-assets` **no cambian**.
+  - [x] T7.5 Revisión de las demás condiciones de job: `create-release` y `plan-release` no tienen `needs` y no cambian; `build` ya usa `!cancelled()` con los dos `result` explícitos (T6.3) y no cambia.
 - **Tests unitarios:** no aplica (YAML; la lógica está en `pickDraftRelease` (plan 010), `formatSha256Sums` (plan 010) y T2–T3). Comprobaciones estáticas:
   | Comprobación | Entrada | Resultado esperado |
   |---|---|---|
@@ -404,6 +419,9 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
   | `publica_sin_draft` | `rg -n "gh release create" .github/workflows/release.yml` | una línea, con `--target "$GITHUB_SHA"` y `--latest`, sin `--draft` |
   | `sin_dmg_en_main` | bloque `publish-release` | el bucle de comprobación exige 0 `*.dmg` |
   | `build_sin_token` | `rg -n "releaseId\|GITHUB_TOKEN\|GH_TOKEN" .github/workflows/release.yml` | ninguna línea dentro de `build` |
+  | `publish_release_condicion` | línea `if:` del bloque `publish-release` | contiene `!cancelled()`, `github.ref == 'refs/heads/main'`, `needs.plan-release.result == 'success'`, `needs.build.result == 'success'` y `needs.plan-release.outputs.release == 'true'` |
+  | `publish_assets_condicion` | línea `if:` del bloque `publish-assets` | contiene `!cancelled()`, `startsWith(github.ref, 'refs/tags/v')`, `needs.create-release.result == 'success'` y `needs.build.result == 'success'` |
+  | `jobs_con_needs_sin_success_implicito` | `rg -n "^    if:" .github/workflows/release.yml` | 5 líneas (una por job); las de `build`, `publish-release` y `publish-assets` contienen `!cancelled()`; las de `create-release` y `plan-release` no tienen `needs` |
   | `gate_verde` | `node scripts/quality-gate.mjs` | código 0 |
 
 ### T8 — Workflow: camino del tag manual y firma en `push` (developer)
@@ -418,7 +436,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
     - nueva salida `version: ${{ steps.tag.outputs.version }}`, que consume T6.4;
     - el resto (crear o reutilizar el borrador y el cuerpo) no cambia.
   - [ ] T8.2 Pasos «Resolver firma» e «Importar certificado de Windows»: `startsWith(github.ref, 'refs/tags/v')` pasa a `github.event_name == 'push'` (decisión 9). La segunda condición conserva `&& matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'`.
-  - [ ] T8.3 `publish-assets` no cambia.
+  - [ ] T8.3 `publish-assets` no cambia en T8: su condición `if:` ya se corrigió en T7.4 y el resto del job se mantiene. Los cambios de T8 en `create-release` (salida `version`, sin toolchain) no alteran su `result`, así que la condición de T7.4 sigue siendo válida.
 - **Tests unitarios:** no aplica (YAML). Comprobaciones estáticas:
   | Comprobación | Entrada | Resultado esperado |
   |---|---|---|
@@ -426,7 +444,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
   | `sin_condicion_de_tag_en_firma` | `rg -n "if: startsWith\(github.ref, 'refs/tags/v'\) && matrix" .github/workflows/release.yml` | ninguna línea |
   | `create_release_sin_rust` | bloque `create-release` | no contiene `rustup` |
   | `create_release_salida_version` | bloque `create-release` | `outputs` contiene `version:` y el checkout `fetch-depth: 0` |
-  | `publish_assets_sin_cambios` | `git diff main -- .github/workflows/release.yml` | ningún hunk dentro de `publish-assets` |
+  | `publish_assets_solo_condicion` | `git diff main -- .github/workflows/release.yml` | dentro de `publish-assets` solo cambian la línea `if:` de T7.4 y su comentario; `needs`, `permissions` y pasos, idénticos a `main` |
   | `gate_verde` | `node scripts/quality-gate.mjs` | código 0 |
 
 ### T9 — Documentación (developer)
@@ -445,6 +463,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
     - el tag manual sirve para el `.dmg` o para un salto a mano, debe ser mayor que todos los tags y produce un borrador que se publica a mano;
     - se elimina el paso «subir la versión en `Cargo.toml` por PR».
   - [ ] T9.4 «Relanzar un run», para el camino de `main`:
+    - se relanza siempre con **«Re-run all jobs»** y **no** con «Re-run failed jobs». Con «all jobs», `plan-release` vuelve a calcular, ve el tag si ya se creó y sale `release=false` (decisión 4). Con «failed jobs» se reutilizan las salidas antiguas de `plan-release` (`release=true` y el mismo tag) y `publish-release` intentaría publicar otra vez sobre una release que puede existir ya;
     - *Re-run all jobs* es seguro (rango vacío si ya publicó; si falló a medias, borra el borrador huérfano);
     - qué significa el error «no supera el tag existente».
     - Se mantienen las instrucciones del tag manual.
@@ -469,7 +488,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 - Un `workflow_dispatch` que añada el `.dmg` a una release ya publicada (ver Preguntas abiertas).
 - Versiones prerelease (`-beta.N`), CHANGELOG versionado en el repo y auto-update de la app (MVP §6).
 - Publicar automáticamente el borrador de un tag manual: lo sigue publicando una persona.
-- Cambiar `ci.yml`, `publish-assets`, la firma en sí (`signing-env.mjs`) o las verificaciones de macOS.
+- Cambiar `ci.yml`, `publish-assets` (salvo su condición `if:`, T7.4), la firma en sí (`signing-env.mjs`) o las verificaciones de macOS.
 - Activar las releases inmutables o reglas de protección de tags en el repo. Es configuración de GitHub del usuario; el flujo es compatible con ellas (decisión 8).
 - Releases de PR de forks: `push` a `main` solo ocurre tras un merge.
 - Reutilizar la regex de `.githooks/commit-msg.mjs`: no exporta nada, y unificarla sería un refactor aparte.
@@ -491,6 +510,7 @@ Cada merge a `main` que traiga cambios visibles para el usuario (`feat`, `fix`, 
 | El minor llega a 255 en `0.x` (límite de MSI) | `applyBump` falla con el mensaje de `checkReleaseVersion` sin publicar nada (`bump_excede_msi`). Pasar a `1.0.0` con tag manual lo resuelve |
 | El camino del tag manual cambia (validación, inyección, firma) y no se prueba en la PR | T10.3 opcional con `v0.0.1`. Si no se hace, comprobaciones estáticas de T8; el siguiente tag manual lo ejercitará |
 | La verificación del camino de `main` solo es posible tras el merge | Dry-run real en la PR (CA10: cálculo, notas e instalador con la versión). CA12 tras el merge, con issue y plan de fix si falla (T10.4) |
+| Un job con `needs` se salta en silencio por el `success()` implícito (un ancestro, directo o indirecto, sale `skipped` según el tipo de ref) y el run acaba en verde sin publicar | Todo job con `needs` empieza por `!cancelled()` y comprueba `needs.<job>.result == 'success'` explícitamente (T6.3, T7.1, T7.4). Comprobaciones `publish_release_condicion`, `publish_assets_condicion` y `jobs_con_needs_sin_success_implicito`. CA12 (publicada) y CA11 (borrador con cuatro ficheros) lo verifican en vivo |
 | Firmar en `main` amplía el uso de los secretos | En `main` solo se entra por PR revisada con CI. Exposición equivalente a la de los tags (decisión 9). Sin certificados en el MVP, nada cambia |
 
 ## Preguntas abiertas

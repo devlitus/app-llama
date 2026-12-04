@@ -290,10 +290,83 @@ jobs:
           path: ${{ runner.temp }}/dist
           if-no-files-found: error
 
+  publish-release:
+    name: Publicar release
+    needs: [plan-release, build]
+    # Sin función de estado GitHub añade success(), que cuenta el create-release saltado (ancestro vía build) y saltaría el job.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan-release.result == 'success' && needs.build.result == 'success' && needs.plan-release.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    # Escribe en la release: no instala dependencias ni compila (issue #156).
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: instaladores-windows
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: notas-release
+          path: notas
+
+      - name: Unir sumas de verificación
+        run: node scripts/release-artifacts.mjs merge dist
+
+      - name: Comprobar los ficheros de la release
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for pattern in "*.msi" "*-setup.exe"; do
+            files=(dist/$pattern)
+            [ "${#files[@]}" -eq 1 ] || { echo "se esperaba un $pattern, hay ${#files[@]}"; exit 1; }
+          done
+          dmgs=(dist/*.dmg)
+          [ "${#dmgs[@]}" -eq 0 ] || { echo "no se esperaba ningún .dmg, hay ${#dmgs[@]}"; exit 1; }
+          [ -f dist/SHA256SUMS.txt ] || { echo "falta dist/SHA256SUMS.txt"; exit 1; }
+          [ -f notas/release-notes.md ] || { echo "falta notas/release-notes.md"; exit 1; }
+
+      # Un run anterior pudo fallar a medias y dejar un borrador; si ya hay una
+      # release publicada con ese tag, pick-draft falla y el job también.
+      - name: Limpiar borrador huérfano
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan-release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          choice="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            | node scripts/check-release-tag.mjs pick-draft "$TAG")"
+          if grep -qx "action=reuse" <<<"$choice"; then
+            id="$(grep '^release_id=' <<<"$choice" | cut -d= -f2)"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          fi
+
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan-release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/*.msi dist/*-setup.exe dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "app-llama $TAG" \
+            --notes-file notas/release-notes.md \
+            --latest
+
   publish-assets:
     name: Subir instaladores y SHA256SUMS
     needs: [create-release, build]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Sin función de estado GitHub añade success(), que cuenta el plan-release saltado (ancestro vía build) y saltaría el job.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.create-release.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

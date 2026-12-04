@@ -144,3 +144,30 @@ estado: abierto
 ### Errores
 
 - **reserva-sin-test** — plan-release fallaba con ENOENT al no existir la carpeta de notas en runner limpio (#191). (C1, C2 · #191)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | ab8d5f80d1aaff752 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-04 | 1 | a574e6d231cd8c88e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 job publish-release en main (descarga artefactos, merge, comprobación sin dmg, limpia borrador huérfano, gh release create --latest sin draft).
+- C1 · reviewer · publish-release correcto en pasos, permisos y artefactos, pero su if sin funcion de estado lo salta en main por create-release skipped como ancestro transitivo
+- C2 · developer · T7 ciclo 2: if de publish-release y publish-assets con !cancelled() y result explícitos (#193, #194)
+- C2 · reviewer · ciclo 2 de T7: if de publish-release y publish-assets con !cancelled() y result explícitos; #193, #194 y #192 cerrados
+
+### Decisiones
+
+- **condicion-sin-test** — condiciones de job verificadas por análisis de escenarios (PR, main con y sin release, tag) y comprobaciones estáticas; validación en vivo queda para CA11/CA12 (C2)
+- **fuera-de-alcance-respetado** — Solo release.yml; sin lógica nueva testeable, validado con PyYAML y comprobaciones estáticas. (C1)
+- **limitacion-documentada** — pick-draft falla si la release ya esta publicada: solo alcanzable con Re-run failed jobs; Re-run all da release=false; falla seguro y coincide con T7.2.4 (C1)
+
+### Errores
+
+- **reserva-sin-test** — success() implícito saltaba publish-release/publish-assets por ancestros skipped; corregido, ver #193 y #194 (C2 · #193, #194)
+- **skip-transitivo-needs** — success() implicito evalua ancestros transitivos: publish-release se salta en main (#193) y publish-assets en tags desde T6 (#194) (C1 · #193, #194)
