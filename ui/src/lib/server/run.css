@@ -143,6 +143,31 @@
   font-family: var(--font-mono);
 }
 
+.run-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+  border-radius: var(--radius-md);
+}
+
+.run-alert .error-message {
+  margin: 0;
+}
+
+.run-alert button {
+  min-height: 44px;
+}
+
+.run-notice {
+  margin: 0;
+  color: var(--color-warning-text);
+}
+
 .run-profile {
   flex: 0 0 18rem;
   box-sizing: border-box;

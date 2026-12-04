@@ -609,6 +609,25 @@ describe("barra superior de Ejecutar", () => {
   });
 });
 
+describe("bandas de Ejecutar", () => {
+  const run = containerBlock(runCss);
+
+  it("contraste_banda_de_ejecutar", () => {
+    const background =
+      /background:\s*color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-surface\)\)/.exec(
+        ruleBody(run.rest, ".run-alert"),
+      );
+    expect(background).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
+    expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["color-text"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("banda_tactil", () => {
+    expect(ruleBody(run.rest, ".run-alert button")).toContain("min-height: 44px");
+  });
+});
+
 describe("panel de perfil de Ejecutar", () => {
   const run = containerBlock(runCss);
 

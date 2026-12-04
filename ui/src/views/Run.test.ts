@@ -524,6 +524,16 @@ describe("Ejecutar: endpoint y errores", () => {
 
     expect(screen.queryByRole("button", { name: /Usar puerto/ })).not.toBeInTheDocument();
   });
+
+  it("banda_entre_barra_y_cuerpo", async () => {
+    mount({ state: { Error: { kind: "Exited", message: "x", suggested_port: null } } });
+    const alert = await screen.findByRole("alert");
+
+    const bar = document.querySelector("header.run-bar");
+    const console = screen.getByRole("region", { name: "Consola del servidor" });
+    expect(bar?.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(alert.compareDocumentPosition(console)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });
 
 describe("Ejecutar: consola", () => {

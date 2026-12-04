@@ -219,8 +219,8 @@ Fixtures: los de `Run.test.ts` (`MODEL_ID`, `readyEntry()`, `defaultProfile()`, 
 - **Depende de:** T1, T4
 - **Cubre:** CA3 (errores), CA4, CA10 (bandas)
 - **Subtareas:**
-  - [ ] T5.1 `RunNotices` (D5) y su uso en `Run.svelte` justo después de `RunBar`.
-  - [ ] T5.2 CSS `.run-alert` (fondo `color-mix` 10 %, borde `--color-danger` mezclado, `--radius-md`, padding `--space-3`, fila envolvente), `.run-alert button` 44 px, `.run-notice` (`--color-warning-text`).
+  - [x] T5.1 `RunNotices` (D5) y su uso en `Run.svelte` justo después de `RunBar`.
+  - [x] T5.2 CSS `.run-alert` (fondo `color-mix` 10 %, borde `--color-danger` mezclado, `--radius-md`, padding `--space-3`, fila envolvente), `.run-alert button` 44 px, `.run-notice` (`--color-warning-text`).
 - **Tests unitarios** (`RunNotices.test.ts`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

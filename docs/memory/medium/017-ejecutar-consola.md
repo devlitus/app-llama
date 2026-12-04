@@ -99,3 +99,25 @@ estado: abierto
 
 - **condicion-sin-test** — si profile_get falla, el panel queda en "Cargando perfil…" indefinidamente junto al alert (minor, hueco del plan) (C1)
 - **limitacion-documentada** — con modo número en Capas/Hilos, el input extra cae en la columna de la etiqueta de la rejilla .profile-row (minor, revisar en T7) (C1)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-04 | 1 | ac6f35095b54b160c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 RunNotices con bandas de error, aviso de runtime y puerto sugerido, CSS .run-alert/.run-notice y uso en Run.svelte
+- C1 · reviewer · T5 RunNotices revisado; gate verde, CA4/CA3/CA10 de bandas cubiertos, solo menores
+
+### Decisiones
+
+- **aserto-por-identidad** — tests de RunNotices discriminan (orden de alertas, clase, disabled, 0 alert en aviso de runtime); contraste lee el porcentaje real del CSS (C1)
+- **refactor-equivalente** — Run.svelte delega en serverFailureOf/suggestedPortFor sin cambiar textos ni roles; orden de bandas segun D5 (C1)
+
+### Errores
+
+- **aserto-debil** — banda_entre_barra_y_cuerpo no distingue la posicion previa (alerta tras el panel de perfil): falta comprobar que precede al complementary Perfil (C1)
