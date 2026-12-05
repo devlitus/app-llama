@@ -6,7 +6,16 @@ import type { Msg } from "./state";
 afterEach(cleanup);
 
 function msg(overrides: Partial<Msg>): Msg {
-  return { id: "0-assistant", role: "assistant", content: "", reasoning: "", state: "complete", ...overrides };
+  return {
+    id: "0-assistant",
+    role: "assistant",
+    content: "",
+    reasoning: "",
+    state: "complete",
+    timings: null,
+    finishReason: null,
+    ...overrides,
+  };
 }
 
 function article(container: HTMLElement): HTMLElement {
@@ -67,5 +76,38 @@ describe("MessageBubble", () => {
     render(MessageBubble, { msg: msg({ state, content: "a" }), onRetry: vi.fn(), retryDisabled: false });
 
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+  });
+
+  const TIMINGS = { prompt_n: 1000, cache_n: 200, predicted_n: 412, predicted_ms: 10842 };
+
+  it("burbuja_muestra_metricas", () => {
+    const { container } = render(MessageBubble, { msg: msg({ content: "a", timings: TIMINGS }) });
+
+    const metrics = container.querySelector("p.message-metrics");
+    expect(metrics?.textContent).toBe("412 tok · 38 tok/s · 10,8 s");
+  });
+
+  it.each([
+    ["complete", null],
+    ["streaming", TIMINGS],
+    ["stopped", TIMINGS],
+    ["interrupted", TIMINGS],
+  ] as const)("burbuja_sin_metricas (%s)", (state, timings) => {
+    const { container } = render(MessageBubble, { msg: msg({ state, content: "a", error: "X", timings }) });
+
+    expect(container.querySelector(".message-metrics")).toBeNull();
+  });
+
+  it("burbuja_limite_de_tokens", () => {
+    const { container, rerender } = render(MessageBubble, {
+      msg: msg({ content: "a", finishReason: "length" }),
+    });
+    expect(container.querySelector("div.message-status > span.badge.message-badge")?.textContent).toBe(
+      "Límite de tokens",
+    );
+
+    rerender({ msg: msg({ content: "a", finishReason: "stop" }) });
+
+    expect(screen.queryByText("Límite de tokens")).toBeNull();
   });
 });

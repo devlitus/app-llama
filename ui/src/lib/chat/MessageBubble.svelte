@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatMetrics } from "./format";
   import { renderMarkdown } from "./markdown";
   import type { Msg } from "./state";
 
@@ -12,8 +13,16 @@
 
   const STATE_LABELS = { stopped: "Detenido", interrupted: "Interrumpido" } as const;
 
-  const stateLabel = $derived(
-    msg.state === "stopped" || msg.state === "interrupted" ? STATE_LABELS[msg.state] : null,
+  const LENGTH_LIMIT_LABEL = "Límite de tokens";
+
+  const stateLabel = $derived.by(() => {
+    if (msg.state === "stopped" || msg.state === "interrupted") return STATE_LABELS[msg.state];
+    if (msg.state === "complete" && msg.finishReason === "length") return LENGTH_LIMIT_LABEL;
+    return null;
+  });
+
+  const metrics = $derived(
+    msg.state === "complete" && msg.timings !== null ? formatMetrics(msg.timings) : null,
   );
 </script>
 
@@ -41,6 +50,9 @@
           Reintentar
         </button>
       {/if}
+    {/if}
+    {#if metrics !== null}
+      <p class="message-metrics">{metrics}</p>
     {/if}
   {/if}
 </article>

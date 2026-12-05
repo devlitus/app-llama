@@ -142,3 +142,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a56f0e5fe0e834715 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 métricas por mensaje (formatMetrics, Msg.timings/finishReason) e insignia "Límite de tokens" en la burbuja.
+- C1 · reviewer · T7 aprobada; formatMetrics cumple D8 (es-ES explícito, umbral 10, ms=0) y los CA7 UI y CA8 tienen test; gate verde
+
+### Decisiones
+
+- **limitacion-documentada** — velocidades en [9,95, 10) salen como "10,0 tok/s" por la regla literal de D8; se acepta como minor (C1)
+- **refactor-equivalente** — finish del reducer acepta Partial<Msg> para que Done rellene timings y finishReason. (C1)
+
+### Errores
+
+- **tipo-amplio** — finish acepta Partial<Msg>, que deja sobrescribir id/role/content o poner timings undefined sin error de tipos (minor, sin caso actual) (C1)

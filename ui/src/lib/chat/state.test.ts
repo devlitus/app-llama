@@ -11,7 +11,7 @@ const event = (requestId: number, payload: ChatEvent): ChatAction => ({
   event: payload,
 });
 const delta = (content: string): ChatEvent => ({ type: "Delta", content });
-const done: ChatEvent = { type: "Done", finish_reason: "stop" };
+const done: ChatEvent = { type: "Done", finish_reason: "stop", timings: null };
 
 function run(actions: ChatAction[], from: ChatState = initialState): ChatState {
   return actions.reduce(reduce, from);
@@ -52,6 +52,22 @@ describe("reducer del chat", () => {
 
     expect(assistantOf(state).content).toBe("Hola");
     expect(assistantOf(state).state).toBe("streaming");
+  });
+
+  it("reducer_done_guarda_timings_y_motivo", () => {
+    const timings = { prompt_n: 1000, cache_n: 200, predicted_n: 412, predicted_ms: 10842 };
+
+    const state = run([send("Hola"), event(0, delta("a")), event(0, { type: "Done", finish_reason: "length", timings })]);
+
+    expect(assistantOf(state)).toMatchObject({ state: "complete", finishReason: "length" });
+    expect(assistantOf(state).timings).toEqual(timings);
+  });
+
+  it("reducer_done_sin_timings", () => {
+    const state = run([send("Hola"), event(0, delta("a")), event(0, done)]);
+
+    expect(assistantOf(state).timings).toBeNull();
+    expect(assistantOf(state).finishReason).toBe("stop");
   });
 
   it("reducer_done_marca_completo_e_idle", () => {

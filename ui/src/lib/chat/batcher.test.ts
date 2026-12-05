@@ -15,7 +15,7 @@ function setup() {
 
 const delta = (content: string): ChatEvent => ({ type: "Delta", content });
 const reasoning = (content: string): ChatEvent => ({ type: "Reasoning", content });
-const done: ChatEvent = { type: "Done", finish_reason: null };
+const done: ChatEvent = { type: "Done", finish_reason: null, timings: null };
 
 describe("createDeltaBatcher", () => {
   it("agrupador_fusiona_deltas_de_un_frame", () => {

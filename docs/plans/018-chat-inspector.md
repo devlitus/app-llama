@@ -263,10 +263,10 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** T1, T6
 - **Cubre:** CA7 (UI), CA8
 - **Subtareas:**
-  - [ ] T7.1 Tipos TS y cabecera de `types.ts` (sigue citando `json_chat_event_para_la_ui`).
-  - [ ] T7.2 Reducer: `send` crea el asistente con `timings: null` y `finishReason: null`; `Done` los rellena.
-  - [ ] T7.3 `formatMetrics(timings: Timings): string` (D8).
-  - [ ] T7.4 `MessageBubble`: `p.message-metrics` solo con `state === "complete"` y `timings !== null`; insignia "Límite de tokens" con `complete` y `finishReason === "length"`.
+  - [x] T7.1 Tipos TS y cabecera de `types.ts` (sigue citando `json_chat_event_para_la_ui`).
+  - [x] T7.2 Reducer: `send` crea el asistente con `timings: null` y `finishReason: null`; `Done` los rellena.
+  - [x] T7.3 `formatMetrics(timings: Timings): string` (D8).
+  - [x] T7.4 `MessageBubble`: `p.message-metrics` solo con `state === "complete"` y `timings !== null`; insignia "Límite de tokens" con `complete` y `finishReason === "length"`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

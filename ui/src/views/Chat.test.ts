@@ -184,13 +184,28 @@ describe("Chat", () => {
     expect(screen.queryByText("Inicia un modelo en Ejecutar para chatear")).toBeNull();
   });
 
+  it("vista_chat_muestra_metricas_al_terminar", async () => {
+    const { emit, runFrames } = await mountReady();
+
+    await typeAndSend("Hola");
+    emit(0, { type: "Delta", content: "a" });
+    emit(0, {
+      type: "Done",
+      finish_reason: "stop",
+      timings: { prompt_n: 1000, cache_n: 200, predicted_n: 412, predicted_ms: 10842 },
+    });
+    runFrames();
+
+    expect(await screen.findByText("412 tok · 38 tok/s · 10,8 s")).toBeInTheDocument();
+  });
+
   it("vista_chat_muestra_texto_en_streaming", async () => {
     const { emit, runFrames } = await mountReady();
 
     await typeAndSend("Hola");
     emit(0, { type: "Delta", content: "**Ho**" });
     emit(0, { type: "Delta", content: "la" });
-    emit(0, { type: "Done", finish_reason: null });
+    emit(0, { type: "Done", finish_reason: null, timings: null });
     runFrames();
 
     const bubble = await screen.findByText("Ho");
@@ -222,7 +237,7 @@ describe("Chat", () => {
     const { emit, runFrames } = await mountReady();
     await typeAndSend("Hola");
     emit(0, { type: "Delta", content: "Buenas" });
-    emit(0, { type: "Done", finish_reason: null });
+    emit(0, { type: "Done", finish_reason: null, timings: null });
     runFrames();
     await screen.findByText("Buenas");
 
@@ -365,7 +380,7 @@ describe("Chat", () => {
     emit(0, { type: "Error", kind: "Server", message: "X" });
     await typeAndSend("Dos");
     emit(1, { type: "Delta", content: "ok" });
-    emit(1, { type: "Done", finish_reason: "stop" });
+    emit(1, { type: "Done", finish_reason: "stop", timings: null });
     runFrames();
     await screen.findByText("ok");
     expect(retryButtons()).toHaveLength(0);

@@ -1,5 +1,5 @@
 import type { ServerState } from "../server/types";
-import type { ChatEvent, ChatMessage } from "./types";
+import type { ChatEvent, ChatMessage, Timings } from "./types";
 
 export type MsgState = "complete" | "streaming" | "stopped" | "interrupted" | "error";
 
@@ -9,6 +9,8 @@ export interface Msg {
   content: string;
   reasoning: string;
   state: MsgState;
+  timings: Timings | null;
+  finishReason: string | null;
   error?: string;
 }
 
@@ -62,6 +64,8 @@ function send(state: ChatState, text: string): ChatState {
     content,
     reasoning: "",
     state: "complete",
+    timings: null,
+    finishReason: null,
   };
   const assistant: Msg = {
     id: `${requestId}-assistant`,
@@ -69,6 +73,8 @@ function send(state: ChatState, text: string): ChatState {
     content: "",
     reasoning: "",
     state: "streaming",
+    timings: null,
+    finishReason: null,
   };
   return {
     ...state,
@@ -97,7 +103,11 @@ function applyEvent(state: ChatState, event: ChatEvent): ChatState {
     case "Reasoning":
       return updateAssistant(state, (msg) => ({ ...msg, reasoning: msg.reasoning + event.content }));
     case "Done":
-      return finish(state, () => ({ state: "complete" }));
+      return finish(state, () => ({
+        state: "complete",
+        timings: event.timings,
+        finishReason: event.finish_reason,
+      }));
     case "Cancelled":
       return finish(state, () => ({ state: "stopped" }));
     case "Error":
@@ -117,7 +127,7 @@ function updateAssistant(state: ChatState, update: (msg: Msg) => Msg): ChatState
 }
 
 /** Cierra la generación activa: el asistente en curso toma su estado final y el chat queda libre. */
-function finish(state: ChatState, outcome: (msg: Msg) => Pick<Msg, "state" | "error">): ChatState {
+function finish(state: ChatState, outcome: (msg: Msg) => Partial<Msg> & Pick<Msg, "state">): ChatState {
   const closed = updateAssistant(state, (msg) => ({ ...msg, ...outcome(msg) }));
   return { ...closed, status: "idle", activeRequestId: null };
 }

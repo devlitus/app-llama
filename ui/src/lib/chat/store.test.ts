@@ -4,7 +4,7 @@ import { ChatStore } from "./store.svelte";
 import type { ChatEvent } from "./types";
 
 const delta = (content: string): ChatEvent => ({ type: "Delta", content });
-const done: ChatEvent = { type: "Done", finish_reason: null };
+const done: ChatEvent = { type: "Done", finish_reason: null, timings: null };
 const cancelled: ChatEvent = { type: "Cancelled" };
 
 function setup(cancelImpl: () => Promise<boolean> = () => Promise.resolve(true)) {
