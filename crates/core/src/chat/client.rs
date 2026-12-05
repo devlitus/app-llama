@@ -5,13 +5,16 @@ use std::time::Duration;
 use futures_util::StreamExt;
 use tokio_util::sync::CancellationToken;
 
-use super::{ChatError, ChatEvent, ChatRequest, SseDecoder, StreamItem, decode_data};
+use super::{ChatError, ChatEvent, ChatRequest, SseDecoder, StreamItem, Timings, decode_data};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StreamOutcome {
-    Completed { finish_reason: Option<String> },
+    Completed {
+        finish_reason: Option<String>,
+        timings: Option<Timings>,
+    },
     Cancelled,
 }
 
@@ -89,6 +92,7 @@ async fn consume(
     let mut stream = response.bytes_stream();
     let mut decoder = SseDecoder::new();
     let mut finish_reason = None;
+    let mut last_timings = None;
     loop {
         let next = tokio::select! {
             biased;
@@ -96,7 +100,7 @@ async fn consume(
             next = stream.next() => next,
         };
         let Some(chunk) = next else {
-            return end_of_stream(finish_reason);
+            return end_of_stream(finish_reason, last_timings);
         };
         let bytes = chunk.map_err(|_| ChatError::Interrupted)?;
         let events = decoder
@@ -108,7 +112,13 @@ async fn consume(
                     StreamItem::Delta(content) => sink(ChatEvent::Delta { content }),
                     StreamItem::Reasoning(content) => sink(ChatEvent::Reasoning { content }),
                     StreamItem::Finish(reason) => finish_reason = reason,
-                    StreamItem::Done => return Ok(StreamOutcome::Completed { finish_reason }),
+                    StreamItem::Timings(timings) => last_timings = Some(timings),
+                    StreamItem::Done => {
+                        return Ok(StreamOutcome::Completed {
+                            finish_reason,
+                            timings: last_timings,
+                        });
+                    }
                     StreamItem::Ignore => {}
                 }
             }
@@ -118,9 +128,15 @@ async fn consume(
 
 /// Algunos servidores cierran sin `[DONE]`; con `finish_reason` visto la
 /// respuesta está completa.
-fn end_of_stream(finish_reason: Option<String>) -> Result<StreamOutcome, ChatError> {
+fn end_of_stream(
+    finish_reason: Option<String>,
+    timings: Option<Timings>,
+) -> Result<StreamOutcome, ChatError> {
     if finish_reason.is_some() {
-        Ok(StreamOutcome::Completed { finish_reason })
+        Ok(StreamOutcome::Completed {
+            finish_reason,
+            timings,
+        })
     } else {
         Err(ChatError::Interrupted)
     }
@@ -130,7 +146,7 @@ fn end_of_stream(finish_reason: Option<String>) -> Result<StreamOutcome, ChatErr
 mod tests {
     use super::*;
     use crate::chat::test_support::{End, Reply, sse_server};
-    use crate::chat::{ChatMessage, Role, Sampling, build_request};
+    use crate::chat::{ChatMessage, Role, Sampling, Timings, build_request};
     use crate::download::test_support::closed_port;
     use serde_json::json;
     use tokio::sync::oneshot::error::TryRecvError;
@@ -190,7 +206,29 @@ mod tests {
     fn completed_stop() -> StreamOutcome {
         StreamOutcome::Completed {
             finish_reason: Some("stop".into()),
+            timings: None,
         }
+    }
+
+    const TIMINGS_JSON: &str =
+        r#""timings":{"prompt_n":1000,"cache_n":200,"predicted_n":412,"predicted_ms":10842.3}"#;
+
+    fn completed_with_timings() -> StreamOutcome {
+        StreamOutcome::Completed {
+            finish_reason: Some("stop".into()),
+            timings: Some(Timings {
+                prompt_n: 1000,
+                cache_n: 200,
+                predicted_n: 412,
+                predicted_ms: 10842,
+            }),
+        }
+    }
+
+    fn finish_stop_with_timings() -> Vec<u8> {
+        data(&format!(
+            r#"{{"choices":[{{"delta":{{}},"finish_reason":"stop"}}],{TIMINGS_JSON}}}"#
+        ))
     }
 
     async fn run(
@@ -272,9 +310,41 @@ mod tests {
         assert_eq!(
             outcome,
             Ok(StreamOutcome::Completed {
-                finish_reason: None
+                finish_reason: None,
+                timings: None
             })
         );
+    }
+
+    #[tokio::test]
+    async fn stream_entrega_timings_en_completed() {
+        let chunks = vec![
+            content("Ho"),
+            content("la"),
+            finish_stop_with_timings(),
+            done(),
+        ];
+        let server = sse_server(stream_reply(chunks, End::Close)).await;
+        let (events, outcome) = run_plain(&server.endpoint()).await;
+        assert_eq!(events, vec![delta("Ho"), delta("la")]);
+        assert_eq!(outcome, Ok(completed_with_timings()));
+    }
+
+    #[tokio::test]
+    async fn stream_timings_en_trozo_aparte() {
+        let separate = data(&format!(r#"{{"choices":[],{TIMINGS_JSON}}}"#));
+        let chunks = vec![content("Ho"), finish_stop(), separate, done()];
+        let server = sse_server(stream_reply(chunks, End::Close)).await;
+        let (_, outcome) = run_plain(&server.endpoint()).await;
+        assert_eq!(outcome, Ok(completed_with_timings()));
+    }
+
+    #[tokio::test]
+    async fn eof_tras_finish_reason_conserva_timings() {
+        let chunks = vec![content("Ho"), finish_stop_with_timings()];
+        let server = sse_server(stream_reply(chunks, End::Close)).await;
+        let (_, outcome) = run_plain(&server.endpoint()).await;
+        assert_eq!(outcome, Ok(completed_with_timings()));
     }
 
     #[tokio::test]

@@ -44,6 +44,16 @@ pub enum ChatErrorKind {
     Protocol,
 }
 
+/// Métricas de la respuesta según llama-server; `predicted_ms` va redondeado para
+/// que `ChatEvent` siga siendo `Eq`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Timings {
+    pub prompt_n: u32,
+    pub cache_n: u32,
+    pub predicted_n: u32,
+    pub predicted_ms: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "type")]
 pub enum ChatEvent {
@@ -55,6 +65,7 @@ pub enum ChatEvent {
     },
     Done {
         finish_reason: Option<String>,
+        timings: Option<Timings>,
     },
     Cancelled,
     Error {
@@ -107,8 +118,21 @@ mod tests {
             (
                 ChatEvent::Done {
                     finish_reason: Some("stop".into()),
+                    timings: Some(Timings {
+                        prompt_n: 1000,
+                        cache_n: 200,
+                        predicted_n: 412,
+                        predicted_ms: 10842,
+                    }),
                 },
-                json!({"type":"Done","finish_reason":"stop"}),
+                json!({"type":"Done","finish_reason":"stop","timings":{"prompt_n":1000,"cache_n":200,"predicted_n":412,"predicted_ms":10842}}),
+            ),
+            (
+                ChatEvent::Done {
+                    finish_reason: Some("stop".into()),
+                    timings: None,
+                },
+                json!({"type":"Done","finish_reason":"stop","timings":null}),
             ),
             (ChatEvent::Cancelled, json!({"type":"Cancelled"})),
             (

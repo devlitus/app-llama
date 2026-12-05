@@ -240,10 +240,10 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** —
 - **Cubre:** CA7 (backend)
 - **Subtareas:**
-  - [ ] T6.1 `Timings { prompt_n: u32, cache_n: u32, predicted_n: u32, predicted_ms: u64 }` (`Serialize`, `Eq`); `ChatEvent::Done { finish_reason, timings: Option<Timings> }`.
-  - [ ] T6.2 `Chunk` lee `timings: Option<serde_json::Value>`; `parse_timings(&Value) -> Option<Timings>` según D8; `decode_data` añade `StreamItem::Timings` **después** de los ítems del `choice`, también con `choices` vacío.
-  - [ ] T6.3 `consume` guarda el último `Timings` y lo devuelve en `Completed`, tanto con `[DONE]` como con EOF tras `finish_reason`. `to_terminal_event` lo reenvía en `Done`.
-  - [ ] T6.4 Adaptar los asertos existentes de `Completed { finish_reason }` en `client.rs` y `chat.rs` a `timings: None`.
+  - [x] T6.1 `Timings { prompt_n: u32, cache_n: u32, predicted_n: u32, predicted_ms: u64 }` (`Serialize`, `Eq`); `ChatEvent::Done { finish_reason, timings: Option<Timings> }`.
+  - [x] T6.2 `Chunk` lee `timings: Option<serde_json::Value>`; `parse_timings(&Value) -> Option<Timings>` según D8; `decode_data` añade `StreamItem::Timings` **después** de los ítems del `choice`, también con `choices` vacío.
+  - [x] T6.3 `consume` guarda el último `Timings` y lo devuelve en `Completed`, tanto con `[DONE]` como con EOF tras `finish_reason`. `to_terminal_event` lo reenvía en `Done`.
+  - [x] T6.4 Adaptar los asertos existentes de `Completed { finish_reason }` en `client.rs` y `chat.rs` a `timings: None`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

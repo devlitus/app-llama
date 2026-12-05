@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ChatError, ChatMessage, Role, Sampling};
+use super::{ChatError, ChatMessage, Role, Sampling, Timings};
 
 const DONE_MARKER: &str = "[DONE]";
 
@@ -49,6 +49,7 @@ pub enum StreamItem {
     Delta(String),
     Reasoning(String),
     Finish(Option<String>),
+    Timings(Timings),
     Done,
     Ignore,
 }
@@ -59,6 +60,8 @@ struct Chunk {
     error: Option<ErrorBody>,
     #[serde(default)]
     choices: Vec<Choice>,
+    #[serde(default)]
+    timings: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -98,10 +101,36 @@ pub fn decode_data(data: &str) -> Result<Vec<StreamItem>, ChatError> {
         .take(1)
         .flat_map(choice_items)
         .collect();
+    let timings = chunk
+        .timings
+        .as_ref()
+        .and_then(parse_timings)
+        .map(StreamItem::Timings);
+    items.extend(timings);
     if items.is_empty() {
         items.push(StreamItem::Ignore);
     }
     Ok(items)
+}
+
+/// Tolerante a propósito: un `timings` raro se descarta sin romper la respuesta.
+fn parse_timings(value: &serde_json::Value) -> Option<Timings> {
+    let count = |key: &str| u32::try_from(value.get(key)?.as_u64()?).ok();
+    let cache_n = match value.get("cache_n") {
+        Some(_) => count("cache_n")?,
+        None => 0,
+    };
+    Some(Timings {
+        prompt_n: count("prompt_n")?,
+        cache_n,
+        predicted_n: count("predicted_n")?,
+        predicted_ms: rounded_millis(value.get("predicted_ms")?)?,
+    })
+}
+
+fn rounded_millis(value: &serde_json::Value) -> Option<u64> {
+    let millis = value.as_f64().filter(|ms| ms.is_finite() && *ms >= 0.0)?;
+    Some(millis.round() as u64)
 }
 
 fn choice_items(choice: Choice) -> Vec<StreamItem> {
@@ -222,6 +251,61 @@ mod tests {
             decode(r#"{"choices":[{"delta":{},"finish_reason":"stop"}],"timings":{}}"#),
             vec![StreamItem::Finish(Some("stop".into()))]
         );
+    }
+
+    const FINAL_CHUNK: &str = r#"{"choices":[{"delta":{},"finish_reason":"stop"}],"timings":{"prompt_n":1000,"cache_n":200,"prompt_ms":55.5,"predicted_n":412,"predicted_ms":10842.3,"predicted_per_second":38.0}}"#;
+
+    fn timings(prompt_n: u32, cache_n: u32, predicted_n: u32, predicted_ms: u64) -> StreamItem {
+        StreamItem::Timings(Timings {
+            prompt_n,
+            cache_n,
+            predicted_n,
+            predicted_ms,
+        })
+    }
+
+    #[test]
+    fn decodifica_timings_del_trozo_final() {
+        assert_eq!(
+            decode(FINAL_CHUNK),
+            vec![
+                StreamItem::Finish(Some("stop".into())),
+                timings(1000, 200, 412, 10842)
+            ]
+        );
+    }
+
+    #[test]
+    fn decodifica_timings_en_trozo_sin_choices() {
+        let data = r#"{"choices":[],"usage":{"completion_tokens":412},"timings":{"prompt_n":1,"predicted_n":2,"predicted_ms":3.6}}"#;
+        assert_eq!(decode(data), vec![timings(1, 0, 2, 4)]);
+    }
+
+    #[test]
+    fn timings_sin_cache_n_usa_cero() {
+        let data = r#"{"timings":{"prompt_n":7,"predicted_n":2,"predicted_ms":3}}"#;
+        assert_eq!(decode(data), vec![timings(7, 0, 2, 3)]);
+    }
+
+    #[test]
+    fn timings_invalidos_se_ignoran() {
+        let invalid = [
+            r#"{}"#,
+            r#"{"prompt_n":1,"predicted_n":-1,"predicted_ms":3}"#,
+            r#"{"prompt_n":1,"predicted_n":"412","predicted_ms":3}"#,
+            r#"{"prompt_n":1,"predicted_n":2,"predicted_ms":-5}"#,
+            r#"{"prompt_n":4294967296,"predicted_n":2,"predicted_ms":3}"#,
+        ];
+        for timings in invalid {
+            let data = format!(
+                r#"{{"choices":[{{"delta":{{}},"finish_reason":"stop"}}],"timings":{timings}}}"#
+            );
+            assert_eq!(
+                decode_data(&data),
+                Ok(vec![StreamItem::Finish(Some("stop".into()))]),
+                "{timings}"
+            );
+        }
     }
 
     #[test]

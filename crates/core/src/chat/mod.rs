@@ -13,4 +13,4 @@ pub use protocol::{ChatRequest, StreamItem, build_request, decode_data};
 pub use registry::GenerationRegistry;
 pub use sse::{SseDecoder, SseError, SseEvent};
 pub use tokio_util::sync::CancellationToken;
-pub use types::{ChatErrorKind, ChatEvent, ChatMessage, Role, Sampling};
+pub use types::{ChatErrorKind, ChatEvent, ChatMessage, Role, Sampling, Timings};

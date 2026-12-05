@@ -58,7 +58,13 @@ fn prepare_send(
 
 fn to_terminal_event(result: Result<StreamOutcome, ChatError>) -> ChatEvent {
     match result {
-        Ok(StreamOutcome::Completed { finish_reason }) => ChatEvent::Done { finish_reason },
+        Ok(StreamOutcome::Completed {
+            finish_reason,
+            timings,
+        }) => ChatEvent::Done {
+            finish_reason,
+            timings,
+        },
         Ok(StreamOutcome::Cancelled) => ChatEvent::Cancelled,
         Err(error) => ChatEvent::Error {
             kind: error.kind(),
@@ -175,7 +181,7 @@ pub fn chat_cancel(chat: State<'_, ChatAppState>, request_id: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use app_llama_core::chat::{ChatErrorKind, Role};
+    use app_llama_core::chat::{ChatErrorKind, Role, Timings};
     use app_llama_core::config::ModelProfile;
 
     fn running(ready: bool, port: u16, profile: ModelProfile) -> Option<RunningServer> {
@@ -280,12 +286,20 @@ mod tests {
 
     #[test]
     fn evento_terminal_por_resultado() {
+        let timings = Timings {
+            prompt_n: 1000,
+            cache_n: 200,
+            predicted_n: 412,
+            predicted_ms: 10842,
+        };
         assert_eq!(
             to_terminal_event(Ok(StreamOutcome::Completed {
-                finish_reason: Some("stop".to_owned())
+                finish_reason: Some("stop".to_owned()),
+                timings: Some(timings),
             })),
             ChatEvent::Done {
-                finish_reason: Some("stop".to_owned())
+                finish_reason: Some("stop".to_owned()),
+                timings: Some(timings),
             }
         );
         assert_eq!(

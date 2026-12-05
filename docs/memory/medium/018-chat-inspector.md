@@ -119,3 +119,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — running_model_rechazo_deja_null parte de info null: un catch vacio tambien pasaria (minor) (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a80647c314f378f8b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 timings en el Done: Timings, parse_timings tolerante, StreamItem::Timings, Completed con timings y reenvío en to_terminal_event.
+- C1 · reviewer · T6 timings en Done revisado; parse_timings tolerante, tipos u32/u64 y redondeo f64::round segun D8; gate verde, todos los tests del plan presentes
+
+### Decisiones
+
+- **analizador-null-ante-duda** — parse_timings descarta timings invalidos (negativo, string, >u32, ms negativo/no finito) sin Err; cache_n presente pero no entero descarta el bloque entero, aceptable (C1)
+- **aritmetica-u128-sin-desborde** — predicted_ms se redondea con f64::round a u64 tras filtrar finito y >= 0; los enteros se validan con u32::try_from. (C1)
+- **limitacion-documentada** — entre T6 y T7 la UI recibe Done con timings no declarado en TS; el reducer ignora el campo, sin rotura en runtime (C1)
+
+### Errores
+
+- (ninguno)
