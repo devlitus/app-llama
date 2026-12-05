@@ -1,7 +1,7 @@
 // Espejo de la serialización serde de Rust (sin `rename_all`). Las formas exactas están fijadas
 // por los tests `json_perfil_para_la_ui`, `json_field_error_para_la_ui` (src-tauri, perfiles) y
-// `json_server_state_para_la_ui`, `json_log_line_para_la_ui`, `json_logs_dto_para_la_ui`
-// (src-tauri, servidor): si cambian allí, hay que actualizar este fichero.
+// `json_server_state_para_la_ui`, `json_log_line_para_la_ui`, `json_logs_dto_para_la_ui`,
+// `json_running_server_para_la_ui` (src-tauri, servidor): si cambian allí, hay que actualizar este fichero.
 
 export type GpuLayers = "Auto" | "All" | { Exact: number };
 
@@ -52,4 +52,12 @@ export interface LogLine {
 export interface LogsDto {
   lines: LogLine[];
   dropped: number;
+}
+
+export interface RunningServerInfo {
+  /** Nombre del fichero GGUF (no la ruta) con el que se lanzó el servidor. */
+  model_file: string;
+  ready: boolean;
+  ctx_size: number;
+  temperature: number;
 }

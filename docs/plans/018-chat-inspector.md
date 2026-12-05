@@ -219,9 +219,9 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** T2, T4
 - **Cubre:** CA5 (UI)
 - **Subtareas:**
-  - [ ] T5.1 `RunningServerInfo { model_file: string; ready: boolean; ctx_size: number; temperature: number }`, con la cabecera de `types.ts` actualizada para citar `json_running_server_para_la_ui`. `serverRunning(): Promise<RunningServerInfo | null>`.
-  - [ ] T5.2 `RunningModel` según D5, con `fetch` inyectable (por defecto `serverRunning`).
-  - [ ] T5.3 `Chat.svelte`: `const runningModel = new RunningModel()` y `$effect(() => runningModel.sync(server.state))`; pasa `model={runningModel.info}` al inspector, que pinta `span.chat-model-file` o "Sin modelo en marcha".
+  - [x] T5.1 `RunningServerInfo { model_file: string; ready: boolean; ctx_size: number; temperature: number }`, con la cabecera de `types.ts` actualizada para citar `json_running_server_para_la_ui`. `serverRunning(): Promise<RunningServerInfo | null>`.
+  - [x] T5.2 `RunningModel` según D5, con `fetch` inyectable (por defecto `serverRunning`).
+  - [x] T5.3 `Chat.svelte`: `const runningModel = new RunningModel()` y `$effect(() => runningModel.sync(server.state))`; pasa `model={runningModel.info}` al inspector, que pinta `span.chat-model-file` o "Sin modelo en marcha".
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

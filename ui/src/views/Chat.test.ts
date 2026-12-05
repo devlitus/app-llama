@@ -5,10 +5,16 @@ import type { ChatApi } from "../lib/chat/api";
 import { ChatStore } from "../lib/chat/store.svelte";
 import type { ChatEvent } from "../lib/chat/types";
 import { mockTauri, settle, type TauriMock } from "../lib/library/test-support";
-import type { ServerState } from "../lib/server/types";
+import type { RunningServerInfo, ServerState } from "../lib/server/types";
 import Chat from "./Chat.svelte";
 
 const READY: ServerState = { Ready: { port: 8080 } };
+const RUNNING: RunningServerInfo = {
+  model_file: "qwen2.5-7b-instruct-q4_k_m.gguf",
+  ready: true,
+  ctx_size: 8192,
+  temperature: 0.8,
+};
 const START_IN_RUN = { name: "Iniciar en Ejecutar" };
 
 afterEach(() => {
@@ -43,6 +49,7 @@ function mountChat(state: ServerState, store: ChatStore): TauriMock {
   const tauri = mockTauri({
     server_status: () => state,
     server_logs: () => ({ lines: [], dropped: 0 }),
+    server_running: () => RUNNING,
   });
   render(Chat, { store });
   return tauri;
@@ -64,6 +71,19 @@ async function mountReady() {
 }
 
 describe("Chat", () => {
+  it("vista_chat_modelo_sigue_al_estado", async () => {
+    const tauri = mountChat("Stopped", fakeStore().store);
+    await settle();
+
+    tauri.emit("server://status", READY);
+    expect(await screen.findByText(RUNNING.model_file)).toHaveClass("chat-model-file");
+
+    tauri.emit("server://status", "Stopped");
+    expect(await screen.findByText("Sin modelo en marcha")).toBeInTheDocument();
+    expect(screen.queryByText(RUNNING.model_file)).toBeNull();
+    expect(tauri.callsTo("server_running")).toHaveLength(1);
+  });
+
   it("vista_chat_raiz_y_cabecera", async () => {
     await mountReady();
 

@@ -96,3 +96,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a050886be9bc845e1 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 inspector muestra el fichero del modelo en marcha (RunningModel, serverRunning, prop model)
+- C1 · reviewer · T5 aprobada; RunningModel con contador, effect sin bucle y tests que detectan las mutaciones clave; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — inspector_sin_style con modelo no se exige en T5 (no cubre CA12); queda para T8/T10 (C1)
+- **refactor-equivalente** — RunningModel descarta respuestas tardías con un contador de petición, como Run.svelte (C1)
+- **tdd-verificado-por-mutacion** — sin guarda del contador, sin null en parada o con fetch en todo estado, los tests de running-model y Chat fallan (C1)
+
+### Errores
+
+- **aserto-debil** — running_model_rechazo_deja_null parte de info null: un catch vacio tambien pasaria (minor) (C1)

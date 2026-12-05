@@ -8,6 +8,7 @@
   import { chatStore, type ChatStore } from "../lib/chat/store.svelte";
   import { errorMessage } from "../lib/errors";
   import { sectionLabel, type SectionId } from "../lib/navigation";
+  import { RunningModel } from "../lib/chat/running-model.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
 
   interface Props {
@@ -18,10 +19,13 @@
   const { store = chatStore, onNavigate }: Props = $props();
 
   const server = new ServerStore();
+  const runningModel = new RunningModel();
 
   let error = $state<string | null>(null);
 
   const ready = $derived(canChat(server.state));
+
+  $effect(() => runningModel.sync(server.state));
 
   onMount(() => {
     server.start().catch((failure) => (error = errorMessage(failure)));
@@ -54,6 +58,7 @@
 
   <ChatInspector
     serverState={server.state}
+    model={runningModel.info}
     systemPrompt={store.state.systemPrompt}
     onSystemPromptInput={(text) => store.setSystemPrompt(text)}
     onGoRun={() => onNavigate?.("run")}
