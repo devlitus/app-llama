@@ -45,7 +45,7 @@
     <MessageList messages={store.state.messages} canRetry={ready} onRetry={() => store.retry()} />
 
     {#if error !== null}
-      <p role="alert">{error}</p>
+      <p role="alert" class="error-text chat-alert">{error}</p>
     {/if}
 
     <Composer

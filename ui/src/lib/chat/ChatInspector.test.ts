@@ -40,6 +40,15 @@ describe("ChatInspector", () => {
     expect(status).toHaveClass(tone);
   });
 
+  it("inspector_titulos_sin_mayusculas_en_el_dom", () => {
+    const { container } = renderInspector(READY, { model: MODEL });
+
+    const sections = container.querySelectorAll("aside > section");
+    expect(sections).toHaveLength(4);
+    const titles = [...sections].map((section) => section.querySelector(".inspector-title")?.textContent);
+    expect(titles).toEqual(["Modelo", "Contexto", "Prompt de sistema", "Muestreo"]);
+  });
+
   it("inspector_iniciar_en_ejecutar_navega", async () => {
     const { onGoRun } = renderInspector("Stopped");
 

@@ -80,7 +80,7 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
   - Valor por defecto del máximo: "Sin límite" (conserva el comportamiento de 009; la maqueta muestra 1024: Pregunta abierta 1).
 - **D11 — CSS (`ui/src/lib/chat/chat.css`, nuevo, importado desde `Chat.svelte`).** Salen de `app.css` `.message-list`, `.message`, `.message-user`, `.message-text`, `.message-reasoning`, `.markdown`, `.markdown pre`, `.composer`, `.composer textarea` y `.system-prompt textarea`; se quedan `.badge`, `.error-message` y `.align-*` (genéricas). Sin hex, sin `outline`.
   - Altura: `main:has(> .chat) { overflow: hidden }`; `.chat { display: flex; gap: var(--space-6); height: 100%; min-height: 0 }`; `.chat-main { display: flex; flex: 1 1 24rem; flex-direction: column; min-width: 0; min-height: 0 }`; `.message-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-5); min-height: 0; overflow-y: auto }`; `.chat-inspector { display: flex; flex: 0 0 18.75rem; flex-direction: column; gap: var(--space-5); box-sizing: border-box; min-height: 0; overflow-y: auto; padding: var(--space-5); background: var(--color-surface); border-radius: var(--radius-md) }`.
-  - Apilado: `@container content (max-width: 44.25rem)` (= 24 + 18,75 + 1,5 rem de `--space-6`), **al final** del fichero: `.chat { flex-direction: column; overflow-y: auto }`; `.chat-main, .chat-inspector { flex: 0 0 auto }`; `.chat-inspector { overflow: visible }`; `.message-list { height: 24rem }`. El inspector queda debajo del chat (Pregunta abierta 2). Con la ventana mínima (1024 px) el contenedor mide unos 46,9 rem: se ven las dos columnas.
+  - Apilado: `@container content (max-width: 44.25rem)` (= 24 + 18,75 + 1,5 rem de `--space-6`), **al final** del fichero: `.chat { flex-direction: column; overflow-y: auto }`; `.chat-main, .chat-inspector { flex: 0 0 auto }`; `.chat-inspector { overflow: visible }`; `.message-list { height: 24rem }`. El inspector queda debajo del chat (Pregunta abierta 2). Con la ventana mínima (1024 px) el contenedor mide unos 46,9 rem: se ven las dos columnas. **T12 cambia esto:** `gap: 0`, `main` sin padding y punto de apilado en 42,75 rem.
   - Objetivos táctiles: `min-height: 44px` en `.chat-header button`, `.message-assistant button`; `.chat-send` 44 × 44 px.
   - Error de mensaje: `.message-error { background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface)); color: var(--color-danger); font-family: var(--font-mono) }` (≥ 4,5 de contraste, con test). Insignia: `.message-badge { color: var(--color-warning-text) }` sobre la mezcla del 15 % de `.badge` (contraste ≥ 4,5 con test).
   - Métricas: `.message-metrics { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted) }`.
@@ -91,7 +91,7 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 ## Criterios de aceptación
 
 - **CA1 — Dos columnas.** Dada la vista Chat, cuando se monta, entonces `main > div.chat` contiene, en este orden, `section` "Conversación actual" y `aside` "Inspector"; el CSS de `chat.css` fuera del `@container` da a `.chat-main` `flex: 1 1 24rem` y a `.chat-inspector` `flex: 0 0 18.75rem`, y `main:has(> .chat)` tiene `overflow: hidden`. Lo verifican `vista_chat_dos_columnas` (T2) y `chat_sin_scroll_exterior` (T2).
-- **CA2 — Apilado en ventanas estrechas.** Dado `chat.css`, cuando se lee su bloque `@container content`, entonces su `max-width` es 44,25 rem (24 + 18,75 + 1,5) y apila `.chat` en columna con un solo scroll y la lista de mensajes con `height: 24rem`. Lo verifican `chat_punto_de_apilado` y `chat_apilado_un_solo_scroll` (T2).
+- **CA2 — Apilado en ventanas estrechas.** Dado `chat.css`, cuando se lee su bloque `@container content`, entonces su `max-width` es 44,25 rem (24 + 18,75 + 1,5); **desde T12, 42,75 rem (24 + 18,75 + 0, porque `.chat` pasa a `gap: 0`)**, y apila `.chat` en columna con un solo scroll y la lista de mensajes con `height: 24rem`. Lo verifican `chat_punto_de_apilado` y `chat_apilado_un_solo_scroll` (T2).
 - **CA3 — Cabecera y compositor.** Dado un servidor listo, cuando se abre Chat, entonces la cabecera tiene el `h1` "Chat" y el botón "Nueva conversación"; el compositor tiene un único botón con nombre accesible "Enviar" sin texto visible y con un SVG `aria-hidden`; durante la generación ese botón pasa a "Detener" (y no existe "Enviar"). Enter envía, Shift+Enter no, y un clic en Detener llama a `cancel(0)`, como en 009. Lo verifican los tests de T1 y los de 009 que siguen en `Chat.test.ts`.
 - **CA4 — Estado del modelo e Iniciar en Ejecutar.** Dado el servidor en `Stopped`, `Starting`, `Ready`, `Stopping` o `Error`, cuando se abre Chat, entonces el inspector muestra la píldora `role="status"` con "Detenido", "Cargando", "Listo", "Parando" o "Error" y la clase de su tono. Con cualquier estado distinto de `Ready` aparece "Iniciar en Ejecutar", y un clic llama a `onNavigate("run")` exactamente una vez; con `Ready` no aparece. El texto "Inicia un modelo en Ejecutar para chatear" ya no existe. Lo verifican los tests de T2.
 - **CA5 — Fichero del modelo.** Dado un servidor lanzado con `…/modelos/qwen2.5-7b-instruct-q4_k_m.gguf` y un perfil con `ctx_size 8192`, cuando se invoca `server_running`, entonces devuelve `{"model_file":"qwen2.5-7b-instruct-q4_k_m.gguf","ready":true,"ctx_size":8192,"temperature":0.8}`, y sin servidor, `null`. En la UI, al pasar a `Starting` o `Ready` el inspector muestra ese nombre; al pasar a `Stopped` muestra "Sin modelo en marcha" sin volver a llamar al comando; una respuesta tardía de una consulta anterior no pisa a la actual. Lo verifican los tests de T4 y T5.
@@ -107,6 +107,7 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
   Lo verifican los tests de T9 y T10.
 - **CA11 — Reintentar.** Dada una conversación cuyo último asistente acabó en `error` o `interrupted`, cuando el usuario pulsa "Reintentar" con el servidor listo, entonces el turno fallido desaparece y se llama a `api.send` con el mismo texto de usuario y el mismo historial previo; el botón solo existe en el último mensaje fallido, no en "Detenido" ni en respuestas completas, y está deshabilitado con el servidor no listo. Lo verifican los tests de T3.
 - **CA12 — CSP y tokens.** Dada la vista con mensajes (markdown con tabla alineada, razonamiento, error, métricas) y el inspector con datos, cuando se inspecciona el DOM, entonces ningún elemento tiene atributo `style`; `chat.css` no contiene hex ni `outline`. Lo verifican `vista_chat_sin_style` (T1), `inspector_sin_style` (T2, ampliado en T5, T8 y T10) y `sin_hex_fuera_de_root` (T1).
+- **CA14 — Fidelidad a la maqueta «C · Chat + inspector».** Dado `chat.css` tras T12, cuando se leen sus reglas, entonces: `main:has(> .chat)` no tiene padding y `.chat` no tiene gap; el inspector es una columna a altura completa con `border-left` y fondo `color-mix` de `--color-surface` y `--color-bg`, sin `border-radius`, y con contraste ≥ 4,5 para `--color-text`, `--color-text-muted` y `--color-accent` sobre ese fondo; los títulos de sección van en mayúsculas por CSS (`text-transform`), a 0,75 rem, con `letter-spacing` y en `--color-text-muted`, y en el DOM siguen siendo "Modelo", "Contexto", "Prompt de sistema" y "Muestreo"; el estado del modelo no tiene fondo ni padding; el fichero del modelo va en bloque y en monoespaciada; los enlaces del inspector van subrayados; la barra de contexto mide 6 px con extremos de 999px de radio en la pista y el relleno; las dos textareas tienen fondo `--color-surface`, borde `--color-border-strong`, radio `--radius-md` y padding `--space-3`; los valores de muestreo van a 0,8125 rem en `--color-text-muted`; la cabecera y el compositor tienen separadores de 1 px en `--color-border` de lado a lado de la columna; la lista de mensajes tiene padding `--space-6`; y `chat_overflow_acotado` sigue con la misma lista cerrada. Además, a ojo, la vista se parece a la maqueta en el orden de comprobación de T11.7. Lo verifican los tests de T12 y T11.7.
 - **CA13 — Sin regresiones de 009.** Dados los tests de `Chat.test.ts`, `state.test.ts`, `store.test.ts`, `api.test.ts` y los de `crates/core/src/chat` y `src-tauri/src/commands/chat.rs`, cuando se ejecuta el gate, entonces siguen en verde con solo las adaptaciones que lista cada tarea (aviso sustituido, `Done` con `timings`, `send` con `sampling`, `Sampling` con `max_tokens`, `RunningServer` con `model_file`).
 
 ## Tareas
@@ -365,9 +366,82 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
   | `vista_chat_envia_el_muestreo_del_inspector` (`Chat.test.ts`) | `Ready`; mover temperatura a 0,7 y máximo a 1024; enviar "Hola" | `send` llamado con `(0, "", [{role:"user",content:"Hola"}], {temperature: 0.7, max_tokens: 1024}, expect.any(Function))` |
   | `deslizadores_con_acento` (`theme.test.ts`) | `chat.css` | La regla de `.chat-inspector input[type="range"]` contiene `accent-color: var(--color-accent)` |
 
+### T12 — Ajuste visual a la maqueta «C · Chat + inspector»
+> Añadida el 2026-12-05 tras ver la app en marcha: el usuario pide la misma UI que la maqueta (`C · Chat + inspector@2x.png`, a 2x; las medidas de abajo están ya divididas entre 2). Solo CSS y dos retoques de marcado; **sin cambios de lógica**. Se mantienen las decisiones de las preguntas abiertas 1 ("Sin límite") y 4 ("Detenido" en gris) aunque la maqueta muestre 1024 y ámbar (Pregunta abierta 8). Los botones siguen con 44 px de alto aunque en la maqueta midan unos 36 px (objetivo táctil, `chat_tactil`).
+
+- **Ficheros/módulos:** `ui/src/lib/chat/chat.css`, `ui/src/views/Chat.svelte` (clase de la alerta de arranque), `ui/src/views/Chat.test.ts`, `ui/src/lib/chat/ChatInspector.test.ts`, `ui/src/theme.test.ts`. `ChatInspector.svelte`, `Composer.svelte` y `MessageBubble.svelte` **no** cambian de marcado. `app.css` no cambia (ni `:root`: no hace falta ningún token nuevo; el fondo del inspector es una mezcla de tokens existentes).
+- **Depende de:** T1–T10
+- **Cubre:** CA14; mantiene CA1, CA2 (con el nuevo punto de apilado), CA12
+- **Decisión de layout (sustituye en parte a D11):** la vista Chat deja de tener el padding de `main` para que el inspector llegue a los bordes superior, inferior y derecho, y los separadores de cabecera y compositor crucen la columna entera. Cada zona de `.chat-main` lleva su propio padding. `.chat` pasa a `gap: 0` (el inspector se separa con su `border-left`), así que el punto de apilado baja de 44,25 rem a **42,75 rem** (24 + 18,75 + 0). Como `main` ya no tiene padding, el contenedor `content` mide 3 rem más que antes: con la ventana mínima (1024 px) siguen viéndose las dos columnas.
+- **Subtareas:**
+  - [x] T12.1 **Layout y alerta.**
+    - `main:has(> .chat) { overflow: hidden; padding: 0 }`.
+    - `.chat { gap: 0 }`, en lugar de `var(--space-6)`.
+    - `.chat-main { gap: 0 }`, en lugar de `var(--space-4)`.
+    - `@container content (max-width: 42.75rem)`, en lugar de `44.25rem`.
+    - En `Chat.svelte`, el `p role="alert"` del fallo de `server.start()` pasa a `class="error-text chat-alert"`, con `.chat-alert { padding: var(--space-2) var(--space-6) }`.
+  - [x] T12.2 **Cabecera.**
+    - `.chat-header`: se añaden `padding: var(--space-3) var(--space-6)` y `border-bottom: 1px solid var(--color-border)`.
+    - `.chat-header h1 { margin: 0; font-size: 1.125rem; font-weight: 600 }`.
+  - [x] T12.3 **Lista y burbujas.**
+    - `.message-list`: se añade `padding: var(--space-6)`; `gap: var(--space-5)` se mantiene.
+    - `.message { padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg) }`.
+    - `.message-assistant`: se añade `padding: var(--space-4)`.
+    - `.message-user` se mantiene (borde `--color-border-strong`, `max-width: 70%`).
+    - `.message-badge`: se añaden `border-radius: var(--radius-sm)` y `padding: var(--space-1) var(--space-2)`. La insignia queda rectangular, como en la maqueta; `.badge` de `app.css` no cambia.
+  - [x] T12.4 **Compositor.**
+    - `.composer`: se añaden `padding: var(--space-3) var(--space-6) var(--space-5)` y `border-top: 1px solid var(--color-border)`.
+    - Regla común `.composer textarea, .chat-inspector textarea { box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit }`.
+    - Las reglas propias de cada textarea se conservan: `flex` y `resize: none` en el compositor; `width: 100%` y `resize: vertical` en el inspector.
+    - `.composer textarea::placeholder { color: var(--color-text-muted) }`.
+    - `.composer textarea:focus-visible, .chat-inspector textarea:focus-visible { border-color: var(--color-accent) }`. Sin `outline`: `chat_css_sin_outline` sigue valiendo.
+    - El placeholder "Escribe un mensaje…" ya existe (D2).
+  - [x] T12.5 **Inspector como columna.**
+    - `.chat-inspector`: se quitan `border-radius` y `background: var(--color-surface)`.
+    - Se añaden `border-left: 1px solid var(--color-border)` y `background: color-mix(in srgb, var(--color-surface) 50%, var(--color-bg))`.
+    - Se mantienen `flex: 0 0 18.75rem`, `padding: var(--space-5)`, `gap` y `overflow-y: auto`.
+    - En el `@container`, `.chat-inspector { overflow: visible; border-left: 0; border-top: 1px solid var(--color-border) }`.
+    - Secciones en columna: `.chat-inspector > section { display: flex; flex-direction: column; gap: var(--space-2) }`.
+  - [x] T12.6 **Títulos de sección.**
+    - `.inspector-title { display: block; margin: 0 0 var(--space-1); color: var(--color-text-muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase }`.
+    - El texto del DOM no cambia: la mayúscula es solo de CSS, y así los lectores de pantalla no deletrean "MODELO".
+  - [x] T12.7 **Sección Modelo.**
+    - `.chat-status`: se quitan `padding`, `border-radius` y `background`. Queda `display: inline-flex; align-items: center; gap: var(--space-2)` y el punto `::before` de 8 px en `currentColor`. Los tonos no cambian.
+    - `.chat-model-file { display: block; font-family: var(--font-mono); font-size: 0.875rem; overflow-wrap: anywhere }`.
+    - `.chat-inspector .link-button { align-self: flex-start; padding: 0; text-decoration: underline }`. Afecta a "Iniciar en Ejecutar" y "Restablecer". `min-height: 44px` se hereda de `.link-button`.
+  - [x] T12.8 **Contexto.**
+    - `.context-bar`: `height: 6px` (antes 8px) y `border-radius: 999px`. Las mismas declaraciones van en `.context-bar::-webkit-progress-bar` y `.context-bar::-webkit-progress-value`, más `::-moz-progress-bar`, para que la pista y el relleno tengan los extremos redondeados (issue #212).
+    - Sin `overflow` en `.context-bar`: la lista de `chat_overflow_acotado` no cambia.
+  - [x] T12.9 **Muestreo.**
+    - `.sampling-value { color: var(--color-text-muted); font-family: var(--font-mono); font-size: 0.8125rem }`.
+  - [x] T12.10 **Tests.** Se actualizan en `theme.test.ts` `chat_sin_scroll_exterior`, `chat_punto_de_apilado` y `chat_apilado_un_solo_scroll`, y se añaden los nuevos de la tabla.
+- **Tests unitarios:**
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `chat_sin_scroll_exterior` (actualizado, `theme.test.ts`) | `chat.css` fuera del `@container` | Lo de T1 y, además, `main:has(> .chat)` contiene `padding: 0`; `.chat` contiene `gap: 0`; `.chat-main` contiene `gap: 0` |
+  | `chat_punto_de_apilado` (actualizado) | `containerBlock(chatCss)` | `.chat` contiene `gap: 0` y `maxWidthRem === flexBasisRem(.chat-main) + flexBasisRem(.chat-inspector)` = 42,75 (ya no suma `--space-6`) |
+  | `chat_apilado_un_solo_scroll` (actualizado) | contenido del `@container` | Lo de T2 y, además, `.chat-inspector` contiene `border-left: 0` y `border-top: 1px solid var(--color-border)` |
+  | `chat_overflow_acotado` (sin cambios) | — | Sigue siendo exactamente `[".chat-inspector", ".markdown pre", ".message-list", "main:has(> .chat)"]` |
+  | `inspector_columna_a_altura_completa` | `.chat-inspector` fuera del `@container` | Contiene `border-left: 1px solid var(--color-border)` y `background: color-mix(in srgb, var(--color-surface) N%, var(--color-bg))`; no contiene `border-radius` |
+  | `contraste_sobre_el_inspector` | `N` leído de la regla anterior; `fondo = mixSrgb(surface, bg, N)` | `contrastRatio` de `--color-text`, `--color-text-muted` y `--color-accent` sobre `fondo` ≥ 4,5 cada uno |
+  | `secciones_del_inspector_en_columna` | `.chat-inspector > section` | Contiene `display: flex`, `flex-direction: column` y `gap: var(--space-2)` |
+  | `titulos_de_inspector_en_mayusculas` | `.inspector-title` | Contiene `text-transform: uppercase`, `letter-spacing: 0.08em`, `font-size: 0.75rem` y `color: var(--color-text-muted)` |
+  | `estado_del_modelo_sin_pildora` | `.chat-status` | No contiene `background` ni `padding`; `.chat-status::before` sigue con `background: currentColor` |
+  | `fichero_del_modelo_en_bloque` | `.chat-model-file` | Contiene `display: block`, `font-family: var(--font-mono)` y `overflow-wrap: anywhere` |
+  | `enlaces_del_inspector_subrayados` | `.chat-inspector .link-button` | Contiene `text-decoration: underline`, `align-self: flex-start` y `padding: 0`; no contiene `min-height` (lo hereda de `.link-button`, que `link_button_tactil` sigue comprobando) |
+  | `barra_de_contexto_redondeada` | `.context-bar`, `.context-bar::-webkit-progress-bar` y `.context-bar::-webkit-progress-value` | La primera contiene `height: 6px`; las tres contienen `border-radius: 999px` |
+  | `campos_de_texto_del_chat` | `.composer textarea, .chat-inspector textarea` | Contiene `background: var(--color-surface)`, `border: 1px solid var(--color-border-strong)`, `border-radius: var(--radius-md)`, `padding: var(--space-3)`, `color: var(--color-text)` y `font: inherit` |
+  | `campos_de_texto_con_foco_de_acento` | `.composer textarea:focus-visible, .chat-inspector textarea:focus-visible`; `.composer textarea::placeholder` | La primera contiene `border-color: var(--color-accent)`; la segunda, `color: var(--color-text-muted)` |
+  | `valores_de_muestreo_discretos` | `.sampling-value` | Contiene `color: var(--color-text-muted)`, `font-family: var(--font-mono)` y `font-size: 0.8125rem` |
+  | `cabecera_compacta_con_separador` | `.chat-header` y `.chat-header h1` | La primera contiene `padding: var(--space-3) var(--space-6)` y `border-bottom: 1px solid var(--color-border)`; la segunda, `font-size: 1.125rem` y `margin: 0` |
+  | `compositor_con_separador` | `.composer` | Contiene `padding: var(--space-3) var(--space-6) var(--space-5)` y `border-top: 1px solid var(--color-border)` |
+  | `mensajes_como_la_maqueta` | `.message-list`, `.message`, `.message-assistant`, `.message-user`, `.message-badge` | `.message-list` contiene `padding: var(--space-6)`. `.message` contiene `border-radius: var(--radius-lg)`. `.message-assistant` contiene `padding: var(--space-4)`. `.message-user` contiene `max-width: 70%` y `border: 1px solid var(--color-border-strong)`. `.message-badge` contiene `border-radius: var(--radius-sm)` |
+  | `inspector_titulos_sin_mayusculas_en_el_dom` (`ChatInspector.test.ts`) | `{Ready}` con modelo | Los hijos directos `section` de `aside` son 4. Sus títulos (`.inspector-title`) tienen el texto exacto, en orden, `["Modelo", "Contexto", "Prompt de sistema", "Muestreo"]` |
+  | `vista_chat_alerta_de_arranque` (`Chat.test.ts`) | `mountChat` con la ruta que usa `server.start()` (`server_status`) rechazando con un `ErrorPayload` de mensaje "X" | Un `p[role="alert"]` con clases exactas `error-text chat-alert` y el texto de `errorMessage` del rechazo |
+
 ### T11 — Verificación manual con un llama-server real
 - **Ficheros/módulos:** solo `docs/plans/018-chat-inspector.md` (se anotan los resultados).
-- **Depende de:** T1–T10
+- **Depende de:** T1–T10, T12
 - **Cubre:** comprobación de extremo a extremo de CA1, CA2, CA5, CA7–CA12
 - **Subtareas:**
   - [ ] T11.1 Con un GGUF de ≤ 1 GB lanzado desde Ejecutar, en `tauri dev`: el inspector muestra el nombre del fichero y "Listo"; una respuesta muestra la línea de métricas, y sus tok/s coinciden (±1) con los que imprime la consola del servidor.
@@ -376,7 +450,20 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
   - [ ] T11.4 Parar el servidor a mitad de respuesta: "Interrumpido" + error + "Reintentar" deshabilitado; volver a iniciarlo y pulsar "Reintentar": la respuesta llega.
   - [ ] T11.5 Estrechar la ventana por debajo del punto de apilado: el inspector queda debajo y se llega a él con un solo scroll. "Iniciar en Ejecutar" lleva a Ejecutar.
   - [ ] T11.6 En `tauri build --debug --no-bundle` (CSP activa): 0 avisos de CSP en la consola del webview al chatear, mover deslizadores y ver la barra de contexto.
-- **Tests unitarios:** no aplica (verificación manual; los automáticos están en T1–T10).
+  - [ ] T11.7 **Comparación a ojo con la maqueta** (`C · Chat + inspector@2x.png`), con la ventana a 1280 × 800, una conversación de dos turnos, uno de ellos interrumpido, y el inspector con prompt de sistema. Para cada zona se anota "igual" o la diferencia:
+    - barra lateral visible a la izquierda;
+    - cabecera compacta con línea inferior de lado a lado;
+    - burbujas: la de usuario con borde a la derecha, la de asistente con fondo, radio grande y padding;
+    - compositor con línea superior, textarea oscura redondeada con placeholder y botón de flecha;
+    - inspector pegado a la derecha y a altura completa, con borde izquierdo;
+    - títulos en mayúsculas grises;
+    - Modelo: punto + estado, fichero mono debajo y enlace subrayado;
+    - barra de contexto redondeada;
+    - textarea del prompt oscura con padding;
+    - valores de muestreo pequeños y grises.
+
+    Las diferencias que se aceptan a propósito son "Detenido" en gris (pregunta 4), "Sin límite" (pregunta 1) y los botones de 44 px. Cualquier otra diferencia se lleva al usuario antes de cerrar el plan.
+- **Tests unitarios:** no aplica (verificación manual; los automáticos están en T1–T10 y T12).
 
 ## Fuera de alcance
 
@@ -390,7 +477,8 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Recordar el último modelo** tras parar el servidor (se muestra "Sin modelo en marcha").
 - **Inspector plegable con un botón** en ventanas estrechas: se apila (Pregunta abierta 2).
 - Persistir conversaciones, varias conversaciones, abrir enlaces en el navegador, multimodal, tool calling (como en 009).
-- Cambios en `App.svelte`, `navigation.ts`, la barra lateral y la vista Ejecutar.
+- Cambios en `App.svelte`, `navigation.ts`, la barra lateral y la vista Ejecutar. Esto incluye las diferencias de la barra lateral con la maqueta: el título "app-llama" arriba y el fondo (Pregunta abierta 9).
+- Cambiar la regla global de foco de `app.css` para incluir `textarea`: T12 solo cambia el color del borde al enfocar, dentro de `chat.css`.
 
 ## Riesgos
 
@@ -406,6 +494,9 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 | `::-webkit-progress-*` no se aplica en algún webview | WebView2 y WKWebView son WebKit/Chromium y ya se usa en Descargas (plan 014); en el peor caso se ve la barra nativa sin colores de tema. |
 | Romper la excepción de lint de `{@html}` al reorganizar componentes | `MessageBubble.svelte` no se renombra ni se mueve (Restricciones). |
 | Reglas CSS posteriores que anulan las clave (#177) | `chat_reglas_clave_no_se_pisan` y bloque `@container` al final. |
+| Quitar el padding de `main` en Chat (T12) cambia el ancho del contenedor `content` y descoloca el apilado | El punto de apilado se recalcula a 42,75 rem y lo fija `chat_punto_de_apilado`, que lee el `gap` real de `.chat`; se comprueba a mano en T11.5. |
+| Un retoque visual de T12 añade `overflow` (p. ej. para redondear la barra) y rompe la lista cerrada | El redondeo va en los pseudoelementos, sin `overflow`; `chat_overflow_acotado` no cambia y falla si alguien lo añade. |
+| La mayúscula de los títulos se escribe en el texto y los lectores de pantalla la deletrean | `text-transform` en CSS; `inspector_titulos_sin_mayusculas_en_el_dom` comprueba el texto original. |
 | Conflicto con la rama 017 en `theme.test.ts` | Fusionar 017 antes de crear la rama 018 (Pregunta abierta 7); si no, conflicto textual de dos líneas. |
 | Cambiar la firma de `api.send` rompe los fakes de los tests | T10 lista los ficheros que se adaptan; el cambio de `ChatEvent.Done` se hace en T7 con todos los literales `Done`. |
 
@@ -420,3 +511,9 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 5. **Denominador del contexto.** **Propuesta:** `ctx_size` del perfil (sin HTTP adicional), verificado en T11.2. Alternativa: consultar `GET /props` al pasar a `Ready` (una tarea más en Rust con su servidor de test).
 6. **Sobrescrituras de muestreo.** **Propuesta:** solo de sesión (en memoria, como el historial), no se guardan en el perfil. Alternativa: un botón "Guardar en el perfil" (fuera de este plan).
 7. **Orden de integración.** **Propuesta:** fusionar el PR de 017 en `main` antes de crear `feat/018-chat-inspector`. Este plan no depende de código de 017; solo comparte `ui/src/theme.test.ts`.
+
+> **Nuevas (T12, 2026-12-05): el usuario aceptó las tres propuestas el 2026-12-05.**
+
+8. **Choques de la maqueta con las preguntas 1 y 4.** La maqueta muestra "Detenido" en ámbar y "Máx. tokens" en 1024. **Propuesta:** mantener lo ya aprobado ("Detenido" en gris, coherente con Ejecutar, y "Sin límite" por defecto). Alternativa: "Detenido" en ámbar solo en el chat (`.chat-status-neutral` → `--color-warning-text`, sin cambiar `statusView`) y/o 1024 por defecto.
+9. **Barra lateral.** El CSS no oculta la barra lateral en Chat: `main:has(> .chat)` solo toca `main`, y `nav` tiene ancho fijo de 12 rem. Lo más probable es que la captura esté recortada; se confirma en T11.7. La maqueta, además, pone el título "app-llama" arriba de la barra y le da otro fondo. **Propuesta:** no tocarlo en este plan (`App.svelte` y `nav` están fuera de alcance por la memoria `fuera-de-alcance-respetado`) y, si el usuario lo quiere, hacer un plan propio para la barra lateral de todas las vistas. Alternativa: incluirlo aquí, rompiendo esa restricción.
+10. **Fondo del inspector.** En la maqueta es un poco más claro que el fondo de la app y un poco más oscuro que las burbujas. **Propuesta:** `color-mix(in srgb, var(--color-surface) 50%, var(--color-bg))`, sin token nuevo. Alternativa: un token `--color-panel` en `:root`, que obliga a ampliar `tokens_definidos_con_su_valor`.

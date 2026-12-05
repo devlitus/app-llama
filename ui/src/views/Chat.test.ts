@@ -85,6 +85,22 @@ describe("Chat", () => {
     expect(tauri.callsTo("server_running")).toHaveLength(1);
   });
 
+  it("vista_chat_alerta_de_arranque", async () => {
+    mockTauri({
+      server_status: () => {
+        throw { code: "Internal", message: "X" };
+      },
+      server_logs: () => ({ lines: [], dropped: 0 }),
+      server_running: () => RUNNING,
+    });
+    render(Chat, { store: fakeStore().store });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.tagName).toBe("P");
+    expect(alert.getAttribute("class")).toBe("error-text chat-alert");
+    expect(alert.textContent).toBe("X");
+  });
+
   it("vista_chat_raiz_y_cabecera", async () => {
     await mountReady();
 

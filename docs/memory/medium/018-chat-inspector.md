@@ -233,3 +233,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T12
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a21838d57620cd693 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T12 ajuste visual del chat a la maqueta: chat.css, clase chat-alert y 17 tests de CSS/DOM, gate verde.
+- C1 · reviewer · T12 ajuste visual del chat a la maqueta revisado; CSS y alerta conformes al plan, 16 tests nuevos o actualizados, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — la alerta de arranque se comprueba con clase exacta "error-text chat-alert" y texto exacto del rechazo (C1)
+- **condicion-sin-test** — contraste_sobre_el_inspector falla si desaparece el color-mix (NaN); los tonos de estado sobre el nuevo fondo no se prueban pero superan 4,5 con holgura (C1)
+- **fuera-de-alcance-respetado** — app.css, nav y marcado de ChatInspector/Composer/MessageBubble intactos; solo chat.css y la clase de la alerta en Chat.svelte (C1)
+
+### Errores
+
+- (ninguno)
