@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import appCss from "./app.css?raw";
+import chatCss from "./lib/chat/chat.css?raw";
 import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
 import libraryCss from "./lib/library/library.css?raw";
@@ -143,6 +144,7 @@ describe("tokens de tema", () => {
     expect(downloadsCss).not.toMatch(hex);
     expect(libraryCss).not.toMatch(hex);
     expect(runCss).not.toMatch(hex);
+    expect(chatCss).not.toMatch(hex);
   });
 });
 
@@ -719,5 +721,63 @@ describe("disposición de Ejecutar", () => {
     expect(runCss).not.toMatch(/\bnav\b/);
     expect(runCss).not.toContain(".shell");
     expect(runCss).not.toMatch(/\bmain\s*\{/);
+  });
+});
+
+describe("columna de chat", () => {
+  const chat = containerBlock(chatCss);
+
+  it("chat_sin_scroll_exterior", () => {
+    expect(ruleBody(chat.rest, "main:has(> .chat)")).toContain("overflow: hidden");
+    const view = ruleBody(chat.rest, ".chat");
+    for (const declaration of ["display: flex", "height: 100%", "min-height: 0"]) {
+      expect(view).toContain(declaration);
+    }
+    const main = ruleBody(chat.rest, ".chat-main");
+    for (const declaration of ["flex: 1 1 24rem", "min-width: 0", "min-height: 0"]) {
+      expect(main).toContain(declaration);
+    }
+    const list = ruleBody(chat.rest, ".message-list");
+    expect(list).toContain("overflow-y: auto");
+    expect(list).toContain("min-height: 0");
+    expect(list).not.toContain("max-height");
+  });
+
+  it("chat_tactil", () => {
+    expect(ruleBody(chat.rest, ".chat-header button")).toContain("min-height: 44px");
+    const send = ruleBody(chat.rest, ".chat-send");
+    expect(send).toContain("width: 44px");
+    expect(send).toContain("height: 44px");
+  });
+
+  it("contraste_error_de_mensaje", () => {
+    const background =
+      /background:\s*color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-surface\)\)/.exec(
+        ruleBody(chat.rest, ".message-error"),
+      );
+    expect(background).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
+    expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("contraste_insignia_de_mensaje", () => {
+    expect(ruleBody(chat.rest, ".message-badge")).toContain("color: var(--color-warning-text)");
+    const percent = /color-mix\(in srgb, currentColor (\d+)%, transparent\)/.exec(ruleBody(appTopLevel, ".badge"));
+    expect(percent).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-warning-text"], tokens["color-surface"], Number(percent?.[1]));
+    expect(contrastRatio(tokens["color-warning-text"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("app_css_sin_reglas_de_chat", () => {
+    for (const selector of [".message-list", ".message", ".composer", ".markdown", ".system-prompt textarea"]) {
+      expect(ruleBody(appTopLevel, selector)).toBe("");
+    }
+    for (const selector of [".badge", ".error-message", ".align-left"]) {
+      expect(ruleBody(appTopLevel, selector)).not.toBe("");
+    }
+  });
+
+  it("chat_css_sin_outline", () => {
+    expect(chatCss).not.toMatch(/\boutline(-offset)?\s*:/);
   });
 });

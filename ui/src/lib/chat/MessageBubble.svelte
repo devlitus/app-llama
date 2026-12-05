@@ -27,11 +27,13 @@
     {/if}
     <div class="markdown">{@html renderMarkdown(msg.content)}</div>
     {#if stateLabel !== null}
-      <span class="badge">{stateLabel}</span>
+      <div class="message-status">
+        <span class="badge message-badge">{stateLabel}</span>
+      </div>
     {/if}
     {#if msg.state === "error" || msg.state === "interrupted"}
       <!-- El mensaje puede traer el cuerpo crudo de un error HTTP: texto plano, nunca markdown. -->
-      <p class="error-message" role="alert">Error: {msg.error}</p>
+      <p class="error-message message-error" role="alert">Error: {msg.error}</p>
     {/if}
   {/if}
 </article>

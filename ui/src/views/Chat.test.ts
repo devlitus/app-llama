@@ -64,6 +64,53 @@ async function mountReady() {
 }
 
 describe("Chat", () => {
+  it("vista_chat_raiz_y_cabecera", async () => {
+    await mountReady();
+
+    const header = document.body.querySelector(".chat > section.chat-main > header.chat-header");
+    expect(header?.querySelector("h1")?.textContent).toBe("Chat");
+    expect(header?.querySelector("button")?.textContent).toBe("Nueva conversación");
+  });
+
+  it("vista_chat_boton_enviar_solo_icono", async () => {
+    await mountReady();
+
+    const button = sendButton();
+    expect(button.textContent?.trim()).toBe("");
+    expect(button.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(button).toHaveClass("button-primary");
+  });
+
+  it("vista_chat_detener_solo_icono", async () => {
+    await mountReady();
+    await typeAndSend("Hola");
+
+    const stop = screen.getByRole("button", { name: "Detener" });
+    expect(stop).toHaveClass("button-secondary");
+    expect(stop.textContent?.trim()).toBe("");
+    expect(screen.queryByRole("button", { name: "Enviar" })).toBeNull();
+  });
+
+  it("vista_chat_mensaje_con_etiqueta_oculta", async () => {
+    await mountReady();
+
+    expect(textbox()).toHaveAttribute("placeholder", "Escribe un mensaje…");
+    expect(document.body.querySelector("label.visually-hidden")?.textContent).toBe("Mensaje");
+  });
+
+  it("vista_chat_sin_style", async () => {
+    const { emit, runFrames } = await mountReady();
+    await typeAndSend("Hola");
+
+    emit(0, { type: "Reasoning", content: "r" });
+    emit(0, { type: "Delta", content: "| a | b |\n| :--- | ---: |\n| 1 | 2 |" });
+    emit(0, { type: "Error", kind: "Interrupted", message: "se cortó" });
+    runFrames();
+    await screen.findByText("Interrumpido");
+
+    expect(document.body.querySelectorAll("[style]")).toHaveLength(0);
+  });
+
   it("vista_chat_deshabilitada_sin_servidor_listo", async () => {
     const tauri = mountChat("Stopped", fakeStore().store);
     await settle();

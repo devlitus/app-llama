@@ -116,11 +116,11 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** —
 - **Cubre:** CA3, CA12, parte de CA1
 - **Subtareas:**
-  - [ ] T1.1 `Chat.svelte`: `import "../lib/chat/chat.css"`; raíz `div.chat` > `section.chat-main aria-label="Conversación actual"` con `header.chat-header` (`h1` + "Nueva conversación" `button-secondary`), `MessageList`, el `<details>` del prompt y el aviso de 009 **todavía aquí** (los mueve T2), el `p role="alert"` y `Composer`.
-  - [ ] T1.2 `Composer.svelte` según D2 (sin `onNewConversation`; `label.visually-hidden`; botón de icono `chat-send`).
-  - [ ] T1.3 `MessageBubble.svelte`: clase `message-assistant`; insignias dentro de `div.message-status` con `message-badge`; clase `message-error` en el `p.error-message`. Sin cambios de lógica.
-  - [ ] T1.4 `chat.css` con las reglas de mensajes, compositor, cabecera, `.visually-hidden`, `.message-error`, `.message-badge`, `.message-metrics` y `main:has(> .chat)`, `.chat`, `.chat-main`, `.message-list` de D11; se quitan de `app.css` las reglas que pasan a `chat.css`.
-  - [ ] T1.5 `theme.test.ts` importa `./lib/chat/chat.css?raw` y lo añade a `sin_hex_fuera_de_root`.
+  - [x] T1.1 `Chat.svelte`: `import "../lib/chat/chat.css"`; raíz `div.chat` > `section.chat-main aria-label="Conversación actual"` con `header.chat-header` (`h1` + "Nueva conversación" `button-secondary`), `MessageList`, el `<details>` del prompt y el aviso de 009 **todavía aquí** (los mueve T2), el `p role="alert"` y `Composer`.
+  - [x] T1.2 `Composer.svelte` según D2 (sin `onNewConversation`; `label.visually-hidden`; botón de icono `chat-send`).
+  - [x] T1.3 `MessageBubble.svelte`: clase `message-assistant`; insignias dentro de `div.message-status` con `message-badge`; clase `message-error` en el `p.error-message`. Sin cambios de lógica.
+  - [x] T1.4 `chat.css` con las reglas de mensajes, compositor, cabecera, `.visually-hidden`, `.message-error`, `.message-badge`, `.message-metrics` y `main:has(> .chat)`, `.chat`, `.chat-main`, `.message-list` de D11; se quitan de `app.css` las reglas que pasan a `chat.css`.
+  - [x] T1.5 `theme.test.ts` importa `./lib/chat/chat.css?raw` y lo añade a `sin_hex_fuera_de_root`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
