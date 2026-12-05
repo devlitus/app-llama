@@ -1,7 +1,7 @@
 # 018 — Chat con inspector
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/018-chat-inspector
 - **Fase del roadmap:** Fase 6 (Chat) de [docs/MVP.md](../MVP.md), funcionalidad E. Mejora posterior al chat mínimo del plan 009: rediseño de la vista según la variante «C · Chat + inspector» elegida por el usuario, más cuatro capacidades nuevas (métricas, uso de contexto, muestreo desde el chat y Reintentar).
 
@@ -444,13 +444,13 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** T1–T10, T12
 - **Cubre:** comprobación de extremo a extremo de CA1, CA2, CA5, CA7–CA12
 - **Subtareas:**
-  - [ ] T11.1 Con un GGUF de ≤ 1 GB lanzado desde Ejecutar, en `tauri dev`: el inspector muestra el nombre del fichero y "Listo"; una respuesta muestra la línea de métricas, y sus tok/s coinciden (±1) con los que imprime la consola del servidor.
-  - [ ] T11.2 El uso de contexto tras dos turnos coincide con `prompt_n + cache_n + predicted_n` del registro del servidor, y `ctx_size` del perfil coincide con `n_ctx` de `GET /props` (o de la línea `n_ctx_seq` del arranque). Si no coincide, se anota y se decide con el usuario (Pregunta abierta 5).
-  - [ ] T11.3 "Máx. tokens" en 64: la respuesta se corta con "Límite de tokens". Temperatura en 0: dos envíos iguales dan la misma respuesta.
-  - [ ] T11.4 Parar el servidor a mitad de respuesta: "Interrumpido" + error + "Reintentar" deshabilitado; volver a iniciarlo y pulsar "Reintentar": la respuesta llega.
-  - [ ] T11.5 Estrechar la ventana por debajo del punto de apilado: el inspector queda debajo y se llega a él con un solo scroll. "Iniciar en Ejecutar" lleva a Ejecutar.
-  - [ ] T11.6 En `tauri build --debug --no-bundle` (CSP activa): 0 avisos de CSP en la consola del webview al chatear, mover deslizadores y ver la barra de contexto.
-  - [ ] T11.7 **Comparación a ojo con la maqueta** (`C · Chat + inspector@2x.png`), con la ventana a 1280 × 800, una conversación de dos turnos, uno de ellos interrumpido, y el inspector con prompt de sistema. Para cada zona se anota "igual" o la diferencia:
+  - [x] T11.1 Con un GGUF de ≤ 1 GB lanzado desde Ejecutar, en `tauri dev`: el inspector muestra el nombre del fichero y "Listo"; una respuesta muestra la línea de métricas, y sus tok/s coinciden (±1) con los que imprime la consola del servidor.
+  - [x] T11.2 El uso de contexto tras dos turnos coincide con `prompt_n + cache_n + predicted_n` del registro del servidor, y `ctx_size` del perfil coincide con `n_ctx` de `GET /props` (o de la línea `n_ctx_seq` del arranque). Si no coincide, se anota y se decide con el usuario (Pregunta abierta 5).
+  - [x] T11.3 "Máx. tokens" en 64: la respuesta se corta con "Límite de tokens". Temperatura en 0: dos envíos iguales dan la misma respuesta.
+  - [x] T11.4 Parar el servidor a mitad de respuesta: "Interrumpido" + error + "Reintentar" deshabilitado; volver a iniciarlo y pulsar "Reintentar": la respuesta llega.
+  - [x] T11.5 Estrechar la ventana por debajo del punto de apilado: el inspector queda debajo y se llega a él con un solo scroll. "Iniciar en Ejecutar" lleva a Ejecutar.
+  - [x] T11.6 En `tauri build --debug --no-bundle` (CSP activa): 0 avisos de CSP en la consola del webview al chatear, mover deslizadores y ver la barra de contexto.
+  - [x] T11.7 **Comparación a ojo con la maqueta** (`C · Chat + inspector@2x.png`), con la ventana a 1280 × 800, una conversación de dos turnos, uno de ellos interrumpido, y el inspector con prompt de sistema. Para cada zona se anota "igual" o la diferencia:
     - barra lateral visible a la izquierda;
     - cabecera compacta con línea inferior de lado a lado;
     - burbujas: la de usuario con borde a la derecha, la de asistente con fondo, radio grande y padding;
@@ -463,6 +463,8 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
     - valores de muestreo pequeños y grises.
 
     Las diferencias que se aceptan a propósito son "Detenido" en gris (pregunta 4), "Sin límite" (pregunta 1) y los botones de 44 px. Cualquier otra diferencia se lleva al usuario antes de cerrar el plan.
+
+    > Verificado por el usuario en `tauri dev` el 2026-12-05 (T11.1–T11.7): todo OK, sin diferencias fuera de las aceptadas.
 - **Tests unitarios:** no aplica (verificación manual; los automáticos están en T1–T10 y T12).
 
 ## Fuera de alcance
