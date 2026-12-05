@@ -183,6 +183,7 @@ mod tests {
             port,
             ready,
             profile,
+            model_file: "a.gguf".to_owned(),
         })
     }
 

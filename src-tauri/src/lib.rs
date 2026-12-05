@@ -40,6 +40,7 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::server::server_status,
         commands::server::server_logs,
         commands::server::server_endpoint,
+        commands::server::server_running,
         commands::chat::chat_send,
         commands::chat::chat_cancel,
     ])
@@ -153,6 +154,7 @@ mod tests {
             "server_status",
             "server_logs",
             "server_endpoint",
+            "server_running",
             "profile_get",
             "profile_save",
             "profile_reset",

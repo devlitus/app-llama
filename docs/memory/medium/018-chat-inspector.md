@@ -74,3 +74,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a59e5caf5b9a82f6a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 hecha: RunningServer.model_file, model_file_name, RunningServerDto y comando server_running registrado.
+- C1 · reviewer · T4 aprobada; model_file en RunningServer, RunningServerDto y server_running registrado, con los tests del plan
+
+### Decisiones
+
+- **aserto-por-identidad** — El DTO serializa temperature (f32) con su decimal mas corto para que to_value dé 0.8 y no 0.800000011920929. (C1)
+- **limitacion-documentada** — serialize_shortest_f32 solo afecta a to_value; el IPC usa to_string, que ya emite 0.8; NaN va a null; un f64 no lo arregla (C1)
+
+### Errores
+
+- (ninguno)

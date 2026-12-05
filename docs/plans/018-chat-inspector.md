@@ -200,9 +200,9 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** —
 - **Cubre:** CA5 (backend)
 - **Subtareas:**
-  - [ ] T4.1 `model_file_name(path: &Path) -> String` (privada en `supervisor.rs`): `file_name()` con `to_string_lossy`, cadena vacía si no hay.
-  - [ ] T4.2 `Run` guarda `model_file`; `RunningServer` gana `pub model_file: String`; `running()` lo copia.
-  - [ ] T4.3 `RunningServerDto { model_file, ready, ctx_size, temperature }` (`Serialize`), `impl From<RunningServer>` y comando `server_running(state) -> Result<Option<RunningServerDto>, ErrorPayload>` que delega en `state.running()`. Registro en `generate_handler!`.
+  - [x] T4.1 `model_file_name(path: &Path) -> String` (privada en `supervisor.rs`): `file_name()` con `to_string_lossy`, cadena vacía si no hay.
+  - [x] T4.2 `Run` guarda `model_file`; `RunningServer` gana `pub model_file: String`; `running()` lo copia.
+  - [x] T4.3 `RunningServerDto { model_file, ready, ctx_size, temperature }` (`Serialize`), `impl From<RunningServer>` y comando `server_running(state) -> Result<Option<RunningServerDto>, ErrorPayload>` que delega en `state.running()`. Registro en `generate_handler!`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
