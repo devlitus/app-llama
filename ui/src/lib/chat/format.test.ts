@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { contextView, formatMetrics } from "./format";
+import {
+  contextView,
+  formatMetrics,
+  maxTokensFromSlider,
+  maxTokensLabel,
+  sliderFromMaxTokens,
+  temperatureLabel,
+} from "./format";
 import type { Timings } from "./types";
 
 const timings = (overrides: Partial<Timings>): Timings => ({
@@ -66,5 +73,27 @@ describe("contextView", () => {
 
   it("contexto_miles", () => {
     expect(contextView(12345, 131072)).toMatchObject({ text: "12.345 / 131.072 tokens", percentLabel: "9 %" });
+  });
+});
+
+describe("muestreo", () => {
+  it("deslizador_max_tokens", () => {
+    expect(maxTokensFromSlider(4160)).toBeNull();
+    expect(maxTokensFromSlider(1024)).toBe(1024);
+    expect(sliderFromMaxTokens(null)).toBe(4160);
+    expect(sliderFromMaxTokens(1024)).toBe(1024);
+  });
+
+  it("etiqueta_max_tokens", () => {
+    expect(maxTokensLabel(null)).toBe("Sin límite");
+    expect(maxTokensLabel(1024)).toBe("1024");
+  });
+
+  it.each([
+    [0.7, 0.8, "0,7"],
+    [null, 0.8, "0,8 (perfil)"],
+    [null, null, "Perfil"],
+  ])("etiqueta_temperatura %#", (override, profile, expected) => {
+    expect(temperatureLabel(override, profile)).toBe(expected);
   });
 });

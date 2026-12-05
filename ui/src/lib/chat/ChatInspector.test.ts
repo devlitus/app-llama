@@ -14,8 +14,14 @@ const MODEL: RunningServerInfo = {
 };
 
 function renderInspector(serverState: ServerState, overrides: Record<string, unknown> = {}) {
-  const callbacks = { onSystemPromptInput: vi.fn(), onGoRun: vi.fn() };
-  const view = render(ChatInspector, { serverState, model: null, systemPrompt: "", contextUsed: null, ...callbacks, ...overrides });
+  const callbacks = {
+    onSystemPromptInput: vi.fn(),
+    onGoRun: vi.fn(),
+    onTemperature: vi.fn(),
+    onMaxTokens: vi.fn(),
+    onResetSampling: vi.fn(),
+  };
+  const view = render(ChatInspector, { serverState, model: null, systemPrompt: "", contextUsed: null, temperature: null, maxTokens: null, ...callbacks, ...overrides });
   return { ...callbacks, container: view.container };
 }
 
@@ -112,6 +118,64 @@ describe("ChatInspector", () => {
     const { container } = renderInspector(READY, { model: MODEL, contextUsed: 7000 });
 
     expect(container.querySelector(".context-bar")).not.toBeNull();
+    expect(container.querySelectorAll(".sampling-value")).toHaveLength(2);
     expect(container.querySelectorAll("[style]")).toHaveLength(0);
+  });
+
+  it("inspector_deslizadores", () => {
+    const { container } = renderInspector(READY, { model: MODEL });
+
+    const temperature = screen.getByLabelText(/Temperatura/);
+    expect(temperature).toHaveAttribute("type", "range");
+    expect(temperature).toHaveAttribute("min", "0");
+    expect(temperature).toHaveAttribute("max", "2");
+    expect(temperature).toHaveAttribute("step", "0.1");
+    expect(temperature).toHaveValue("0.8");
+    const maxTokens = screen.getByLabelText(/Máx\. tokens/);
+    expect(maxTokens).toHaveAttribute("min", "64");
+    expect(maxTokens).toHaveAttribute("max", "4160");
+    expect(maxTokens).toHaveAttribute("step", "64");
+    expect(maxTokens).toHaveValue("4160");
+    expect(maxTokens).toHaveAttribute("aria-valuetext", "Sin límite");
+    const values = [...container.querySelectorAll("span.sampling-value")].map((node) => node.textContent);
+    expect(values).toEqual(["0,8 (perfil)", "Sin límite"]);
+  });
+
+  it("inspector_mover_deslizadores", async () => {
+    const { onTemperature, onMaxTokens } = renderInspector(READY, { model: MODEL });
+
+    await fireEvent.input(screen.getByLabelText(/Temperatura/), { target: { value: "0.7" } });
+    await fireEvent.input(screen.getByLabelText(/Máx\. tokens/), { target: { value: "1024" } });
+
+    expect(onTemperature).toHaveBeenCalledTimes(1);
+    expect(onTemperature).toHaveBeenCalledWith(0.7);
+    expect(onMaxTokens).toHaveBeenCalledTimes(1);
+    expect(onMaxTokens).toHaveBeenCalledWith(1024);
+  });
+
+  it("inspector_max_tokens_al_final_es_sin_limite", async () => {
+    const { onMaxTokens } = renderInspector(READY, { model: MODEL, maxTokens: 1024 });
+
+    await fireEvent.input(screen.getByLabelText(/Máx\. tokens/), { target: { value: "4160" } });
+
+    expect(onMaxTokens).toHaveBeenCalledWith(null);
+  });
+
+  it("inspector_restablecer_solo_con_sobrescritura", async () => {
+    renderInspector(READY, { model: MODEL });
+    expect(screen.queryByRole("button", { name: "Restablecer" })).toBeNull();
+    cleanup();
+
+    const { onResetSampling } = renderInspector(READY, { model: MODEL, temperature: 0.7 });
+    await fireEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+
+    expect(onResetSampling).toHaveBeenCalledTimes(1);
+  });
+
+  it("inspector_temperatura_sin_servidor", () => {
+    const { container } = renderInspector("Stopped");
+
+    expect(screen.getByLabelText(/Temperatura/)).toHaveValue("0.8");
+    expect(container.querySelector("span.sampling-value")?.textContent).toBe("Perfil");
   });
 });

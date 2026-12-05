@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { contextView } from "./format";
+  import {
+    contextView,
+    maxTokensFromSlider,
+    maxTokensLabel,
+    sliderFromMaxTokens,
+    temperatureLabel,
+  } from "./format";
   import { canChat } from "./state";
   import type { RunningServerInfo, ServerState } from "../server/types";
   import { statusView } from "../server/view-model";
@@ -9,14 +15,36 @@
     model: RunningServerInfo | null;
     contextUsed: number | null;
     systemPrompt: string;
+    temperature: number | null;
+    maxTokens: number | null;
     onSystemPromptInput: (text: string) => void;
     onGoRun: () => void;
+    onTemperature: (value: number) => void;
+    onMaxTokens: (value: number | null) => void;
+    onResetSampling: () => void;
   }
 
-  const { serverState, model, contextUsed, systemPrompt, onSystemPromptInput, onGoRun }: Props = $props();
+  const {
+    serverState,
+    model,
+    contextUsed,
+    systemPrompt,
+    temperature,
+    maxTokens,
+    onSystemPromptInput,
+    onGoRun,
+    onTemperature,
+    onMaxTokens,
+    onResetSampling,
+  }: Props = $props();
+
+  const DEFAULT_PROFILE_TEMPERATURE = 0.8;
 
   const view = $derived(statusView(serverState));
   const context = $derived(contextView(contextUsed, model?.ctx_size ?? null));
+  const profileTemperature = $derived(model?.temperature ?? null);
+  const temperatureSlider = $derived(temperature ?? profileTemperature ?? DEFAULT_PROFILE_TEMPERATURE);
+  const hasSamplingOverride = $derived(temperature !== null || maxTokens !== null);
 </script>
 
 <aside class="chat-inspector" aria-label="Inspector">
@@ -60,5 +88,41 @@
       value={systemPrompt}
       oninput={(event) => onSystemPromptInput(event.currentTarget.value)}
     ></textarea>
+  </section>
+
+  <section>
+    <h2 class="inspector-title">Muestreo</h2>
+    <label class="sampling-control">
+      <span class="sampling-label">
+        Temperatura
+        <span class="sampling-value">{temperatureLabel(temperature, profileTemperature)}</span>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="2"
+        step="0.1"
+        value={temperatureSlider}
+        oninput={(event) => onTemperature(event.currentTarget.valueAsNumber)}
+      />
+    </label>
+    <label class="sampling-control">
+      <span class="sampling-label">
+        Máx. tokens
+        <span class="sampling-value">{maxTokensLabel(maxTokens)}</span>
+      </span>
+      <input
+        type="range"
+        min="64"
+        max="4160"
+        step="64"
+        value={sliderFromMaxTokens(maxTokens)}
+        aria-valuetext={maxTokensLabel(maxTokens)}
+        oninput={(event) => onMaxTokens(maxTokensFromSlider(event.currentTarget.valueAsNumber))}
+      />
+    </label>
+    {#if hasSamplingOverride}
+      <button type="button" class="link-button" onclick={onResetSampling}>Restablecer</button>
+    {/if}
   </section>
 </aside>

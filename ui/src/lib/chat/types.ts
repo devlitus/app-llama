@@ -35,3 +35,9 @@ export type ChatEvent =
   | { type: "Done"; finish_reason: string | null; timings: Timings | null }
   | { type: "Cancelled" }
   | { type: "Error"; kind: ChatErrorKind; message: string };
+
+/** Sobrescrituras de sesión del muestreo; `null` deja el valor del perfil (o sin límite). */
+export interface SamplingOverride {
+  temperature: number | null;
+  max_tokens: number | null;
+}

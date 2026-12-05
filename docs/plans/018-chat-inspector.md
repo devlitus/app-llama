@@ -339,10 +339,10 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** T5, T9
 - **Cubre:** CA10 (UI)
 - **Subtareas:**
-  - [ ] T10.1 Estado y acciones (D10); `newConversation` conserva `temperature` y `maxTokens`.
-  - [ ] T10.2 `api.send(requestId, systemPrompt, messages, sampling, onEvent)` → `invoke("chat_send", { requestId, systemPrompt, messages, sampling, onEvent })`, con `sampling = { temperature, max_tokens }`.
-  - [ ] T10.3 `format.ts`: `MAX_TOKENS_UNLIMITED = 4160`, `maxTokensFromSlider(v)`, `sliderFromMaxTokens(n)`, `maxTokensLabel(n)`, `temperatureLabel(override, profile)`.
-  - [ ] T10.4 Sección Muestreo con los dos `input type="range"` (cada uno dentro de su `label`, valor en `span.sampling-value`) y "Restablecer".
+  - [x] T10.1 Estado y acciones (D10); `newConversation` conserva `temperature` y `maxTokens`.
+  - [x] T10.2 `api.send(requestId, systemPrompt, messages, sampling, onEvent)` → `invoke("chat_send", { requestId, systemPrompt, messages, sampling, onEvent })`, con `sampling = { temperature, max_tokens }`.
+  - [x] T10.3 `format.ts`: `MAX_TOKENS_UNLIMITED = 4160`, `maxTokensFromSlider(v)`, `sliderFromMaxTokens(n)`, `maxTokensLabel(n)`, `temperatureLabel(override, profile)`.
+  - [x] T10.4 Sección Muestreo con los dos `input type="range"` (cada uno dentro de su `label`, valor en `span.sampling-value`) y "Restablecer".
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

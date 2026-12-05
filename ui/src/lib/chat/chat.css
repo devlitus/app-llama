@@ -53,6 +53,27 @@ main:has(> .chat) {
   resize: vertical;
 }
 
+.chat-inspector input[type="range"] {
+  display: block;
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.sampling-control {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.sampling-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
+}
+
+.sampling-value {
+  font-family: var(--font-mono);
+}
+
 .inspector-title {
   display: block;
   margin: 0 0 var(--space-2);

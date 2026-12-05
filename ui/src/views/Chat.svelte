@@ -61,7 +61,12 @@
     model={runningModel.info}
     contextUsed={store.state.contextUsed}
     systemPrompt={store.state.systemPrompt}
+    temperature={store.state.temperature}
+    maxTokens={store.state.maxTokens}
     onSystemPromptInput={(text) => store.setSystemPrompt(text)}
     onGoRun={() => onNavigate?.("run")}
+    onTemperature={(value) => store.setTemperature(value)}
+    onMaxTokens={(value) => store.setMaxTokens(value)}
+    onResetSampling={() => store.resetSampling()}
   />
 </div>

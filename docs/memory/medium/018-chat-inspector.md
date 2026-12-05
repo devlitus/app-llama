@@ -210,3 +210,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | aecdb4cff0e7ed1c0 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 sección Muestreo del inspector: estado, store, api.send con sampling, format y UI con deslizadores
+- C1 · reviewer · T10 sección Muestreo aprobada; sampling siempre enviado con forma {temperature,max_tokens}, null aceptado por serde (test en types.rs), gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — Restablecer visible solo con maxTokens no tiene test; minor (C1)
+- **fuera-de-alcance-respetado** — NaN no alcanzable desde input range; validate_override del backend es la red de seguridad (C1)
+- **limitacion-documentada** — El perfil admite step 0.05 y la etiqueta/deslizador redondean a un decimal (0.75 se ve "0,8 (perfil)"); sigue D10, minor (C1)
+
+### Errores
+
+- (ninguno)

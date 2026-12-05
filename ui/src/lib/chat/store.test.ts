@@ -6,10 +6,11 @@ import type { ChatEvent } from "./types";
 const delta = (content: string): ChatEvent => ({ type: "Delta", content });
 const done: ChatEvent = { type: "Done", finish_reason: null, timings: null };
 const cancelled: ChatEvent = { type: "Cancelled" };
+const NO_SAMPLING = { temperature: null, max_tokens: null };
 
 function setup(cancelImpl: () => Promise<boolean> = () => Promise.resolve(true)) {
   const emitters: Array<(event: ChatEvent) => void> = [];
-  const send = vi.fn<ChatApi["send"]>((_id, _system, _messages, onEvent) => {
+  const send = vi.fn<ChatApi["send"]>((_id, _system, _messages, _sampling, onEvent) => {
     emitters.push(onEvent);
     return Promise.resolve();
   });
@@ -47,6 +48,7 @@ describe("ChatStore", () => {
       0,
       "S",
       [{ role: "user", content: "Hola" }],
+      NO_SAMPLING,
       expect.any(Function),
     );
     emit(0, delta("Buenas"));
@@ -62,6 +64,7 @@ describe("ChatStore", () => {
         { role: "assistant", content: "Buenas" },
         { role: "user", content: "Otra" },
       ],
+      NO_SAMPLING,
       expect.any(Function),
     );
   });
@@ -123,6 +126,7 @@ describe("ChatStore", () => {
       1,
       "S",
       [{ role: "user", content: "Hola" }],
+      NO_SAMPLING,
       expect.any(Function),
     );
   });
@@ -133,5 +137,37 @@ describe("ChatStore", () => {
     emit(0, done);
     store.retry();
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("store_chat_envia_muestreo_sin_tocar", () => {
+    const { store, send } = setup();
+    store.send("Hola");
+    expect(send.mock.calls[0][3]).toEqual({ temperature: null, max_tokens: null });
+  });
+
+  it("store_chat_envia_el_muestreo", () => {
+    const { store, send } = setup();
+    store.setTemperature(0.7);
+    store.setMaxTokens(1024);
+    store.send("Hola");
+    expect(send.mock.calls[0][3]).toEqual({ temperature: 0.7, max_tokens: 1024 });
+  });
+
+  it("store_chat_reintentar_usa_el_muestreo_actual", () => {
+    const { store, send, emit } = setup();
+    store.send("Hola");
+    emit(0, { type: "Error", kind: "Connect", message: "X" });
+    store.setTemperature(0.2);
+    store.retry();
+    expect(send.mock.calls[1][3]).toEqual({ temperature: 0.2, max_tokens: null });
+  });
+
+  it("store_chat_restablecer_muestreo", () => {
+    const { store } = setup();
+    store.setTemperature(0.2);
+    store.setMaxTokens(64);
+    store.resetSampling();
+    expect(store.state.temperature).toBeNull();
+    expect(store.state.maxTokens).toBeNull();
   });
 });

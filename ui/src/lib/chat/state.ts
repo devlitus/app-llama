@@ -21,6 +21,8 @@ export interface ChatState {
   nextRequestId: number;
   systemPrompt: string;
   contextUsed: number | null;
+  temperature: number | null;
+  maxTokens: number | null;
 }
 
 export type ChatAction =
@@ -28,6 +30,9 @@ export type ChatAction =
   | { type: "event"; requestId: number; event: ChatEvent }
   | { type: "retry" }
   | { type: "setSystemPrompt"; text: string }
+  | { type: "setTemperature"; value: number }
+  | { type: "setMaxTokens"; value: number | null }
+  | { type: "resetSampling" }
   | { type: "newConversation" };
 
 export const initialState: ChatState = {
@@ -37,7 +42,13 @@ export const initialState: ChatState = {
   nextRequestId: 0,
   systemPrompt: "",
   contextUsed: null,
+  temperature: null,
+  maxTokens: null,
 };
+
+const MIN_TEMPERATURE = 0;
+const MAX_TEMPERATURE = 2;
+const TEMPERATURE_DECIMALS = 10;
 
 export function reduce(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -49,9 +60,20 @@ export function reduce(state: ChatState, action: ChatAction): ChatState {
       return retry(state);
     case "setSystemPrompt":
       return { ...state, systemPrompt: action.text };
+    case "setTemperature":
+      return { ...state, temperature: normalizeTemperature(action.value) };
+    case "setMaxTokens":
+      return { ...state, maxTokens: action.value };
+    case "resetSampling":
+      return { ...state, temperature: null, maxTokens: null };
     case "newConversation":
       return { ...state, messages: [], status: "idle", activeRequestId: null, contextUsed: null };
   }
+}
+
+function normalizeTemperature(value: number): number {
+  const rounded = Math.round(value * TEMPERATURE_DECIMALS) / TEMPERATURE_DECIMALS;
+  return Math.min(MAX_TEMPERATURE, Math.max(MIN_TEMPERATURE, rounded));
 }
 
 function send(state: ChatState, text: string): ChatState {

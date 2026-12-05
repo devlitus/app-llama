@@ -811,6 +811,12 @@ describe("columna de chat", () => {
     expect(ruleBody(chat.rest, ".context-bar")).toContain("appearance: none");
   });
 
+  it("deslizadores_con_acento", () => {
+    expect(ruleBody(chat.rest, '.chat-inspector input[type="range"]')).toContain(
+      "accent-color: var(--color-accent)",
+    );
+  });
+
   it("chat_sin_regla_transitoria_de_prompt", () => {
     expect(chatCss).not.toContain(".system-prompt");
   });

@@ -350,4 +350,41 @@ describe("reducer del chat: contexto usado", () => {
   it("reducer_estado_inicial_sin_contexto", () => {
     expect(initialState.contextUsed).toBeNull();
   });
+
+  it("reducer_temperatura_redondea", () => {
+    expect(run([{ type: "setTemperature", value: 0.7000000001 }]).temperature).toBe(0.7);
+  });
+
+  it.each([
+    [2.5, 2],
+    [-1, 0],
+  ])("reducer_temperatura_acotada %#", (value, expected) => {
+    expect(run([{ type: "setTemperature", value }]).temperature).toBe(expected);
+  });
+
+  it("reducer_max_tokens", () => {
+    const limited = run([{ type: "setMaxTokens", value: 1024 }]);
+    expect(limited.maxTokens).toBe(1024);
+    expect(reduce(limited, { type: "setMaxTokens", value: null }).maxTokens).toBeNull();
+  });
+
+  it("reducer_restablecer_muestreo", () => {
+    const state = run([
+      { type: "setTemperature", value: 0.7 },
+      { type: "setMaxTokens", value: 1024 },
+      { type: "resetSampling" },
+    ]);
+    expect(state.temperature).toBeNull();
+    expect(state.maxTokens).toBeNull();
+  });
+
+  it("reducer_nueva_conversacion_conserva_muestreo", () => {
+    const state = run([
+      { type: "setTemperature", value: 0.7 },
+      { type: "setMaxTokens", value: 1024 },
+      { type: "newConversation" },
+    ]);
+    expect(state.temperature).toBe(0.7);
+    expect(state.maxTokens).toBe(1024);
+  });
 });

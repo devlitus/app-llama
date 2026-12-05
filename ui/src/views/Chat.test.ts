@@ -15,6 +15,7 @@ const RUNNING: RunningServerInfo = {
   ctx_size: 8192,
   temperature: 0.8,
 };
+const NO_SAMPLING = { temperature: null, max_tokens: null };
 const START_IN_RUN = { name: "Iniciar en Ejecutar" };
 
 afterEach(() => {
@@ -24,7 +25,7 @@ afterEach(() => {
 
 function fakeStore() {
   const emitters: Array<(event: ChatEvent) => void> = [];
-  const send = vi.fn<ChatApi["send"]>((_id, _system, _messages, onEvent) => {
+  const send = vi.fn<ChatApi["send"]>((_id, _system, _messages, _sampling, onEvent) => {
     emitters.push(onEvent);
     return Promise.resolve();
   });
@@ -376,7 +377,23 @@ describe("Chat", () => {
 
     await typeAndSend("Hola");
 
-    expect(send).toHaveBeenCalledWith(0, "Sé breve", [{ role: "user", content: "Hola" }], expect.any(Function));
+    expect(send).toHaveBeenCalledWith(0, "Sé breve", [{ role: "user", content: "Hola" }], NO_SAMPLING, expect.any(Function));
+  });
+
+  it("vista_chat_envia_el_muestreo_del_inspector", async () => {
+    const { send } = await mountReady();
+    await fireEvent.input(screen.getByLabelText(/Temperatura/), { target: { value: "0.7" } });
+    await fireEvent.input(screen.getByLabelText(/Máx\. tokens/), { target: { value: "1024" } });
+
+    await typeAndSend("Hola");
+
+    expect(send).toHaveBeenCalledWith(
+      0,
+      "",
+      [{ role: "user", content: "Hola" }],
+      { temperature: 0.7, max_tokens: 1024 },
+      expect.any(Function),
+    );
   });
 
   const retryButtons = () => screen.queryAllByRole("button", { name: "Reintentar" });

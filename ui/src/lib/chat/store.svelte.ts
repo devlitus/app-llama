@@ -41,6 +41,18 @@ export class ChatStore {
     this.dispatch({ type: "setSystemPrompt", text });
   }
 
+  setTemperature(value: number): void {
+    this.dispatch({ type: "setTemperature", value });
+  }
+
+  setMaxTokens(value: number | null): void {
+    this.dispatch({ type: "setMaxTokens", value });
+  }
+
+  resetSampling(): void {
+    this.dispatch({ type: "resetSampling" });
+  }
+
   private startRequest(action: ChatAction): void {
     const before = this.state;
     this.dispatch(action);
@@ -48,13 +60,14 @@ export class ChatStore {
     if (this.state === before) return;
     const requestId = this.state.activeRequestId;
     if (requestId === null) return;
-    const { systemPrompt } = this.state;
+    const { systemPrompt, temperature, maxTokens } = this.state;
     const messages = toRequestMessages(this.state);
     // Un agrupador por petición: sus eventos pendientes quedan atados a su id.
     const batcher = createDeltaBatcher(this.schedule, (events) =>
       this.applyEvents(requestId, events),
     );
-    void this.api.send(requestId, systemPrompt, messages, (event) => batcher.push(event));
+    const sampling = { temperature, max_tokens: maxTokens };
+    void this.api.send(requestId, systemPrompt, messages, sampling, (event) => batcher.push(event));
   }
 
   private cancelActive(): void {
