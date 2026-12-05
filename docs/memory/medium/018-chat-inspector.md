@@ -29,3 +29,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a3b59109917274f8d | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 inspector con Modelo y Prompt de sistema, layout de dos columnas y apilado por container query
+- C1 · reviewer · T2 inspector (Modelo, Prompt de sistema) y layout de dos columnas con apilado por container query; gate verde, CA1, CA2, CA4, CA6 y CA12 cubiertos
+
+### Decisiones
+
+- **aserto-por-identidad** — orden de chat_overflow_acotado según sort() (errata en la tabla del plan) y lookbehind (?<![-\w])main para no confundir .chat-main con main (C1)
+- **refactor-equivalente** — ruleSelectors y selectorsDeclaringOverflow subidos a ámbito de módulo sin cambio de comportamiento; se acepta (C1)
+
+### Errores
+
+- **aserto-debil** — chat_punto_de_apilado compara solo valores derivados: si faltan el @container y .chat-inspector a la vez, NaN contra NaN pasa (minor; conviene fijar el literal 44.25) (C1)
+- **condicion-sin-test** — el botón Iniciar en Ejecutar con Stopping y Error no tiene test explícito; la implementación los cubre con !canChat (minor) (C1)

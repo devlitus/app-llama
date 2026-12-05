@@ -9,7 +9,7 @@ import type { ServerState } from "../lib/server/types";
 import Chat from "./Chat.svelte";
 
 const READY: ServerState = { Ready: { port: 8080 } };
-const NOTICE = "Inicia un modelo en Ejecutar para chatear";
+const START_IN_RUN = { name: "Iniciar en Ejecutar" };
 
 afterEach(() => {
   cleanup();
@@ -117,7 +117,7 @@ describe("Chat", () => {
 
     expect(textbox()).toBeDisabled();
     expect(sendButton()).toBeDisabled();
-    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    expect(screen.getByRole("button", START_IN_RUN)).toBeInTheDocument();
 
     tauri.emit("server://status", { Starting: { port: 8080 } });
     await settle();
@@ -133,7 +133,35 @@ describe("Chat", () => {
     tauri.emit("server://status", READY);
 
     await waitFor(() => expect(textbox()).toBeEnabled());
-    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", START_IN_RUN)).toBeNull());
+  });
+
+  it("vista_chat_dos_columnas", async () => {
+    await mountReady();
+
+    const children = [...(document.body.querySelector(".chat")?.children ?? [])];
+    expect(children.map((child) => child.tagName)).toEqual(["SECTION", "ASIDE"]);
+    expect(children[0]).toHaveAccessibleName("Conversación actual");
+    expect(children[1]).toHaveAccessibleName("Inspector");
+  });
+
+  it("vista_chat_iniciar_en_ejecutar_navega", async () => {
+    const onNavigate = vi.fn();
+    mockTauri({ server_status: () => "Stopped", server_logs: () => ({ lines: [], dropped: 0 }) });
+    render(Chat, { store: fakeStore().store, onNavigate });
+    await settle();
+
+    await fireEvent.click(screen.getByRole("button", START_IN_RUN));
+
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledWith("run");
+  });
+
+  it("vista_chat_sin_aviso_antiguo", async () => {
+    mountChat("Stopped", fakeStore().store);
+    await settle();
+
+    expect(screen.queryByText("Inicia un modelo en Ejecutar para chatear")).toBeNull();
   });
 
   it("vista_chat_muestra_texto_en_streaming", async () => {

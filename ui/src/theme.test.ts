@@ -651,24 +651,24 @@ describe("panel de perfil de Ejecutar", () => {
   });
 });
 
+function ruleSelectors(css: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
+    selectors
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split(",")
+      .map(normalizeSpaces),
+  );
+}
+
+function selectorsDeclaringOverflow(css: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
+    .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
+    .sort();
+}
+
 describe("disposición de Ejecutar", () => {
   const run = containerBlock(runCss);
-
-  function ruleSelectors(css: string): string[] {
-    return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
-      selectors
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .split(",")
-        .map(normalizeSpaces),
-    );
-  }
-
-  function selectorsDeclaringOverflow(css: string): string[] {
-    return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
-      .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
-      .sort();
-  }
 
   it("ejecutar_sin_scroll_exterior", () => {
     expect(ruleBody(run.rest, "main:has(> .run)")).toContain("overflow: hidden");
@@ -741,6 +741,72 @@ describe("columna de chat", () => {
     expect(list).toContain("overflow-y: auto");
     expect(list).toContain("min-height: 0");
     expect(list).not.toContain("max-height");
+  });
+
+  it("chat_punto_de_apilado", () => {
+    const mainBasis = flexBasisRem(ruleBody(chat.rest, ".chat-main"), "flex");
+    const inspectorBasis = flexBasisRem(ruleBody(chat.rest, ".chat-inspector"), "flex");
+    const gap = declaredPx(appCss, "space-6") / 16;
+    expect(chat.maxWidthRem).toBe(mainBasis + inspectorBasis + gap);
+  });
+
+  it("chat_apilado_un_solo_scroll", () => {
+    const view = ruleBody(chat.content, ".chat");
+    expect(view).toContain("flex-direction: column");
+    expect(view).toContain("overflow-y: auto");
+    expect(ruleBody(chat.content, ".chat-main, .chat-inspector")).toContain("flex: 0 0 auto");
+    expect(ruleBody(chat.content, ".chat-inspector")).toContain("overflow: visible");
+    expect(ruleBody(chat.content, ".message-list")).toContain("height: 24rem");
+  });
+
+  it("chat_inspector_fijo", () => {
+    expect(ruleBody(chat.rest, ".chat-inspector")).toContain("flex: 0 0 18.75rem");
+  });
+
+  it("chat_overflow_acotado", () => {
+    expect(selectorsDeclaringOverflow(chat.rest)).toEqual([
+      ".chat-inspector",
+      ".markdown pre",
+      ".message-list",
+      "main:has(> .chat)",
+    ]);
+  });
+
+  it("chat_reglas_clave_no_se_pisan", () => {
+    const selectors = ruleSelectors(chat.rest);
+    for (const selector of [".chat", ".chat-main", ".chat-inspector", ".message-list"]) {
+      expect(selectors.filter((candidate) => candidate === selector)).toHaveLength(1);
+    }
+    const afterBlock = chatCss.slice(chatCss.indexOf(chat.content) + chat.content.length);
+    for (const selector of [".chat", ".chat-main", ".chat-inspector", ".message-list"]) {
+      expect(afterBlock).not.toContain(selector);
+    }
+  });
+
+  it("chat_no_toca_el_sidebar", () => {
+    const selectors = ruleSelectors(chatCss);
+    for (const selector of ["nav", ".shell", "main"]) {
+      expect(selectors).not.toContain(selector);
+    }
+    expect(chatCss).not.toMatch(/\bnav\b/);
+    expect(chatCss).not.toContain(".shell");
+    expect(chatCss).not.toMatch(/(?<![-\w])main\s*\{/);
+  });
+
+  it("tonos_de_estado_del_chat", () => {
+    const tones = {
+      ".chat-status-neutral": "var(--color-text-muted)",
+      ".chat-status-busy": "var(--color-warning-text)",
+      ".chat-status-success": "var(--color-success-text)",
+      ".chat-status-error": "var(--color-danger)",
+    };
+    for (const [selector, color] of Object.entries(tones)) {
+      expect(ruleBody(chat.rest, selector)).toContain(`color: ${color}`);
+    }
+  });
+
+  it("chat_sin_regla_transitoria_de_prompt", () => {
+    expect(chatCss).not.toContain(".system-prompt");
   });
 
   it("chat_tactil", () => {

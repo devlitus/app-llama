@@ -34,8 +34,68 @@ main:has(> .chat) {
   padding: 0 var(--space-4);
 }
 
-.system-prompt textarea {
+.chat-inspector {
+  display: flex;
+  flex: 0 0 18.75rem;
+  flex-direction: column;
+  gap: var(--space-5);
+  box-sizing: border-box;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+.chat-inspector textarea {
   width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.inspector-title {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.chat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.chat-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.chat-status-neutral {
+  color: var(--color-text-muted);
+}
+
+.chat-status-busy {
+  color: var(--color-warning-text);
+}
+
+.chat-status-success {
+  color: var(--color-success-text);
+}
+
+.chat-status-error {
+  color: var(--color-danger);
+}
+
+.chat-model-file {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
 }
 
 .message-list {
@@ -142,4 +202,24 @@ main:has(> .chat) {
   padding: 0;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@container content (max-width: 44.25rem) {
+  .chat {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .chat-main,
+  .chat-inspector {
+    flex: 0 0 auto;
+  }
+
+  .chat-inspector {
+    overflow: visible;
+  }
+
+  .message-list {
+    height: 24rem;
+  }
 }

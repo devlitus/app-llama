@@ -1,19 +1,21 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import "../lib/chat/chat.css";
+  import ChatInspector from "../lib/chat/ChatInspector.svelte";
   import Composer from "../lib/chat/Composer.svelte";
   import MessageList from "../lib/chat/MessageList.svelte";
   import { canChat } from "../lib/chat/state";
   import { chatStore, type ChatStore } from "../lib/chat/store.svelte";
   import { errorMessage } from "../lib/errors";
-  import { sectionLabel } from "../lib/navigation";
+  import { sectionLabel, type SectionId } from "../lib/navigation";
   import { ServerStore } from "../lib/server/store.svelte";
 
   interface Props {
     store?: ChatStore;
+    onNavigate?: (id: SectionId) => void;
   }
 
-  const { store = chatStore }: Props = $props();
+  const { store = chatStore, onNavigate }: Props = $props();
 
   const server = new ServerStore();
 
@@ -36,21 +38,7 @@
       </button>
     </header>
 
-    <details class="system-prompt">
-      <summary>Prompt de sistema</summary>
-      <textarea
-        aria-label="Prompt de sistema"
-        rows="3"
-        value={store.state.systemPrompt}
-        oninput={(event) => store.setSystemPrompt(event.currentTarget.value)}
-      ></textarea>
-    </details>
-
     <MessageList messages={store.state.messages} />
-
-    {#if !ready}
-      <p>Inicia un modelo en Ejecutar para chatear</p>
-    {/if}
 
     {#if error !== null}
       <p role="alert">{error}</p>
@@ -63,4 +51,11 @@
       onStop={() => store.stop()}
     />
   </section>
+
+  <ChatInspector
+    serverState={server.state}
+    systemPrompt={store.state.systemPrompt}
+    onSystemPromptInput={(text) => store.setSystemPrompt(text)}
+    onGoRun={() => onNavigate?.("run")}
+  />
 </div>

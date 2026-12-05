@@ -145,10 +145,10 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** T1
 - **Cubre:** CA1, CA2, CA4, CA6, CA12
 - **Subtareas:**
-  - [ ] T2.1 `ChatInspector.svelte` con props `{ serverState: ServerState; systemPrompt: string; onSystemPromptInput: (text: string) => void; onGoRun: () => void }`: secciones Modelo (D4, sin fichero todavía: "Sin modelo en marcha" fijo hasta T5) y Prompt de sistema (D6).
-  - [ ] T2.2 `Chat.svelte`: `Props { store?: ChatStore; onNavigate?: (id: SectionId) => void }`; monta `ChatInspector` con `onGoRun={() => onNavigate?.("run")}`; elimina el `<details>` y el aviso de 009.
-  - [ ] T2.3 `chat.css`: `.chat-inspector`, `.inspector-title`, `.chat-status*`, `.chat-model-file` y el bloque `@container content (max-width: 44.25rem)` al final (D11).
-  - [ ] T2.4 Adaptar en `Chat.test.ts`: `vista_chat_deshabilitada_sin_servidor_listo` (en vez del aviso, comprueba el botón "Iniciar en Ejecutar") y `vista_chat_se_habilita_al_pasar_a_listo` (el botón desaparece). Se borra la constante `NOTICE`.
+  - [x] T2.1 `ChatInspector.svelte` con props `{ serverState: ServerState; systemPrompt: string; onSystemPromptInput: (text: string) => void; onGoRun: () => void }`: secciones Modelo (D4, sin fichero todavía: "Sin modelo en marcha" fijo hasta T5) y Prompt de sistema (D6).
+  - [x] T2.2 `Chat.svelte`: `Props { store?: ChatStore; onNavigate?: (id: SectionId) => void }`; monta `ChatInspector` con `onGoRun={() => onNavigate?.("run")}`; elimina el `<details>` y el aviso de 009.
+  - [x] T2.3 `chat.css`: `.chat-inspector`, `.inspector-title`, `.chat-status*`, `.chat-model-file` y el bloque `@container content (max-width: 44.25rem)` al final (D11).
+  - [x] T2.4 Adaptar en `Chat.test.ts`: `vista_chat_deshabilitada_sin_servidor_listo` (en vez del aviso, comprueba el botón "Iniciar en Ejecutar") y `vista_chat_se_habilita_al_pasar_a_listo` (el botón desaparece). Se borra la constante `NOTICE`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
