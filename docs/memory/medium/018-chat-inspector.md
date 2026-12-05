@@ -52,3 +52,25 @@ estado: abierto
 
 - **aserto-debil** — chat_punto_de_apilado compara solo valores derivados: si faltan el @container y .chat-inspector a la vez, NaN contra NaN pasa (minor; conviene fijar el literal 44.25) (C1)
 - **condicion-sin-test** — el botón Iniciar en Ejecutar con Stopping y Error no tiene test explícito; la implementación los cubre con !canChat (minor) (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a1390d7f3b2935e82 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 reintentar respuesta fallida: acción retry en reducer, ChatStore.retry con startRequest extraído y botón Reintentar en el último mensaje.
+- C1 · reviewer · T3 reintentar revisada; reducer retry, startRequest extraído y botón en el último mensaje fallido, 13 tests del plan presentes y gate verde.
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — chat.css sin cambios: .message-assistant button ya da 44px; Done sin timings hasta T6/T7. (C1)
+- **refactor-equivalente** — startRequest reproduce línea a línea el final de send; solo cambian los comentarios. (C1)
+
+### Errores
+
+- (ninguno)

@@ -324,4 +324,49 @@ describe("Chat", () => {
 
     expect(send).toHaveBeenCalledWith(0, "Sé breve", [{ role: "user", content: "Hola" }], expect.any(Function));
   });
+
+  const retryButtons = () => screen.queryAllByRole("button", { name: "Reintentar" });
+
+  it("vista_chat_reintentar_tras_error", async () => {
+    const { send, emit } = await mountReady();
+    await typeAndSend("Hola");
+    emit(0, { type: "Error", kind: "Server", message: "X" });
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Error: X")).toBeNull();
+    expect(screen.getByRole("button", { name: "Detener" })).toBeInTheDocument();
+  });
+
+  it("vista_chat_reintentar_solo_en_el_ultimo", async () => {
+    const { emit, runFrames } = await mountReady();
+    await typeAndSend("Uno");
+    emit(0, { type: "Error", kind: "Server", message: "X" });
+    await typeAndSend("Dos");
+    emit(1, { type: "Delta", content: "ok" });
+    emit(1, { type: "Done", finish_reason: "stop" });
+    runFrames();
+    await screen.findByText("ok");
+    expect(retryButtons()).toHaveLength(0);
+
+    await typeAndSend("Tres");
+    emit(2, { type: "Error", kind: "Server", message: "Y" });
+
+    await screen.findByText("Error: Y");
+    expect(retryButtons()).toHaveLength(1);
+  });
+
+  it("vista_chat_reintentar_deshabilitado_sin_servidor", async () => {
+    const fake = fakeStore();
+    const tauri = mountChat(READY, fake.store);
+    await waitFor(() => expect(textbox()).toBeEnabled());
+    await typeAndSend("Hola");
+    fake.emit(0, { type: "Error", kind: "Server", message: "X" });
+    await screen.findByText("Error: X");
+
+    tauri.emit("server://status", "Stopped");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reintentar" })).toBeDisabled());
+  });
 });

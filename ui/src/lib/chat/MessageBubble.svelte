@@ -4,9 +4,11 @@
 
   interface Props {
     msg: Msg;
+    onRetry?: () => void;
+    retryDisabled?: boolean;
   }
 
-  const { msg }: Props = $props();
+  const { msg, onRetry, retryDisabled = false }: Props = $props();
 
   const STATE_LABELS = { stopped: "Detenido", interrupted: "Interrumpido" } as const;
 
@@ -34,6 +36,11 @@
     {#if msg.state === "error" || msg.state === "interrupted"}
       <!-- El mensaje puede traer el cuerpo crudo de un error HTTP: texto plano, nunca markdown. -->
       <p class="error-message message-error" role="alert">Error: {msg.error}</p>
+      {#if onRetry !== undefined}
+        <button type="button" class="button-secondary" disabled={retryDisabled} onclick={onRetry}>
+          Reintentar
+        </button>
+      {/if}
     {/if}
   {/if}
 </article>

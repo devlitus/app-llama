@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import MessageBubble from "./MessageBubble.svelte";
 import type { Msg } from "./state";
 
@@ -46,5 +46,26 @@ describe("MessageBubble", () => {
 
     const badge = container.querySelector("div.message-status > span.badge.message-badge");
     expect(badge?.textContent).toBe("Interrumpido");
+  });
+
+  it("burbuja_reintentar_en_error", async () => {
+    const onRetry = vi.fn();
+    render(MessageBubble, { msg: msg({ state: "error", error: "X" }), onRetry, retryDisabled: false });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("burbuja_reintentar_deshabilitado", () => {
+    render(MessageBubble, { msg: msg({ state: "error", error: "X" }), onRetry: vi.fn(), retryDisabled: true });
+
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeDisabled();
+  });
+
+  it.each(["stopped", "complete"] as const)("burbuja_sin_reintentar_si_detenido (%s)", (state) => {
+    render(MessageBubble, { msg: msg({ state, content: "a" }), onRetry: vi.fn(), retryDisabled: false });
+
+    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
   });
 });

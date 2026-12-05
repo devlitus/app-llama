@@ -242,3 +242,58 @@ describe("canChat", () => {
     }
   });
 });
+
+describe("reducer del chat: reintentar", () => {
+  const retry: ChatAction = { type: "retry" };
+  const failure = (requestId: number): ChatAction =>
+    event(requestId, { type: "Error", kind: "Connect", message: "X" });
+
+  it("reducer_reintentar_reenvia_el_ultimo_usuario", () => {
+    const state = run([send("Hola"), failure(0), retry]);
+
+    expect(state.messages).toHaveLength(2);
+    expect(state.messages[0]).toMatchObject({ role: "user", content: "Hola" });
+    expect(state.messages[1]).toMatchObject({ role: "assistant", state: "streaming", content: "" });
+    expect(state.activeRequestId).toBe(1);
+    expect(state.nextRequestId).toBe(2);
+    expect(toRequestMessages(state)).toEqual([{ role: "user", content: "Hola" }]);
+  });
+
+  it("reducer_reintentar_interrumpido_descarta_el_parcial", () => {
+    const state = run([
+      ...turn(0, "a", "b"),
+      send("c"),
+      event(1, delta("Par")),
+      event(1, { type: "Error", kind: "Interrupted", message: "X" }),
+      retry,
+    ]);
+
+    expect(state.messages).toHaveLength(4);
+    expect(assistantOf(state).content).toBe("");
+    expect(toRequestMessages(state)).toEqual([
+      { role: "user", content: "a" },
+      { role: "assistant", content: "b" },
+      { role: "user", content: "c" },
+    ]);
+  });
+
+  it("reducer_reintentar_ignorado_si_genera", () => {
+    const generating = run([send("Hola")]);
+
+    expect(reduce(generating, retry)).toBe(generating);
+  });
+
+  it.each([
+    ["complete", [event(0, delta("a")), event(0, done)]],
+    ["stopped", [event(0, { type: "Cancelled" })]],
+  ])("reducer_reintentar_ignorado_sin_fallo (%s)", (_name, events) => {
+    const state = run([send("Hola"), ...events]);
+
+    expect(reduce(state, retry)).toBe(state);
+  });
+
+  it("reducer_reintentar_sin_mensajes", () => {
+    expect(reduce(initialState, retry)).toBe(initialState);
+  });
+});
+

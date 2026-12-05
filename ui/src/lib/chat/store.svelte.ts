@@ -20,19 +20,11 @@ export class ChatStore {
   }
 
   send(text: string): void {
-    const before = this.state;
-    this.dispatch({ type: "send", text });
-    // El reducer devuelve el mismo estado cuando ignora el envío (texto vacío o ya generando).
-    if (this.state === before) return;
-    const requestId = this.state.activeRequestId;
-    if (requestId === null) return;
-    const { systemPrompt } = this.state;
-    const messages = toRequestMessages(this.state);
-    // Un agrupador por envío: sus eventos pendientes quedan atados al id de su petición.
-    const batcher = createDeltaBatcher(this.schedule, (events) =>
-      this.applyEvents(requestId, events),
-    );
-    void this.api.send(requestId, systemPrompt, messages, (event) => batcher.push(event));
+    this.startRequest({ type: "send", text });
+  }
+
+  retry(): void {
+    this.startRequest({ type: "retry" });
   }
 
   /** No cambia el estado: lo cambia el `Cancelled` que llega por el canal. */
@@ -47,6 +39,22 @@ export class ChatStore {
 
   setSystemPrompt(text: string): void {
     this.dispatch({ type: "setSystemPrompt", text });
+  }
+
+  private startRequest(action: ChatAction): void {
+    const before = this.state;
+    this.dispatch(action);
+    // El reducer devuelve el mismo estado cuando ignora la acción (texto vacío, ya generando o sin fallo).
+    if (this.state === before) return;
+    const requestId = this.state.activeRequestId;
+    if (requestId === null) return;
+    const { systemPrompt } = this.state;
+    const messages = toRequestMessages(this.state);
+    // Un agrupador por petición: sus eventos pendientes quedan atados a su id.
+    const batcher = createDeltaBatcher(this.schedule, (events) =>
+      this.applyEvents(requestId, events),
+    );
+    void this.api.send(requestId, systemPrompt, messages, (event) => batcher.push(event));
   }
 
   private cancelActive(): void {

@@ -110,4 +110,28 @@ describe("ChatStore", () => {
     expect(store.state.messages[1].state).toBe("stopped");
     expect(store.state.status).toBe("idle");
   });
+
+  it("store_chat_reintentar_envia_de_nuevo", () => {
+    const { store, send, emit } = setup();
+    store.setSystemPrompt("S");
+    store.send("Hola");
+    emit(0, { type: "Error", kind: "Connect", message: "X" });
+    store.retry();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenNthCalledWith(
+      2,
+      1,
+      "S",
+      [{ role: "user", content: "Hola" }],
+      expect.any(Function),
+    );
+  });
+
+  it("store_chat_reintentar_sin_fallo_no_envia", () => {
+    const { store, send, emit } = setup();
+    store.send("Hola");
+    emit(0, done);
+    store.retry();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
 });

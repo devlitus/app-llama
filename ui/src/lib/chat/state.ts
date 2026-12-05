@@ -23,6 +23,7 @@ export interface ChatState {
 export type ChatAction =
   | { type: "send"; text: string }
   | { type: "event"; requestId: number; event: ChatEvent }
+  | { type: "retry" }
   | { type: "setSystemPrompt"; text: string }
   | { type: "newConversation" };
 
@@ -40,6 +41,8 @@ export function reduce(state: ChatState, action: ChatAction): ChatState {
       return send(state, action.text);
     case "event":
       return action.requestId === state.activeRequestId ? applyEvent(state, action.event) : state;
+    case "retry":
+      return retry(state);
     case "setSystemPrompt":
       return { ...state, systemPrompt: action.text };
     case "newConversation":
@@ -74,6 +77,17 @@ function send(state: ChatState, text: string): ChatState {
     activeRequestId: requestId,
     nextRequestId: requestId + 1,
   };
+}
+
+/** Descarta el turno fallido y lo reenvía: el historial enviado es el del intento original. */
+function retry(state: ChatState): ChatState {
+  const assistant = state.messages[state.messages.length - 1];
+  const failed = assistant?.state === "error" || assistant?.state === "interrupted";
+  if (state.status === "generating" || !failed) {
+    return state;
+  }
+  const user = state.messages[state.messages.length - 2];
+  return send({ ...state, messages: state.messages.slice(0, -2) }, user.content);
 }
 
 function applyEvent(state: ChatState, event: ChatEvent): ChatState {

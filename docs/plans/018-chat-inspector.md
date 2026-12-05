@@ -175,9 +175,9 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** T1
 - **Cubre:** CA11
 - **Subtareas:**
-  - [ ] T3.1 Acción `{ type: "retry" }` en el reducer (D7).
-  - [ ] T3.2 `ChatStore.retry()`; se extrae `startRequest()` del final de `send` (mismo comportamiento) y lo usan los dos.
-  - [ ] T3.3 `MessageList` recibe `canRetry: boolean` y `onRetry: () => void` y pasa `onRetry` solo al último mensaje; `MessageBubble` recibe `onRetry?: () => void` y `retryDisabled: boolean` y pinta "Reintentar" (`button-secondary`) solo si `onRetry` existe y el estado es `error` o `interrupted`. `Chat.svelte` pasa `canRetry = ready` y `onRetry = () => store.retry()`.
+  - [x] T3.1 Acción `{ type: "retry" }` en el reducer (D7).
+  - [x] T3.2 `ChatStore.retry()`; se extrae `startRequest()` del final de `send` (mismo comportamiento) y lo usan los dos.
+  - [x] T3.3 `MessageList` recibe `canRetry: boolean` y `onRetry: () => void` y pasa `onRetry` solo al último mensaje; `MessageBubble` recibe `onRetry?: () => void` y `retryDisabled: boolean` y pinta "Reintentar" (`button-secondary`) solo si `onRetry` existe y el estado es `error` o `interrupted`. `Chat.svelte` pasa `canRetry = ready` y `onRetry = () => store.retry()`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -38,7 +38,7 @@
       </button>
     </header>
 
-    <MessageList messages={store.state.messages} />
+    <MessageList messages={store.state.messages} canRetry={ready} onRetry={() => store.retry()} />
 
     {#if error !== null}
       <p role="alert">{error}</p>
