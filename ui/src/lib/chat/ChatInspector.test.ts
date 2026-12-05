@@ -6,10 +6,16 @@ import ChatInspector from "./ChatInspector.svelte";
 afterEach(cleanup);
 
 const READY: ServerState = { Ready: { port: 8080 } };
+const MODEL: RunningServerInfo = {
+  model_file: "qwen2.5-7b-instruct-q4_k_m.gguf",
+  ready: true,
+  ctx_size: 8192,
+  temperature: 0.8,
+};
 
 function renderInspector(serverState: ServerState, overrides: Record<string, unknown> = {}) {
   const callbacks = { onSystemPromptInput: vi.fn(), onGoRun: vi.fn() };
-  const view = render(ChatInspector, { serverState, model: null, systemPrompt: "", ...callbacks, ...overrides });
+  const view = render(ChatInspector, { serverState, model: null, systemPrompt: "", contextUsed: null, ...callbacks, ...overrides });
   return { ...callbacks, container: view.container };
 }
 
@@ -55,15 +61,9 @@ describe("ChatInspector", () => {
   });
 
   it("inspector_muestra_el_fichero_del_modelo", () => {
-    const model: RunningServerInfo = {
-      model_file: "qwen2.5-7b-instruct-q4_k_m.gguf",
-      ready: true,
-      ctx_size: 8192,
-      temperature: 0.8,
-    };
-    const { container } = renderInspector(READY, { model });
+    const { container } = renderInspector(READY, { model: MODEL });
 
-    expect(container.querySelector("span.chat-model-file")?.textContent).toBe(model.model_file);
+    expect(container.querySelector("span.chat-model-file")?.textContent).toBe(MODEL.model_file);
     expect(screen.queryByText("Sin modelo en marcha")).toBeNull();
   });
 
@@ -84,9 +84,34 @@ describe("ChatInspector", () => {
     expect(onSystemPromptInput).toHaveBeenCalledWith("Sé breve");
   });
 
-  it("inspector_sin_style", () => {
-    const { container } = renderInspector(READY);
+  it("inspector_contexto_con_barra", () => {
+    renderInspector(READY, { model: MODEL, contextUsed: 1284 });
 
+    expect(screen.getByText("1284 / 8192 tokens")).toBeInTheDocument();
+    expect(screen.getByText("16 %")).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", { name: "Contexto usado" });
+    expect(bar).toHaveAttribute("value", "1284");
+    expect(bar).toHaveAttribute("max", "8192");
+    expect(bar).not.toHaveClass("context-bar-warn");
+  });
+
+  it("inspector_contexto_aviso", () => {
+    renderInspector(READY, { model: MODEL, contextUsed: 7000 });
+
+    expect(screen.getByRole("progressbar", { name: "Contexto usado" })).toHaveClass("context-bar-warn");
+  });
+
+  it("inspector_contexto_sin_modelo", () => {
+    renderInspector("Stopped");
+
+    expect(screen.getByText("Sin datos")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("inspector_sin_style", () => {
+    const { container } = renderInspector(READY, { model: MODEL, contextUsed: 7000 });
+
+    expect(container.querySelector(".context-bar")).not.toBeNull();
     expect(container.querySelectorAll("[style]")).toHaveLength(0);
   });
 });

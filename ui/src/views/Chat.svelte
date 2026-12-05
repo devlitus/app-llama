@@ -59,6 +59,7 @@
   <ChatInspector
     serverState={server.state}
     model={runningModel.info}
+    contextUsed={store.state.contextUsed}
     systemPrompt={store.state.systemPrompt}
     onSystemPromptInput={(text) => store.setSystemPrompt(text)}
     onGoRun={() => onNavigate?.("run")}

@@ -286,10 +286,10 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** T5, T7
 - **Cubre:** CA9
 - **Subtareas:**
-  - [ ] T8.1 `contextUsed` en `ChatState` e `initialState` (`null`), actualizado en `Done` y reiniciado en `newConversation` (D9).
-  - [ ] T8.2 `contextView(used, ctxSize)` (D9).
-  - [ ] T8.3 Sección Contexto entre Modelo y Prompt: `div.context-row` (texto a la izquierda, `percentLabel` a la derecha en `--color-text-muted`) y el `progress`; `ctxSize = model?.ctx_size ?? null`.
-  - [ ] T8.4 CSS de `.context-bar` y `.context-bar-warn` (D11).
+  - [x] T8.1 `contextUsed` en `ChatState` e `initialState` (`null`), actualizado en `Done` y reiniciado en `newConversation` (D9).
+  - [x] T8.2 `contextView(used, ctxSize)` (D9).
+  - [x] T8.3 Sección Contexto entre Modelo y Prompt: `div.context-row` (texto a la izquierda, `percentLabel` a la derecha en `--color-text-muted`) y el `progress`; `ctxSize = model?.ctx_size ?? null`.
+  - [x] T8.4 CSS de `.context-bar` y `.context-bar-warn` (D11).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

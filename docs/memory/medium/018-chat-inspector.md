@@ -164,3 +164,25 @@ estado: abierto
 ### Errores
 
 - **tipo-amplio** — finish acepta Partial<Msg>, que deja sobrescribir id/role/content o poner timings undefined sin error de tipos (minor, sin caso actual) (C1)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a4a277dc3e1bf58c7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 uso de contexto en el inspector (contextUsed, contextView, seccion Contexto, CSS de barra) y test inspector_sin_style con datos.
+- C1 · reviewer · T8 contexto usado en el inspector conforme a D9 (formula, umbral 80, saturacion 100), CA9 cubierto y inspector_sin_style ampliado con modelo y barra; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — inspector_sin_style comprueba que existe .context-bar antes de contar [style], cerrando el hallazgo de T5 sobre CA12 (C1)
+- **fuera-de-alcance-respetado** — contextUsed solo se reinicia con newConversation; un cambio de servidor conserva el uso y satura al 100 por cien, como fija D9 (C1)
+
+### Errores
+
+- **estilo-webkit-sin-radio** — minor: border-radius de .context-bar no se aplica en WebView2 porque ::-webkit-progress-bar pinta su propio fondo sin radio ni overflow hidden (C1)

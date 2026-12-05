@@ -22,3 +22,26 @@ export function formatMetrics(timings: Timings): string {
   const seconds = timings.predicted_ms / MS_PER_SECOND;
   return `${tokens} · ${formatSpeed(speed)} tok/s · ${oneDecimal.format(seconds)} s`;
 }
+
+const CONTEXT_WARN_PERCENT = 80;
+
+export type ContextView =
+  | { text: string; percent: null }
+  | { text: string; percent: number; percentLabel: string; value: number; max: number; warn: boolean };
+
+/** Uso del contexto tras la última respuesta; sin tamaño de contexto no hay porcentaje ni barra. */
+export function contextView(used: number | null, ctxSize: number | null): ContextView {
+  if (ctxSize === null) {
+    return { text: "Sin datos", percent: null };
+  }
+  const tokens = used ?? 0;
+  const percent = Math.min(100, Math.round((tokens * 100) / ctxSize));
+  return {
+    text: `${integer.format(tokens)} / ${integer.format(ctxSize)} tokens`,
+    percent,
+    percentLabel: `${percent} %`,
+    value: Math.min(tokens, ctxSize),
+    max: ctxSize,
+    warn: percent >= CONTEXT_WARN_PERCENT,
+  };
+}

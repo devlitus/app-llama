@@ -20,6 +20,7 @@ export interface ChatState {
   activeRequestId: number | null;
   nextRequestId: number;
   systemPrompt: string;
+  contextUsed: number | null;
 }
 
 export type ChatAction =
@@ -35,6 +36,7 @@ export const initialState: ChatState = {
   activeRequestId: null,
   nextRequestId: 0,
   systemPrompt: "",
+  contextUsed: null,
 };
 
 export function reduce(state: ChatState, action: ChatAction): ChatState {
@@ -48,7 +50,7 @@ export function reduce(state: ChatState, action: ChatAction): ChatState {
     case "setSystemPrompt":
       return { ...state, systemPrompt: action.text };
     case "newConversation":
-      return { ...state, messages: [], status: "idle", activeRequestId: null };
+      return { ...state, messages: [], status: "idle", activeRequestId: null, contextUsed: null };
   }
 }
 
@@ -103,11 +105,14 @@ function applyEvent(state: ChatState, event: ChatEvent): ChatState {
     case "Reasoning":
       return updateAssistant(state, (msg) => ({ ...msg, reasoning: msg.reasoning + event.content }));
     case "Done":
-      return finish(state, () => ({
-        state: "complete",
-        timings: event.timings,
-        finishReason: event.finish_reason,
-      }));
+      return {
+        ...finish(state, () => ({
+          state: "complete",
+          timings: event.timings,
+          finishReason: event.finish_reason,
+        })),
+        contextUsed: event.timings === null ? state.contextUsed : tokensInContext(event.timings),
+      };
     case "Cancelled":
       return finish(state, () => ({ state: "stopped" }));
     case "Error":
@@ -116,6 +121,10 @@ function applyEvent(state: ChatState, event: ChatEvent): ChatState {
         error: event.message,
       }));
   }
+}
+
+function tokensInContext(timings: Timings): number {
+  return timings.prompt_n + timings.cache_n + timings.predicted_n;
 }
 
 function updateAssistant(state: ChatState, update: (msg: Msg) => Msg): ChatState {

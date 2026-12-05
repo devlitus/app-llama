@@ -199,6 +199,25 @@ describe("Chat", () => {
     expect(await screen.findByText("412 tok · 38 tok/s · 10,8 s")).toBeInTheDocument();
   });
 
+  it("vista_chat_contexto_tras_respuesta_y_nueva_conversacion", async () => {
+    const { emit, runFrames } = await mountReady();
+    expect(await screen.findByText("0 / 8192 tokens")).toBeInTheDocument();
+
+    await typeAndSend("Hola");
+    emit(0, { type: "Delta", content: "a" });
+    emit(0, {
+      type: "Done",
+      finish_reason: "stop",
+      timings: { prompt_n: 1000, cache_n: 200, predicted_n: 84, predicted_ms: 2000 },
+    });
+    runFrames();
+    expect(await screen.findByText("1284 / 8192 tokens")).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Nueva conversación" }));
+
+    expect(await screen.findByText("0 / 8192 tokens")).toBeInTheDocument();
+  });
+
   it("vista_chat_muestra_texto_en_streaming", async () => {
     const { emit, runFrames } = await mountReady();
 

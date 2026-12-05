@@ -313,3 +313,41 @@ describe("reducer del chat: reintentar", () => {
   });
 });
 
+
+describe("reducer del chat: contexto usado", () => {
+  const timings = { prompt_n: 1000, cache_n: 200, predicted_n: 84, predicted_ms: 2000 };
+  const doneWith = (value: typeof timings | null): ChatEvent => ({
+    type: "Done",
+    finish_reason: "stop",
+    timings: value,
+  });
+
+  it("reducer_done_actualiza_contexto_usado", () => {
+    const state = run([send("Hola"), event(0, delta("a")), event(0, doneWith(timings))]);
+
+    expect(state.contextUsed).toBe(1284);
+  });
+
+  it("reducer_done_sin_timings_conserva_contexto", () => {
+    const state = run([
+      send("Hola"),
+      event(0, delta("a")),
+      event(0, doneWith(timings)),
+      send("Otra"),
+      event(1, delta("b")),
+      event(1, doneWith(null)),
+    ]);
+
+    expect(state.contextUsed).toBe(1284);
+  });
+
+  it("reducer_nueva_conversacion_reinicia_contexto", () => {
+    const used = run([send("Hola"), event(0, delta("a")), event(0, doneWith(timings))]);
+
+    expect(reduce(used, { type: "newConversation" }).contextUsed).toBeNull();
+  });
+
+  it("reducer_estado_inicial_sin_contexto", () => {
+    expect(initialState.contextUsed).toBeNull();
+  });
+});

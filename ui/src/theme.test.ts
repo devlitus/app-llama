@@ -805,6 +805,12 @@ describe("columna de chat", () => {
     }
   });
 
+  it("barra_de_contexto_con_tokens", () => {
+    expect(ruleBody(chat.rest, ".context-bar::-webkit-progress-value")).toContain("var(--color-accent)");
+    expect(ruleBody(chat.rest, ".context-bar-warn::-webkit-progress-value")).toContain("var(--color-warning)");
+    expect(ruleBody(chat.rest, ".context-bar")).toContain("appearance: none");
+  });
+
   it("chat_sin_regla_transitoria_de_prompt", () => {
     expect(chatCss).not.toContain(".system-prompt");
   });

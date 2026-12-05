@@ -98,6 +98,45 @@ main:has(> .chat) {
   overflow-wrap: anywhere;
 }
 
+.context-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.context-percent {
+  color: var(--color-text-muted);
+}
+
+.context-bar {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-border);
+}
+
+.context-bar::-webkit-progress-bar {
+  background: var(--color-border);
+}
+
+.context-bar::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.context-bar::-moz-progress-bar {
+  background: var(--color-accent);
+}
+
+.context-bar-warn::-webkit-progress-value {
+  background: var(--color-warning);
+}
+
+.context-bar-warn::-moz-progress-bar {
+  background: var(--color-warning);
+}
+
 .message-list {
   display: flex;
   flex: 1 1 auto;
