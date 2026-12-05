@@ -186,3 +186,27 @@ estado: abierto
 ### Errores
 
 - **estilo-webkit-sin-radio** — minor: border-radius de .context-bar no se aplica en WebView2 porque ::-webkit-progress-bar pinta su propio fondo sin radio ni overflow hidden (C1)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-05 | 1 | a2eb5f410de82111f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 backend de muestreo: SamplingOverride, max_tokens, validate_override, InvalidSampling y chat_send con sampling.
+- C1 · reviewer · T9 conforme a D10: SamplingOverride, max_tokens opcional, validate_override antes de registry.start, ErrorPayload InvalidSampling; gate verde.
+
+### Decisiones
+
+- **deuda-aceptada-usuario** — chat_send exige sampling (firma de D10/T9.3); la UI no lo envía hasta T10.2, ventana aceptada por estar en la misma rama. (C1)
+- **fuera-de-alcance-respetado** — La UI solo gana "InvalidSampling" en ChatErrorKind; api.send sin sampling queda para T10. (C1)
+- **refactor-equivalente** — Sin sobrescritura el cuerpo es idéntico al de 009 por skip_serializing_if; cuerpo_incluye_muestreo_del_perfil sigue exigiendo JSON exacto. (C1)
+- **tdd-verificado-por-mutacion** — Tests escritos primero; rojo por no compilar (faltaban SamplingOverride, validate_override, InvalidSampling, max_tokens). (C1)
+
+### Errores
+
+- (ninguno)

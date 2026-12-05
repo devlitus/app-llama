@@ -18,6 +18,7 @@ export type ChatErrorKind =
   | "Server"
   | "Interrupted"
   | "Protocol"
+  | "InvalidSampling"
   | "Ipc";
 
 /** Medidas de llama-server para una respuesta completa; `predicted_ms` va redondeado. */

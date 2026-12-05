@@ -313,10 +313,10 @@ Fuentes: [README del server](https://github.com/ggml-org/llama.cpp/blob/master/t
 - **Depende de:** —
 - **Cubre:** CA10 (backend)
 - **Subtareas:**
-  - [ ] T9.1 Tipos y validación (D10). `Sampling` sigue siendo `Copy`.
-  - [ ] T9.2 `build_request` usa `sampling.max_tokens`.
-  - [ ] T9.3 `prepare_send(server, registry, request_id, system_prompt, messages, sampling: &SamplingOverride)`: orden `ready` → `validate_override` → `registry.start` → `Sampling::from(&profile).with_override(sampling)`. `chat_send` gana el argumento `sampling: SamplingOverride`.
-  - [ ] T9.4 Adaptar `envio_usa_el_muestreo_del_perfil` y `muestreo_desde_el_perfil` a `max_tokens: None`.
+  - [x] T9.1 Tipos y validación (D10). `Sampling` sigue siendo `Copy`.
+  - [x] T9.2 `build_request` usa `sampling.max_tokens`.
+  - [x] T9.3 `prepare_send(server, registry, request_id, system_prompt, messages, sampling: &SamplingOverride)`: orden `ready` → `validate_override` → `registry.start` → `Sampling::from(&profile).with_override(sampling)`. `chat_send` gana el argumento `sampling: SamplingOverride`.
+  - [x] T9.4 Adaptar `envio_usa_el_muestreo_del_perfil` y `muestreo_desde_el_perfil` a `max_tokens: None`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -16,6 +16,8 @@ pub enum ChatError {
     Interrupted,
     #[error("respuesta del servidor no válida: {0}")]
     Protocol(String),
+    #[error("parámetros de muestreo no válidos")]
+    InvalidSampling,
 }
 
 impl ChatError {
@@ -28,6 +30,7 @@ impl ChatError {
             Self::Server(_) => ChatErrorKind::Server,
             Self::Interrupted => ChatErrorKind::Interrupted,
             Self::Protocol(_) => ChatErrorKind::Protocol,
+            Self::InvalidSampling => ChatErrorKind::InvalidSampling,
         }
     }
 }
@@ -56,6 +59,7 @@ mod tests {
             (ChatError::Server("x".into()), ChatErrorKind::Server),
             (ChatError::Interrupted, ChatErrorKind::Interrupted),
             (ChatError::Protocol("x".into()), ChatErrorKind::Protocol),
+            (ChatError::InvalidSampling, ChatErrorKind::InvalidSampling),
         ];
         for (error, kind) in cases {
             assert_eq!(error.kind(), kind);

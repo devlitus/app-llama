@@ -22,6 +22,7 @@ pub struct ChatMessage {
 pub struct Sampling {
     pub temperature: f32,
     pub top_p: f32,
+    pub max_tokens: Option<u32>,
 }
 
 impl From<&ModelProfile> for Sampling {
@@ -29,6 +30,26 @@ impl From<&ModelProfile> for Sampling {
         Self {
             temperature: profile.temperature,
             top_p: profile.top_p,
+            max_tokens: None,
+        }
+    }
+}
+
+/// Sobrescritura de sesión que llega del inspector; `None` conserva el valor del perfil.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+pub struct SamplingOverride {
+    #[serde(default)]
+    pub temperature: Option<f32>,
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
+}
+
+impl Sampling {
+    pub fn with_override(self, overriding: &SamplingOverride) -> Self {
+        Self {
+            temperature: overriding.temperature.unwrap_or(self.temperature),
+            max_tokens: overriding.max_tokens.or(self.max_tokens),
+            ..self
         }
     }
 }
@@ -42,6 +63,7 @@ pub enum ChatErrorKind {
     Server,
     Interrupted,
     Protocol,
+    InvalidSampling,
 }
 
 /// Métricas de la respuesta según llama-server; `predicted_ms` va redondeado para
@@ -95,9 +117,61 @@ mod tests {
             Sampling::from(&profile),
             Sampling {
                 temperature: 0.3,
-                top_p: 0.8
+                top_p: 0.8,
+                max_tokens: None
             }
         );
+    }
+
+    fn profile_03_08() -> ModelProfile {
+        ModelProfile {
+            temperature: 0.3,
+            top_p: 0.8,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn muestreo_con_sobrescritura() {
+        let overridden = Sampling::from(&profile_03_08()).with_override(&SamplingOverride {
+            temperature: Some(0.7),
+            max_tokens: Some(512),
+        });
+        assert_eq!(
+            overridden,
+            Sampling {
+                temperature: 0.7,
+                top_p: 0.8,
+                max_tokens: Some(512)
+            }
+        );
+    }
+
+    #[test]
+    fn muestreo_sin_sobrescritura_es_el_del_perfil() {
+        let sampling = Sampling::from(&profile_03_08()).with_override(&SamplingOverride::default());
+        assert_eq!(
+            sampling,
+            Sampling {
+                temperature: 0.3,
+                top_p: 0.8,
+                max_tokens: None
+            }
+        );
+    }
+
+    #[test]
+    fn sobrescritura_vacia_desde_la_ui() {
+        for text in ["{}", r#"{"temperature":null,"max_tokens":null}"#] {
+            let parsed: SamplingOverride = serde_json::from_str(text).unwrap();
+            assert_eq!(
+                parsed,
+                SamplingOverride {
+                    temperature: None,
+                    max_tokens: None
+                }
+            );
+        }
     }
 
     #[test]
@@ -158,6 +232,7 @@ mod tests {
             (ChatErrorKind::Server, "Server"),
             (ChatErrorKind::Interrupted, "Interrupted"),
             (ChatErrorKind::Protocol, "Protocol"),
+            (ChatErrorKind::InvalidSampling, "InvalidSampling"),
         ];
         for (kind, expected) in kinds {
             assert_eq!(to_json(&kind), json!(expected));

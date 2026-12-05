@@ -2,9 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ChatError, ChatMessage, Role, Sampling, Timings};
+use super::{ChatError, ChatMessage, Role, Sampling, SamplingOverride, Timings};
 
 const DONE_MARKER: &str = "[DONE]";
+const MAX_TEMPERATURE: f32 = 2.0;
 
 /// Struct tipado y no `Value`: así `f32` sale como `0.3` y no como `0.30000001…`.
 #[derive(Debug, Serialize)]
@@ -13,6 +14,8 @@ pub struct ChatRequest<'a> {
     stream: bool,
     temperature: f32,
     top_p: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_tokens: Option<u32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -41,6 +44,19 @@ pub fn build_request<'a>(
         stream: true,
         temperature: sampling.temperature,
         top_p: sampling.top_p,
+        max_tokens: sampling.max_tokens,
+    }
+}
+
+pub fn validate_override(overriding: &SamplingOverride) -> Result<(), ChatError> {
+    let temperature_ok = overriding
+        .temperature
+        .is_none_or(|value| (0.0..=MAX_TEMPERATURE).contains(&value));
+    let max_tokens_ok = overriding.max_tokens.is_none_or(|value| value >= 1);
+    if temperature_ok && max_tokens_ok {
+        Ok(())
+    } else {
+        Err(ChatError::InvalidSampling)
     }
 }
 
@@ -149,12 +165,13 @@ fn non_empty(text: Option<String>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chat::{ChatError, ChatMessage, Role, Sampling};
+    use crate::chat::{ChatError, ChatMessage, Role, Sampling, SamplingOverride};
     use serde_json::json;
 
     const SAMPLING: Sampling = Sampling {
         temperature: 0.3,
         top_p: 0.8,
+        max_tokens: None,
     };
 
     fn message(role: Role, content: &str) -> ChatMessage {
@@ -179,6 +196,77 @@ mod tests {
         let text = serde_json::to_string(&build_request(None, &history, SAMPLING)).unwrap();
         assert!(text.contains("\"temperature\":0.3"));
         assert!(text.contains("\"top_p\":0.8"));
+    }
+
+    #[test]
+    fn cuerpo_incluye_max_tokens_si_hay() {
+        let history = [message(Role::User, "Hola")];
+        let sampling = Sampling {
+            temperature: 0.7,
+            top_p: 0.8,
+            max_tokens: Some(1024),
+        };
+        let request = build_request(None, &history, sampling);
+        let value: serde_json::Value =
+            serde_json::from_str(&serde_json::to_string(&request).unwrap()).unwrap();
+        assert_eq!(
+            value,
+            json!({"messages":[{"role":"user","content":"Hola"}],"stream":true,"temperature":0.7,"top_p":0.8,"max_tokens":1024})
+        );
+        assert!(
+            serde_json::to_string(&request)
+                .unwrap()
+                .contains("\"temperature\":0.7")
+        );
+    }
+
+    #[test]
+    fn temperatura_de_la_ui_sin_ruido() {
+        let from_ui: SamplingOverride =
+            serde_json::from_str(r#"{"temperature":0.7,"max_tokens":1024}"#).unwrap();
+        let profile = crate::config::ModelProfile::default();
+        let sampling = Sampling::from(&profile).with_override(&from_ui);
+        let text = serde_json::to_string(&build_request(None, &[], sampling)).unwrap();
+        assert!(text.contains("\"temperature\":0.7"));
+        assert!(!text.contains("0.699"));
+    }
+
+    fn overriding(temperature: Option<f32>, max_tokens: Option<u32>) -> SamplingOverride {
+        SamplingOverride {
+            temperature,
+            max_tokens,
+        }
+    }
+
+    #[test]
+    fn sobrescritura_valida() {
+        let valid = [
+            overriding(Some(0.0), None),
+            overriding(Some(2.0), None),
+            overriding(None, Some(1)),
+            overriding(None, None),
+        ];
+        for sampling in valid {
+            assert_eq!(validate_override(&sampling), Ok(()), "{sampling:?}");
+        }
+    }
+
+    #[test]
+    fn sobrescritura_invalida() {
+        let invalid = [
+            overriding(Some(-0.1), None),
+            overriding(Some(2.1), None),
+            overriding(Some(f32::NAN), None),
+            overriding(Some(f32::INFINITY), None),
+            overriding(None, Some(0)),
+        ];
+        for sampling in invalid {
+            assert_eq!(
+                validate_override(&sampling),
+                Err(ChatError::InvalidSampling),
+                "{sampling:?}"
+            );
+        }
     }
 
     #[test]

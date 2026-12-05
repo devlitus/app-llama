@@ -154,6 +154,7 @@ mod tests {
     const SAMPLING: Sampling = Sampling {
         temperature: 0.3,
         top_p: 0.8,
+        max_tokens: None,
     };
 
     fn data(json: &str) -> Vec<u8> {
