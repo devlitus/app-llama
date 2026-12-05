@@ -2,9 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ChatError, ChatMessage, Role, Sampling};
+use super::{ChatError, ChatMessage, Role, Sampling, SamplingOverride, Timings};
 
 const DONE_MARKER: &str = "[DONE]";
+const MAX_TEMPERATURE: f32 = 2.0;
 
 /// Struct tipado y no `Value`: así `f32` sale como `0.3` y no como `0.30000001…`.
 #[derive(Debug, Serialize)]
@@ -13,6 +14,8 @@ pub struct ChatRequest<'a> {
     stream: bool,
     temperature: f32,
     top_p: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_tokens: Option<u32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -41,6 +44,19 @@ pub fn build_request<'a>(
         stream: true,
         temperature: sampling.temperature,
         top_p: sampling.top_p,
+        max_tokens: sampling.max_tokens,
+    }
+}
+
+pub fn validate_override(overriding: &SamplingOverride) -> Result<(), ChatError> {
+    let temperature_ok = overriding
+        .temperature
+        .is_none_or(|value| (0.0..=MAX_TEMPERATURE).contains(&value));
+    let max_tokens_ok = overriding.max_tokens.is_none_or(|value| value >= 1);
+    if temperature_ok && max_tokens_ok {
+        Ok(())
+    } else {
+        Err(ChatError::InvalidSampling)
     }
 }
 
@@ -49,6 +65,7 @@ pub enum StreamItem {
     Delta(String),
     Reasoning(String),
     Finish(Option<String>),
+    Timings(Timings),
     Done,
     Ignore,
 }
@@ -59,6 +76,8 @@ struct Chunk {
     error: Option<ErrorBody>,
     #[serde(default)]
     choices: Vec<Choice>,
+    #[serde(default)]
+    timings: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -98,10 +117,36 @@ pub fn decode_data(data: &str) -> Result<Vec<StreamItem>, ChatError> {
         .take(1)
         .flat_map(choice_items)
         .collect();
+    let timings = chunk
+        .timings
+        .as_ref()
+        .and_then(parse_timings)
+        .map(StreamItem::Timings);
+    items.extend(timings);
     if items.is_empty() {
         items.push(StreamItem::Ignore);
     }
     Ok(items)
+}
+
+/// Tolerante a propósito: un `timings` raro se descarta sin romper la respuesta.
+fn parse_timings(value: &serde_json::Value) -> Option<Timings> {
+    let count = |key: &str| u32::try_from(value.get(key)?.as_u64()?).ok();
+    let cache_n = match value.get("cache_n") {
+        Some(_) => count("cache_n")?,
+        None => 0,
+    };
+    Some(Timings {
+        prompt_n: count("prompt_n")?,
+        cache_n,
+        predicted_n: count("predicted_n")?,
+        predicted_ms: rounded_millis(value.get("predicted_ms")?)?,
+    })
+}
+
+fn rounded_millis(value: &serde_json::Value) -> Option<u64> {
+    let millis = value.as_f64().filter(|ms| ms.is_finite() && *ms >= 0.0)?;
+    Some(millis.round() as u64)
 }
 
 fn choice_items(choice: Choice) -> Vec<StreamItem> {
@@ -120,12 +165,13 @@ fn non_empty(text: Option<String>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chat::{ChatError, ChatMessage, Role, Sampling};
+    use crate::chat::{ChatError, ChatMessage, Role, Sampling, SamplingOverride};
     use serde_json::json;
 
     const SAMPLING: Sampling = Sampling {
         temperature: 0.3,
         top_p: 0.8,
+        max_tokens: None,
     };
 
     fn message(role: Role, content: &str) -> ChatMessage {
@@ -150,6 +196,77 @@ mod tests {
         let text = serde_json::to_string(&build_request(None, &history, SAMPLING)).unwrap();
         assert!(text.contains("\"temperature\":0.3"));
         assert!(text.contains("\"top_p\":0.8"));
+    }
+
+    #[test]
+    fn cuerpo_incluye_max_tokens_si_hay() {
+        let history = [message(Role::User, "Hola")];
+        let sampling = Sampling {
+            temperature: 0.7,
+            top_p: 0.8,
+            max_tokens: Some(1024),
+        };
+        let request = build_request(None, &history, sampling);
+        let value: serde_json::Value =
+            serde_json::from_str(&serde_json::to_string(&request).unwrap()).unwrap();
+        assert_eq!(
+            value,
+            json!({"messages":[{"role":"user","content":"Hola"}],"stream":true,"temperature":0.7,"top_p":0.8,"max_tokens":1024})
+        );
+        assert!(
+            serde_json::to_string(&request)
+                .unwrap()
+                .contains("\"temperature\":0.7")
+        );
+    }
+
+    #[test]
+    fn temperatura_de_la_ui_sin_ruido() {
+        let from_ui: SamplingOverride =
+            serde_json::from_str(r#"{"temperature":0.7,"max_tokens":1024}"#).unwrap();
+        let profile = crate::config::ModelProfile::default();
+        let sampling = Sampling::from(&profile).with_override(&from_ui);
+        let text = serde_json::to_string(&build_request(None, &[], sampling)).unwrap();
+        assert!(text.contains("\"temperature\":0.7"));
+        assert!(!text.contains("0.699"));
+    }
+
+    fn overriding(temperature: Option<f32>, max_tokens: Option<u32>) -> SamplingOverride {
+        SamplingOverride {
+            temperature,
+            max_tokens,
+        }
+    }
+
+    #[test]
+    fn sobrescritura_valida() {
+        let valid = [
+            overriding(Some(0.0), None),
+            overriding(Some(2.0), None),
+            overriding(None, Some(1)),
+            overriding(None, None),
+        ];
+        for sampling in valid {
+            assert_eq!(validate_override(&sampling), Ok(()), "{sampling:?}");
+        }
+    }
+
+    #[test]
+    fn sobrescritura_invalida() {
+        let invalid = [
+            overriding(Some(-0.1), None),
+            overriding(Some(2.1), None),
+            overriding(Some(f32::NAN), None),
+            overriding(Some(f32::INFINITY), None),
+            overriding(None, Some(0)),
+        ];
+        for sampling in invalid {
+            assert_eq!(
+                validate_override(&sampling),
+                Err(ChatError::InvalidSampling),
+                "{sampling:?}"
+            );
+        }
     }
 
     #[test]
@@ -222,6 +339,61 @@ mod tests {
             decode(r#"{"choices":[{"delta":{},"finish_reason":"stop"}],"timings":{}}"#),
             vec![StreamItem::Finish(Some("stop".into()))]
         );
+    }
+
+    const FINAL_CHUNK: &str = r#"{"choices":[{"delta":{},"finish_reason":"stop"}],"timings":{"prompt_n":1000,"cache_n":200,"prompt_ms":55.5,"predicted_n":412,"predicted_ms":10842.3,"predicted_per_second":38.0}}"#;
+
+    fn timings(prompt_n: u32, cache_n: u32, predicted_n: u32, predicted_ms: u64) -> StreamItem {
+        StreamItem::Timings(Timings {
+            prompt_n,
+            cache_n,
+            predicted_n,
+            predicted_ms,
+        })
+    }
+
+    #[test]
+    fn decodifica_timings_del_trozo_final() {
+        assert_eq!(
+            decode(FINAL_CHUNK),
+            vec![
+                StreamItem::Finish(Some("stop".into())),
+                timings(1000, 200, 412, 10842)
+            ]
+        );
+    }
+
+    #[test]
+    fn decodifica_timings_en_trozo_sin_choices() {
+        let data = r#"{"choices":[],"usage":{"completion_tokens":412},"timings":{"prompt_n":1,"predicted_n":2,"predicted_ms":3.6}}"#;
+        assert_eq!(decode(data), vec![timings(1, 0, 2, 4)]);
+    }
+
+    #[test]
+    fn timings_sin_cache_n_usa_cero() {
+        let data = r#"{"timings":{"prompt_n":7,"predicted_n":2,"predicted_ms":3}}"#;
+        assert_eq!(decode(data), vec![timings(7, 0, 2, 3)]);
+    }
+
+    #[test]
+    fn timings_invalidos_se_ignoran() {
+        let invalid = [
+            r#"{}"#,
+            r#"{"prompt_n":1,"predicted_n":-1,"predicted_ms":3}"#,
+            r#"{"prompt_n":1,"predicted_n":"412","predicted_ms":3}"#,
+            r#"{"prompt_n":1,"predicted_n":2,"predicted_ms":-5}"#,
+            r#"{"prompt_n":4294967296,"predicted_n":2,"predicted_ms":3}"#,
+        ];
+        for timings in invalid {
+            let data = format!(
+                r#"{{"choices":[{{"delta":{{}},"finish_reason":"stop"}}],"timings":{timings}}}"#
+            );
+            assert_eq!(
+                decode_data(&data),
+                Ok(vec![StreamItem::Finish(Some("stop".into()))]),
+                "{timings}"
+            );
+        }
     }
 
     #[test]

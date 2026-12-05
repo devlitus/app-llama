@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import appCss from "./app.css?raw";
+import chatCss from "./lib/chat/chat.css?raw";
 import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
 import libraryCss from "./lib/library/library.css?raw";
@@ -143,6 +144,7 @@ describe("tokens de tema", () => {
     expect(downloadsCss).not.toMatch(hex);
     expect(libraryCss).not.toMatch(hex);
     expect(runCss).not.toMatch(hex);
+    expect(chatCss).not.toMatch(hex);
   });
 });
 
@@ -649,24 +651,24 @@ describe("panel de perfil de Ejecutar", () => {
   });
 });
 
+function ruleSelectors(css: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
+    selectors
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split(",")
+      .map(normalizeSpaces),
+  );
+}
+
+function selectorsDeclaringOverflow(css: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
+    .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
+    .sort();
+}
+
 describe("disposición de Ejecutar", () => {
   const run = containerBlock(runCss);
-
-  function ruleSelectors(css: string): string[] {
-    return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
-      selectors
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .split(",")
-        .map(normalizeSpaces),
-    );
-  }
-
-  function selectorsDeclaringOverflow(css: string): string[] {
-    return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
-      .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
-      .sort();
-  }
 
   it("ejecutar_sin_scroll_exterior", () => {
     expect(ruleBody(run.rest, "main:has(> .run)")).toContain("overflow: hidden");
@@ -719,5 +721,265 @@ describe("disposición de Ejecutar", () => {
     expect(runCss).not.toMatch(/\bnav\b/);
     expect(runCss).not.toContain(".shell");
     expect(runCss).not.toMatch(/\bmain\s*\{/);
+  });
+});
+
+describe("columna de chat", () => {
+  const chat = containerBlock(chatCss);
+
+  it("chat_sin_scroll_exterior", () => {
+    const outer = ruleBody(chat.rest, "main:has(> .chat)");
+    expect(outer).toContain("overflow: hidden");
+    expect(outer).toContain("padding: 0");
+    const view = ruleBody(chat.rest, ".chat");
+    for (const declaration of ["display: flex", "gap: 0", "height: 100%", "min-height: 0"]) {
+      expect(view).toContain(declaration);
+    }
+    const main = ruleBody(chat.rest, ".chat-main");
+    for (const declaration of ["flex: 1 1 24rem", "gap: 0", "min-width: 0", "min-height: 0"]) {
+      expect(main).toContain(declaration);
+    }
+    const list = ruleBody(chat.rest, ".message-list");
+    expect(list).toContain("overflow-y: auto");
+    expect(list).toContain("min-height: 0");
+    expect(list).not.toContain("max-height");
+  });
+
+  it("chat_punto_de_apilado", () => {
+    const mainBasis = flexBasisRem(ruleBody(chat.rest, ".chat-main"), "flex");
+    const inspectorBasis = flexBasisRem(ruleBody(chat.rest, ".chat-inspector"), "flex");
+    expect(ruleBody(chat.rest, ".chat")).toContain("gap: 0");
+    expect(chat.maxWidthRem).toBe(mainBasis + inspectorBasis);
+    expect(chat.maxWidthRem).toBe(42.75);
+  });
+
+  it("chat_apilado_un_solo_scroll", () => {
+    const view = ruleBody(chat.content, ".chat");
+    expect(view).toContain("flex-direction: column");
+    expect(view).toContain("overflow-y: auto");
+    expect(ruleBody(chat.content, ".chat-main, .chat-inspector")).toContain("flex: 0 0 auto");
+    const inspector = ruleBody(chat.content, ".chat-inspector");
+    expect(inspector).toContain("overflow: visible");
+    expect(inspector).toContain("border-left: 0");
+    expect(inspector).toContain("border-top: 1px solid var(--color-border)");
+    expect(ruleBody(chat.content, ".message-list")).toContain("height: 24rem");
+  });
+
+  it("chat_inspector_fijo", () => {
+    expect(ruleBody(chat.rest, ".chat-inspector")).toContain("flex: 0 0 18.75rem");
+  });
+
+  it("chat_overflow_acotado", () => {
+    expect(selectorsDeclaringOverflow(chat.rest)).toEqual([
+      ".chat-inspector",
+      ".markdown pre",
+      ".message-list",
+      "main:has(> .chat)",
+    ]);
+  });
+
+  it("chat_reglas_clave_no_se_pisan", () => {
+    const selectors = ruleSelectors(chat.rest);
+    for (const selector of [".chat", ".chat-main", ".chat-inspector", ".message-list"]) {
+      expect(selectors.filter((candidate) => candidate === selector)).toHaveLength(1);
+    }
+    const afterBlock = chatCss.slice(chatCss.indexOf(chat.content) + chat.content.length);
+    for (const selector of [".chat", ".chat-main", ".chat-inspector", ".message-list"]) {
+      expect(afterBlock).not.toContain(selector);
+    }
+  });
+
+  it("chat_no_toca_el_sidebar", () => {
+    const selectors = ruleSelectors(chatCss);
+    for (const selector of ["nav", ".shell", "main"]) {
+      expect(selectors).not.toContain(selector);
+    }
+    expect(chatCss).not.toMatch(/\bnav\b/);
+    expect(chatCss).not.toContain(".shell");
+    expect(chatCss).not.toMatch(/(?<![-\w])main\s*\{/);
+  });
+
+  it("tonos_de_estado_del_chat", () => {
+    const tones = {
+      ".chat-status-neutral": "var(--color-text-muted)",
+      ".chat-status-busy": "var(--color-warning-text)",
+      ".chat-status-success": "var(--color-success-text)",
+      ".chat-status-error": "var(--color-danger)",
+    };
+    for (const [selector, color] of Object.entries(tones)) {
+      expect(ruleBody(chat.rest, selector)).toContain(`color: ${color}`);
+    }
+  });
+
+  it("barra_de_contexto_con_tokens", () => {
+    expect(ruleBody(chat.rest, ".context-bar::-webkit-progress-value")).toContain("var(--color-accent)");
+    expect(ruleBody(chat.rest, ".context-bar-warn::-webkit-progress-value")).toContain("var(--color-warning)");
+    expect(ruleBody(chat.rest, ".context-bar")).toContain("appearance: none");
+  });
+
+  it("deslizadores_con_acento", () => {
+    expect(ruleBody(chat.rest, '.chat-inspector input[type="range"]')).toContain(
+      "accent-color: var(--color-accent)",
+    );
+  });
+
+  it("chat_sin_regla_transitoria_de_prompt", () => {
+    expect(chatCss).not.toContain(".system-prompt");
+  });
+
+  it("chat_tactil", () => {
+    expect(ruleBody(chat.rest, ".chat-header button")).toContain("min-height: 44px");
+    const send = ruleBody(chat.rest, ".chat-send");
+    expect(send).toContain("width: 44px");
+    expect(send).toContain("height: 44px");
+  });
+
+  it("contraste_error_de_mensaje", () => {
+    const background =
+      /background:\s*color-mix\(in srgb, var\(--color-danger\) (\d+)%, var\(--color-surface\)\)/.exec(
+        ruleBody(chat.rest, ".message-error"),
+      );
+    expect(background).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-danger"], tokens["color-surface"], Number(background?.[1]));
+    expect(contrastRatio(tokens["color-danger"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("contraste_insignia_de_mensaje", () => {
+    expect(ruleBody(chat.rest, ".message-badge")).toContain("color: var(--color-warning-text)");
+    const percent = /color-mix\(in srgb, currentColor (\d+)%, transparent\)/.exec(ruleBody(appTopLevel, ".badge"));
+    expect(percent).not.toBeNull();
+    const mixed = mixSrgb(tokens["color-warning-text"], tokens["color-surface"], Number(percent?.[1]));
+    expect(contrastRatio(tokens["color-warning-text"], mixed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("app_css_sin_reglas_de_chat", () => {
+    for (const selector of [".message-list", ".message", ".composer", ".markdown", ".system-prompt textarea"]) {
+      expect(ruleBody(appTopLevel, selector)).toBe("");
+    }
+    for (const selector of [".badge", ".error-message", ".align-left"]) {
+      expect(ruleBody(appTopLevel, selector)).not.toBe("");
+    }
+  });
+
+  it("chat_css_sin_outline", () => {
+    expect(chatCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+});
+
+describe("ajuste visual del chat a la maqueta", () => {
+  const chat = containerBlock(chatCss);
+  const body = (selector: string) => ruleBody(chat.rest, selector);
+  const inspectorMix = () =>
+    /background: color-mix\(in srgb, var\(--color-surface\) (\d+)%, var\(--color-bg\)\)/.exec(
+      body(".chat-inspector"),
+    );
+
+  it("inspector_columna_a_altura_completa", () => {
+    expect(body(".chat-inspector")).toContain("border-left: 1px solid var(--color-border)");
+    expect(inspectorMix()).not.toBeNull();
+    expect(body(".chat-inspector")).not.toContain("border-radius");
+  });
+
+  it("contraste_sobre_el_inspector", () => {
+    const background = mixSrgb(tokens["color-surface"], tokens["color-bg"], Number(inspectorMix()?.[1]));
+    for (const text of ["color-text", "color-text-muted", "color-accent"]) {
+      expect(contrastRatio(tokens[text], background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("secciones_del_inspector_en_columna", () => {
+    const section = body(".chat-inspector > section");
+    for (const declaration of ["display: flex", "flex-direction: column", "gap: var(--space-2)"]) {
+      expect(section).toContain(declaration);
+    }
+  });
+
+  it("titulos_de_inspector_en_mayusculas", () => {
+    const title = body(".inspector-title");
+    for (const declaration of [
+      "text-transform: uppercase",
+      "letter-spacing: 0.08em",
+      "font-size: 0.75rem",
+      "color: var(--color-text-muted)",
+    ]) {
+      expect(title).toContain(declaration);
+    }
+  });
+
+  it("estado_del_modelo_sin_pildora", () => {
+    expect(body(".chat-status")).not.toContain("background");
+    expect(body(".chat-status")).not.toContain("padding");
+    expect(body(".chat-status::before")).toContain("background: currentColor");
+  });
+
+  it("fichero_del_modelo_en_bloque", () => {
+    const file = body(".chat-model-file");
+    for (const declaration of ["display: block", "font-family: var(--font-mono)", "overflow-wrap: anywhere"]) {
+      expect(file).toContain(declaration);
+    }
+  });
+
+  it("enlaces_del_inspector_subrayados", () => {
+    const link = body(".chat-inspector .link-button");
+    for (const declaration of ["text-decoration: underline", "align-self: flex-start", "padding: 0"]) {
+      expect(link).toContain(declaration);
+    }
+    expect(link).not.toContain("min-height");
+  });
+
+  it("barra_de_contexto_redondeada", () => {
+    expect(body(".context-bar")).toContain("height: 6px");
+    for (const selector of [".context-bar", ".context-bar::-webkit-progress-bar", ".context-bar::-webkit-progress-value"]) {
+      expect(body(selector)).toContain("border-radius: 999px");
+    }
+  });
+
+  it("campos_de_texto_del_chat", () => {
+    const field = body(".composer textarea, .chat-inspector textarea");
+    for (const declaration of [
+      "background: var(--color-surface)",
+      "border: 1px solid var(--color-border-strong)",
+      "border-radius: var(--radius-md)",
+      "padding: var(--space-3)",
+      "color: var(--color-text)",
+      "font: inherit",
+    ]) {
+      expect(field).toContain(declaration);
+    }
+  });
+
+  it("campos_de_texto_con_foco_de_acento", () => {
+    expect(body(".composer textarea:focus-visible, .chat-inspector textarea:focus-visible")).toContain(
+      "border-color: var(--color-accent)",
+    );
+    expect(body(".composer textarea::placeholder")).toContain("color: var(--color-text-muted)");
+  });
+
+  it("valores_de_muestreo_discretos", () => {
+    const value = body(".sampling-value");
+    for (const declaration of ["color: var(--color-text-muted)", "font-family: var(--font-mono)", "font-size: 0.8125rem"]) {
+      expect(value).toContain(declaration);
+    }
+  });
+
+  it("cabecera_compacta_con_separador", () => {
+    expect(body(".chat-header")).toContain("padding: var(--space-3) var(--space-6)");
+    expect(body(".chat-header")).toContain("border-bottom: 1px solid var(--color-border)");
+    expect(body(".chat-header h1")).toContain("font-size: 1.125rem");
+    expect(body(".chat-header h1")).toContain("margin: 0");
+  });
+
+  it("compositor_con_separador", () => {
+    expect(body(".composer")).toContain("padding: var(--space-3) var(--space-6) var(--space-5)");
+    expect(body(".composer")).toContain("border-top: 1px solid var(--color-border)");
+  });
+
+  it("mensajes_como_la_maqueta", () => {
+    expect(body(".message-list")).toContain("padding: var(--space-6)");
+    expect(body(".message")).toContain("border-radius: var(--radius-lg)");
+    expect(body(".message-assistant")).toContain("padding: var(--space-4)");
+    expect(body(".message-user")).toContain("max-width: 70%");
+    expect(body(".message-user")).toContain("border: 1px solid var(--color-border-strong)");
+    expect(body(".message-badge")).toContain("border-radius: var(--radius-sm)");
   });
 });

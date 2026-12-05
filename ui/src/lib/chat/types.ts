@@ -18,11 +18,26 @@ export type ChatErrorKind =
   | "Server"
   | "Interrupted"
   | "Protocol"
+  | "InvalidSampling"
   | "Ipc";
+
+/** Medidas de llama-server para una respuesta completa; `predicted_ms` va redondeado. */
+export interface Timings {
+  prompt_n: number;
+  cache_n: number;
+  predicted_n: number;
+  predicted_ms: number;
+}
 
 export type ChatEvent =
   | { type: "Delta"; content: string }
   | { type: "Reasoning"; content: string }
-  | { type: "Done"; finish_reason: string | null }
+  | { type: "Done"; finish_reason: string | null; timings: Timings | null }
   | { type: "Cancelled" }
   | { type: "Error"; kind: ChatErrorKind; message: string };
+
+/** Sobrescrituras de sesión del muestreo; `null` deja el valor del perfil (o sin límite). */
+export interface SamplingOverride {
+  temperature: number | null;
+  max_tokens: number | null;
+}

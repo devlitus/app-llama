@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createChatApi, type ChatChannel } from "./api";
-import type { ChatEvent, ChatMessage } from "./types";
+import type { ChatEvent, ChatMessage, SamplingOverride } from "./types";
 
 function setup(invoke = vi.fn().mockResolvedValue(undefined)) {
   const channel: ChatChannel = { onmessage: () => {} };
@@ -9,22 +9,23 @@ function setup(invoke = vi.fn().mockResolvedValue(undefined)) {
 }
 
 const messages: ChatMessage[] = [{ role: "user", content: "Hola" }];
+const sampling: SamplingOverride = { temperature: 0.7, max_tokens: null };
 
 describe("createChatApi", () => {
   it("api_envio_invoca_chat_send_con_argumentos", async () => {
     const { api, invoke, channel } = setup();
-    await api.send(0, "S", messages, () => {});
+    await api.send(0, "S", messages, sampling, () => {});
     expect(invoke).toHaveBeenCalledTimes(1);
     const [command, args] = invoke.mock.calls[0];
     expect(command).toBe("chat_send");
-    expect(args).toEqual({ requestId: 0, systemPrompt: "S", messages, onEvent: channel });
+    expect(args).toEqual({ requestId: 0, systemPrompt: "S", messages, sampling, onEvent: channel });
     expect(args.onEvent).toBe(channel);
   });
 
   it("api_reenvia_mensajes_del_canal", async () => {
     const { api, channel } = setup();
     const onEvent = vi.fn();
-    await api.send(0, "S", messages, onEvent);
+    await api.send(0, "S", messages, sampling, onEvent);
     const event: ChatEvent = { type: "Delta", content: "Ho" };
     channel.onmessage(event);
     expect(onEvent).toHaveBeenCalledTimes(1);
@@ -37,7 +38,7 @@ describe("createChatApi", () => {
       .mockRejectedValue({ code: "NotReady", message: "El servidor no está listo" });
     const { api } = setup(invoke);
     const onEvent = vi.fn();
-    await api.send(0, "S", messages, onEvent);
+    await api.send(0, "S", messages, sampling, onEvent);
     expect(onEvent).toHaveBeenCalledTimes(1);
     expect(onEvent.mock.calls[0][0]).toEqual({
       type: "Error",
@@ -49,7 +50,7 @@ describe("createChatApi", () => {
   it("api_rechazo_desconocido_es_evento_error_ipc", async () => {
     const { api } = setup(vi.fn().mockRejectedValue(new Error("x")));
     const onEvent = vi.fn();
-    await api.send(0, "S", messages, onEvent);
+    await api.send(0, "S", messages, sampling, onEvent);
     expect(onEvent).toHaveBeenCalledTimes(1);
     expect(onEvent.mock.calls[0][0]).toEqual({
       type: "Error",

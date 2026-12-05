@@ -1,5 +1,5 @@
 import type { ServerState } from "../server/types";
-import type { ChatEvent, ChatMessage } from "./types";
+import type { ChatEvent, ChatMessage, Timings } from "./types";
 
 export type MsgState = "complete" | "streaming" | "stopped" | "interrupted" | "error";
 
@@ -9,6 +9,8 @@ export interface Msg {
   content: string;
   reasoning: string;
   state: MsgState;
+  timings: Timings | null;
+  finishReason: string | null;
   error?: string;
 }
 
@@ -18,12 +20,19 @@ export interface ChatState {
   activeRequestId: number | null;
   nextRequestId: number;
   systemPrompt: string;
+  contextUsed: number | null;
+  temperature: number | null;
+  maxTokens: number | null;
 }
 
 export type ChatAction =
   | { type: "send"; text: string }
   | { type: "event"; requestId: number; event: ChatEvent }
+  | { type: "retry" }
   | { type: "setSystemPrompt"; text: string }
+  | { type: "setTemperature"; value: number }
+  | { type: "setMaxTokens"; value: number | null }
+  | { type: "resetSampling" }
   | { type: "newConversation" };
 
 export const initialState: ChatState = {
@@ -32,7 +41,14 @@ export const initialState: ChatState = {
   activeRequestId: null,
   nextRequestId: 0,
   systemPrompt: "",
+  contextUsed: null,
+  temperature: null,
+  maxTokens: null,
 };
+
+const MIN_TEMPERATURE = 0;
+const MAX_TEMPERATURE = 2;
+const TEMPERATURE_DECIMALS = 10;
 
 export function reduce(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -40,11 +56,24 @@ export function reduce(state: ChatState, action: ChatAction): ChatState {
       return send(state, action.text);
     case "event":
       return action.requestId === state.activeRequestId ? applyEvent(state, action.event) : state;
+    case "retry":
+      return retry(state);
     case "setSystemPrompt":
       return { ...state, systemPrompt: action.text };
+    case "setTemperature":
+      return { ...state, temperature: normalizeTemperature(action.value) };
+    case "setMaxTokens":
+      return { ...state, maxTokens: action.value };
+    case "resetSampling":
+      return { ...state, temperature: null, maxTokens: null };
     case "newConversation":
-      return { ...state, messages: [], status: "idle", activeRequestId: null };
+      return { ...state, messages: [], status: "idle", activeRequestId: null, contextUsed: null };
   }
+}
+
+function normalizeTemperature(value: number): number {
+  const rounded = Math.round(value * TEMPERATURE_DECIMALS) / TEMPERATURE_DECIMALS;
+  return Math.min(MAX_TEMPERATURE, Math.max(MIN_TEMPERATURE, rounded));
 }
 
 function send(state: ChatState, text: string): ChatState {
@@ -59,6 +88,8 @@ function send(state: ChatState, text: string): ChatState {
     content,
     reasoning: "",
     state: "complete",
+    timings: null,
+    finishReason: null,
   };
   const assistant: Msg = {
     id: `${requestId}-assistant`,
@@ -66,6 +97,8 @@ function send(state: ChatState, text: string): ChatState {
     content: "",
     reasoning: "",
     state: "streaming",
+    timings: null,
+    finishReason: null,
   };
   return {
     ...state,
@@ -76,6 +109,17 @@ function send(state: ChatState, text: string): ChatState {
   };
 }
 
+/** Descarta el turno fallido y lo reenvía: el historial enviado es el del intento original. */
+function retry(state: ChatState): ChatState {
+  const assistant = state.messages[state.messages.length - 1];
+  const failed = assistant?.state === "error" || assistant?.state === "interrupted";
+  if (state.status === "generating" || !failed) {
+    return state;
+  }
+  const user = state.messages[state.messages.length - 2];
+  return send({ ...state, messages: state.messages.slice(0, -2) }, user.content);
+}
+
 function applyEvent(state: ChatState, event: ChatEvent): ChatState {
   switch (event.type) {
     case "Delta":
@@ -83,7 +127,14 @@ function applyEvent(state: ChatState, event: ChatEvent): ChatState {
     case "Reasoning":
       return updateAssistant(state, (msg) => ({ ...msg, reasoning: msg.reasoning + event.content }));
     case "Done":
-      return finish(state, () => ({ state: "complete" }));
+      return {
+        ...finish(state, () => ({
+          state: "complete",
+          timings: event.timings,
+          finishReason: event.finish_reason,
+        })),
+        contextUsed: event.timings === null ? state.contextUsed : tokensInContext(event.timings),
+      };
     case "Cancelled":
       return finish(state, () => ({ state: "stopped" }));
     case "Error":
@@ -92,6 +143,10 @@ function applyEvent(state: ChatState, event: ChatEvent): ChatState {
         error: event.message,
       }));
   }
+}
+
+function tokensInContext(timings: Timings): number {
+  return timings.prompt_n + timings.cache_n + timings.predicted_n;
 }
 
 function updateAssistant(state: ChatState, update: (msg: Msg) => Msg): ChatState {
@@ -103,7 +158,7 @@ function updateAssistant(state: ChatState, update: (msg: Msg) => Msg): ChatState
 }
 
 /** Cierra la generación activa: el asistente en curso toma su estado final y el chat queda libre. */
-function finish(state: ChatState, outcome: (msg: Msg) => Pick<Msg, "state" | "error">): ChatState {
+function finish(state: ChatState, outcome: (msg: Msg) => Partial<Msg> & Pick<Msg, "state">): ChatState {
   const closed = updateAssistant(state, (msg) => ({ ...msg, ...outcome(msg) }));
   return { ...closed, status: "idle", activeRequestId: null };
 }

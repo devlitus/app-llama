@@ -2,8 +2,8 @@ import { emit } from "@tauri-apps/api/event";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ErrorPayload } from "../errors";
-import { onServerLog, serverStart } from "./api";
-import type { LogLine } from "./types";
+import { onServerLog, serverRunning, serverStart } from "./api";
+import type { LogLine, RunningServerInfo } from "./types";
 
 afterEach(clearMocks);
 
@@ -18,6 +18,20 @@ describe("api del servidor", () => {
     await serverStart("C:\\m.gguf");
 
     expect(calls).toEqual([["server_start", { modelId: "C:\\m.gguf" }]]);
+  });
+
+  it("api_server_running_invoca_el_comando", async () => {
+    const info: RunningServerInfo = { model_file: "m.gguf", ready: true, ctx_size: 8192, temperature: 0.8 };
+    const calls: [string, unknown][] = [];
+    mockIPC((cmd, args) => {
+      calls.push([cmd, args]);
+      return info;
+    });
+
+    const result = await serverRunning();
+
+    expect(calls).toEqual([["server_running", {}]]);
+    expect(result).toEqual(info);
   });
 
   it("server_api_propaga_error", async () => {

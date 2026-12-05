@@ -1,6 +1,6 @@
 import { Channel, invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { errorMessage, isErrorPayload } from "../errors";
-import type { ChatErrorKind, ChatEvent, ChatMessage } from "./types";
+import type { ChatErrorKind, ChatEvent, ChatMessage, SamplingOverride } from "./types";
 
 export interface ChatChannel {
   onmessage: (event: ChatEvent) => void;
@@ -11,6 +11,7 @@ export interface ChatApi {
     requestId: number,
     systemPrompt: string,
     messages: ChatMessage[],
+    sampling: SamplingOverride,
     onEvent: (event: ChatEvent) => void,
   ): Promise<void>;
   cancel(requestId: number): Promise<boolean>;
@@ -34,11 +35,11 @@ function toErrorEvent(failure: unknown): ChatEvent {
 
 export function createChatApi({ invoke, createChannel }: ChatApiDeps = productionDeps): ChatApi {
   return {
-    async send(requestId, systemPrompt, messages, onEvent) {
+    async send(requestId, systemPrompt, messages, sampling, onEvent) {
       const channel = createChannel();
       channel.onmessage = onEvent;
       try {
-        await invoke("chat_send", { requestId, systemPrompt, messages, onEvent: channel });
+        await invoke("chat_send", { requestId, systemPrompt, messages, sampling, onEvent: channel });
       } catch (failure) {
         onEvent(toErrorEvent(failure));
       }

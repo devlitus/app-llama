@@ -11,7 +11,7 @@ const event = (requestId: number, payload: ChatEvent): ChatAction => ({
   event: payload,
 });
 const delta = (content: string): ChatEvent => ({ type: "Delta", content });
-const done: ChatEvent = { type: "Done", finish_reason: "stop" };
+const done: ChatEvent = { type: "Done", finish_reason: "stop", timings: null };
 
 function run(actions: ChatAction[], from: ChatState = initialState): ChatState {
   return actions.reduce(reduce, from);
@@ -52,6 +52,22 @@ describe("reducer del chat", () => {
 
     expect(assistantOf(state).content).toBe("Hola");
     expect(assistantOf(state).state).toBe("streaming");
+  });
+
+  it("reducer_done_guarda_timings_y_motivo", () => {
+    const timings = { prompt_n: 1000, cache_n: 200, predicted_n: 412, predicted_ms: 10842 };
+
+    const state = run([send("Hola"), event(0, delta("a")), event(0, { type: "Done", finish_reason: "length", timings })]);
+
+    expect(assistantOf(state)).toMatchObject({ state: "complete", finishReason: "length" });
+    expect(assistantOf(state).timings).toEqual(timings);
+  });
+
+  it("reducer_done_sin_timings", () => {
+    const state = run([send("Hola"), event(0, delta("a")), event(0, done)]);
+
+    expect(assistantOf(state).timings).toBeNull();
+    expect(assistantOf(state).finishReason).toBe("stop");
   });
 
   it("reducer_done_marca_completo_e_idle", () => {
@@ -240,5 +256,135 @@ describe("canChat", () => {
     for (const [server, expected] of cases) {
       expect(canChat(server)).toBe(expected);
     }
+  });
+});
+
+describe("reducer del chat: reintentar", () => {
+  const retry: ChatAction = { type: "retry" };
+  const failure = (requestId: number): ChatAction =>
+    event(requestId, { type: "Error", kind: "Connect", message: "X" });
+
+  it("reducer_reintentar_reenvia_el_ultimo_usuario", () => {
+    const state = run([send("Hola"), failure(0), retry]);
+
+    expect(state.messages).toHaveLength(2);
+    expect(state.messages[0]).toMatchObject({ role: "user", content: "Hola" });
+    expect(state.messages[1]).toMatchObject({ role: "assistant", state: "streaming", content: "" });
+    expect(state.activeRequestId).toBe(1);
+    expect(state.nextRequestId).toBe(2);
+    expect(toRequestMessages(state)).toEqual([{ role: "user", content: "Hola" }]);
+  });
+
+  it("reducer_reintentar_interrumpido_descarta_el_parcial", () => {
+    const state = run([
+      ...turn(0, "a", "b"),
+      send("c"),
+      event(1, delta("Par")),
+      event(1, { type: "Error", kind: "Interrupted", message: "X" }),
+      retry,
+    ]);
+
+    expect(state.messages).toHaveLength(4);
+    expect(assistantOf(state).content).toBe("");
+    expect(toRequestMessages(state)).toEqual([
+      { role: "user", content: "a" },
+      { role: "assistant", content: "b" },
+      { role: "user", content: "c" },
+    ]);
+  });
+
+  it("reducer_reintentar_ignorado_si_genera", () => {
+    const generating = run([send("Hola")]);
+
+    expect(reduce(generating, retry)).toBe(generating);
+  });
+
+  it.each([
+    ["complete", [event(0, delta("a")), event(0, done)]],
+    ["stopped", [event(0, { type: "Cancelled" })]],
+  ])("reducer_reintentar_ignorado_sin_fallo (%s)", (_name, events) => {
+    const state = run([send("Hola"), ...events]);
+
+    expect(reduce(state, retry)).toBe(state);
+  });
+
+  it("reducer_reintentar_sin_mensajes", () => {
+    expect(reduce(initialState, retry)).toBe(initialState);
+  });
+});
+
+
+describe("reducer del chat: contexto usado", () => {
+  const timings = { prompt_n: 1000, cache_n: 200, predicted_n: 84, predicted_ms: 2000 };
+  const doneWith = (value: typeof timings | null): ChatEvent => ({
+    type: "Done",
+    finish_reason: "stop",
+    timings: value,
+  });
+
+  it("reducer_done_actualiza_contexto_usado", () => {
+    const state = run([send("Hola"), event(0, delta("a")), event(0, doneWith(timings))]);
+
+    expect(state.contextUsed).toBe(1284);
+  });
+
+  it("reducer_done_sin_timings_conserva_contexto", () => {
+    const state = run([
+      send("Hola"),
+      event(0, delta("a")),
+      event(0, doneWith(timings)),
+      send("Otra"),
+      event(1, delta("b")),
+      event(1, doneWith(null)),
+    ]);
+
+    expect(state.contextUsed).toBe(1284);
+  });
+
+  it("reducer_nueva_conversacion_reinicia_contexto", () => {
+    const used = run([send("Hola"), event(0, delta("a")), event(0, doneWith(timings))]);
+
+    expect(reduce(used, { type: "newConversation" }).contextUsed).toBeNull();
+  });
+
+  it("reducer_estado_inicial_sin_contexto", () => {
+    expect(initialState.contextUsed).toBeNull();
+  });
+
+  it("reducer_temperatura_redondea", () => {
+    expect(run([{ type: "setTemperature", value: 0.7000000001 }]).temperature).toBe(0.7);
+  });
+
+  it.each([
+    [2.5, 2],
+    [-1, 0],
+  ])("reducer_temperatura_acotada %#", (value, expected) => {
+    expect(run([{ type: "setTemperature", value }]).temperature).toBe(expected);
+  });
+
+  it("reducer_max_tokens", () => {
+    const limited = run([{ type: "setMaxTokens", value: 1024 }]);
+    expect(limited.maxTokens).toBe(1024);
+    expect(reduce(limited, { type: "setMaxTokens", value: null }).maxTokens).toBeNull();
+  });
+
+  it("reducer_restablecer_muestreo", () => {
+    const state = run([
+      { type: "setTemperature", value: 0.7 },
+      { type: "setMaxTokens", value: 1024 },
+      { type: "resetSampling" },
+    ]);
+    expect(state.temperature).toBeNull();
+    expect(state.maxTokens).toBeNull();
+  });
+
+  it("reducer_nueva_conversacion_conserva_muestreo", () => {
+    const state = run([
+      { type: "setTemperature", value: 0.7 },
+      { type: "setMaxTokens", value: 1024 },
+      { type: "newConversation" },
+    ]);
+    expect(state.temperature).toBe(0.7);
+    expect(state.maxTokens).toBe(1024);
   });
 });

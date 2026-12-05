@@ -4,9 +4,11 @@
 
   interface Props {
     messages: Msg[];
+    canRetry: boolean;
+    onRetry: () => void;
   }
 
-  const { messages }: Props = $props();
+  const { messages, canRetry, onRetry }: Props = $props();
 
   let container = $state<HTMLDivElement>();
 
@@ -31,7 +33,11 @@
 </script>
 
 <div class="message-list" role="log" aria-label="Conversación" bind:this={container}>
-  {#each messages as msg (msg.id)}
-    <MessageBubble {msg} />
+  {#each messages as msg, index (msg.id)}
+    <MessageBubble
+      {msg}
+      onRetry={index === messages.length - 1 ? onRetry : undefined}
+      retryDisabled={!canRetry}
+    />
   {/each}
 </div>

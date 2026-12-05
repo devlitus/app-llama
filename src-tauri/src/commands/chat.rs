@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use app_llama_core::chat::{
     CancellationToken, ChatError, ChatEvent, ChatMessage, GenerationRegistry, Sampling,
-    StreamOutcome, build_http_client, build_request, stream_chat,
+    SamplingOverride, StreamOutcome, build_http_client, build_request, stream_chat,
+    validate_override,
 };
 use app_llama_core::server::{RunningServer, endpoint_url};
 use tauri::State;
@@ -35,21 +36,24 @@ struct PreparedSend {
     cancel: CancellationToken,
 }
 
-/// Comprueba `ready` antes de registrar, para que un `NotReady` no ocupe el registro.
+/// Comprueba `ready` y valida el muestreo antes de registrar, para que un rechazo
+/// no ocupe el registro.
 fn prepare_send(
     server: Option<RunningServer>,
     registry: &GenerationRegistry,
     request_id: u64,
     system_prompt: Option<&str>,
     messages: &[ChatMessage],
+    sampling: &SamplingOverride,
 ) -> Result<PreparedSend, ChatError> {
     let running = server
         .filter(|server| server.ready)
         .ok_or(ChatError::NotReady)?;
+    validate_override(sampling)?;
     let cancel = registry.start(request_id)?;
     Ok(PreparedSend {
         endpoint: endpoint_url(running.port),
-        sampling: Sampling::from(&running.profile),
+        sampling: Sampling::from(&running.profile).with_override(sampling),
         system_prompt: system_prompt.map(str::to_owned),
         messages: messages.to_vec(),
         cancel,
@@ -58,7 +62,13 @@ fn prepare_send(
 
 fn to_terminal_event(result: Result<StreamOutcome, ChatError>) -> ChatEvent {
     match result {
-        Ok(StreamOutcome::Completed { finish_reason }) => ChatEvent::Done { finish_reason },
+        Ok(StreamOutcome::Completed {
+            finish_reason,
+            timings,
+        }) => ChatEvent::Done {
+            finish_reason,
+            timings,
+        },
         Ok(StreamOutcome::Cancelled) => ChatEvent::Cancelled,
         Err(error) => ChatEvent::Error {
             kind: error.kind(),
@@ -132,6 +142,7 @@ impl From<ChatError> for ErrorPayload {
             ChatError::Server(_) => ("Server", "El servidor falló durante la respuesta"),
             ChatError::Interrupted => ("Interrupted", "La respuesta se interrumpió"),
             ChatError::Protocol(_) => ("Protocol", "Respuesta del servidor no válida"),
+            ChatError::InvalidSampling => ("InvalidSampling", "Parámetros de muestreo no válidos"),
         };
         Self {
             code,
@@ -147,6 +158,7 @@ pub async fn chat_send(
     request_id: u64,
     system_prompt: Option<String>,
     messages: Vec<ChatMessage>,
+    sampling: SamplingOverride,
     on_event: Channel<ChatEvent>,
 ) -> Result<(), ErrorPayload> {
     let prepared = prepare_send(
@@ -155,6 +167,7 @@ pub async fn chat_send(
         request_id,
         system_prompt.as_deref(),
         &messages,
+        &sampling,
     )?;
     let http = chat.http.clone();
     let registry = Arc::clone(&chat.registry);
@@ -175,7 +188,7 @@ pub fn chat_cancel(chat: State<'_, ChatAppState>, request_id: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use app_llama_core::chat::{ChatErrorKind, Role};
+    use app_llama_core::chat::{ChatErrorKind, Role, SamplingOverride, Timings};
     use app_llama_core::config::ModelProfile;
 
     fn running(ready: bool, port: u16, profile: ModelProfile) -> Option<RunningServer> {
@@ -183,6 +196,7 @@ mod tests {
             port,
             ready,
             profile,
+            model_file: "a.gguf".to_owned(),
         })
     }
 
@@ -202,7 +216,29 @@ mod tests {
         registry: &GenerationRegistry,
         request_id: u64,
     ) -> Result<PreparedSend, ChatError> {
-        prepare_send(server, registry, request_id, None, &[user("Hola")])
+        prepare_send(
+            server,
+            registry,
+            request_id,
+            None,
+            &[user("Hola")],
+            &SamplingOverride::default(),
+        )
+    }
+
+    fn prepare_with(
+        server: Option<RunningServer>,
+        registry: &GenerationRegistry,
+        sampling: SamplingOverride,
+    ) -> Result<PreparedSend, ChatError> {
+        prepare_send(server, registry, 1, None, &[user("Hola")], &sampling)
+    }
+
+    fn override_temperature(temperature: f32) -> SamplingOverride {
+        SamplingOverride {
+            temperature: Some(temperature),
+            max_tokens: None,
+        }
     }
 
     fn closed_port() -> u16 {
@@ -265,7 +301,54 @@ mod tests {
             prepared.sampling,
             Sampling {
                 temperature: 0.3,
-                top_p: 0.8
+                top_p: 0.8,
+                max_tokens: None
+            }
+        );
+    }
+
+    #[test]
+    fn envio_rechazado_con_muestreo_invalido() {
+        let registry = GenerationRegistry::default();
+        assert_eq!(
+            prepare_with(ready_server(), &registry, override_temperature(2.5)).err(),
+            Some(ChatError::InvalidSampling)
+        );
+        assert!(registry.start(9).is_ok());
+    }
+
+    #[test]
+    fn envio_sin_servidor_prevalece_sobre_muestreo_invalido() {
+        let registry = GenerationRegistry::default();
+        assert_eq!(
+            prepare_with(None, &registry, override_temperature(2.5)).err(),
+            Some(ChatError::NotReady)
+        );
+    }
+
+    #[test]
+    fn envio_usa_la_sobrescritura_de_la_ui() {
+        let profile = ModelProfile {
+            temperature: 0.3,
+            top_p: 0.8,
+            ..Default::default()
+        };
+        let sampling = SamplingOverride {
+            temperature: Some(0.7),
+            max_tokens: Some(1024),
+        };
+        let prepared = prepare_with(
+            running(true, 8080, profile),
+            &GenerationRegistry::default(),
+            sampling,
+        )
+        .expect("preparado");
+        assert_eq!(
+            prepared.sampling,
+            Sampling {
+                temperature: 0.7,
+                top_p: 0.8,
+                max_tokens: Some(1024)
             }
         );
     }
@@ -279,12 +362,20 @@ mod tests {
 
     #[test]
     fn evento_terminal_por_resultado() {
+        let timings = Timings {
+            prompt_n: 1000,
+            cache_n: 200,
+            predicted_n: 412,
+            predicted_ms: 10842,
+        };
         assert_eq!(
             to_terminal_event(Ok(StreamOutcome::Completed {
-                finish_reason: Some("stop".to_owned())
+                finish_reason: Some("stop".to_owned()),
+                timings: Some(timings),
             })),
             ChatEvent::Done {
-                finish_reason: Some("stop".to_owned())
+                finish_reason: Some("stop".to_owned()),
+                timings: Some(timings),
             }
         );
         assert_eq!(
@@ -401,12 +492,20 @@ mod tests {
             (ChatError::Server("x".into()), "Server"),
             (ChatError::Interrupted, "Interrupted"),
             (ChatError::Protocol("x".into()), "Protocol"),
+            (ChatError::InvalidSampling, "InvalidSampling"),
         ];
         for (error, code) in cases {
             let payload = ErrorPayload::from(error);
             assert_eq!(payload.code, code);
             assert!(!payload.message.is_empty());
         }
+    }
+
+    #[test]
+    fn error_payload_muestreo_no_valido() {
+        let payload = ErrorPayload::from(ChatError::InvalidSampling);
+        assert_eq!(payload.code, "InvalidSampling");
+        assert_eq!(payload.message, "Parámetros de muestreo no válidos");
     }
 
     #[test]
