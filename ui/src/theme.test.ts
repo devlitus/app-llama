@@ -1140,4 +1140,53 @@ describe("disposición de Ajustes", () => {
       }
     }
   });
+
+  it("tarjetas_de_backend_en_rejilla", () => {
+    const grid = ruleBody(settings.rest, ".settings-backend-grid");
+    expect(grid).toContain("display: grid");
+    expect(grid).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(ruleBody(settings.content, ".settings-backend-grid")).toContain("grid-template-columns: 1fr");
+  });
+
+  it("tarjeta_de_backend_marcada_y_con_foco", () => {
+    expect(ruleBody(settings.rest, ".settings-backend-card")).toContain("min-height: 44px");
+    const checked = ruleBody(settings.rest, ".settings-backend-card:has(input:checked)");
+    expect(checked).toContain("border-color: var(--color-accent)");
+    expect(checked).toMatch(/background: color-mix\(in srgb, var\(--color-accent\) \d+%, var\(--color-surface\)\)/);
+    expect(ruleBody(settings.rest, ".settings-backend-card:has(input:focus-visible)")).toContain(
+      "border-color: var(--color-accent)",
+    );
+  });
+
+  it("contraste_tarjeta_de_backend_marcada", () => {
+    const checked = ruleBody(settings.rest, ".settings-backend-card:has(input:checked)");
+    const percent = Number(/var\(--color-accent\) (\d+)%/.exec(checked)?.[1]);
+    expect(percent).toBeGreaterThan(0);
+    const mixed = mixSrgb(tokens["color-accent"], tokens["color-surface"], percent);
+    for (const text of ["color-text", "color-text-muted"]) {
+      expect(contrastRatio(tokens[text], mixed)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("tarjeta_de_ajustes_con_tokens", () => {
+    const card = ruleBody(settings.rest, ".settings-card");
+    for (const declaration of [
+      "background: var(--color-surface)",
+      "border: 1px solid var(--color-border)",
+      "border-radius: var(--radius-md)",
+      "flex-wrap: wrap",
+    ]) {
+      expect(card).toContain(declaration);
+    }
+  });
+
+  it("pie_separado_por_borde", () => {
+    expect(ruleBody(settings.rest, ".settings-external")).toContain("border-top: 1px solid var(--color-border)");
+  });
+
+  it("chips_en_monoespaciada", () => {
+    const chip = ruleBody(settings.rest, ".settings-chip");
+    expect(chip).toContain("font-family: var(--font-mono)");
+    expect(chip).toContain("border-radius: var(--radius-sm)");
+  });
 });

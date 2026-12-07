@@ -97,3 +97,31 @@ estado: abierto
 
 - **aserto-debil** — token_avisa_del_estado_al_cargar usa toHaveBeenCalledWith en vez de comprobar la lista exacta de llamadas (minor) (C1)
 - **refactor-equivalente** — no-null ! en Settings.svelte:51,57 evitable con {@const dot = dots[section.id]} (minor) (C1)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-07 | 1 | afb84f0337e646dbd | rojo | CHANGES_REQUESTED |
+| 2 | 2026-12-07 | 1 | ab47f9d488b99582f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 panel llama.cpp con tarjeta de estado, chips, backends en tarjetas radio, progreso y pie, con CSS y tests; gate verde.
+- C1 · reviewer · T5 cumple D4, D5 y D9, el script solo cambia imports y el gate está en verde, pero el each de chips con clave por texto rompe el panel con GPU repetidas
+- C2 · developer · T5 C2: clave de índice en los chips de hardware para soportar GPUs repetidas (#222)
+- C2 · reviewer · Ciclo 2 de T5; la clave por índice en los chips resuelve #222, con test de GPU repetidas y gate en verde
+
+### Decisiones
+
+- **aserto-por-identidad** — el test de GPU repetidas comprueba la lista exacta de chips, duplicados incluidos (C1, C2)
+- **deuda-aceptada-usuario** — los minors del ciclo 1 (radioNames, ámbito del texto de progreso, condición redundante) se aplazan a issues (C2)
+- **fuera-de-alcance-respetado** — no se adelanta CSS ni marcado de T6 a T8 (sin settings-danger-button ni settings-token-row) (C1)
+- **refactor-equivalente** — el script de RuntimeSettings solo cambia imports; status && action equivale a la condición previa de action (C1)
+
+### Errores
+
+- **aserto-debil** — Chips de hardware con clave por texto rompían con 2 GPU iguales (each_key_duplicate), issue #222 (C1, C2 · #222)
+- **clave-each-duplicada** — each de hardwareChips con clave por texto lanza each_key_duplicate con dos GPU iguales, también en producción #222 (C1 · #222)

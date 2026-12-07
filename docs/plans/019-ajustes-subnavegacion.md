@@ -318,9 +318,9 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** T2, T4
 - **Cubre:** CA5, CA9 (rejilla), CA10 (parte)
 - **Subtareas:**
-  - [ ] T5.1 Marcado final de D4 (tarjeta, chips, `fieldset` de radios, pista, progreso, error y pie). Sin cambios en la lógica del `<script>`, salvo la clase del botón de acción.
-  - [ ] T5.2 CSS de `.settings-card*`, `.settings-chips`, `.settings-chip`, `.settings-backend*`, `.settings-help`, `.settings-progress` y `.settings-external` (D4, D9).
-  - [ ] T5.3 Adaptar `runtime_settings_aviso_backends` (radios en lugar de `option` y `group` en lugar de `combobox`) y `runtime_settings_busy_bloquea_acciones` (el grupo está `disabled`).
+  - [x] T5.1 Marcado final de D4 (tarjeta, chips, `fieldset` de radios, pista, progreso, error y pie). Sin cambios en la lógica del `<script>`, salvo la clase del botón de acción.
+  - [x] T5.2 CSS de `.settings-card*`, `.settings-chips`, `.settings-chip`, `.settings-backend*`, `.settings-help`, `.settings-progress` y `.settings-external` (D4, D9).
+  - [x] T5.3 Adaptar `runtime_settings_aviso_backends` (radios en lugar de `option` y `group` en lugar de `combobox`) y `runtime_settings_busy_bloquea_acciones` (el grupo está `disabled`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
