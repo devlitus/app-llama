@@ -2,16 +2,29 @@
   import { onMount } from "svelte";
   import { errorMessage } from "../errors";
   import * as api from "./api";
+  import StatusDot from "../settings/StatusDot.svelte";
+  import { tokenDot } from "../settings/view-model";
   import type { TokenStatus } from "./types";
   import { isValidTokenFormat, tokenSaveErrorMessage, tokenStatusLabel } from "./view-model";
 
   const FORMAT_HINT = "El token debe empezar por hf_ y tener al menos 30 caracteres alfanuméricos más";
   const NO_TOKEN: TokenStatus = { present: false, user: null, invalid: false };
 
+  interface Props {
+    onStatusChange?: (status: TokenStatus) => void;
+  }
+
+  let { onStatusChange }: Props = $props();
+
   let status = $state<TokenStatus | null>(null);
   let token = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
+
+  function publish(next: TokenStatus): void {
+    status = next;
+    onStatusChange?.(next);
+  }
 
   async function exclusive(task: () => Promise<void>, describe: (failure: unknown) => string): Promise<void> {
     busy = true;
@@ -33,7 +46,7 @@
     const candidate = token.trim();
     await exclusive(async () => {
       const identity = await api.hfTokenSave(candidate);
-      status = { present: true, user: identity.name, invalid: false };
+      publish({ present: true, user: identity.name, invalid: false });
       token = "";
     }, tokenSaveErrorMessage);
   }
@@ -41,30 +54,37 @@
   function remove(): Promise<void> {
     return exclusive(async () => {
       await api.hfTokenDelete();
-      status = NO_TOKEN;
+      publish(NO_TOKEN);
     }, errorMessage);
   }
 
   onMount(() => {
     api.hfTokenStatus().then(
-      (current) => (status = current),
+      publish,
       (failure) => (error = errorMessage(failure)),
     );
   });
 </script>
 
-<p>{tokenStatusLabel(status)}</p>
+<div class="settings-card">
+  <p class="settings-card-title"><StatusDot tone={tokenDot(status).tone} />{tokenStatusLabel(status)}</p>
+  {#if status?.present}
+    <button type="button" class="button-secondary settings-danger-button" onclick={remove} disabled={busy}>
+      Borrar token
+    </button>
+  {/if}
+</div>
 
-<label>
-  Token de acceso
-  <input type="password" bind:value={token} autocomplete="off" disabled={busy} />
-</label>
+<label for="hf-token">{status?.present ? "Sustituir token" : "Token de acceso"}</label>
+<div class="settings-token-row">
+  <input id="hf-token" type="password" bind:value={token} autocomplete="off" disabled={busy} />
+  <button type="button" class="button-primary" onclick={submit} disabled={busy}>Guardar</button>
+</div>
 
-<button type="button" onclick={submit} disabled={busy}>Guardar</button>
-{#if status?.present}
-  <button type="button" onclick={remove} disabled={busy}>Borrar</button>
-{/if}
+<p class="settings-help">
+  Los tokens de Hugging Face empiezan por hf_. Se guardan en el llavero del sistema, no en la app.
+</p>
 
 {#if error}
-  <p role="alert">{error}</p>
+  <p class="error-text" role="alert">{error}</p>
 {/if}

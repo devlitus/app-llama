@@ -10,12 +10,12 @@ import type {
 import {
   backendHint,
   backendOptions,
-  describeHardware,
-  describeStatus,
   externalBinaryFilters,
+  hardwareChips,
   primaryAction,
   progressLabel,
   progressPercent,
+  runtimeSummary,
 } from "./view-model";
 
 const CPU: Backend = { Cpu: { isa: "Avx2" } };
@@ -76,46 +76,70 @@ function update(overrides: Partial<UpdateInfo> = {}): UpdateInfo {
   };
 }
 
-describe("describeHardware", () => {
-  it("describe_hardware_nvidia", () => {
-    const text = describeHardware(NVIDIA);
-
-    expect(text).toContain("AVX2");
-    expect(text).toContain("NVIDIA GeForce RTX 4070 (12 GB)");
-    expect(text).toContain("Vulkan");
-    expect(text).not.toContain("AVX512");
+describe("hardwareChips", () => {
+  it("chips_de_hardware_nvidia", () => {
+    expect(hardwareChips(NVIDIA)).toEqual([
+      "AVX2",
+      "NVIDIA GeForce RTX 4070 (12 GB)",
+      "CUDA 13.5",
+      "Vulkan",
+    ]);
   });
 
-  it("describe_hardware_mac", () => {
-    expect(describeHardware(MAC)).toContain("Apple Silicon (Metal)");
+  it("chips_de_hardware_mac", () => {
+    expect(hardwareChips(MAC)).toEqual(["CPU estándar", "Apple Silicon (Metal)"]);
+  });
+
+  it("chips_de_hardware_avx512_y_gpu_sin_vram", () => {
+    const hardware: HardwareInfo = {
+      ...NVIDIA,
+      avx512: true,
+      gpus: [{ name: "GPU X", vram_mib: null }],
+      driver_cuda: null,
+      vulkan_available: false,
+    };
+
+    expect(hardwareChips(hardware)).toEqual(["AVX512", "GPU X"]);
   });
 });
 
-describe("describeStatus", () => {
-  it("describe_status_no_instalado", () => {
-    expect(describeStatus("NotInstalled")).toBe("No instalado");
+describe("runtimeSummary", () => {
+  it("resumen_no_instalado", () => {
+    expect(runtimeSummary("NotInstalled")).toEqual({
+      title: "No instalado",
+      detail: "Instala llama.cpp para poder ejecutar modelos.",
+    });
   });
 
-  it("describe_status_listo_gestionado", () => {
-    expect(describeStatus(managed(12780, CUDA_13))).toBe("b12780 · CUDA 13.5 · gestionado");
+  it("resumen_roto", () => {
+    expect(runtimeSummary({ Broken: { path: "C:\\llama\\llama-server.exe" } })).toEqual({
+      title: "Binario no encontrado",
+      detail: "El binario de llama.cpp no se encuentra: C:\\llama\\llama-server.exe",
+    });
   });
 
-  it("describe_status_externo", () => {
-    const text = describeStatus(EXTERNAL);
-
-    expect(text).toContain("b12000");
-    expect(text).toContain("externo");
-    expect(text).toContain("D:\\bin\\llama-server.exe");
-    for (const name of ["CPU", "CUDA", "Vulkan", "Metal"]) {
-      expect(text).not.toContain(name);
-    }
+  it("resumen_gestionado", () => {
+    expect(runtimeSummary(managed(12780, CUDA_13))).toEqual({
+      title: "Instalado · b12780",
+      detail: "CUDA 13.5 · gestionado",
+    });
   });
 
-  it("describe_status_roto", () => {
-    const text = describeStatus({ Broken: { path: "C:\\llama\\llama-server.exe" } });
+  it("resumen_gestionado_sin_backend", () => {
+    const status = managed(12780, CPU);
+    if (typeof status === "string" || "Broken" in status) throw new Error("fixture inválido");
 
-    expect(text).toContain("no se encuentra");
-    expect(text).toContain("C:\\llama\\llama-server.exe");
+    expect(runtimeSummary({ Ready: { ...status.Ready, backend: null } })).toEqual({
+      title: "Instalado · b12780",
+      detail: "gestionado",
+    });
+  });
+
+  it("resumen_externo", () => {
+    expect(runtimeSummary(EXTERNAL)).toEqual({
+      title: "Instalado · b12000",
+      detail: "externo · D:\\bin\\llama-server.exe",
+    });
   });
 });
 
@@ -237,10 +261,26 @@ describe("backendOptions", () => {
       "Vulkan",
       "CPU",
     ]);
+    expect(options.map((option) => option.hint)).toEqual([
+      "El mejor para tu equipo",
+      "GPU NVIDIA",
+      "GPU AMD, Intel o NVIDIA",
+      "Funciona en cualquier equipo, sin GPU",
+    ]);
+  });
+
+  it("opcion_backend_metal_con_pista", () => {
+    expect(backendOptions(update({ available_backends: ["Metal"] }))[1]).toEqual({
+      value: "metal",
+      label: "Metal",
+      hint: "Apple Silicon",
+    });
   });
 
   it("opciones_backend_sin_consultar", () => {
-    expect(backendOptions(null).map((option) => option.value)).toEqual(["auto"]);
+    expect(backendOptions(null)).toEqual([
+      { value: "auto", label: "Automático", hint: "El mejor para tu equipo" },
+    ]);
   });
 });
 

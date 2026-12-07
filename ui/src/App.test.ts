@@ -99,6 +99,43 @@ describe("App", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
+  it("cambiar_directorio_en_ajustes_recarga_la_biblioteca", async () => {
+    const commands: string[] = [];
+    const responses: Record<string, unknown> = {
+      library_list: [],
+      library_models_dir: { path: "C:\\m", is_default: true },
+      "plugin:dialog|open": "D:\\modelos",
+      library_set_models_dir: { path: "D:\\modelos", is_default: false },
+      runtime_hardware: null,
+      runtime_status: "NotInstalled",
+      hf_token_status: { present: false, user: null, invalid: false },
+      app_info: { name: "app-llama", version: "0.1.0" },
+    };
+    mockIPC(
+      (cmd) => {
+        commands.push(cmd);
+        return responses[cmd];
+      },
+      { shouldMockEvents: true },
+    );
+    render(App);
+    const goTo = (name: string) =>
+      fireEvent.click(within(screen.getByRole("navigation", { name: "Secciones" })).getByRole("button", { name }));
+
+    await goTo("Biblioteca");
+    await screen.findByText("No hay modelos en la biblioteca");
+    await goTo("Ajustes");
+    await fireEvent.click(screen.getByRole("button", { name: "Almacenamiento" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar carpeta…" }));
+    await waitFor(() => expect(commands).toContain("library_set_models_dir"));
+    await goTo("Biblioteca");
+    await screen.findByText("No hay modelos en la biblioteca");
+
+    const lists = commands.flatMap((cmd, index) => (cmd === "library_list" ? [index] : []));
+    expect(lists).toHaveLength(2);
+    expect(lists[1]).toBeGreaterThan(commands.indexOf("library_set_models_dir"));
+  });
+
   it("click_en_la_activa_no_cambia", async () => {
     render(App);
     await fireEvent.click(screen.getByRole("button", { name: "Explorar" }));

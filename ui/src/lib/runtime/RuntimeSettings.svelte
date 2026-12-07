@@ -1,18 +1,26 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { errorMessage } from "../errors";
+  import StatusDot from "../settings/StatusDot.svelte";
+  import { runtimeDot } from "../settings/view-model";
   import * as api from "./api";
   import type { BackendChoice, HardwareInfo, ProgressEvent, RuntimeStatus, UpdateInfo } from "./types";
   import {
     backendHint,
     backendOptions,
-    describeHardware,
-    describeStatus,
     externalBinaryFilters,
+    hardwareChips,
     primaryAction,
     progressLabel,
     progressPercent,
+    runtimeSummary,
   } from "./view-model";
+
+  interface Props {
+    onStatusChange?: (status: RuntimeStatus) => void;
+  }
+
+  let { onStatusChange }: Props = $props();
 
   let hardware = $state<HardwareInfo | null>(null);
   let status = $state<RuntimeStatus | null>(null);
@@ -47,6 +55,7 @@
 
   async function refreshStatus(): Promise<void> {
     status = await api.runtimeStatus();
+    onStatusChange?.(status);
     update = null;
     selected = "auto";
   }
@@ -103,43 +112,74 @@
   });
 </script>
 
+{#if status && action}
+  {@const summary = runtimeSummary(status)}
+  <div class="settings-card">
+    <div>
+      <p class="settings-card-title"><StatusDot tone={runtimeDot(status).tone} />{summary.title}</p>
+      <p class="settings-card-detail">{summary.detail}</p>
+    </div>
+    <button
+      type="button"
+      class={action.kind === "none" ? "button-secondary" : "button-primary"}
+      onclick={runAction}
+      disabled={!action.enabled || busy}
+    >
+      {action.label}
+    </button>
+  </div>
+{/if}
+
 {#if hardware}
-  <p>{describeHardware(hardware)}</p>
+  <section aria-labelledby="settings-hardware-title">
+    <h3 id="settings-hardware-title">Hardware detectado</h3>
+    <ul class="settings-chips" aria-labelledby="settings-hardware-title">
+      {#each hardwareChips(hardware) as chip, index (index)}
+        <li class="settings-chip">{chip}</li>
+      {/each}
+    </ul>
+  </section>
 {/if}
 
-{#if status}
-  <p>{describeStatus(status)}</p>
-{/if}
-
-<label>
-  Backend
-  <select bind:value={selected} disabled={busy} aria-describedby={hint && !installing ? "backend-hint" : undefined}>
+<fieldset class="settings-backend" disabled={busy} aria-describedby={hint && !installing ? "backend-hint" : undefined}>
+  <legend>Backend</legend>
+  <div class="settings-backend-grid">
     {#each options as option (option.value)}
-      <option value={option.value}>{option.label}</option>
+      <label class="settings-backend-card">
+        <input
+          type="radio"
+          name="runtime-backend"
+          value={option.value}
+          bind:group={selected}
+          aria-labelledby="backend-label-{option.value}"
+          aria-describedby="backend-option-hint-{option.value}"
+        />
+        <span class="settings-backend-label" id="backend-label-{option.value}">{option.label}</span>
+        <span class="settings-backend-hint" id="backend-option-hint-{option.value}">{option.hint}</span>
+      </label>
     {/each}
-  </select>
-</label>
+  </div>
+</fieldset>
 
 {#if hint && !installing}
-  <p id="backend-hint">{hint}</p>
+  <p id="backend-hint" class="settings-help">{hint}</p>
 {/if}
-
-{#if action}
-  <button type="button" onclick={runAction} disabled={!action.enabled || busy}>
-    {action.label}
-  </button>
-{/if}
-
-<button type="button" onclick={useExternal} disabled={busy}>Usar binario existente…</button>
 
 {#if installing}
-  {#if progress}
-    <p>{progressLabel(progress)}</p>
-    <progress value={progressPercent(progress) ?? undefined} max="100"></progress>
-  {/if}
-  <button type="button" onclick={cancel}>Cancelar</button>
+  <div class="settings-progress">
+    {#if progress}
+      <p>{progressLabel(progress)}</p>
+      <progress value={progressPercent(progress) ?? undefined} max="100"></progress>
+    {/if}
+    <button type="button" class="button-secondary" onclick={cancel}>Cancelar</button>
+  </div>
 {/if}
 
 {#if error}
-  <p role="alert">{error}</p>
+  <p class="error-text" role="alert">{error}</p>
 {/if}
+
+<div class="settings-external">
+  <p>¿Ya tienes un llama-server compilado? Úsalo en lugar del gestionado.</p>
+  <button type="button" class="button-secondary" onclick={useExternal} disabled={busy}>Usar binario existente…</button>
+</div>

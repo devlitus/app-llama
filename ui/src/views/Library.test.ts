@@ -51,7 +51,6 @@ function mockList(respond: () => unknown): string[] {
   mockIPC(
     (cmd) => {
       calls.push(cmd);
-      if (cmd === "library_models_dir") return { path: "C:\\models", is_default: true };
       return cmd === "library_list" ? respond() : undefined;
     },
     { shouldMockEvents: true },
@@ -174,14 +173,13 @@ describe("Biblioteca", () => {
     expect(screen.getByRole("button", { name: "Importar" }).closest("header")).toBe(header);
   });
 
-  it("directorio_antes_de_la_lista", async () => {
-    mockList(() => [readyEntry()]);
+  it("biblioteca_sin_directorio_de_modelos", async () => {
+    const calls = mockList(() => [readyEntry()]);
     render(Library);
 
     await screen.findByText("mistral-7b-Q4_K_M");
-    const region = screen.getByRole("region", { name: "Directorio de modelos" });
-    const list = screen.getByRole("list", { name: "Modelos" });
-    expect(region.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole("region", { name: "Directorio de modelos" })).not.toBeInTheDocument();
+    expect(calls).not.toContain("library_models_dir");
   });
 
   it("detalle_muestra_plantilla_de_chat", async () => {
@@ -248,7 +246,6 @@ const CONFIRM = "plugin:dialog|message";
 function actionRoutes(entries: () => LibraryEntry[], overrides: Routes = {}): Routes {
   return {
     library_list: entries,
-    library_models_dir: () => ({ path: "C:\\models", is_default: true }),
     ...overrides,
   };
 }
@@ -373,22 +370,6 @@ describe("Biblioteca: acciones", () => {
     await clickIn(cards()[0], "Abrir carpeta de mistral-7b-Q4_K_M");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("El modelo ya no está");
-  });
-
-  it("cambiar_el_directorio_recarga_la_lista", async () => {
-    const tauri = mockTauri(
-      actionRoutes(() => [], {
-        "plugin:dialog|open": () => "D:\\modelos",
-        library_set_models_dir: () => ({ path: "D:\\modelos", is_default: false }),
-      }),
-    );
-    render(Library);
-    await screen.findByText("No hay modelos en la biblioteca");
-
-    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar" }));
-    await settleTauri();
-
-    expect(tauri.callsTo("library_list")).toHaveLength(2);
   });
 
   it("importar_con_exito_recarga_la_lista", async () => {
