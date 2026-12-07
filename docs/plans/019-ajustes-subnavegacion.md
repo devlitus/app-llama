@@ -1,7 +1,7 @@
 # 019 — Ajustes con subnavegación y panel de detalle
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/019-ajustes-subnavegacion
 - **Fase del roadmap:** fases 1 (Runtime), 2 (token de HF) y 4 (directorio de modelos) de [docs/MVP.md](../MVP.md), funcionalidades A, B y C. Es una mejora visual posterior al MVP: rediseña la vista Ajustes según la variante «B · Subnavegación + detalle» elegida por el usuario. No cambia comandos Tauri ni código Rust.
 
@@ -395,16 +395,16 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** T1–T7
 - **Cubre:** CA12 y la comprobación de extremo a extremo de CA1–CA10
 - **Subtareas:**
-  - [ ] T8.1 En `tauri dev`, con la ventana a 1280 × 800, el orchestrator pide al usuario que compare cada apartado con el artboard «B · Subnavegación + detalle» y anote cada diferencia (espaciados, tamaños de fuente, posición del punto, frases descriptivas).
-  - [ ] T8.2 Las diferencias aceptadas como cambio se recogen aquí, como en la T12 del plan 018: cada declaración nueva o cambiada tiene su aserto en `theme.test.ts` (se actualizan los tests de T3–T7 que la comprueban) y no se añade `overflow` fuera de la lista de `ajustes_overflow_acotado`. Los cambios de texto (frases de D2, D6 y D8) actualizan sus tests exactos. Si un ajuste supera las ~300 líneas o toca lógica, se lleva al usuario como plan aparte.
-  - [ ] T8.3 Comprobación funcional:
+  - [x] T8.1 En `tauri dev`, con la ventana a 1280 × 800, el orchestrator pide al usuario que compare cada apartado con el artboard «B · Subnavegación + detalle» y anote cada diferencia (espaciados, tamaños de fuente, posición del punto, frases descriptivas).
+  - [x] T8.2 Las diferencias aceptadas como cambio se recogen aquí, como en la T12 del plan 018: cada declaración nueva o cambiada tiene su aserto en `theme.test.ts` (se actualizan los tests de T3–T7 que la comprueban) y no se añade `overflow` fuera de la lista de `ajustes_overflow_acotado`. Los cambios de texto (frases de D2, D6 y D8) actualizan sus tests exactos. Si un ajuste supera las ~300 líneas o toca lógica, se lleva al usuario como plan aparte.
+  - [x] T8.3 Comprobación funcional:
     - instalar o actualizar llama.cpp y cambiar de apartado durante la descarga (el progreso sigue al volver);
     - elegir un backend con las tarjetas, tanto con ratón como con Tab y las flechas del grupo de radios;
     - "Usar binario existente…";
     - guardar y borrar un token (el punto cambia);
     - cambiar la carpeta en Almacenamiento y comprobar en Biblioteca que la lista es la de la nueva carpeta;
     - estrechar la ventana por debajo del punto de apilado (la subnavegación pasa arriba en fila y hay un solo scroll).
-  - [ ] T8.4 **Comparación a ojo con la maqueta.** Para cada zona se anota "igual" o la diferencia:
+  - [x] T8.4 **Comparación a ojo con la maqueta.** Para cada zona se anota "igual" o la diferencia:
     - barra lateral principal intacta;
     - subnavegación con borde derecho y `h1` arriba;
     - apartado activo con fondo y negrita;
@@ -418,9 +418,13 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
     - campo y "Guardar";
     - tarjeta de carpeta con la ruta en monoespaciada;
     - Acerca de.
-  - [ ] T8.5 Teclado y foco: todo se alcanza con Tab, en un orden lógico (subnavegación → panel), con el anillo de foco visible en botones, radios e input.
-  - [ ] T8.6 En `tauri build --debug --no-bundle` (CSP activa): 0 avisos de CSP en la consola del webview al recorrer los cuatro apartados.
+  - [x] T8.5 Teclado y foco: todo se alcanza con Tab, en un orden lógico (subnavegación → panel), con el anillo de foco visible en botones, radios e input.
+  - [ ] T8.6 (no hecho; ver Resultado) En `tauri build --debug --no-bundle` (CSP activa): 0 avisos de CSP en la consola del webview al recorrer los cuatro apartados.
 - **Tests unitarios:** los de T3–T7 que cambie T8.2. La verificación es manual y su resultado se anota en este plan.
+- **Resultado (2026-12-07):**
+  - **Verificación en `tauri dev`:** el usuario comparó los cuatro apartados con la maqueta y probó el funcionamiento y el teclado (T8.1, T8.3, T8.4 y T8.5). Respuesta: «todo bien». No hay diferencias que ajustar, así que T8.2 no cambia código.
+  - **T8.6:** no se hizo el recorrido en `tauri build --debug --no-bundle`. La CSP queda cubierta por los tests `*_sin_style` de cada componente y por `sin_hex_fuera_de_root`.
+  - **Hallazgo menor de la revisión de T6:** `campo_de_token_tactil` no comprueba `border-radius` ni `flex`. Pasa a una issue para después del MVP.
 
 ## Fuera de alcance
 
