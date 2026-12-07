@@ -2,6 +2,8 @@
   import { onMount } from "svelte";
   import { errorMessage } from "../errors";
   import * as api from "./api";
+  import StatusDot from "../settings/StatusDot.svelte";
+  import { tokenDot } from "../settings/view-model";
   import type { TokenStatus } from "./types";
   import { isValidTokenFormat, tokenSaveErrorMessage, tokenStatusLabel } from "./view-model";
 
@@ -64,18 +66,25 @@
   });
 </script>
 
-<p>{tokenStatusLabel(status)}</p>
+<div class="settings-card">
+  <p class="settings-card-title"><StatusDot tone={tokenDot(status).tone} />{tokenStatusLabel(status)}</p>
+  {#if status?.present}
+    <button type="button" class="button-secondary settings-danger-button" onclick={remove} disabled={busy}>
+      Borrar token
+    </button>
+  {/if}
+</div>
 
-<label>
-  Token de acceso
-  <input type="password" bind:value={token} autocomplete="off" disabled={busy} />
-</label>
+<label for="hf-token">{status?.present ? "Sustituir token" : "Token de acceso"}</label>
+<div class="settings-token-row">
+  <input id="hf-token" type="password" bind:value={token} autocomplete="off" disabled={busy} />
+  <button type="button" class="button-primary" onclick={submit} disabled={busy}>Guardar</button>
+</div>
 
-<button type="button" onclick={submit} disabled={busy}>Guardar</button>
-{#if status?.present}
-  <button type="button" onclick={remove} disabled={busy}>Borrar</button>
-{/if}
+<p class="settings-help">
+  Los tokens de Hugging Face empiezan por hf_. Se guardan en el llavero del sistema, no en la app.
+</p>
 
 {#if error}
-  <p role="alert">{error}</p>
+  <p class="error-text" role="alert">{error}</p>
 {/if}

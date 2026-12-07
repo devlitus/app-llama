@@ -1189,4 +1189,19 @@ describe("disposición de Ajustes", () => {
     expect(chip).toContain("font-family: var(--font-mono)");
     expect(chip).toContain("border-radius: var(--radius-sm)");
   });
+
+  it("boton_de_peligro_con_contraste", () => {
+    expect(ruleBody(settings.rest, ".settings-danger-button")).toContain("color: var(--color-danger)");
+    for (const base of ["color-surface", "color-bg"]) {
+      expect(contrastRatio(tokens["color-danger"], tokens[base])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("campo_de_token_tactil", () => {
+    const input = ruleBody(settings.rest, ".settings-token-row input");
+    expect(input).toContain("min-height: 44px");
+    expect(input).toContain("background: var(--color-surface)");
+    expect(input).toContain("border: 1px solid var(--color-border-strong)");
+    expect(ruleBody(settings.rest, ".settings-token-row")).toContain("flex-wrap: wrap");
+  });
 });

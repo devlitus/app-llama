@@ -125,3 +125,25 @@ estado: abierto
 
 - **aserto-debil** — Chips de hardware con clave por texto rompían con 2 GPU iguales (each_key_duplicate), issue #222 (C1, C2 · #222)
 - **clave-each-duplicada** — each de hardwareChips con clave por texto lanza each_key_duplicate con dos GPU iguales, también en producción #222 (C1 · #222)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-07 | 1 | a20e30df6570c80f7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 panel Hugging Face con tarjeta de estado, campo Sustituir/Token de acceso, nota y CSS; gate verde.
+- C1 · reviewer · T6 panel Hugging Face conforme a D6 y D9; lógica, publish y onStatusChange intactos; gate verde; un minor de aserto de CSS.
+
+### Decisiones
+
+- **aserto-por-identidad** — Tests nuevos con texto exacto, clases exactas e id del input; el delete adaptado comprueba que vuelve "Token de acceso". (C1)
+- **fuera-de-alcance-respetado** — Sin trabajo de T7 ni T8; solo cambian marcado, clases y tests de TokenSettings y reglas de token en settings.css. (C1)
+
+### Errores
+
+- **aserto-debil** — campo_de_token_tactil no comprueba border-radius: var(--radius-sm) (exigido en T6.2) ni flex: 1 1 14rem; minor, sin issue. (C1)

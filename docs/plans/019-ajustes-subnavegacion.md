@@ -348,9 +348,9 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** T1, T4
 - **Cubre:** CA6, CA10 (parte)
 - **Subtareas:**
-  - [ ] T6.1 Marcado de D6. La lógica de `submit`, `remove` y `exclusive` no cambia.
-  - [ ] T6.2 CSS `.settings-token-row` (fila con `flex-wrap`), `.settings-danger-button` y el `input` del token (fondo `--color-surface`, borde `--color-border-strong`, radio `--radius-sm`, `min-height: 44px`).
-  - [ ] T6.3 Adaptar los tests existentes: "Borrar" pasa a "Borrar token"; con token guardado, `tokenField()` busca por "Sustituir token".
+  - [x] T6.1 Marcado de D6. La lógica de `submit`, `remove` y `exclusive` no cambia.
+  - [x] T6.2 CSS `.settings-token-row` (fila con `flex-wrap`), `.settings-danger-button` y el `input` del token (fondo `--color-surface`, borde `--color-border-strong`, radio `--radius-sm`, `min-height: 44px`).
+  - [x] T6.3 Adaptar los tests existentes: "Borrar" pasa a "Borrar token"; con token guardado, `tokenField()` busca por "Sustituir token".
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
