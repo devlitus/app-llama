@@ -5,6 +5,7 @@ import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
 import libraryCss from "./lib/library/library.css?raw";
 import runCss from "./lib/server/run.css?raw";
+import settingsCss from "./lib/settings/settings.css?raw";
 import variantRowSource from "./lib/hf/VariantRow.svelte?raw";
 
 function channelToLinear(channel: number): number {
@@ -145,6 +146,7 @@ describe("tokens de tema", () => {
     expect(libraryCss).not.toMatch(hex);
     expect(runCss).not.toMatch(hex);
     expect(chatCss).not.toMatch(hex);
+    expect(settingsCss).not.toMatch(hex);
   });
 });
 
@@ -981,5 +983,137 @@ describe("ajuste visual del chat a la maqueta", () => {
     expect(body(".message-user")).toContain("max-width: 70%");
     expect(body(".message-user")).toContain("border: 1px solid var(--color-border-strong)");
     expect(body(".message-badge")).toContain("border-radius: var(--radius-sm)");
+  });
+});
+
+describe("disposición de Ajustes", () => {
+  const settings = containerBlock(settingsCss);
+
+  it("ajustes_sin_scroll_exterior", () => {
+    const main = ruleBody(settings.rest, "main:has(> .settings)");
+    expect(main).toContain("overflow: hidden");
+    expect(main).toContain("padding: 0");
+    const view = ruleBody(settings.rest, ".settings");
+    for (const declaration of ["display: flex", "height: 100%", "min-height: 0"]) {
+      expect(view).toContain(declaration);
+    }
+    const sidebar = ruleBody(settings.rest, ".settings-sidebar");
+    expect(sidebar).toContain("flex: 0 0 15rem");
+    expect(sidebar).toContain("border-right: 1px solid var(--color-border)");
+    const panel = ruleBody(settings.rest, ".settings-panel");
+    for (const declaration of ["flex: 1 1 24rem", "min-width: 0", "overflow-y: auto"]) {
+      expect(panel).toContain(declaration);
+    }
+  });
+
+  it("ajustes_punto_de_apilado", () => {
+    const sidebarBasis = flexBasisRem(ruleBody(settings.rest, ".settings-sidebar"), "flex");
+    const panelBasis = flexBasisRem(ruleBody(settings.rest, ".settings-panel"), "flex");
+    expect(settings.maxWidthRem).toBe(sidebarBasis + panelBasis);
+    expect(settings.maxWidthRem).toBe(39);
+    expect(ruleBody(settings.rest, ".settings")).not.toContain("gap");
+  });
+
+  it("ajustes_apilado_un_solo_scroll", () => {
+    const view = ruleBody(settings.content, ".settings");
+    expect(view).toContain("flex-direction: column");
+    expect(view).toContain("overflow-y: auto");
+    const sidebar = ruleBody(settings.content, ".settings-sidebar");
+    for (const declaration of [
+      "flex: 0 0 auto",
+      "overflow: visible",
+      "border-right: 0",
+      "border-bottom: 1px solid var(--color-border)",
+    ]) {
+      expect(sidebar).toContain(declaration);
+    }
+    const nav = ruleBody(settings.content, ".settings-nav");
+    expect(nav).toContain("flex-direction: row");
+    expect(nav).toContain("flex-wrap: wrap");
+    const panel = ruleBody(settings.content, ".settings-panel");
+    expect(panel).toContain("flex: 0 0 auto");
+    expect(panel).toContain("overflow: visible");
+  });
+
+  it("ajustes_overflow_acotado", () => {
+    expect(selectorsDeclaringOverflow(settings.rest)).toEqual([
+      ".settings-panel",
+      ".settings-sidebar",
+      "main:has(> .settings)",
+    ]);
+  });
+
+  it("ajustes_reglas_clave_no_se_pisan", () => {
+    const selectors = ruleSelectors(settings.rest);
+    const keys = [".settings", ".settings-sidebar", ".settings-nav", ".settings-panel"];
+    for (const selector of keys) {
+      expect(selectors.filter((candidate) => candidate === selector)).toHaveLength(1);
+    }
+    const afterBlock = settingsCss.slice(settingsCss.indexOf(settings.content) + settings.content.length);
+    for (const selector of keys) {
+      expect(afterBlock).not.toContain(selector);
+    }
+  });
+
+  it("ajustes_no_toca_el_sidebar", () => {
+    const selectors = ruleSelectors(settingsCss);
+    for (const selector of ["nav", "nav button", ".shell", "main"]) {
+      expect(selectors).not.toContain(selector);
+    }
+    expect(settingsCss).not.toMatch(/\bmain\s*\{/);
+    expect(settingsCss).not.toContain(".shell");
+  });
+
+  it("subnavegacion_anula_el_nav_global", () => {
+    const nav = ruleBody(settings.rest, ".settings-nav");
+    for (const declaration of ["width: auto", "padding: 0", "border-right: 0", "background: none"]) {
+      expect(nav).toContain(declaration);
+    }
+  });
+
+  it("subnavegacion_activa_y_tactil", () => {
+    const button = ruleBody(settings.rest, ".settings-nav button");
+    expect(button).toContain("min-height: 44px");
+    expect(button).toContain("color: var(--color-text-muted)");
+    const active = ruleBody(settings.rest, '.settings-nav button[aria-current="page"]');
+    for (const declaration of ["background: var(--color-surface)", "color: var(--color-text)", "font-weight: 600"]) {
+      expect(active).toContain(declaration);
+    }
+  });
+
+  it("seccion_oculta_de_verdad", () => {
+    const section = ruleBody(settings.rest, ".settings-section");
+    expect(section).toContain("max-width: 40rem");
+    expect(section).not.toContain("display");
+    expect(ruleBody(settings.rest, ".settings-section[hidden]")).toContain("display: none");
+  });
+
+  it("ajustes_css_sin_outline", () => {
+    expect(settingsCss).not.toMatch(/\boutline(-offset)?\s*:/);
+  });
+
+  it("ajustes_clases_con_prefijo", () => {
+    const classes = ruleSelectors(settingsCss).flatMap((selector) =>
+      [...selector.matchAll(/\.([a-z][\w-]*)/g)].map((match) => match[1]),
+    );
+    expect(classes.length).toBeGreaterThan(0);
+    expect(classes.filter((name) => !/^(settings(-|$)|models-dir)/.test(name))).toEqual([]);
+  });
+
+  it("visually_hidden_en_app_css", () => {
+    const hidden = ruleBody(appTopLevel, ".visually-hidden");
+    for (const declaration of ["position: absolute", "width: 1px", "height: 1px", "clip-path: inset(50%)"]) {
+      expect(hidden).toContain(declaration);
+    }
+    expect(hidden).not.toContain("overflow");
+    expect(ruleBody(chatCss, ".visually-hidden")).toBe("");
+  });
+
+  it("contraste_textos_de_ajustes", () => {
+    for (const text of ["color-text", "color-text-muted"]) {
+      for (const base of ["color-surface", "color-bg"]) {
+        expect(contrastRatio(tokens[text], tokens[base])).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

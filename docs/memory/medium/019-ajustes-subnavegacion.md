@@ -49,3 +49,27 @@ estado: abierto
 ### Errores
 
 - **fixture-rigido** — resumen_gestionado_sin_backend estrecha tipos con un throw porque managed() no admite backend null (minor) (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-07 | 1 | a074e035e2d6e6020 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 vista Ajustes con subnavegación, cuatro paneles montados, Acerca de, settings.css y .visually-hidden movido a app.css; gate verde.
+- C1 · reviewer · T3 aprobada; vista Ajustes con subnavegación, 4 paneles montados con hidden, Acerca de y settings.css conforme a D1, D2, D8 y D9; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — fireEvent.click en lugar de user-event aceptado; asertos exactos de aria-current, hidden, h2 y descripción por apartado (C1)
+- **fuera-de-alcance-respetado** — no toca App.svelte, navigation.ts ni nav/.shell/main de app.css; sin trabajo de T4-T8 (sin puntos, tarjetas ni selector) (C1)
+- **limitacion-documentada** — regex de prefijo admite .settings a secas porque D1 fija la raíz .settings; contradicción del plan, desviación aceptada (C1)
+
+### Errores
+
+- **aserto-debil** — ruleSelectors fusiona la cabecera @container con su primera regla, así que ajustes_clases_con_prefijo y ajustes_no_toca_el_sidebar no ven el primer selector del bloque (minor) (C1)
+- **reserva-sin-test** — .settings-panel button min-height 44px, .settings-sidebar h1 y cabecera de sección sin aserto en theme.test.ts (minor, el plan no lo exige en T3) (C1)

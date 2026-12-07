@@ -257,10 +257,10 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** T1
 - **Cubre:** CA1, CA2, CA8, CA9, CA10 (parte)
 - **Subtareas:**
-  - [ ] T3.1 `Settings.svelte` según D1, con el import de `settings.css`, `active = $state(INITIAL_SETTINGS_SECTION)` y los cuatro `section`. Los paneles montan `RuntimeSettings`, `TokenSettings`, un `section` de Almacenamiento con solo la cabecera (el selector llega en T7) y Acerca de (D8). Todavía sin puntos de estado (T4).
-  - [ ] T3.2 `settings.css` con las reglas de D9 de layout, subnavegación, panel, cabecera, `[hidden]`, táctiles y el `@container` (sin las de tarjetas, chips, backend ni `.models-dir*`, que llegan en T4–T7).
-  - [ ] T3.3 `.visually-hidden` pasa de `chat.css` a `app.css` con las mismas declaraciones.
-  - [ ] T3.4 `theme.test.ts`: importa `./lib/settings/settings.css?raw`, lo añade a `sin_hex_fuera_de_root` y añade los tests de CSS de la tabla.
+  - [x] T3.1 `Settings.svelte` según D1, con el import de `settings.css`, `active = $state(INITIAL_SETTINGS_SECTION)` y los cuatro `section`. Los paneles montan `RuntimeSettings`, `TokenSettings`, un `section` de Almacenamiento con solo la cabecera (el selector llega en T7) y Acerca de (D8). Todavía sin puntos de estado (T4).
+  - [x] T3.2 `settings.css` con las reglas de D9 de layout, subnavegación, panel, cabecera, `[hidden]`, táctiles y el `@container` (sin las de tarjetas, chips, backend ni `.models-dir*`, que llegan en T4–T7).
+  - [x] T3.3 `.visually-hidden` pasa de `chat.css` a `app.css` con las mismas declaraciones.
+  - [x] T3.4 `theme.test.ts`: importa `./lib/settings/settings.css?raw`, lo añade a `sin_hex_fuera_de_root` y añade los tests de CSS de la tabla.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
