@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import TokenSettings from "./TokenSettings.svelte";
 import type { TokenStatus } from "./types";
 
@@ -141,5 +141,31 @@ describe("TokenSettings", () => {
     await screen.findByText("Conectado como ana");
 
     expect(localStorage.length).toBe(before);
+  });
+
+  it("token_avisa_del_estado_al_cargar", async () => {
+    mockHf(NO_TOKEN);
+    const onStatusChange = vi.fn();
+
+    render(TokenSettings, { onStatusChange });
+
+    await waitFor(() => expect(onStatusChange).toHaveBeenCalledWith(NO_TOKEN));
+  });
+
+  it("token_avisa_al_guardar_y_borrar", async () => {
+    mockHf(NO_TOKEN, { hf_token_save: () => ({ name: "ana", role: "read" }), hf_token_delete: () => undefined });
+    const onStatusChange = vi.fn();
+    render(TokenSettings, { onStatusChange });
+    await screen.findByText("Sin token");
+
+    await typeAndSave(TOKEN);
+    await fireEvent.click(await screen.findByRole("button", { name: "Borrar" }));
+
+    await waitFor(() => expect(screen.getByText("Sin token")).toBeInTheDocument());
+    expect(onStatusChange.mock.calls).toEqual([
+      [NO_TOKEN],
+      [{ present: true, user: "ana", invalid: false }],
+      [NO_TOKEN],
+    ]);
   });
 });

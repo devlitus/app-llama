@@ -8,10 +8,21 @@
   const FORMAT_HINT = "El token debe empezar por hf_ y tener al menos 30 caracteres alfanuméricos más";
   const NO_TOKEN: TokenStatus = { present: false, user: null, invalid: false };
 
+  interface Props {
+    onStatusChange?: (status: TokenStatus) => void;
+  }
+
+  let { onStatusChange }: Props = $props();
+
   let status = $state<TokenStatus | null>(null);
   let token = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
+
+  function publish(next: TokenStatus): void {
+    status = next;
+    onStatusChange?.(next);
+  }
 
   async function exclusive(task: () => Promise<void>, describe: (failure: unknown) => string): Promise<void> {
     busy = true;
@@ -33,7 +44,7 @@
     const candidate = token.trim();
     await exclusive(async () => {
       const identity = await api.hfTokenSave(candidate);
-      status = { present: true, user: identity.name, invalid: false };
+      publish({ present: true, user: identity.name, invalid: false });
       token = "";
     }, tokenSaveErrorMessage);
   }
@@ -41,13 +52,13 @@
   function remove(): Promise<void> {
     return exclusive(async () => {
       await api.hfTokenDelete();
-      status = NO_TOKEN;
+      publish(NO_TOKEN);
     }, errorMessage);
   }
 
   onMount(() => {
     api.hfTokenStatus().then(
-      (current) => (status = current),
+      publish,
       (failure) => (error = errorMessage(failure)),
     );
   });

@@ -94,6 +94,34 @@ main:has(> .settings) {
   min-height: 44px;
 }
 
+.settings-nav .settings-dot {
+  margin-left: auto;
+}
+
+.settings-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.settings-dot-success {
+  color: var(--color-success);
+}
+
+.settings-dot-warning {
+  color: var(--color-warning);
+}
+
+.settings-dot-danger {
+  color: var(--color-danger);
+}
+
+.settings-dot-neutral {
+  color: var(--color-text-muted);
+}
+
 @container content (max-width: 39rem) {
   .settings {
     flex-direction: column;

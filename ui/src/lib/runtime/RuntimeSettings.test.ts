@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import RuntimeSettings from "./RuntimeSettings.svelte";
-import type { HardwareInfo, UpdateInfo } from "./types";
+import type { HardwareInfo, RuntimeStatus, UpdateInfo } from "./types";
 
 afterEach(clearMocks);
 
@@ -17,6 +17,15 @@ const HARDWARE: HardwareInfo = {
   vulkan_available: true,
   metal: false,
   ram_bytes: 34359738368,
+};
+
+const EXTERNAL: RuntimeStatus = {
+  Ready: {
+    source: "External",
+    backend: null,
+    server_path: "D:\\bin\\llama-server.exe",
+    version: { build: 12000, commit: "def" },
+  },
 };
 
 function expectEnabled(name: string): Promise<void> {
@@ -178,5 +187,33 @@ describe("RuntimeSettings", () => {
     await waitFor(() => expect(screen.queryByText(hint)).not.toBeInTheDocument());
     expect(optionNames()).toEqual(["Automático", "CUDA 13.5", "Vulkan", "CPU"]);
     expect(calls.filter((cmd) => cmd === "runtime_check_update")).toHaveLength(1);
+  });
+
+  it("runtime_avisa_del_estado", async () => {
+    mockIPC((cmd) => (cmd === "runtime_hardware" ? HARDWARE : "NotInstalled"));
+    const onStatusChange = vi.fn();
+
+    render(RuntimeSettings, { onStatusChange });
+
+    await screen.findByRole("button", { name: "Instalar" });
+    expect(onStatusChange.mock.calls).toEqual([["NotInstalled"]]);
+  });
+
+  it("runtime_avisa_tras_usar_externo", async () => {
+    let statusCalls = 0;
+    mockIPC((cmd) => {
+      if (cmd === "runtime_hardware") return HARDWARE;
+      if (cmd === "plugin:dialog|open") return "D:\\bin\\llama-server.exe";
+      if (cmd === "runtime_use_external") return undefined;
+      statusCalls += 1;
+      return statusCalls === 1 ? "NotInstalled" : EXTERNAL;
+    });
+    const onStatusChange = vi.fn();
+
+    render(RuntimeSettings, { onStatusChange });
+    await screen.findByRole("button", { name: "Instalar" });
+    await fireEvent.click(screen.getByRole("button", { name: "Usar binario existente…" }));
+
+    await waitFor(() => expect(onStatusChange.mock.calls).toEqual([["NotInstalled"], [EXTERNAL]]));
   });
 });

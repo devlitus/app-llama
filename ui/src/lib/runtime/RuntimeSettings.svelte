@@ -14,6 +14,12 @@
     runtimeSummary,
   } from "./view-model";
 
+  interface Props {
+    onStatusChange?: (status: RuntimeStatus) => void;
+  }
+
+  let { onStatusChange }: Props = $props();
+
   let hardware = $state<HardwareInfo | null>(null);
   let status = $state<RuntimeStatus | null>(null);
   let update = $state<UpdateInfo | null>(null);
@@ -47,6 +53,7 @@
 
   async function refreshStatus(): Promise<void> {
     status = await api.runtimeStatus();
+    onStatusChange?.(status);
     update = null;
     selected = "auto";
   }

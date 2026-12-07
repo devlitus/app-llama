@@ -73,3 +73,27 @@ estado: abierto
 
 - **aserto-debil** — ruleSelectors fusiona la cabecera @container con su primera regla, así que ajustes_clases_con_prefijo y ajustes_no_toca_el_sidebar no ven el primer selector del bloque (minor) (C1)
 - **reserva-sin-test** — .settings-panel button min-height 44px, .settings-sidebar h1 y cabecera de sección sin aserto en theme.test.ts (minor, el plan no lo exige en T3) (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-07 | 1 | a4b35a6030c72efd0 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 puntos de estado en la subnavegación (StatusDot, onStatusChange en Runtime y Token, descripción accesible) con sus tests; gate verde.
+- C1 · reviewer · T4 puntos de estado en la subnavegación aprobada; gate verde, CA3 y CA4 cubiertos, sin trabajo de T5-T8; dos minor
+
+### Decisiones
+
+- **aserto-por-identidad** — puntos verificados por clase de tono exacta y toHaveAccessibleDescription exacta; span oculto fuera del botón validado por nombre accesible exacto (C1)
+- **fuera-de-alcance-respetado** — solo StatusDot, callbacks onStatusChange, puntos en el nav y su CSS; sin tarjetas ni selector de carpeta (C1)
+- **limitacion-documentada** — desviaciones aceptadas: within en la region por el span oculto duplicado y mockCommands con overrides y shouldMockEvents (C1)
+
+### Errores
+
+- **aserto-debil** — token_avisa_del_estado_al_cargar usa toHaveBeenCalledWith en vez de comprobar la lista exacta de llamadas (minor) (C1)
+- **refactor-equivalente** — no-null ! en Settings.svelte:51,57 evitable con {@const dot = dots[section.id]} (minor) (C1)

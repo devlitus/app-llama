@@ -292,10 +292,10 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** T1, T3
 - **Cubre:** CA3, CA4
 - **Subtareas:**
-  - [ ] T4.1 `StatusDot.svelte` (D3).
-  - [ ] T4.2 `onStatusChange` en `RuntimeSettings` y `TokenSettings` (D3). Es opcional: los tests existentes que no lo pasan siguen igual.
-  - [ ] T4.3 `Settings.svelte`: estados `runtimeStatus` y `tokenStatus`, punto dentro del botón y `span.visually-hidden` con id fuera del botón, enlazado por `aria-describedby`.
-  - [ ] T4.4 CSS `.settings-dot` y sus cuatro tonos.
+  - [x] T4.1 `StatusDot.svelte` (D3).
+  - [x] T4.2 `onStatusChange` en `RuntimeSettings` y `TokenSettings` (D3). Es opcional: los tests existentes que no lo pasan siguen igual.
+  - [x] T4.3 `Settings.svelte`: estados `runtimeStatus` y `tokenStatus`, punto dentro del botón y `span.visually-hidden` con id fuera del botón, enlazado por `aria-describedby`.
+  - [x] T4.4 CSS `.settings-dot` y sus cuatro tonos.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

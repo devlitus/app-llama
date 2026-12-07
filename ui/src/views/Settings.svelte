@@ -4,15 +4,28 @@
   import { sectionLabel } from "../lib/navigation";
   import TokenSettings from "../lib/hf/TokenSettings.svelte";
   import RuntimeSettings from "../lib/runtime/RuntimeSettings.svelte";
+  import type { RuntimeStatus } from "../lib/runtime/types";
+  import type { TokenStatus } from "../lib/hf/types";
+  import StatusDot from "../lib/settings/StatusDot.svelte";
   import {
     INITIAL_SETTINGS_SECTION,
     SETTINGS_SECTIONS,
+    runtimeDot,
+    tokenDot,
     type SettingsSectionId,
+    type StatusDot as StatusDotState,
   } from "../lib/settings/view-model";
   import "../lib/settings/settings.css";
 
   let active = $state<SettingsSectionId>(INITIAL_SETTINGS_SECTION);
+  let runtimeStatus = $state<RuntimeStatus | null>(null);
+  let tokenStatus = $state<TokenStatus | null>(null);
   let versionText = $state("Versión …");
+
+  const dots = $derived<Partial<Record<SettingsSectionId, StatusDotState>>>({
+    runtime: runtimeDot(runtimeStatus),
+    huggingface: tokenDot(tokenStatus),
+  });
 
   onMount(() => {
     getAppInfo().then(
@@ -30,10 +43,19 @@
         <button
           type="button"
           aria-current={active === section.id ? "page" : undefined}
+          aria-describedby={dots[section.id] ? `settings-${section.id}-state` : undefined}
           onclick={() => (active = section.id)}
         >
           {section.label}
+          {#if dots[section.id]}
+            <StatusDot tone={dots[section.id]!.tone} />
+          {/if}
         </button>
+      {/each}
+      {#each SETTINGS_SECTIONS as section (section.id)}
+        {#if dots[section.id]}
+          <span class="visually-hidden" id="settings-{section.id}-state">{dots[section.id]!.label}</span>
+        {/if}
       {/each}
     </nav>
   </div>
@@ -49,9 +71,9 @@
           <p class="settings-section-description">{section.description}</p>
         </header>
         {#if section.id === "runtime"}
-          <RuntimeSettings />
+          <RuntimeSettings onStatusChange={(status) => (runtimeStatus = status)} />
         {:else if section.id === "huggingface"}
-          <TokenSettings />
+          <TokenSettings onStatusChange={(status) => (tokenStatus = status)} />
         {:else if section.id === "about"}
           <p class="settings-about-title"><span>app-llama</span> · <span>{versionText}</span></p>
           <p class="settings-help">

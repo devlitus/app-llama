@@ -1,8 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
 import { afterEach, describe, expect, it } from "vitest";
 import Settings from "./Settings.svelte";
 import { SETTINGS_SECTIONS } from "../lib/settings/view-model";
+import type { RuntimeStatus } from "../lib/runtime/types";
+import type { TokenStatus } from "../lib/hf/types";
 
 afterEach(clearMocks);
 
@@ -10,29 +13,55 @@ const APP_INFO = () => ({ name: "app-llama", version: "0.1.0" });
 const NAV_NAME = "Apartados de Ajustes";
 const LABELS = ["llama.cpp", "Hugging Face", "Almacenamiento", "Acerca de"];
 
-function mockCommands(appInfo: () => unknown): void {
-  mockIPC((cmd) => {
-    switch (cmd) {
-      case "app_info":
-        return appInfo();
-      case "runtime_hardware":
-        return {
-          os: "Windows",
-          arch: "X86_64",
-          avx2: true,
-          avx512: false,
-          gpus: [],
-          driver_cuda: null,
-          vulkan_available: false,
-          metal: false,
-          ram_bytes: null,
-        };
-      case "hf_token_status":
-        return { present: false, user: null, invalid: false };
-      default:
-        return "NotInstalled";
-    }
-  });
+const HARDWARE = {
+  os: "Windows",
+  arch: "X86_64",
+  avx2: true,
+  avx512: false,
+  gpus: [],
+  driver_cuda: null,
+  vulkan_available: false,
+  metal: false,
+  ram_bytes: null,
+};
+const NO_TOKEN: TokenStatus = { present: false, user: null, invalid: false };
+const TOKEN = `hf_${"a1B2".repeat(9).slice(0, 34)}`;
+const READY: RuntimeStatus = {
+  Ready: {
+    source: { Managed: { tag: "b12780" } },
+    backend: { Cuda: { major: 13, minor: 5 } },
+    server_path: "C:\\llama\\llama-server.exe",
+    version: { build: 12780, commit: "abc" },
+  },
+};
+
+interface Overrides {
+  runtime?: () => unknown;
+  token?: TokenStatus;
+  handlers?: Record<string, (args: unknown) => unknown>;
+}
+
+function mockCommands(appInfo: () => unknown, overrides: Overrides = {}): Record<string, number> {
+  const counts: Record<string, number> = {};
+  mockIPC(
+    (cmd, args) => {
+      counts[cmd] = (counts[cmd] ?? 0) + 1;
+      const handler = overrides.handlers?.[cmd];
+      if (handler) return handler(args);
+      switch (cmd) {
+        case "app_info":
+          return appInfo();
+        case "runtime_hardware":
+          return HARDWARE;
+        case "hf_token_status":
+          return overrides.token ?? NO_TOKEN;
+        default:
+          return overrides.runtime ? overrides.runtime() : "NotInstalled";
+      }
+    },
+    { shouldMockEvents: true },
+  );
+  return counts;
 }
 
 function navButtons(): HTMLElement[] {
@@ -154,7 +183,8 @@ describe("Settings", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Hugging Face" }));
 
     expect(await screen.findByRole("heading", { level: 2, name: "Hugging Face" })).toBeInTheDocument();
-    expect(await screen.findByText("Sin token")).toBeInTheDocument();
+    const panel = screen.getByRole("region", { name: "Hugging Face" });
+    expect(await within(panel).findByText("Sin token")).toBeInTheDocument();
   });
 
   it("ajustes_sin_style", async () => {
@@ -165,5 +195,96 @@ describe("Settings", () => {
       await fireEvent.click(screen.getByRole("button", { name: label }));
       expect(container.querySelectorAll("[style]").length).toBe(0);
     }
+  });
+
+  it.each([
+    { status: "NotInstalled" as RuntimeStatus, tone: "warning", label: "No instalado" },
+    { status: { Broken: { path: "C:\\x" } } as RuntimeStatus, tone: "danger", label: "Binario no encontrado" },
+    { status: READY, tone: "success", label: "Instalado" },
+  ])("ajustes_punto_de_runtime: $label", async ({ status, tone, label }) => {
+    mockCommands(APP_INFO, { runtime: () => status });
+    render(Settings);
+
+    const button = screen.getByRole("button", { name: "llama.cpp" });
+
+    await waitFor(() => expect(button.querySelector(`.settings-dot-${tone}`)).not.toBeNull());
+    expect(button).toHaveAccessibleDescription(label);
+    expect(button.querySelector(".settings-dot")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it.each([
+    { token: NO_TOKEN, tone: "neutral", label: "Sin token" },
+    { token: { present: true, user: null, invalid: true }, tone: "danger", label: "Token no válido" },
+    { token: { present: true, user: "ana", invalid: false }, tone: "success", label: "Conectado" },
+    { token: { present: true, user: null, invalid: false }, tone: "warning", label: "Sin verificar" },
+  ])("ajustes_punto_de_token: $label", async ({ token, tone, label }) => {
+    mockCommands(APP_INFO, { token });
+    render(Settings);
+
+    const button = screen.getByRole("button", { name: "Hugging Face" });
+
+    await waitFor(() => expect(button).toHaveAccessibleDescription(label));
+    expect(button.querySelector(`.settings-dot-${tone}`)).not.toBeNull();
+  });
+
+  it("ajustes_punto_sin_datos_si_falla", async () => {
+    mockCommands(APP_INFO, {
+      handlers: {
+        runtime_status: () => {
+          throw { code: "Io", message: "No se pudo leer el estado del runtime" };
+        },
+      },
+    });
+    render(Settings);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo leer el estado del runtime");
+    const button = screen.getByRole("button", { name: "llama.cpp" });
+    expect(button.querySelector(".settings-dot-neutral")).not.toBeNull();
+    expect(button).toHaveAccessibleDescription("Sin datos");
+  });
+
+  it("ajustes_sin_punto_en_otros_apartados", () => {
+    mockCommands(APP_INFO);
+    render(Settings);
+
+    for (const name of ["Almacenamiento", "Acerca de"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.querySelector(".settings-dot")).toBeNull();
+      expect(button.hasAttribute("aria-describedby")).toBe(false);
+    }
+  });
+
+  it("ajustes_punto_sigue_al_token", async () => {
+    mockCommands(APP_INFO, { handlers: { hf_token_save: () => ({ name: "ana", role: "read" }) } });
+    render(Settings);
+    const button = screen.getByRole("button", { name: "Hugging Face" });
+    await waitFor(() => expect(button).toHaveAccessibleDescription("Sin token"));
+    await fireEvent.click(button);
+
+    await fireEvent.input(screen.getByLabelText("Token de acceso"), { target: { value: TOKEN } });
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() => expect(button.querySelector(".settings-dot-success")).not.toBeNull());
+    expect(button).toHaveAccessibleDescription("Conectado");
+  });
+
+  it("ajustes_conserva_la_instalacion_al_cambiar", async () => {
+    const counts = mockCommands(APP_INFO, {
+      handlers: { runtime_install: () => new Promise(() => {}) },
+    });
+    render(Settings);
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Instalar" }));
+    await waitFor(() => expect(counts["runtime_install"]).toBe(1));
+    await emit("runtime://progress", { phase: { kind: "fetching", artifact: "main" }, done: 42, total: 100 });
+    expect(await screen.findByText("Descargando llama.cpp… 42 %")).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Acerca de" }));
+    await fireEvent.click(screen.getByRole("button", { name: "llama.cpp" }));
+
+    expect(screen.getByText("Descargando llama.cpp… 42 %")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
+    expect(counts["runtime_hardware"]).toBe(1);
+    expect(counts["runtime_status"]).toBe(1);
   });
 });

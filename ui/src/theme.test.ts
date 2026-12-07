@@ -1116,4 +1116,28 @@ describe("disposición de Ajustes", () => {
       }
     }
   });
+
+  it("puntos_con_tokens", () => {
+    const dot = ruleBody(settings.rest, ".settings-dot");
+    for (const declaration of ["width: 8px", "height: 8px", "border-radius: 50%", "background: currentColor"]) {
+      expect(dot).toContain(declaration);
+    }
+    const tones = {
+      success: "--color-success",
+      warning: "--color-warning",
+      danger: "--color-danger",
+      neutral: "--color-text-muted",
+    };
+    for (const [tone, token] of Object.entries(tones)) {
+      expect(ruleBody(settings.rest, `.settings-dot-${tone}`)).toContain(`color: var(${token})`);
+    }
+  });
+
+  it("contraste_puntos_de_estado", () => {
+    for (const dot of ["color-success", "color-warning", "color-danger", "color-text-muted"]) {
+      for (const base of ["color-bg", "color-surface"]) {
+        expect(contrastRatio(tokens[dot], tokens[base])).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
 });
