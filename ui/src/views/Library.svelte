@@ -8,7 +8,6 @@
   import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ImportPanel from "../lib/library/ImportPanel.svelte";
   import ModelDrawer from "../lib/library/ModelDrawer.svelte";
-  import ModelsDirPicker from "../lib/library/ModelsDirPicker.svelte";
   import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";
   import "../lib/library/library.css";
@@ -101,8 +100,6 @@
       <h1>{sectionLabel("library")}</h1>
       <ImportPanel onImported={() => void load()} />
     </header>
-
-    <ModelsDirPicker onChanged={() => void load()} />
 
     {#if error !== null}
       <p class="error-text" role="alert">{error}</p>

@@ -64,30 +64,6 @@ main:has(> .library) {
   min-height: 44px;
 }
 
-.models-dir {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-.models-dir button {
-  min-height: 44px;
-}
-
-.models-dir p {
-  margin: 0;
-}
-
-.models-dir-path {
-  font-family: var(--font-mono);
-}
-
-.models-dir-note {
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-}
-
 .library-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));

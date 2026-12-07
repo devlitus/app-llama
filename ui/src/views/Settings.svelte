@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { getAppInfo } from "../lib/api";
   import { sectionLabel } from "../lib/navigation";
+  import ModelsDirPicker from "../lib/library/ModelsDirPicker.svelte";
   import TokenSettings from "../lib/hf/TokenSettings.svelte";
   import RuntimeSettings from "../lib/runtime/RuntimeSettings.svelte";
   import type { RuntimeStatus } from "../lib/runtime/types";
@@ -74,6 +75,8 @@
           <RuntimeSettings onStatusChange={(status) => (runtimeStatus = status)} />
         {:else if section.id === "huggingface"}
           <TokenSettings onStatusChange={(status) => (tokenStatus = status)} />
+        {:else if section.id === "storage"}
+          <ModelsDirPicker />
         {:else if section.id === "about"}
           <p class="settings-about-title"><span>app-llama</span> · <span>{versionText}</span></p>
           <p class="settings-help">

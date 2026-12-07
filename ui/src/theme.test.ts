@@ -526,9 +526,20 @@ describe("biblioteca en tarjetas", () => {
   });
 
   it("botones_de_herramientas_tactiles", () => {
-    for (const selector of [".import-panel button", ".models-dir button"]) {
-      expect(ruleBody(libraryCss, selector)).toContain("min-height: 44px");
+    expect(ruleBody(libraryCss, ".import-panel button")).toContain("min-height: 44px");
+    expect(ruleBody(settingsCss, ".models-dir button")).toContain("min-height: 44px");
+  });
+
+  it("biblioteca_css_sin_directorio", () => {
+    for (const selector of [".models-dir", ".models-dir button", ".models-dir-path", ".models-dir-note"]) {
+      expect(ruleBody(libraryCss, selector)).toBe("");
     }
+  });
+
+  it("ruta_del_directorio_parte_lineas", () => {
+    const body = ruleBody(settingsCss, ".models-dir-path");
+    expect(body).toContain("font-family: var(--font-mono)");
+    expect(body).toContain("overflow-wrap: anywhere");
   });
 
   it("biblioteca_reglas_clave_no_se_pisan", () => {

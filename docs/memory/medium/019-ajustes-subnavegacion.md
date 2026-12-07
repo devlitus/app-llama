@@ -147,3 +147,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — campo_de_token_tactil no comprueba border-radius: var(--radius-sm) (exigido en T6.2) ni flex: 1 1 14rem; minor, sin issue. (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-07 | 1 | a64c45303bb92b5ed | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 selector de carpeta movido de Biblioteca a Ajustes > Almacenamiento, con textos nuevos, onChanged opcional y CSS en settings.css; gate verde.
+- C1 · reviewer · T7 mueve ModelsDirPicker a Ajustes > Almacenamiento con textos de D7, onChanged opcional y CSS en settings.css; gate verde, CA7 cubierto
+
+### Decisiones
+
+- **aserto-por-identidad** — El test de App comprueba el remontaje por el orden de comandos IPC: el segundo library_list va despues de library_set_models_dir y falla si Biblioteca no se remonta (C1)
+- **fuera-de-alcance-respetado** — App.svelte, navigation.ts y los tests existentes de App no cambian; T8 no se adelanta (C1)
+- **refactor-equivalente** — Borrar directorio_antes_de_la_lista y cambiar_el_directorio_recarga_la_lista esta justificado: su garantia pasa a biblioteca_sin_directorio_de_modelos y al test de App (C1)
+
+### Errores
+
+- (ninguno)

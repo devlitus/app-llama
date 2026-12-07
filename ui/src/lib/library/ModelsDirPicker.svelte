@@ -5,7 +5,7 @@
   import type { ModelsDirDto } from "./types";
 
   interface Props {
-    onChanged: () => void;
+    onChanged?: () => void;
   }
 
   const { onChanged }: Props = $props();
@@ -21,7 +21,7 @@
       const path = await pickModelsDirectory();
       if (path === null) return;
       dir = await librarySetModelsDir(path);
-      onChanged();
+      onChanged?.();
     } catch (failure) {
       error = errorMessage(failure);
     } finally {
@@ -37,13 +37,15 @@
 </script>
 
 <section class="models-dir" aria-label="Directorio de modelos">
-  {#if dir !== null}
-    <p>
-      Directorio de modelos: <code class="models-dir-path">{dir.path}</code>
-      {#if dir.is_default}<span>(por defecto)</span>{/if}
-    </p>
-  {/if}
-  <button type="button" class="button-secondary" onclick={change} disabled={busy}>Cambiar</button>
+  <div class="settings-card">
+    {#if dir !== null}
+      <div>
+        <code class="models-dir-path">{dir.path}</code>
+        <p class="models-dir-kind">{dir.is_default ? "Carpeta por defecto" : "Carpeta personalizada"}</p>
+      </div>
+    {/if}
+    <button type="button" class="button-secondary" onclick={change} disabled={busy}>Cambiar carpeta…</button>
+  </div>
   <p class="models-dir-note">Los modelos que ya tengas no se mueven al cambiar de carpeta.</p>
   {#if error !== null}
     <p class="error-text" role="alert">{error}</p>

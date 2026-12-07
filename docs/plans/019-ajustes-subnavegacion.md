@@ -370,10 +370,10 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** T3
 - **Cubre:** CA7, CA10 (parte)
 - **Subtareas:**
-  - [ ] T7.1 `ModelsDirPicker`: `onChanged` opcional y marcado y textos de D7.
-  - [ ] T7.2 `Settings.svelte` monta `<ModelsDirPicker />` en el apartado Almacenamiento. El mock de `Settings.test.ts` añade `library_models_dir`.
-  - [ ] T7.3 `Library.svelte` quita el import y el uso de `ModelsDirPicker`. En `Library.test.ts` se borran `directorio_antes_de_la_lista` y `cambiar_el_directorio_recarga_la_lista`.
-  - [ ] T7.4 Las reglas `.models-dir*` pasan de `library.css` a `settings.css`. `botones_de_herramientas_tactiles` comprueba `.import-panel button` en `library.css` y `.models-dir button` en `settings.css`.
+  - [x] T7.1 `ModelsDirPicker`: `onChanged` opcional y marcado y textos de D7.
+  - [x] T7.2 `Settings.svelte` monta `<ModelsDirPicker />` en el apartado Almacenamiento. El mock de `Settings.test.ts` añade `library_models_dir`.
+  - [x] T7.3 `Library.svelte` quita el import y el uso de `ModelsDirPicker`. En `Library.test.ts` se borran `directorio_antes_de_la_lista` y `cambiar_el_directorio_recarga_la_lista`.
+  - [x] T7.4 Las reglas `.models-dir*` pasan de `library.css` a `settings.css`. `botones_de_herramientas_tactiles` comprueba `.import-panel button` en `library.css` y `.models-dir button` en `settings.css`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -24,7 +24,7 @@ describe("Directorio de modelos", () => {
     const path = await screen.findByText("C:\\m");
     expect(path.tagName).toBe("CODE");
     expect(path).toHaveClass("models-dir-path");
-    expect(screen.getByRole("button", { name: "Cambiar" })).toHaveClass("button-secondary");
+    expect(screen.getByRole("button", { name: "Cambiar carpeta…" })).toHaveClass("button-secondary");
     expect(screen.getByText("Los modelos que ya tengas no se mueven al cambiar de carpeta.")).toHaveClass(
       "models-dir-note",
     );
@@ -42,7 +42,8 @@ describe("Directorio de modelos", () => {
     render(ModelsDirPicker, { onChanged: vi.fn() });
 
     expect(await screen.findByText("C:\\m")).toBeInTheDocument();
-    expect(screen.getByText("(por defecto)")).toBeInTheDocument();
+    expect(screen.getByText("Carpeta por defecto")).toHaveClass("models-dir-kind");
+    expect(screen.queryByText("Carpeta personalizada")).not.toBeInTheDocument();
     expect(screen.getByText("Los modelos que ya tengas no se mueven al cambiar de carpeta.")).toBeInTheDocument();
   });
 
@@ -51,7 +52,8 @@ describe("Directorio de modelos", () => {
     render(ModelsDirPicker, { onChanged: vi.fn() });
 
     expect(await screen.findByText("D:\\modelos")).toBeInTheDocument();
-    expect(screen.queryByText("(por defecto)")).not.toBeInTheDocument();
+    expect(screen.getByText("Carpeta personalizada")).toHaveClass("models-dir-kind");
+    expect(screen.queryByText("Carpeta por defecto")).not.toBeInTheDocument();
   });
 
   it("error_al_leer_el_directorio_se_muestra", async () => {
@@ -70,7 +72,7 @@ describe("Directorio de modelos", () => {
     const tauri = mockTauri(routes({ "plugin:dialog|open": () => null }));
     render(ModelsDirPicker, { onChanged });
 
-    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar carpeta…" }));
     await settle();
     expect(tauri.callsTo("plugin:dialog|open")).toHaveLength(1);
 
@@ -89,10 +91,10 @@ describe("Directorio de modelos", () => {
     );
     render(ModelsDirPicker, { onChanged });
 
-    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar carpeta…" }));
 
     expect(await screen.findByText("D:\\modelos")).toBeInTheDocument();
-    expect(screen.queryByText("(por defecto)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Carpeta por defecto")).not.toBeInTheDocument();
     expect(tauri.callsTo("plugin:dialog|open")[0].args).toEqual({
       options: { directory: true, multiple: false },
     });
@@ -100,6 +102,29 @@ describe("Directorio de modelos", () => {
       { path: "D:\\modelos" },
     ]);
     expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("cambiar_directorio_sin_aviso", async () => {
+    mockTauri(
+      routes({
+        "plugin:dialog|open": () => "D:\\modelos",
+        library_set_models_dir: () => ({ path: "D:\\modelos", is_default: false }),
+      }),
+    );
+    render(ModelsDirPicker);
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar carpeta…" }));
+
+    expect(await screen.findByText("D:\\modelos")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("directorio_sin_style", async () => {
+    mockTauri(routes());
+    const { container } = render(ModelsDirPicker);
+
+    await screen.findByText("C:\\m");
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
   });
 
   it("cambiar_directorio_invalido_muestra_error", async () => {
@@ -113,7 +138,7 @@ describe("Directorio de modelos", () => {
     );
     render(ModelsDirPicker, { onChanged });
 
-    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Cambiar carpeta…" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("La carpeta elegida no existe");
     expect(screen.getByText("C:\\m")).toBeInTheDocument();

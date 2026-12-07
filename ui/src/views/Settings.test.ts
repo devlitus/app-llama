@@ -53,6 +53,8 @@ function mockCommands(appInfo: () => unknown, overrides: Overrides = {}): Record
           return appInfo();
         case "runtime_hardware":
           return HARDWARE;
+        case "library_models_dir":
+          return { path: "C:\\m", is_default: true };
         case "hf_token_status":
           return overrides.token ?? NO_TOKEN;
         default:
@@ -74,6 +76,17 @@ function sections(container: HTMLElement): HTMLElement[] {
 }
 
 describe("Settings", () => {
+  it("ajustes_almacenamiento_con_selector", async () => {
+    mockCommands(APP_INFO);
+
+    render(Settings);
+    await fireEvent.click(screen.getByRole("button", { name: "Almacenamiento" }));
+
+    const storage = screen.getByRole("region", { name: "Almacenamiento" });
+    const picker = within(storage).getByRole("region", { name: "Directorio de modelos" });
+    expect(await within(picker).findByText("C:\\m")).toHaveClass("models-dir-path");
+  });
+
   it("ajustes_dos_columnas", async () => {
     mockCommands(APP_INFO);
 
