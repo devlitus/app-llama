@@ -216,8 +216,8 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** —
 - **Cubre:** CA4 (lógica), base de CA1 y CA2
 - **Subtareas:**
-  - [ ] T1.1 `SettingsSectionId`, `SETTINGS_SECTIONS` e `INITIAL_SETTINGS_SECTION` según D2.
-  - [ ] T1.2 `StatusTone`, `StatusDot`, `runtimeDot` y `tokenDot` según D3.
+  - [x] T1.1 `SettingsSectionId`, `SETTINGS_SECTIONS` e `INITIAL_SETTINGS_SECTION` según D2.
+  - [x] T1.2 `StatusTone`, `StatusDot`, `runtimeDot` y `tokenDot` según D3.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
