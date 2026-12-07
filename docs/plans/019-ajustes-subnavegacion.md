@@ -233,10 +233,10 @@ El artboard «B · Subnavegación + detalle» (https://claude.ai/artifact/7Rkd5V
 - **Depende de:** —
 - **Cubre:** CA5 (lógica)
 - **Subtareas:**
-  - [ ] T2.1 `hardwareChips` (D5); se elimina `describeHardware`.
-  - [ ] T2.2 `runtimeSummary` (D5); se elimina `describeStatus`.
-  - [ ] T2.3 `BackendOption.hint` y su tabla (D5).
-  - [ ] T2.4 Se sustituyen los tests `describe_hardware_*` y `describe_status_*` por los de la tabla. `RuntimeSettings.test.ts` sigue en verde sin cambios: "No instalado" y el nombre de la GPU se siguen viendo.
+  - [x] T2.1 `hardwareChips` (D5); se elimina `describeHardware`.
+  - [x] T2.2 `runtimeSummary` (D5); se elimina `describeStatus`.
+  - [x] T2.3 `BackendOption.hint` y su tabla (D5).
+  - [x] T2.4 Se sustituyen los tests `describe_hardware_*` y `describe_status_*` por los de la tabla. `RuntimeSettings.test.ts` sigue en verde sin cambios: "No instalado" y el nombre de la GPU se siguen viendo.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

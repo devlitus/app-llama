@@ -19,6 +19,12 @@ export interface PrimaryAction {
 export interface BackendOption {
   value: BackendChoice;
   label: string;
+  hint: string;
+}
+
+export interface RuntimeSummary {
+  title: string;
+  detail: string;
 }
 
 export interface FileFilter {
@@ -27,6 +33,14 @@ export interface FileFilter {
 }
 
 const GIBIBYTE_IN_MIB = 1024;
+
+const BACKEND_HINTS: Record<BackendChoice, string> = {
+  auto: "El mejor para tu equipo",
+  cpu: "Funciona en cualquier equipo, sin GPU",
+  cuda: "GPU NVIDIA",
+  vulkan: "GPU AMD, Intel o NVIDIA",
+  metal: "Apple Silicon",
+};
 
 function backendKind(backend: Backend): Exclude<BackendChoice, "auto"> {
   if (backend === "Vulkan") return "vulkan";
@@ -48,27 +62,32 @@ function describeGpu({ name, vram_mib }: HardwareInfo["gpus"][number]): string {
   return vram_mib === null ? name : `${name} (${Math.round(vram_mib / GIBIBYTE_IN_MIB)} GB)`;
 }
 
-export function describeHardware(hardware: HardwareInfo): string {
-  const parts = [hardware.avx512 ? "AVX512" : hardware.avx2 ? "AVX2" : "CPU estándar"];
-  parts.push(...hardware.gpus.map(describeGpu));
+export function hardwareChips(hardware: HardwareInfo): string[] {
+  const chips = [hardware.avx512 ? "AVX512" : hardware.avx2 ? "AVX2" : "CPU estándar"];
+  chips.push(...hardware.gpus.map(describeGpu));
   if (hardware.driver_cuda) {
-    parts.push(`CUDA ${hardware.driver_cuda.major}.${hardware.driver_cuda.minor}`);
+    chips.push(`CUDA ${hardware.driver_cuda.major}.${hardware.driver_cuda.minor}`);
   }
-  if (hardware.vulkan_available) parts.push("Vulkan");
-  if (hardware.metal) parts.push("Apple Silicon (Metal)");
-  return parts.join(" · ");
+  if (hardware.vulkan_available) chips.push("Vulkan");
+  if (hardware.metal) chips.push("Apple Silicon (Metal)");
+  return chips;
 }
 
-export function describeStatus(status: RuntimeStatus): string {
-  if (status === "NotInstalled") return "No instalado";
+export function runtimeSummary(status: RuntimeStatus): RuntimeSummary {
+  if (status === "NotInstalled") {
+    return { title: "No instalado", detail: "Instala llama.cpp para poder ejecutar modelos." };
+  }
   if ("Broken" in status) {
-    return `El binario de llama.cpp no se encuentra: ${status.Broken.path}`;
+    return {
+      title: "Binario no encontrado",
+      detail: `El binario de llama.cpp no se encuentra: ${status.Broken.path}`,
+    };
   }
   const { source, backend, version, server_path } = status.Ready;
-  const build = `b${version.build}`;
-  if (source === "External") return `${build} · externo · ${server_path}`;
-  const backendPart = backend ? ` · ${backendLabel(backend)}` : "";
-  return `${build}${backendPart} · gestionado`;
+  const title = `Instalado · b${version.build}`;
+  if (source === "External") return { title, detail: `externo · ${server_path}` };
+  const detail = backend ? `${backendLabel(backend)} · gestionado` : "gestionado";
+  return { title, detail };
 }
 
 function effectiveBackend(update: UpdateInfo, choice: BackendChoice): Backend | undefined {
@@ -106,11 +125,13 @@ export function primaryAction(
 }
 
 export function backendOptions(update: UpdateInfo | null): BackendOption[] {
-  const options: BackendOption[] = [{ value: "auto", label: "Automático" }];
+  const options: BackendOption[] = [
+    { value: "auto", label: "Automático", hint: BACKEND_HINTS.auto },
+  ];
   for (const backend of update?.available_backends ?? []) {
     const value = backendKind(backend);
     if (!options.some((option) => option.value === value)) {
-      options.push({ value, label: backendLabel(backend) });
+      options.push({ value, label: backendLabel(backend), hint: BACKEND_HINTS[value] });
     }
   }
   return options;

@@ -6,12 +6,12 @@
   import {
     backendHint,
     backendOptions,
-    describeHardware,
-    describeStatus,
     externalBinaryFilters,
+    hardwareChips,
     primaryAction,
     progressLabel,
     progressPercent,
+    runtimeSummary,
   } from "./view-model";
 
   let hardware = $state<HardwareInfo | null>(null);
@@ -104,11 +104,13 @@
 </script>
 
 {#if hardware}
-  <p>{describeHardware(hardware)}</p>
+  <p>{hardwareChips(hardware).join(" · ")}</p>
 {/if}
 
 {#if status}
-  <p>{describeStatus(status)}</p>
+  {@const summary = runtimeSummary(status)}
+  <p>{summary.title}</p>
+  <p>{summary.detail}</p>
 {/if}
 
 <label>
