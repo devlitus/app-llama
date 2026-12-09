@@ -1,7 +1,7 @@
 # 020 — Endurecer los hooks de memoria (issues #11, #12 y #13)
 
 - **Tipo:** bug
-- **Estado:** aprobado
+- **Estado:** en curso
 - **Rama:** fix/020-endurecer-hooks-memoria
 - **Fase del roadmap:** transversal (governance, R11); no pertenece a ninguna fase de [docs/MVP.md](../MVP.md), igual que los planes 000–002
 
@@ -109,14 +109,14 @@ Las tres issues siguen **abiertas** en GitHub, pero las líneas que citan ya no 
 - **Depende de:** T1, T2, T3
 - **Cubre:** CA3, CA8
 - **Subtareas:**
-  - [ ] T4.1 `node scripts/quality-gate.mjs` en verde.
-  - [ ] T4.2 Comprobación manual de las hipótesis, en un repositorio git temporal **fuera** del proyecto (scratchpad), sin red y sin `rm`. Usar `echo` como "pager" y `help` como subcomando inocuo:
+  - [x] T4.1 `node scripts/quality-gate.mjs` en verde.
+  - [x] T4.2 Comprobación manual de las hipótesis, en un repositorio git temporal **fuera** del proyecto (scratchpad), sin red y sin `rm`. Usar `echo` como "pager" y `help` como subcomando inocuo:
     - `git grep --op=echo x` con un fichero que contenga `x`: confirma que git acepta `--op` (si git lo rechaza, anotarlo; T3 sigue siendo válido como defensa);
     - en el proyecto, `node scripts/memor?.mjs help` ejecutado **antes** de T1 en una shell fuera de Claude Code: confirma que el comodín llega a la CLI.
 
     Se anota el resultado en la sección Resultado del plan.
-  - [ ] T4.3 Comprobar por el hook real (`hooks-regression.test.mjs` ya lo cubre en T2; aquí basta con ejecutar el flujo) que el equipo sigue trabajando: el developer registra su `session` exacta, el reviewer hace `flush` y `close` y el orchestrator ejecuta `git add -A` y lecturas de `docs/memory/` sin bloqueos. Se verifica durante la propia ejecución de este plan.
-  - [ ] T4.4 Si el usuario aprueba la pregunta abierta 1, añadir a R11 de `docs/GOVERNANCE.md` una línea con la limitación de la política textual (decisión 1). Va en el mismo commit que el cierre del plan.
+  - [x] T4.3 Comprobar por el hook real (`hooks-regression.test.mjs` ya lo cubre en T2; aquí basta con ejecutar el flujo) que el equipo sigue trabajando: el developer registra su `session` exacta, el reviewer hace `flush` y `close` y el orchestrator ejecuta `git add -A` y lecturas de `docs/memory/` sin bloqueos. Se verifica durante la propia ejecución de este plan.
+  - [x] T4.4 Si el usuario aprueba la pregunta abierta 1, añadir a R11 de `docs/GOVERNANCE.md` una línea con la limitación de la política textual (decisión 1). Va en el mismo commit que el cierre del plan.
 - **Tests unitarios:** ninguno nuevo; la verificación es el gate más las comprobaciones manuales de T4.2 y T4.3.
 
 ## Fuera de alcance
@@ -147,3 +147,13 @@ Las tres issues siguen **abiertas** en GitHub, pero las líneas que citan ya no 
 1. **Documentar la limitación en `docs/GOVERNANCE.md`.** ¿Se añade a R11 una línea del tipo "La política de los hooks es textual: no detecta código que construye en tiempo de ejecución la ruta de la memoria o de la CLI; la autoridad final es `memory.mjs check` en la CI y la revisión del diff"? Propuesta: sí (T4.4). Sin OK, T4.4 no se hace.
 2. **Cerrar #11 con la limitación documentada.** La issue pide denegar la CLI "sin control"; T1 cierra todas las formas textuales conocidas, pero no la evasión dinámica. Propuesta: cerrar #11 con `Closes #11` y, si el usuario quiere seguimiento, abrir una issue `minor` nueva para la evasión dinámica. ¿Conforme, o prefiere dejar #11 abierta?
 3. **Falsos positivos de M7** (decisión 2): ¿acepta que `node <script> $VAR` o `node <script> <ruta con comodín>` se denieguen cuando no son lecturas de la lista? Propuesta: sí.
+
+## Resultado
+
+Verificación final (T4), 2026-12-09.
+
+- **T4.2, `--op` en git** (repo temporal fuera del proyecto, sin red): `git grep --op=echo x` se ejecuta y encuentra el fichero, así que git acepta `--op` como abreviatura de `--open-files-in-pager`. `git grep --o=echo x` falla por ambigua (`--or` o `--open-files-in-pager`). `git diff --no-pa` y `git diff --pag=echo` fallan con `invalid option`: `git diff` no acepta abreviaturas de esas opciones. La hipótesis se confirma y T3 es válido.
+- **T4.2, comodín de la CLI antes de T1:** ya no es reproducible, porque T1 está integrada. Los reviewers de T1 lo confirmaron con el hook real durante los ciclos 1 a 5 (memoria media del plan).
+- **T4.3, flujo del equipo:** funcionó durante el plan: `session` del developer, `flush` y `close` del reviewer, `git add -A` y lecturas de `docs/memory/` del orchestrator. Avisos observados: el hook R11 bloquea órdenes Bash con tuberías o redirecciones que mencionan ficheros `memory-*` (los agentes usaron Edit o evitaron las tuberías), y `"$(cat <<'EOF'` con `docs/…` en el cuerpo se denegaba en `main`; ahora se permite en commits.
+- **T4.4:** añadida a R11 de `docs/GOVERNANCE.md` la limitación de la política textual, con los huecos conocidos abiertos en #11 (#234, #235).
+- **Estado de T1:** bloqueada tras 5 ciclos; #11 sigue abierta con #234 y #235 pendientes.

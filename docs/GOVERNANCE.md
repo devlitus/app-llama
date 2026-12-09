@@ -94,6 +94,7 @@ Retirada en el plan 002 por decisión del usuario: los agentes pueden modificar 
 - Con `APPROVED` en la última tarea, el reviewer cierra la memoria del plan (`close`). Un plan con `Estado: hecho` no puede tener su memoria abierta (`memory.mjs check`, en el gate).
 - Un error de memoria enlaza al issue (`#N`) y no lo copia: una sola línea de 200 caracteres como máximo.
 - Sin secretos en la memoria (R6): `memory.mjs` rechaza la entrada y el gate escanea `docs/memory/`.
+- Limitación: la política de los hooks es textual y no detecta código que construye en tiempo de ejecución la ruta de la memoria o de la CLI. La autoridad final es `memory.mjs check` en el gate y la CI, y la revisión del diff de `docs/memory/` en el PR. Quedan huecos textuales conocidos abiertos en #11 (#234, #235).
 
 ## 4. Definition of Done
 

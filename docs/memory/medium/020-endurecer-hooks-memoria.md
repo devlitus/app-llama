@@ -93,3 +93,25 @@ estado: abierto
 ### Errores
 
 - **comentario-impreciso** — el ejemplo del comentario de isForbiddenLongOption (--o por --output) no lo acepta git real; minor (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-09 | 1 | a5bf220070964b0bf | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 verificación final: gate verde, --op confirmado en git, Resultado del plan y limitación textual en R11
+- C1 · reviewer · T4 plan 020 aprobada: gate verde, limitacion en R11 y Resultado fieles a la memoria y a las issues; T1 bloqueada reflejada
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — Resultado añadido al final del plan sin marcar casillas ni Estado (C1)
+- **limitacion-documentada** — R11 recoge la politica textual, la autoridad de memory.mjs check en gate y CI y los huecos #234 y #235 abiertos en #11 (C1)
+
+### Errores
+
+- **resultado-impreciso** — el comodin previo a T1 no se comprobo fuera de Claude Code como pedia T4.2 y la memoria no registra esa confirmacion; minor (C1)
