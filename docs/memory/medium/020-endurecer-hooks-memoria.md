@@ -70,3 +70,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-09 | 1 | a841323ac4d47364f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 hecha: MIN_ABBREVIATION=1 y 4 tests nuevos; en rojo solo politica_git_abreviatura_minima
+- C1 · reviewer · MIN_ABBREVIATION=1 cierra las abreviaturas cortas de opciones git; CA6 y CA7 cubiertos, gate verde
+
+### Decisiones
+
+- **limitacion-documentada** — git diff no acepta --ou ni --ex y git grep rechaza --o por ambiguo; se deniegan igual como defensa (C1)
+- **refactor-equivalente** — El guard length>=2+MIN excluye "--" (fin de opciones) sin caso especial (C1)
+- **tdd-verificado-por-mutacion** — con MIN_ABBREVIATION=3 --o y --ex pasan; politica_git_abreviatura_minima lo detecta (C1)
+
+### Errores
+
+- **comentario-impreciso** — el ejemplo del comentario de isForbiddenLongOption (--o por --output) no lo acepta git real; minor (C1)

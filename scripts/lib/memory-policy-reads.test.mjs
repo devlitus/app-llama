@@ -111,6 +111,41 @@ test("politica_git_grep_pager", () =>
     "git grep --open-files-in=rm x docs/memory",
   ]));
 
+test("politica_git_grep_pager_sondas_de_la_issue", () => {
+  const probes = [
+    'git grep "-Orm -v" x docs/memory',
+    "git grep -O/bin/rm x docs/memory",
+    "git grep -iO/bin/rm x docs/memory",
+    "git grep --open=rm x docs/memory",
+    "git grep --open-files-in=rm x docs/memory",
+  ];
+  assertAllDenied(probes, {});
+  assertAllDenied(probes, developer);
+});
+
+test("politica_git_abreviatura_minima", () =>
+  assertAllDenied([
+    "git grep --op=rm x docs/memory",
+    "git grep --o=rm x docs/memory",
+    "git diff --ou=docs/memory/x docs/memory",
+    "git diff --ex docs/memory",
+    "git add --fo docs/memory/x",
+    "git add --p docs/memory",
+  ]));
+
+test("politica_git_lecturas_habituales", () =>
+  assertAllAllowed([
+    "git diff -- docs/memory",
+    "git log --oneline -- docs/memory",
+    "git log --stat docs/memory",
+    "git grep -n --heading x docs/memory",
+    "git status --short docs/memory",
+    "git diff --name-only main -- docs/memory",
+  ]));
+
+test("politica_git_fin_de_opciones", () =>
+  assertAllAllowed(["git diff -- docs/memory", "git log -- docs/memory/long/errores.md"]));
+
 test("politica_git_add_force", () =>
   assertAllDenied(["git add -f docs/memory/short/x.md", "git add --forc docs/memory/x", "git add --force docs/memory/x"]));
 

@@ -94,8 +94,8 @@ Las tres issues siguen **abiertas** en GitHub, pero las líneas que citan ya no 
 - **Cubre:** CA6, CA7
 - **Commit:** `fix(memory): abreviaturas cortas de opciones git prohibidas` con `Closes #13` en el cuerpo
 - **Subtareas:**
-  - [ ] T3.1 Tests primero. Confirmar en rojo `politica_git_abreviatura_minima`.
-  - [ ] T3.2 `MIN_ABBREVIATION = 1` en `memory-readonly.mjs`. Ajustar el comentario de `isForbiddenLongOption`: git acepta cualquier prefijo no ambiguo, y `--` solo sigue permitido.
+  - [x] T3.1 Tests primero. Confirmar en rojo `politica_git_abreviatura_minima`.
+  - [x] T3.2 `MIN_ABBREVIATION = 1` en `memory-readonly.mjs`. Ajustar el comentario de `isForbiddenLongOption`: git acepta cualquier prefijo no ambiguo, y `--` solo sigue permitido.
 - **Tests unitarios** (en `memory-policy-reads.test.mjs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

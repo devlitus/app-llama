@@ -20,7 +20,7 @@ const GIT_ADD_FORBIDDEN_SHORT = /^-[a-z]*[pief][a-z]*$/;
 // Redirecciones sin efecto (`2>&1`, `>/dev/null`): se quitan antes de validar la sintaxis.
 const HARMLESS_REDIRECT = /(^|\s)[12]?>(&[12]|\/dev\/null)(?=\s|$)/g;
 const MAX_CD_WORDS = 2;
-const MIN_ABBREVIATION = 3;
+const MIN_ABBREVIATION = 1;
 const NODE_TEST_OPTIONS = ["--test-only", "--test-reporter=spec", "--test-reporter=tap", "--test-reporter=dot"];
 const NODE_TEST_FILE = /^scripts\/.*\.test\.mjs$/;
 
@@ -28,7 +28,7 @@ const NODE_TEST_FILE = /^scripts\/.*\.test\.mjs$/;
 const optionName = (word) => word.split("=")[0];
 const hasAny = (words, forbidden) => words.some((word) => forbidden.includes(optionName(word)));
 
-// Git acepta abreviaturas de las opciones largas (`--open` es `--open-files-in-pager`).
+// Git acepta cualquier prefijo no ambiguo de una opción larga (`--o` ya basta para `--output`); solo `--`, el fin de opciones, sigue permitido.
 function isForbiddenLongOption(word, forbidden) {
   const name = optionName(word);
   return name.startsWith("--") && name.length >= 2 + MIN_ABBREVIATION && forbidden.some((option) => option.startsWith(name));
