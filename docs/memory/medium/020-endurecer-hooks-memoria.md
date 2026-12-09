@@ -47,3 +47,26 @@ estado: abierto
 - **evasion-interprete-en-variable** — envoltorio con opciones, funcion o parametros posicionales con interprete y ruta en variables esquivan M7 #235 (C1, C2, C3, C4, C5 · #227, #230, #233, #235)
 - **evasion-subexpresion-powershell** — la subexpresion con parentesis de PowerShell tras node esquiva M7, tambien via powershell -Command desde Bash #232 (C4 · #232)
 - **falso-positivo-comillas-invertidas** — convertir toda comilla invertida en sustitucion bloquea commits e issues con Markdown #228 (C2 · #228)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-09 | 1 | a8a294d02d8162ea0 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 plan 020: toda excepcion en stopDecisionFor bloquea; 4 tests de politica y 1 e2e del hook
+- C1 · reviewer · T2 aprobada: stopDecisionFor bloquea ante cualquier excepción de decide; CA4 y CA5 cubiertos por unitarios y por el test de punta a punta del hook
+
+### Decisiones
+
+- **condicion-sin-test** — el test e2e exige status 2, lo que prueba que la rama temporal se detecta como plan activo y no pasa en abierto (C1)
+- **refactor-equivalente** — eliminado el import PreconditionError de memory-stop.mjs, ya sin uso (C1)
+- **tdd-verificado-por-mutacion** — en rojo solo parada_error_inesperado_bloquea (TypeError); el resto ya estaba en verde por T7 del plan 001 (C1)
+
+### Errores
+
+- (ninguno)

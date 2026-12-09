@@ -76,9 +76,9 @@ Las tres issues siguen **abiertas** en GitHub, pero las líneas que citan ya no 
 - **Cubre:** CA4, CA5
 - **Commit:** `fix(memory): toda excepción en la parada bloquea` con `Closes #12` en el cuerpo
 - **Subtareas:**
-  - [ ] T2.1 Tests primero. Confirmar en rojo `parada_error_inesperado_bloquea`: hoy lanza `TypeError`.
-  - [ ] T2.2 En `stopDecisionFor`, quitar el relanzamiento: cualquier error de `decide` se convierte en `blockWith(\`no se puede comprobar la memoria (R11): ${error.message}\`)`. Actualizar el comentario de la función para que diga "cualquier fallo", no "un fallo de lectura". Si el `import` de `PreconditionError` deja de usarse, quitarlo (R7).
-  - [ ] T2.3 Test de punta a punta en `hooks-regression.test.mjs`: repositorio git temporal sin red (`git init -q` y `git symbolic-ref HEAD refs/heads/fix/020-endurecer-hooks-memoria`, con `GIT_CEILING_DIRECTORIES` como en `runHook`), `docs/memory/short` como fichero y el hook `memory-gate.mjs` con un payload `SubagentStop`.
+  - [x] T2.1 Tests primero. Confirmar en rojo `parada_error_inesperado_bloquea`: hoy lanza `TypeError`.
+  - [x] T2.2 En `stopDecisionFor`, quitar el relanzamiento: cualquier error de `decide` se convierte en `blockWith(\`no se puede comprobar la memoria (R11): ${error.message}\`)`. Actualizar el comentario de la función para que diga "cualquier fallo", no "un fallo de lectura". Si el `import` de `PreconditionError` deja de usarse, quitarlo (R7).
+  - [x] T2.3 Test de punta a punta en `hooks-regression.test.mjs`: repositorio git temporal sin red (`git init -q` y `git symbolic-ref HEAD refs/heads/fix/020-endurecer-hooks-memoria`, con `GIT_CEILING_DIRECTORIES` como en `runHook`), `docs/memory/short` como fichero y el hook `memory-gate.mjs` con un payload `SubagentStop`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

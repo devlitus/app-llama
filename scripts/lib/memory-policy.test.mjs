@@ -383,13 +383,35 @@ test("parada_medio_ilegible_bloquea_explicito", () =>
     assert.match(decision.reason, /001-memoria\.md/);
   }));
 
-test("parada_short_ilegible_bloquea_sin_lanzar", () =>
+const UNVERIFIABLE_REASON = /^no se puede comprobar la memoria \(R11\): /;
+
+test("parada_short_no_listable", () =>
   withRoot((root) => {
     mkdirSync(join(root, "docs", "memory"), { recursive: true });
     writeFileSync(join(root, "docs", "memory", "short"), "no es un directorio");
     for (const identity of [developer, reviewer]) {
       const decision = subagentStopDecision(stop(identity), { root, branch: BRANCH });
       assert.equal(decision.block, true);
-      assert.match(decision.reason, /^no se puede comprobar la memoria \(R11\): /);
+      assert.match(decision.reason, UNVERIFIABLE_REASON);
+      assert.ok(decision.reason.includes("docs/memory/short"));
     }
   }));
+
+test("parada_sesion_que_es_directorio", () =>
+  withRoot((root) => {
+    mkdirSync(join(root, "docs", "memory", "short", "x.md"), { recursive: true });
+    const decision = subagentStopDecision(stop(developer), { root, branch: BRANCH });
+    assert.equal(decision.block, true);
+    assert.match(decision.reason, /R11/);
+    assert.ok(decision.reason.includes("x.md"));
+  }));
+
+test("parada_error_inesperado_bloquea", () => {
+  const decision = subagentStopDecision(stop(developer), { root: null, branch: BRANCH });
+  assert.equal(decision.block, true);
+  assert.match(decision.reason, UNVERIFIABLE_REASON);
+});
+
+test("parada_error_inesperado_sin_plan_no_comprueba", () => {
+  assert.deepEqual(subagentStopDecision(stop(developer), { root: null, branch: "main" }), { block: false });
+});

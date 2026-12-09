@@ -154,6 +154,26 @@ test("hook_push_powershell", () =>
     assert.equal(result.status, 2);
   }));
 
+const MEMORY_GATE = join(HOOKS_DIR, "memory-gate.mjs");
+
+function gitInBranch(root, branch) {
+  for (const args of [["init", "-q"], ["symbolic-ref", "HEAD", `refs/heads/${branch}`]]) {
+    const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+  }
+}
+
+test("hook_parada_short_no_listable_bloquea", () =>
+  withRoot((root) => {
+    gitInBranch(root, "fix/020-endurecer-hooks-memoria");
+    mkdirSync(join(root, "docs", "memory"), { recursive: true });
+    writeFileSync(join(root, "docs", "memory", "short"), "no es un directorio");
+    const payload = { hook_event_name: "SubagentStop", agent_type: "developer", agent_id: "a1" };
+    const result = runHook(MEMORY_GATE, root, payload);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /R11/);
+  }));
+
 // Réplica mínima del árbol con push-hook.mjs roto, para comprobar que el import dinámico no desprotege el hook.
 function withBrokenPushHook(body) {
   return withRoot((root) => {
