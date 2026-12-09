@@ -1,5 +1,4 @@
 import { planOfBranch } from "./memory-branch.mjs";
-import { PreconditionError } from "./memory-errors.mjs";
 import { readMedium } from "./memory-medium.mjs";
 import { flushOrder, sessionOrderLines } from "./memory-orders.mjs";
 import { findSessionByAgentId, sessionsOfTask } from "./memory-store.mjs";
@@ -48,14 +47,13 @@ function decide(input, { root, plan }) {
   return PASS;
 }
 
-// Un fallo de lectura se convierte en bloqueo explícito: nunca se deja terminar por no poder comprobar.
+// Cualquier fallo se convierte en bloqueo explícito: un error sin capturar haría fallar el hook en abierto.
 export function stopDecisionFor(input, { root, branch }) {
   const plan = planOfBranch(branch);
   if (!plan) return PASS;
   try {
     return decide(input, { root, plan });
   } catch (error) {
-    if (!(error instanceof PreconditionError)) throw error;
     return blockWith(`no se puede comprobar la memoria (R11): ${error.message}`);
   }
 }

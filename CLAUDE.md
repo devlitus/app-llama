@@ -31,7 +31,9 @@ La sesión principal actúa siempre como **orchestrator**. No escribe código de
    - Si aparece trabajo ajeno al plan, se apunta y se hace después en su propia rama, con su propio plan.
 5. **Desarrollo** → `developer`, una tarea del plan cada vez, pasándole la ruta del plan y el ID de la tarea.
 6. **Revisión** → `reviewer` con la ruta del plan, el rango del diff y `última tarea: sí|no`. El reviewer vuelca la memoria de la tarea en cada ciclo. Veredicto: `APPROVED` o `CHANGES_REQUESTED`.
-7. Si hay `CHANGES_REQUESTED`, se vuelve al paso 5 con los hallazgos. **Máximo 3 ciclos**; después se escala al usuario.
+7. Si hay `CHANGES_REQUESTED`, se vuelve al paso 5 con los hallazgos. **Máximo 5 ciclos** por tarea. Si tras el quinto sigue sin `APPROVED`, no se escala ni se espera al usuario:
+   - El orchestrator comenta en la issue de la tarea (o abre una nueva si la tarea no tiene issue) cuál es el problema: qué se intentó, qué hallazgos siguen abiertos y por qué no se resolvieron.
+   - Marca la tarea en el plan como bloqueada, con el enlace a ese comentario, y pasa a la siguiente tarea.
 8. **Commit** (orchestrator) con Conventional Commits en español: `feat(hf): búsqueda de modelos GGUF`. El hook ejecuta el quality gate y bloquea el commit si falla. Reglas del mensaje (R9 de governance):
    - Formato `tipo(ámbito)!: descripción`, con `tipo` ∈ `feat` · `fix` · `docs` · `style` · `refactor` · `perf` · `test` · `build` · `ci` · `chore` · `revert`. Ámbito opcional en minúsculas (`hf`, `core`, `ui`…); `!` solo para cambios incompatibles.
    - Asunto en español, imperativo o nominal, sin punto final y de 72 caracteres como máximo. Cuerpo opcional separado por una línea en blanco.

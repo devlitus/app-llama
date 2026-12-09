@@ -7,9 +7,29 @@ const HEADER = /(?<!<)<<(-?)(['"])([A-Za-z0-9_]+)\2/;
 // Si la línea anterior no está cerrada, `cat` podría ser un argumento o parte de una tubería.
 const OPEN_ENDING = /[|&\\]\s*$/;
 
-function isBareCat(text) {
+// `gh … --body-file -` lee el cuerpo como texto de la issue o del PR; nunca lo ejecuta.
+function readsStdinAsBody(words) {
+  const [flag, value] = words.slice(-2);
+  return words[0] === "gh" && value === "-" && (flag === "--body-file" || flag === "-F");
+}
+
+function isDataConsumer(text) {
   const commands = parseCommandList(text);
-  return commands?.length === 1 && commands[0].words.length === 1 && commands[0].words[0] === "cat";
+  if (commands?.length !== 1) return false;
+  const { words } = commands[0];
+  return (words.length === 1 && words[0] === "cat") || readsStdinAsBody(words);
+}
+
+// `git commit -m "$(cat <<'EOF' … EOF\n)"`: el texto solo viaja como argumento de una orden que no lo ejecuta.
+const SUBSTITUTION_HEAD = /^((?:git commit|echo|printf)(?: +[A-Za-z0-9_./=:,-]+)* +)"\$\(cat <<'([A-Za-z0-9_]+)'$/;
+const SUBSTITUTION_TAIL = /^\)"([A-Za-z0-9_./=: -]*)$/;
+
+function stripSubstitutedCatHeredoc(lines) {
+  const head = SUBSTITUTION_HEAD.exec(lines[0]);
+  if (head === null) return null;
+  const end = findTerminator(lines, 1, head[2], false);
+  const tail = end === -1 || end !== lines.length - 2 ? null : SUBSTITUTION_TAIL.exec(lines[end + 1]);
+  return tail === null ? null : `${head[1]}""${tail[1]}`;
 }
 
 // Devuelve la línea sin la cabecera, o null si no se puede garantizar que sea de datos.
@@ -21,7 +41,7 @@ function headerLineWithoutOperator(line, kept, header) {
   // Cada mitad debe cerrar sus propias comillas: si no, la cabecera estaría dentro de un texto entrecomillado.
   if (parseCommandList(before) === null || parseCommandList(rest) === null) return null;
   const stripped = `${before} ${rest}`;
-  if (!isBareCat(stripped) || OPEN_ENDING.test(stripped)) return null;
+  if (!isDataConsumer(stripped) || OPEN_ENDING.test(stripped)) return null;
   if (kept.length > 0 && OPEN_ENDING.test(kept[kept.length - 1])) return null;
   if (parseCommandList([...kept, stripped].join("\n")) === null) return null;
   return stripped;
@@ -37,6 +57,8 @@ function findTerminator(lines, from, tag, allowTabs) {
 export function stripDataHeredocs(command) {
   if (command.includes("\r")) return command;
   const lines = command.split("\n");
+  const substituted = stripSubstitutedCatHeredoc(lines);
+  if (substituted !== null) return substituted;
   const kept = [];
   let i = 0;
   while (i < lines.length) {
