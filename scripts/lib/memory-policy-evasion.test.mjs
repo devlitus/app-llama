@@ -252,6 +252,34 @@ test("politica_11_continuacion_de_linea", () =>
     [reviewer, ORCHESTRATOR],
   ));
 
+test("politica_11_continuacion_de_linea_a_mitad_de_palabra", () =>
+  assertAllDeniedAsCliForm(
+    [
+      "no\\\nde scripts/memor?.mjs help",
+      "node scripts/memo\\\nry.mjs close",
+      "node scripts/memo\\\r\nry.mjs close",
+    ],
+    [reviewer, ORCHESTRATOR],
+  ));
+
+test("politica_11_ruta_por_variables_tras_envoltorio_o_en_cualquier_posicion", () =>
+  assertAllDeniedAsCliForm(
+    [
+      "x=node; M=scripts/memo; N=ry.mjs; env -u X $x $M$N help",
+      "set -- node scripts/memo ry.mjs; $1 $2$3 help",
+      "x=node; M=scripts/memo; N=ry.mjs; nice $x $M$N help",
+      "x=node; M=scripts/memo; N=ry.mjs; sudo $x $M$N help",
+      "x=node; M=scripts/memo; N=ry.mjs; timeout 5 $x $M$N help",
+      "x=node; M=scripts/memo; N=ry.mjs; xargs $x $M$N help",
+      "x=node; M=scripts/memo; N=ry.mjs; command -p $x $M$N help",
+      "x=node; M=scripts/memo; N=ry.mjs; env -i $x $M$N help",
+      "x=node; M=scripts/memo; N=ry.mjs; f() { $x $M$N help; }; f",
+      "x=node; M=scripts/memo; N=ry.mjs; f(){ $x $M$N help; }; f",
+      "set -- node scripts/memo ry.mjs; ${1} ${2}${3} help",
+    ],
+    [reviewer, ORCHESTRATOR],
+  ));
+
 test("politica_11_subexpresion_de_powershell", () =>
   assertAllDeniedAsCliForm(
     [
@@ -286,6 +314,11 @@ test("politica_11_variables_y_comodines_sin_cli_siguen_permitidos", () =>
       "echo $A $B",
       "ls scripts/*.mjs docs/*.md",
       "git commit -m $MSG --author $WHO",
+      "echo $1 $2$3",
+      "cp $1 $DEST",
+      "timeout 5 cargo test $A$B",
+      "env -u FOO cp $f$g $DEST",
+      "f() { echo $A $B; }; f",
     ],
     ORCHESTRATOR,
   ));

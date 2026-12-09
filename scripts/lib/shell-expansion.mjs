@@ -4,11 +4,14 @@ import { INTERPRETER_NAMES } from "./memory-inline.mjs";
 
 const PATH_WORD = /^[a-z0-9_./~:@+=,!{}$%*?[\]-]+$/;
 const EXPANSION_CHAR = /[*?[{$%]/;
-const PURE_EXPANSION = /^(\$\{[^}]*\}|\$[a-z_][a-z0-9_]*|\$\(.*)$/;
+const PURE_EXPANSION = /^(\$\{[^}]*\}|\$[a-z_][a-z0-9_]*|\$[0-9@*]|\$\(.*)$/;
 const ASSIGNMENT = /^[a-z_][a-z0-9_]*=/;
-// Palabras que preceden a una orden sin ser la orden: `if true; then $x …`, `env $x …`, `{ $x …`.
-const COMMAND_PREFIXES = new Set(["(", "{", "!", "if", "then", "do", "else", "elif", "while", "until", "time", "env", "exec", "command"]);
-const VARIABLE = /\$\{[^}]*\}|\$\([^)]*\)?|\$[a-z_][a-z0-9_]*|%[a-z_]+%/;
+// Palabras que preceden a una orden sin ser la orden: `if true; then $x …`, `{ $x …`, `f() { $x …`.
+const COMMAND_KEYWORDS = new Set(["(", "{", "!", "if", "then", "do", "else", "elif", "while", "until", "function"]);
+const FUNCTION_HEADER = /^[a-z_][a-z0-9_]*\(\)\{?$/;
+// Envoltorios que ejecutan su argumento (con opciones y valores intercalados): `env -u X $x …`, `timeout 5 $x …`.
+const COMMAND_WRAPPERS = new Set(["time", "env", "exec", "command", "builtin", "nice", "sudo", "doas", "timeout", "xargs", "nohup", "stdbuf", "setsid", "ionice"]);
+const VARIABLE = /\$\{[^}]*\}|\$\([^)]*\)?|\$[a-z_][a-z0-9_]*|\$[0-9@*]|%[a-z_]+%/;
 const CLI_NAME = "memory.mjs";
 const SCRIPT_EXTENSION = /\.(mjs|cjs|js|ts)/;
 const MIN_LITERALS_IN_CLI_GLOB = 3;
@@ -79,9 +82,16 @@ export function mayBeCliPath(word) {
   return literalCount(template) >= MIN_LITERALS_IN_CLI_GLOB && globToRegex(template).test(CLI_NAME);
 }
 
-/** La orden del segmento es una expansión pura (`$x`) y algún argumento lleva variables: pueden armar `node` y la ruta. */
+const isCommandHead = (word) => PURE_EXPANSION.test(word) || COMMAND_WRAPPERS.has(word);
+
+/**
+ * La orden del segmento es una expansión pura (`$x`) o un envoltorio, y tras una expansión pura algún argumento lleva
+ * variables: pueden armar `node` y la ruta. Con una orden literal que no es envoltorio (`echo $A $B`) no se aplica.
+ */
 export function runsExpandedCommandWithVariables(words) {
-  const commandIndex = words.findIndex((word) => !ASSIGNMENT.test(word) && !COMMAND_PREFIXES.has(word));
-  if (commandIndex === -1 || !PURE_EXPANSION.test(words[commandIndex])) return false;
-  return words.slice(commandIndex + 1).some((word) => VARIABLE.test(word));
+  const head = words.findIndex(
+    (word) => !ASSIGNMENT.test(word) && !COMMAND_KEYWORDS.has(word) && !FUNCTION_HEADER.test(word),
+  );
+  if (head === -1 || !isCommandHead(words[head])) return false;
+  return words.slice(head).some((word, index, rest) => PURE_EXPANSION.test(word) && rest.slice(index + 1).some((next) => VARIABLE.test(next)));
 }

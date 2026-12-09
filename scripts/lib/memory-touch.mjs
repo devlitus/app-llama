@@ -37,14 +37,14 @@ function normalizePath(text) {
 
 // `\` es separador en Windows (variante A) y escape en bash (variante B): basta con que una variante mencione la memoria.
 function variantsOf(command) {
-  const plain = command.toLowerCase().replace(/\\\r?\n/g, " ").replace(/['"]/g, "");
+  const plain = command.toLowerCase().replace(/\\\r?\n/g, "").replace(/['"]/g, "");
   return [plain.replace(/\\/g, "/"), plain.replace(/\\/g, "")].map(normalizePath);
 }
 
 // Los paréntesis separan palabras en PowerShell (`node (Resolve-Path scripts/memor?.mjs)`).
 const hasCliPath = (text) => text.split(/[\s()]+/).some(mayBeCliPath);
 
-const afterLiteralInterpreter =(segment) => {
+const afterLiteralInterpreter = (segment) => {
   const interpreter = INTERPRETER.exec(segment);
   return interpreter ? segment.slice(interpreter.index + interpreter[0].length) : null;
 };
