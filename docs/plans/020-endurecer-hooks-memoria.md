@@ -51,6 +51,8 @@ Las tres issues siguen **abiertas** en GitHub, pero las líneas que citan ya no 
 ### T1 — CLI por comodín o variable tras un intérprete (developer) · issue #11
 
 > **BLOQUEADA** (2026-12-09) tras 5 ciclos de revisión sin `APPROVED`. Quedan abiertos #234 y #235 (major). Detalle: https://github.com/devlitus/app-llama/issues/11#issuecomment-7563745461. El trabajo de los 5 ciclos se integra con `Refs #11` (no `Closes`); #11 sigue abierta.
+>
+> **Ciclo 6** (autorizado por el usuario): resuelve #234 y #235 (`0833364`), pero el reviewer encuentra #236 y #237 (major) y no aprueba. El usuario decide **aceptarlos como límite documentado** en R11 y cerrar #11; #236 y #237 quedan abiertas como seguimiento. Como el último ciclo de T1 no es `APPROVED`, `memory.mjs close` no permite cerrar la memoria del plan: el plan queda `en curso`.
 - **Ficheros/módulos:** `scripts/lib/memory-touch.mjs`, `scripts/lib/memory-inline.mjs` (exportar `INTERPRETER`), `scripts/lib/memory-policy-evasion.test.mjs`
 - **Depende de:** —
 - **Cubre:** CA1, CA2, CA3 (parte de la política)
@@ -156,4 +158,4 @@ Verificación final (T4), 2026-12-09.
 - **T4.2, comodín de la CLI antes de T1:** ya no es reproducible, porque T1 está integrada. Los reviewers de T1 lo confirmaron con el hook real durante los ciclos 1 a 5 (memoria media del plan).
 - **T4.3, flujo del equipo:** funcionó durante el plan: `session` del developer, `flush` y `close` del reviewer, `git add -A` y lecturas de `docs/memory/` del orchestrator. Avisos observados: el hook R11 bloquea órdenes Bash con tuberías o redirecciones que mencionan ficheros `memory-*` (los agentes usaron Edit o evitaron las tuberías), y `"$(cat <<'EOF'` con `docs/…` en el cuerpo se denegaba en `main`; ahora se permite en commits.
 - **T4.4:** añadida a R11 de `docs/GOVERNANCE.md` la limitación de la política textual, con los huecos conocidos abiertos en #11 (#234, #235).
-- **Estado de T1:** bloqueada tras 5 ciclos; #11 sigue abierta con #234 y #235 pendientes.
+- **Estado de T1:** bloqueada tras 5 ciclos. El ciclo 6 (autorizado por el usuario) cerró #234 y #235; #236 y #237 se aceptan como límite documentado en R11 y #11 se cierra por decisión del usuario. La memoria del plan no se puede cerrar (último ciclo de T1 sin `APPROVED`), así que el plan queda `en curso`.
