@@ -129,10 +129,10 @@ Por decisión explícita del usuario, dos falsos positivos de los hooks que dete
 - **Cubre:** CA3, CA4, CA5 (parte de config), CA6 (parte de config)
 - **Commit:** `fix(hooks): --config-env estricto en el análisis de push`, con `Closes #24` en el cuerpo
 - **Subtareas:**
-  - [ ] T2.1 Tests primero. Confirmar en rojo `push_config_env_sondas_de_la_issue`, `push_config_env_anidado` y `push_config_env_procesos_hijo`.
-  - [ ] T2.2 Decisión 2: separar `inlineConfigured` y `envReferenced` en `readGlobalOptions`, y tratar `envReferenced` como `envConfigured` en `isOpaqueInvocation`. Actualizar los comentarios de `:147-149`: la relajación es solo para `-c`.
-  - [ ] T2.3 Decisión 3: el disparador del análisis anidado deja de exigir `push`. Renombrar `isNestedPush` según su nuevo significado. `checkRedirects` usa el mismo disparador.
-  - [ ] T2.4 Actualizar el texto de `OPAQUE` solo si deja de describir los casos. Si no, sin cambios: lo comprueban los tests con `/no se puede analizar/`.
+  - [x] T2.1 Tests primero. Confirmar en rojo `push_config_env_sondas_de_la_issue`, `push_config_env_anidado` y `push_config_env_procesos_hijo`.
+  - [x] T2.2 Decisión 2: separar `inlineConfigured` y `envReferenced` en `readGlobalOptions`, y tratar `envReferenced` como `envConfigured` en `isOpaqueInvocation`. Actualizar los comentarios de `:147-149`: la relajación es solo para `-c`.
+  - [x] T2.3 Decisión 3: el disparador del análisis anidado deja de exigir `push`. Renombrar `isNestedPush` según su nuevo significado. `checkRedirects` usa el mismo disparador.
+  - [x] T2.4 Actualizar el texto de `OPAQUE` solo si deja de describir los casos. Si no, sin cambios: lo comprueban los tests con `/no se puede analizar/`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -245,4 +245,92 @@ test("push_config_en_linea_sin_push_permitido", () =>
     "git -c color.ui=always log --grep=git",
   ]));
 
+test("push_config_env_sondas_de_la_issue", () =>
+  assertDenied(
+    ["X=push git --config-env=alias.p=X p origin main", "export X=push\ngit --config-env=alias.p=X p origin main"],
+    OPAQUE,
+  ));
+
+test("push_config_env_forma_separada", () =>
+  assertDenied(
+    ["git --config-env alias.p=X p origin main", "git --config-env alias.p=X p origin feat/x"],
+    OPAQUE,
+  ));
+
+test("push_config_env_anidado", () =>
+  assertDenied(
+    [
+      "X=push bash -c 'git --config-env=alias.p=X p origin main'",
+      "X=push bash <<< 'git --config-env=alias.p=X p origin main'",
+      'sh -c "git --config-env=alias.p=X p origin feat/x"',
+    ],
+    OPAQUE,
+  ));
+
+test("push_config_env_procesos_hijo", () =>
+  assertDenied(
+    [
+      'git --config-env=alias.x=X rebase -x "git x origin main" HEAD~1',
+      'git --config-env=alias.x=X submodule foreach "git x origin main"',
+    ],
+    OPAQUE,
+  ));
+
+test("push_config_env_builtin_permitido", () =>
+  assertAllowed(["git --config-env=core.quotepath=X status", "git --config-env core.pager=P log --oneline"]));
+
+test("push_config_env_falsos_positivos_aceptados", () =>
+  assertDenied(
+    [
+      "git --config-env=core.quotepath=X ls-remote origin",
+      'git commit -m "fix: usar git --config-env en doc"',
+      'gh issue create --title x --body "usar git --config-env con \\"x\\""',
+    ],
+    OPAQUE,
+  ));
+
+test("push_config_env_busqueda_de_texto_permitida", () => assertAllowed(["rg -n \"GIT_CONFIG_\\w+\" scripts/git-hooks"]));
+
+test("push_config_por_entorno_anidado", () =>
+  assertDenied(
+    [
+      "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push bash -c 'git p origin main'",
+      "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push\nbash -c 'git p origin main'",
+    ],
+    OPAQUE,
+  ));
+
+test("push_config_env_orden_no_analizable", () =>
+  assertDenied(
+    ["X=push bash -c \"bash -c \\\"bash -c 'git --config-env=alias.p=X p origin main'\\\"\""],
+    OPAQUE,
+  ));
+
+// Cada nivel de `bash -c` escapa espacios y barras de la orden interna: así se llega a MAX_NESTING sin comillas.
+const escapeWord = (text) => text.replaceAll(/[ \\]/g, (char) => `\\${char}`);
+const nestInBash = (levels, inner) =>
+  Array.from({ length: levels }).reduce((command) => `bash -c ${escapeWord(command)}`, inner);
+
+test("push_config_env_profundidad_maxima", () => {
+  const viaFlag = "git --config-env=alias.p=X p origin main";
+  const envConfig = "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push";
+  assertDenied(
+    [
+      `X=push ${nestInBash(4, viaFlag)}`,
+      `X=push ${nestInBash(5, viaFlag)}`,
+      `X=push ${nestInBash(4, `${viaFlag} \\#c`)}`,
+      `${envConfig} ${nestInBash(5, "git p origin main")}`,
+    ],
+    OPAQUE,
+  );
+});
+
+test("push_anidado_menciona_git_sin_push_permitido", () =>
+  assertAllowed([
+    'git commit -m "docs: git hooks y alias"',
+    "cat <<< 'git status'",
+    "git -c color.ui=always log --grep=git",
+    "echo scripts/git-hooks",
+  ]));
+
 test("push_anidado_con_barra_invertida", () => assertDenied(["sh -c 'g\\it push origin main'"], TO_MAIN));

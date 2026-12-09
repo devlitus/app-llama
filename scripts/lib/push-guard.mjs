@@ -63,15 +63,17 @@ function isKnownGlobalOption(option) {
 
 function readGlobalOptions(args) {
   let index = 0;
-  let configured = false;
+  let inlineConfigured = false;
+  let envReferenced = false;
   let unknown = false;
   while (index < args.length && args[index].startsWith("-")) {
     const option = args[index];
-    if (option === "-c" || option === "--config-env" || option.startsWith("--config-env=")) configured = true;
+    if (option === "-c") inlineConfigured = true;
+    if (option === "--config-env" || option.startsWith("--config-env=")) envReferenced = true;
     if (!isKnownGlobalOption(option)) unknown = true;
     index += GLOBAL_OPTIONS_WITH_VALUE.has(option) ? 2 : 1;
   }
-  return { configured, unknown, subcommand: args[index], rest: args.slice(index + 1) };
+  return { inlineConfigured, envReferenced, unknown, subcommand: args[index], rest: args.slice(index + 1) };
 }
 
 // git acepta cualquier prefijo no vacío de una opción larga; si es ambiguo, se toma la lectura más estricta.
@@ -146,11 +148,13 @@ const mentionsGit = (words) => words.some((word) => /\bgit\b/i.test(word));
 
 // `hidden`: los argumentos del push pueden llegar por stdin o desde un fichero (xargs, parallel).
 // Con configuración en línea, un built-in puede lanzar procesos hijo (`rebase -x`, `submodule foreach`) que ejecuten un alias.
-// La configuración en línea (`-c`) solo importa si la orden menciona `push`; la del entorno no se puede inspeccionar.
-function isOpaqueInvocation({ configured, unknown, subcommand, rest }, args, { hidden, envConfigured }) {
+// La configuración en línea (`-c`) solo importa si la orden menciona `push`; la que llega por el entorno
+// (`GIT_CONFIG_*`, `--config-env`) no se puede inspeccionar y se trata siempre como sospechosa.
+function isOpaqueInvocation({ inlineConfigured, envReferenced, unknown, subcommand, rest }, args, { hidden, envConfigured }) {
   if (hidden && (subcommand === "push" || mentionsPush(args))) return true;
   if (unknown && mentionsPush(args)) return true;
-  if (!envConfigured && !(configured && mentionsPush(args))) return false;
+  const hiddenConfig = envConfigured || envReferenced;
+  if (!hiddenConfig && !(inlineConfigured && mentionsPush(args))) return false;
   return !BUILTIN_SUBCOMMANDS.has(subcommand) || mentionsGit(rest);
 }
 
@@ -162,10 +166,7 @@ function checkGitInvocation(args, { currentBranch, hidden, envConfigured }) {
 
 const GIT_TEXT = /git\b/i;
 
-function isNestedPush(word) {
-  const plain = plainWord(word);
-  return GIT_TEXT.test(plain) && /\bpush\b/i.test(plain);
-}
+const mentionsGitText = (word) => GIT_TEXT.test(plainWord(word));
 const isGitInvoker = (word) => GIT_WORD.test(word) || GIT_PUSH_WORD.test(word);
 
 function hasGitInvocation(command) {
@@ -173,11 +174,21 @@ function hasGitInvocation(command) {
   return commands !== null && commands.some(({ words }) => words.some(isGitInvoker));
 }
 
+// Una palabra inerte se analiza como esa misma palabra y nada más: no esconde otra orden.
+function isInertWord(word) {
+  const commands = parseCommandList(word);
+  if (commands === null || commands.length !== 1) return false;
+  const [{ words, redirects }] = commands;
+  return words.length === 1 && words[0] === word && redirects.length === 0;
+}
+
 // Una palabra como la de `bash -c '…'` puede contener otra orden: se analiza aparte, con profundidad acotada.
 // Si no contiene ninguna invocación de git (`env -S'git push …'`, `VAR="git push …"`), se aplica la regla anterior.
-function checkNestedWord(word, { currentBranch, depth, hidden }) {
-  if (depth >= MAX_NESTING) return legacyPushVerdict(word);
-  const verdict = checkPush(word, { tool: "Bash", currentBranch, depth: depth + 1, hidden });
+// Al agotar la profundidad no se puede analizar más: solo una palabra inerte (`--grep=git`) conserva la regla
+// anterior; cualquier otra (otra orden, escapes, comentarios, variables) que mencione git se trata como opaca.
+function checkNestedWord(word, { currentBranch, depth, hidden, envConfigured }) {
+  if (depth >= MAX_NESTING) return isInertWord(word) ? legacyPushVerdict(word) : OPAQUE;
+  const verdict = checkPush(word, { tool: "Bash", currentBranch, depth: depth + 1, hidden, envConfigured });
   if (!verdict.allow || hasGitInvocation(word)) return verdict;
   return legacyPushVerdict(word);
 }
@@ -187,7 +198,7 @@ function checkWord(words, i, context) {
   const hidden = context.hidden || words.slice(0, i).some((before) => BATCH_RUNNER.test(before));
   if (GIT_WORD.test(word)) return checkGitInvocation(words.slice(i + 1), { ...context, hidden });
   if (GIT_PUSH_WORD.test(word)) return checkGitInvocation(["push", ...words.slice(i + 1)], { ...context, hidden });
-  return isNestedPush(word) ? checkNestedWord(word, { ...context, hidden }) : ALLOW;
+  return mentionsGitText(word) ? checkNestedWord(word, { ...context, hidden }) : ALLOW;
 }
 
 const ALIAS_DEFINITION = /\balias\b(?:\s+-\S*)*\s+[^\s=]+=|\bBASH_ALIASES\b/;
@@ -202,7 +213,7 @@ function definesAliasNearGit(code) {
 // El destino de una redirección (`<<< 'git push …'`) es una palabra anidada más.
 function checkRedirects(redirects, context) {
   for (const { target } of redirects) {
-    const verdict = isNestedPush(target) ? checkNestedWord(target, context) : ALLOW;
+    const verdict = mentionsGitText(target) ? checkNestedWord(target, context) : ALLOW;
     if (!verdict.allow) return verdict;
   }
   return ALLOW;
@@ -217,17 +228,27 @@ function checkSimpleCommand({ words, redirects }, context) {
   return checkRedirects(redirects, context);
 }
 
+const CONFIG_ENV_OPTION = /--config-env/;
+
+// Si no se puede analizar la orden, un git con configuración oculta (alias por entorno) podría esconder un push.
+function unparsableVerdict(command, envConfigured) {
+  const hiddenConfig = envConfigured || CONFIG_ENV_OPTION.test(command);
+  if (hiddenConfig && mentionsGitText(command)) return OPAQUE;
+  return legacyPushVerdict(command);
+}
+
 /**
  * Evalúa una orden de shell contra R5.
  * `currentBranch` solo se consulta con un push sin destino explícito.
  */
-export function checkPush(command, { tool, currentBranch, depth = 0, hidden = false }) {
+export function checkPush(command, { tool, currentBranch, depth = 0, hidden = false, envConfigured = false }) {
   if (tool !== "Bash") return legacyPushVerdict(command);
   const code = stripDataHeredocs(command);
   if (definesAliasNearGit(code)) return OPAQUE;
   const commands = parseCommandList(code);
-  if (commands === null) return legacyPushVerdict(command);
-  const context = { currentBranch, envConfigured: ENV_CONFIG.test(command), depth, hidden };
+  const configuredByEnv = envConfigured || ENV_CONFIG.test(command);
+  if (commands === null) return unparsableVerdict(command, configuredByEnv);
+  const context = { currentBranch, envConfigured: configuredByEnv, depth, hidden };
   for (const command of commands) {
     const verdict = checkSimpleCommand(command, context);
     if (!verdict.allow) return verdict;

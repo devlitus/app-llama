@@ -33,3 +33,39 @@ estado: abierto
 ### Errores
 
 - **alias-sin-palabra-alias** — asignar el alias en BASH_ALIASES y usarlo en la línea siguiente permite un push forzado o a main, también en el hook real (#240) (C1 · #240)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-09 | 1 | aa4d13b5fd3eb4c64 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-09 | 1 | a8b3de3d92502af0d | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-09 | 1 | ab29988f77521887a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 plan 021, --config-env estricto y analisis anidado de toda palabra que menciona el binario; tests rojos y luego verdes, gate verde
+- C1 · reviewer · T2 cubre CA3 y CA4 con las sondas de #24 (rojo verificado contra HEAD) y el gate en verde, pero quedan dos bypass major del analisis anidado
+- C2 · developer · T2 ciclo 2: envConfigured propagado al anidado, orden no analizable con config oculta es OPAQUE, falso positivo registrado, formato de test restaurado
+- C2 · reviewer · T2 C2 corrige #241 y la sonda original de #242 con gate verde, pero al agotar MAX_NESTING cinco niveles o una palabra final no analizable siguen permitiendo el push a main
+- C3 · developer · T2 ciclo 3: al agotar MAX_NESTING se niega (OPAQUE) toda palabra que mencione git salvo las inertes; test de profundidad máxima y falso positivo registrado.
+- C3 · reviewer · ciclo 3 de T2; MAX_NESTING ya devuelve OPAQUE salvo palabra inerte, sondas de #242 negadas en el hook real, gate verde, 38/38
+
+### Decisiones
+
+- **analizador-null-ante-duda** — al agotar la profundidad solo la palabra inerte (una sola palabra sin comillas, escapes, $ ni redirecciones) conserva la regla anterior; no puede esconder otra orden (C2, C3)
+- **condicion-sin-test** — la rama OPAQUE al agotar MAX_NESTING es alcanzable con cuatro niveles de bash -c escapados y no tiene test (C2)
+- **fuera-de-alcance-respetado** — git config alias, include.path y GIT_CONFIG_GLOBAL siguen permitidos, pero son limitaciones aceptadas del plan; #243 tampoco cuenta (C2, C3)
+- **limitacion-documentada** — el heredoc de datos tras cd y && no se despoja (preexistente en HEAD), fuera de T2 (C1)
+- **refactor-equivalente** — readGlobalOptions separa inlineConfigured y envReferenced; la relajacion de #23 queda solo para -c (C1)
+- **tdd-verificado-por-mutacion** — los 5 tests nuevos de config-env fallan contra el analizador de HEAD y pasan con T2 (C1)
+
+### Errores
+
+- **aserto-debil** — la sonda de #242 llegaba a legacyPushVerdict por parseo nulo (barra invertida en comillas dobles), no por MAX_NESTING (#242) (C2 · #242)
+- **condicion-sin-test** — La rama de MAX_NESTING no tenía test y era alcanzable con bash -c con espacios escapados (#242). (C3 · #242)
+- **contexto-anidado-perdido** — GIT_CONFIG asignado en la orden no se propaga a checkNestedWord; una shell anidada con alias sin push se permite #241 (C1 · #241)
+- **profundidad-maxima-permisiva** — cinco niveles de bash -c o una palabra final con comentario al agotar MAX_NESTING se permiten en el hook real #242 (C1, C2 · #242)
+- **reserva-sin-test** — la rama de MAX_NESTING se declaro inalcanzable sin probarla; si se alcanza y carece de test #242 (C2 · #242)
