@@ -160,9 +160,11 @@ function checkGitInvocation(args, { currentBranch, hidden, envConfigured }) {
   return options.subcommand === "push" ? checkPushArguments(options.rest, currentBranch) : ALLOW;
 }
 
+const GIT_TEXT = /git\b/i;
+
 function isNestedPush(word) {
   const plain = plainWord(word);
-  return /git\b/i.test(plain) && /\bpush\b/i.test(plain);
+  return GIT_TEXT.test(plain) && /\bpush\b/i.test(plain);
 }
 const isGitInvoker = (word) => GIT_WORD.test(word) || GIT_PUSH_WORD.test(word);
 
@@ -188,10 +190,14 @@ function checkWord(words, i, context) {
   return isNestedPush(word) ? checkNestedWord(word, { ...context, hidden }) : ALLOW;
 }
 
-const ALIAS_WORD = /^(?:un)?alias$/;
+const ALIAS_DEFINITION = /\balias\b(?:\s+-\S*)*\s+[^\s=]+=|\bBASH_ALIASES\b/;
 
-// Un alias puede esconder un push y usarse luego con cualquier rama: toda la orden pasa a ser opaca.
-const definesGitAlias = ({ words }) => ALIAS_WORD.test(words[0] ?? "") && mentionsGit(words);
+// Un alias puede esconder un push y usarse luego con cualquier rama. Se mira el texto de toda la orden,
+// sin importar la posición de `alias` (prefijos, `eval`, `bash -c`) ni si el valor menciona git (`G=git`).
+function definesAliasNearGit(code) {
+  const plain = plainWord(code);
+  return ALIAS_DEFINITION.test(plain) && GIT_TEXT.test(plain);
+}
 
 // El destino de una redirección (`<<< 'git push …'`) es una palabra anidada más.
 function checkRedirects(redirects, context) {
@@ -217,10 +223,11 @@ function checkSimpleCommand({ words, redirects }, context) {
  */
 export function checkPush(command, { tool, currentBranch, depth = 0, hidden = false }) {
   if (tool !== "Bash") return legacyPushVerdict(command);
-  const commands = parseCommandList(stripDataHeredocs(command));
+  const code = stripDataHeredocs(command);
+  if (definesAliasNearGit(code)) return OPAQUE;
+  const commands = parseCommandList(code);
   if (commands === null) return legacyPushVerdict(command);
   const context = { currentBranch, envConfigured: ENV_CONFIG.test(command), depth, hidden };
-  if (commands.some(definesGitAlias)) return OPAQUE;
   for (const command of commands) {
     const verdict = checkSimpleCommand(command, context);
     if (!verdict.allow) return verdict;

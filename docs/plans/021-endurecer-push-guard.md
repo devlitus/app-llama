@@ -82,9 +82,9 @@ La autoridad final sigue siendo la protección de rama de GitHub (GOVERNANCE §1
 - **Cubre:** CA1, CA2, CA5 (parte de alias y flujo normal), CA6 (parte de alias)
 - **Commit:** `fix(hooks): alias con prefijo o indirecto opaco en R5`, con `Closes #22` en el cuerpo
 - **Subtareas:**
-  - [ ] T1.1 Tests primero (abajo). Confirmar en rojo `push_alias_con_prefijo` y `push_alias_indirecto`. Si alguna entrada sale en verde antes de tocar el código, anotarlo en la sesión: la hipótesis era falsa para ese caso.
-  - [ ] T1.2 Implementar la decisión 1: una función pequeña (por ejemplo, `definesAliasNearGit(command)`) aplicada en `checkPush` a `stripDataHeredocs(command)` antes de `parseCommandList`. Quitar `ALIAS_WORD` y `definesGitAlias` (sin código muerto, R7). Actualizar el comentario de la función.
-  - [ ] T1.3 `push_herestring_y_alias` no se modifica (regresión de CA1).
+  - [x] T1.1 Tests primero (abajo). Confirmar en rojo `push_alias_con_prefijo` y `push_alias_indirecto`. Si alguna entrada sale en verde antes de tocar el código, anotarlo en la sesión: la hipótesis era falsa para ese caso.
+  - [x] T1.2 Implementar la decisión 1: una función pequeña (por ejemplo, `definesAliasNearGit(command)`) aplicada en `checkPush` a `stripDataHeredocs(command)` antes de `parseCommandList`. Quitar `ALIAS_WORD` y `definesGitAlias` (sin código muerto, R7). Actualizar el comentario de la función.
+  - [x] T1.3 `push_herestring_y_alias` no se modifica (regresión de CA1).
 - **Tests unitarios** (en `push-guard.test.mjs`, con `assertAllowed`/`assertDenied` y la rama `FEATURE`, salvo que se indique otra; `\n` es un salto de línea real dentro de la cadena JS):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

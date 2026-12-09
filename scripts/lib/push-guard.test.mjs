@@ -177,6 +177,65 @@ test("push_herestring_y_alias", () => {
   assertAllowed(["cat <<< 'hola'", "alias ll='ls -la'"]);
 });
 
+test("push_flujo_normal_del_equipo", () =>
+  assertAllowed([
+    "git push -u origin fix/021-endurecer-push-guard",
+    "git push",
+    "git push -u origin HEAD",
+    "git switch main && git pull && git switch -c fix/021-endurecer-push-guard",
+    "git commit -m \"$(cat <<'EOF'\nfix(hooks): x\n\nalias gp='git push'\ngit push origin main\nEOF\n)\"",
+    "cat > /tmp/b.md <<'EOF'\nalias gp='git push'\ngit push origin main\nEOF\ngh pr create --title \"fix(hooks): x\" --body-file /tmp/b.md",
+    'git commit -m "docs: git hooks y alias"',
+    "git log --oneline main..HEAD",
+    "git -c core.quotepath=off diff-tree -r HEAD",
+  ]));
+
+test("push_herestring_en_main_y_descriptor", () => {
+  assertDenied(["bash 0<<< 'git push origin main'"], TO_MAIN);
+  assertDenied(["bash <<< 'git push'"], TO_MAIN, { branch: "main" });
+  assertAllowed(["bash <<< 'git push origin feat/x'"]);
+});
+
+test("push_alias_con_prefijo", () =>
+  assertDenied(
+    [
+      "builtin alias gp='git push'\ngp origin main",
+      "command alias gp='git push'\ngp origin main",
+      "X=1 alias gp='git push'\ngp origin main",
+      "if true; then alias gp='git push'; fi\ngp origin main",
+    ],
+    OPAQUE,
+  ));
+
+test("push_alias_indirecto", () =>
+  assertDenied(
+    [
+      "eval 'alias gp=git'\ngp push origin main",
+      "alias gp='\"$G\" push'\nG=git\ngp origin main",
+      'alias gp=g"i"t\ngp push origin main',
+      'bash -c "alias gp=git"\ngp push origin main',
+      "BASH_ALIASES[gp]=git\ngp push -f origin feat/x",
+      "BASH_ALIASES+=([gp]='git push')\ngp origin main",
+      "BASH_ALIASES[gp]='git push'\ngp",
+      "BASH_ALIASES[gp]='git push'\ngp origin HEAD:ma''in",
+    ],
+    OPAQUE,
+  ));
+
+test("push_alias_sin_git_permitido", () =>
+  assertAllowed([
+    "alias ll='ls -la'",
+    "rg -n alias scripts/lib",
+    "git log --grep alias",
+    "unalias gp",
+    "cat > /tmp/a.md <<'EOF'\nalias gp='git push'\nEOF",
+  ]));
+
+test("push_alias_falsos_positivos_aceptados", () => {
+  assertDenied(['echo "alias gp=git"', "gh issue create --title x --body \"alias gp='git push'\""], OPAQUE);
+  assertDenied(["cat <<< 'git push origin main'"], TO_MAIN);
+});
+
 test("push_config_en_linea_sin_push_permitido", () =>
   assertAllowed([
     "git -c core.quotepath=off diff-tree -r HEAD",
