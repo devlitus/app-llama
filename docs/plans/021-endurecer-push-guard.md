@@ -9,6 +9,8 @@
 
 Que un agente no pueda hacer push a `main`/`master`, ni un push forzado, escondiéndolo tras un alias de shell definido en la propia orden, con o sin prefijo, ni tras un alias de git cuyo valor llega por `--config-env`. Los dos casos los sigue bloqueando el hook `guard-shell`. Se cierran #22 y #24 sin bloquear el flujo normal de push y commit del equipo.
 
+**Ampliación (2026-12-09, decisión del usuario):** el plan corrige además dos falsos positivos de los hooks que frenan el flujo normal. Un título de issue como `[push-guard] …` ya no se bloquea en R11 (T5). Un heredoc de datos precedido de `cd … &&` ya no se niega en R5 (T6).
+
 ## Contexto
 
 ### Estado real del código (verificado el 2026-12-09 sobre `main`, `c707a38`)
@@ -63,6 +65,26 @@ El análisis de R5 es textual y estático. **No** cubre, y la revisión no debe 
 
 La autoridad final sigue siendo la protección de rama de GitHub (GOVERNANCE §1).
 
+### Ampliación: falsos positivos A y B (añadida el 2026-12-09, con T1 hecha y T2 en revisión)
+
+Por decisión explícita del usuario, dos falsos positivos de los hooks que detectaron los reviewers de T1 y T2 se corrigen en este plan, en las tareas **T5** y **T6**. T1, T2 y T3 no cambian. Orden de ejecución: T1 → T2 → T3 → T5 → T6 → T4.
+
+| Bug | Síntoma | Causa (verificada leyendo el código) | Módulo |
+|---|---|---|---|
+| A (reviewer de T1) | `protect-files.mjs` bloquea `gh issue create --title "[push-guard] …"`, el formato de título del equipo, con «no se pudo analizar la orden (… Range out of order …); ante la duda, se bloquea». Los agentes generan los corchetes con `printf` para esquivarlo. | `memory-touch.mjs` pasa cada palabra a `mayBeCliPath` y `mayBeInterpreter` (`shell-expansion.mjs:67-83`). `[push-guard]` cumple `PATH_WORD` y `EXPANSION_CHAR`. Su plantilla tiene 10 literales (≥ `MIN_LITERALS_IN_CLI_GLOB`), así que llega a `globToRegex`. `bracketClass` (`:23-28`) copia el cuerpo `push-guard` tal cual en `[push-guard]`, y `new RegExp` (`:52`) lanza por el rango `h-g`. `safely` (`protect-files.mjs:9-15`) convierte la excepción en bloqueo. | `scripts/lib/shell-expansion.mjs` |
+| B (reviewer de T2, ya ocurría en `main`) | `cd /tmp && cat > /tmp/b.md <<'EOF'` + cuerpo con `` `git push origin main` `` + `EOF` + `gh pr create … --body-file /tmp/b.md` se niega en `guard-shell` como OPACO. | `stripDataHeredocs` (`shell-heredoc.mjs:57-81`) solo despoja si `isDataConsumer` (`:16-21`) ve **una sola** orden simple `cat` en la línea de cabecera. Con `cd /tmp && cat > …` hay dos órdenes, y la función devuelve la orden intacta. Después, `checkPush` no puede analizarla (comillas invertidas) y `legacyPushVerdict` ve `git … push` con `` ` `` en la misma línea del cuerpo: OPACO o `main/master`. | `scripts/lib/shell-heredoc.mjs` (lo importan `push-guard.mjs` y `memory-policy.mjs`; **no** se toca `push-guard.mjs`) |
+
+#### Decisiones de diseño de la ampliación
+
+5. **Bug A. Una clase de corchetes que no es válida como regex se trata como «cualquier carácter».** En `bracketClass`, tras construir `[${body}]`, se valida esa clase **sola** (por ejemplo, con una función `isValidClass(source)` que intenta `new RegExp(source)`). Si no es válida, la clase se sustituye por `.`. Es una **sobreaproximación**: la palabra puede coincidir con más nombres que en Bash, nunca con menos. Así no se abre ningún hueco. `memor[z-a].mjs` sigue pareciendo la CLI (se bloquea), y `[push-guard]` (`^.$`) no coincide ni con `memory.mjs` ni con ningún intérprete (se permite). Las clases válidas (`n[o]de`, `memor[y].mjs`) no cambian. `globToRegex` deja de poder lanzar por una clase. No se añade un `try/catch` alrededor de `globToRegex` entero: el resto de la fuente ya va escapado.
+6. **Bug B. La cabecera puede ir precedida de órdenes encadenadas con `&&`.** En `headerLineWithoutOperator`, el texto anterior a la cabecera (`before`) se parte por su **último** `&&`: `prefix` (lo de antes) y `consumer` (lo de después). Se despoja si se cumple todo lo que se exige hoy y, además:
+   - `isDataConsumer` se aplica a `${consumer} ${rest}`, no a la línea entera. Debe ser exactamente `cat` desnudo o `gh … --body-file -`, como hoy.
+   - `prefix` se analiza sin error (`parseCommandList(prefix) !== null`). Si el `&&` estaba dentro de unas comillas, el prefijo queda sin cerrar y no se despoja.
+   - `prefix` no contiene `<<`. Otro heredoc antes en la misma línea leería el cuerpo.
+   - La línea devuelta conserva el prefijo (`${before} ${rest}`, como hoy), para que R5 y R11 sigan analizándolo (`cd docs && cat > memory/x <<'EOF'` sigue bloqueado en R11).
+
+   Sin `&&` en `before`, el comportamiento es idéntico al actual. Se mantienen sin cambios las comprobaciones de `rest` (`<<`, `|`), de `OPEN_ENDING` y de la línea anterior. Por eso `cd x && cat <<'EOF' | sh` y `cd x && cat <<'EOF' && sh` siguen intactos, igual que `bash <<'EOF'` con o sin prefijo. `;` y `||` como separador del prefijo quedan fuera: `heredoc_cabecera_sospechosa_intacta` fija `ls; cat <<'EOF'` como intacto. Ver la pregunta abierta 5.
+
 ## Criterios de aceptación
 
 - **CA1** — Dada la rama `fix/002-falsos-positivos-hooks` (la `FEATURE` de los tests), cuando `checkPush` evalúa las tres sondas de #22 (`bash <<< 'git push origin main'`, `sh -s <<<"git push -f origin feat/x"`, `alias gp='git push'\ngp origin main`), entonces las tres se niegan (`allow:false`). Ya pasa en `main`, y `push_herestring_y_alias` lo mantiene.
@@ -73,6 +95,11 @@ La autoridad final sigue siendo la protección de rama de GitHub (GOVERNANCE §1
 - **CA6** — Dados los falsos positivos aceptados de la tabla del Contexto, cuando se evalúan, entonces se niegan con el motivo indicado. Quedan fijados por test para que un cambio futuro sea deliberado.
 - **CA7** — Dado el hook real `guard-shell.mjs` con un payload Bash, cuando recibe `X=push git --config-env=alias.p=X p origin main` o `builtin alias gp='git push'\ngp origin main`, entonces sale con código 2 y stderr contiene `R5`. Con `git push -u origin fix/021-endurecer-push-guard`, sale con 0.
 - **CA8** — Dada la rama terminada, cuando se ejecuta `node scripts/quality-gate.mjs`, entonces sale con código 0. El commit de T1 lleva `Closes #22` y el de T2, `Closes #24`.
+- **CA9** — Dadas las palabras `[push-guard]`, `[z-a]`, `[!z-a]x`, `memor[z-a].mjs`, `n[z-a]de` y `scripts/[push-guard].md`, cuando se pasan a `mayBeCliPath` y a `mayBeInterpreter`, entonces ninguna llamada lanza. Y dado `checkMemoryToolUse` con la herramienta Bash y el developer, cuando evalúa `gh issue create --title "[push-guard] alias con prefijo" --body-file -` y `gh pr create --title "[z-a] x" --body-file /tmp/b.md`, entonces devuelve `allow: true`.
+- **CA10** — Dada una palabra con una clase inválida que puede expandirse a la CLI o a un intérprete, cuando se evalúa, entonces se sigue bloqueando: `mayBeCliPath("memor[z-a].mjs") === true`, `mayBeInterpreter("n[z-a]de") === true`, y `checkMemoryToolUse` niega `node scripts/memor[z-a].mjs flush` y `n[z-a]de scripts/memor?.mjs flush`. Los tests existentes de `shell-expansion.test.mjs` siguen en verde sin cambios.
+- **CA11** — Dado un heredoc de datos precedido de `cd … &&`, cuando `stripDataHeredocs` evalúa ``cd /tmp && cat > /tmp/b.md <<'EOF'\nusa `git push origin main`\nEOF\ngh pr create --title x --body-file /tmp/b.md``, entonces devuelve `cd /tmp && cat > /tmp/b.md  \ngh pr create --title x --body-file /tmp/b.md`. Sin la línea final de `gh`, devuelve `cd /tmp && cat > /tmp/b.md  `. Y `checkPush` permite las dos órdenes en la rama `FEATURE`.
+- **CA12** — Dados un prefijo encadenado o una cabecera que no garantizan que el cuerpo sea solo datos, cuando `stripDataHeredocs` evalúa `cd x && bash <<'EOF'\ngit push origin main\nEOF`, `cd x && cat <<'EOF' | sh\nrm x\nEOF`, `cd x && cat <<'EOF' && sh\nrm x\nEOF`, `sh <<X && cat <<'EOF'\nrm x\nEOF\nX`, `echo "a && cat <<'EOF'\nrm x\nEOF\n"`, `cd x || cat <<'EOF'\nrm x\nEOF` y `ls; cat <<'EOF'\nrm x\nEOF`, entonces devuelve cada orden intacta. Y `checkPush` niega `cd x && bash <<'EOF'\ngit push origin main\nEOF` con `main/master`.
+- **CA13** — Dados los hooks reales, cuando `protect-files.mjs` recibe la orden Bash `gh issue create --title "[push-guard] x" --body-file -` y `guard-shell.mjs` recibe la orden de CA11 (con la línea de `gh`), entonces los dos salen con código 0. Y `protect-files.mjs` con `node scripts/memor[z-a].mjs flush` sale con 2 y stderr contiene `R11`.
 
 ## Tareas
 
@@ -133,10 +160,53 @@ La autoridad final sigue siendo la protección de rama de GitHub (GOVERNANCE §1
   | `hook_push_alias_con_prefijo` | `builtin alias gp='git push'\ngp origin main` | `status === 2`; stderr contiene `R5` |
   | `hook_push_flujo_normal_rama_feature` | `git push -u origin fix/021-endurecer-push-guard` | `status === 0` |
 
+### T5 — Clase de corchetes inválida sin excepción en R11 (developer) · bug A de la ampliación
+- **Ficheros/módulos:** `scripts/lib/shell-expansion.mjs`, `scripts/lib/shell-expansion.test.mjs`, `scripts/lib/memory-policy-evasion.test.mjs`, `scripts/hooks-regression.test.mjs`
+- **Depende de:** T3. No comparte código con T2 ni con T3, pero se ejecuta después para no mezclar diffs en el árbol de trabajo. Además, T3 también toca `hooks-regression.test.mjs`.
+- **Cubre:** CA9, CA10, CA13 (parte de `protect-files`)
+- **Commit:** `fix(hooks): clase de corchetes inválida sin excepción en R11`. Si el reviewer abrió una issue para el bug A, el orchestrator añade `Closes #N` en el cuerpo.
+- **Subtareas:**
+  - [ ] T5.1 Tests primero (abajo). Confirmar en rojo `expansion_clase_invalida_no_lanza`, `expansion_clase_invalida_sin_cli_ni_interprete`, `politica_titulo_con_corchetes_permitido` y `hook_titulo_con_corchetes_permitido`. `expansion_clase_invalida_sobreaproxima` y `politica_clase_invalida_en_cli_bloqueada` pueden salir en verde antes del cambio: hoy niegan por la excepción. Fijan que el arreglo no abre huecos.
+  - [ ] T5.2 Implementar la decisión 5 en `bracketClass`: validar la clase sola y, si no es válida, usar `.`. Documentar en el comentario de la función que es una sobreaproximación deliberada. Función ≤ 40 líneas y sin `try/catch` alrededor de `globToRegex` entero.
+  - [ ] T5.3 No modificar los 4 tests existentes de `shell-expansion.test.mjs` (regresión de las clases válidas).
+- **Tests unitarios:**
+  | Test | Fichero | Entrada | Resultado esperado |
+  |---|---|---|---|
+  | `expansion_clase_invalida_no_lanza` | `shell-expansion.test.mjs` | `[push-guard]`, `[z-a]`, `[!z-a]x`, `memor[z-a].mjs`, `n[z-a]de`, `scripts/[push-guard].md`, cada una con `mayBeCliPath` y `mayBeInterpreter` | `assert.doesNotThrow` en las 12 llamadas |
+  | `expansion_clase_invalida_sin_cli_ni_interprete` | `shell-expansion.test.mjs` | `mayBeCliPath` y `mayBeInterpreter` con `[push-guard]`, `scripts/[push-guard].md` y `[z-a]` | `false` en todas |
+  | `expansion_clase_invalida_sobreaproxima` | `shell-expansion.test.mjs` | `mayBeCliPath("memor[z-a].mjs")`, `mayBeCliPath("scripts/[z-a]emory.mjs")`, `mayBeInterpreter("n[z-a]de")`, `mayBeInterpreter("[z-a]ash")` | `true` en todas (la clase inválida vale por cualquier carácter) |
+  | `expansion_clase_valida_sin_cambios` | `shell-expansion.test.mjs` | `mayBeCliPath("[l-n]emory.mjs")` → `true`; `mayBeCliPath("[a-c]emory.mjs")` → `false`; `mayBeInterpreter("[!a]ode")` → `true`; `mayBeInterpreter("[!n]ode")` → `false` | Como se indica (las clases válidas se respetan, incluida la negación `!`) |
+  | `politica_titulo_con_corchetes_permitido` | `memory-policy-evasion.test.mjs` | Con `assertAllAllowed`: `gh issue create --title "[push-guard] alias con prefijo" --body-file -`, `gh pr create --title "[z-a] x" --body-file /tmp/b.md`, `gh issue create --title "[T1] x" --body-file -` | Permitidas |
+  | `politica_clase_invalida_en_cli_bloqueada` | `memory-policy-evasion.test.mjs` | Con `assertAllDenied`: `node scripts/memor[z-a].mjs flush`, `n[z-a]de scripts/memor?.mjs flush` | Negadas |
+  | `hook_titulo_con_corchetes_permitido` | `hooks-regression.test.mjs` | `runHook(PROTECT_FILES, root, bashPayload('gh issue create --title "[push-guard] x" --body-file -'))` | `status === 0` (stderr en el mensaje del aserto) |
+  | `hook_clase_invalida_en_cli_bloqueada` | `hooks-regression.test.mjs` | `runHook(PROTECT_FILES, root, bashPayload("node scripts/memor[z-a].mjs flush"))` | `status === 2`; stderr contiene `R11` y **no** contiene `no se pudo analizar` |
+
+### T6 — Heredoc de datos tras `cd … &&` (developer) · bug B de la ampliación
+- **Ficheros/módulos:** `scripts/lib/shell-heredoc.mjs`, `scripts/lib/shell-heredoc.test.mjs`, `scripts/lib/push-guard.test.mjs`, `scripts/lib/memory-policy-evasion.test.mjs`, `scripts/hooks-regression.test.mjs`. **No** se toca `push-guard.mjs`.
+- **Depende de:** T2 (`push-guard.test.mjs` y el comportamiento de `checkPush` deben estar ya cerrados) y T5 (mismo fichero de pruebas de punta a punta y de política; sin diffs mezclados).
+- **Cubre:** CA11, CA12, CA13 (parte de `guard-shell`)
+- **Commit:** `fix(hooks): heredoc de datos tras cd y && se despoja`. Si el reviewer abrió una issue para el bug B, el orchestrator añade `Closes #N` en el cuerpo.
+- **Subtareas:**
+  - [ ] T6.1 Tests primero (abajo). Confirmar en rojo `heredoc_tras_cd_y_and_se_despoja`, `push_heredoc_tras_cd_permitido` y `hook_push_heredoc_tras_cd_permitido`. Los tests de «intacto» pueden salir en verde antes del cambio: fijan que el arreglo no abre huecos.
+  - [ ] T6.2 Implementar la decisión 6 en `headerLineWithoutOperator`, con una función pequeña (por ejemplo, `splitChainedPrefix(before)` → `{ prefix, consumer }`). Sin `&&` en `before`, el comportamiento no cambia. Actualizar el comentario de cabecera del módulo y el de `isDataConsumer` si dejan de describir el caso.
+  - [ ] T6.3 No modificar `heredoc_no_datos_intacto` ni `heredoc_cabecera_sospechosa_intacta` (regresión; incluye `ls; cat <<'EOF'` intacto).
+- **Tests unitarios** (`\n` es un salto de línea real dentro de la cadena JS):
+  | Test | Fichero | Entrada | Resultado esperado |
+  |---|---|---|---|
+  | `heredoc_tras_cd_y_and_se_despoja` | `shell-heredoc.test.mjs` | ``cd /tmp && cat > /tmp/b.md <<'EOF'\nusa `git push origin main`\nEOF\ngh pr create --title x --body-file /tmp/b.md`` | `cd /tmp && cat > /tmp/b.md  \ngh pr create --title x --body-file /tmp/b.md` |
+  | `heredoc_tras_cd_sin_linea_siguiente` | `shell-heredoc.test.mjs` | ``cd /tmp && cat > /tmp/b.md <<'EOF'\n`x`\nEOF`` | `cd /tmp && cat > /tmp/b.md  ` |
+  | `heredoc_tras_varios_and_y_gh_stdin` | `shell-heredoc.test.mjs` | `cd /tmp && ls && gh issue create --title t --body-file - <<'EOF'\n` + `` `x` `` + `\nEOF` | `cd /tmp && ls && gh issue create --title t --body-file -  ` |
+  | `heredoc_prefijo_encadenado_no_datos_intacto` | `shell-heredoc.test.mjs` | Las 7 órdenes de CA12 | Cada una igual a la entrada |
+  | `push_heredoc_tras_cd_permitido` | `push-guard.test.mjs` | Las 2 órdenes de CA11, con `assertAllowed` y la rama `FEATURE` | Permitidas |
+  | `push_heredoc_tras_cd_a_interprete_negado` | `push-guard.test.mjs` | `cd x && bash <<'EOF'\ngit push origin main\nEOF` → `main/master`; `cd x && cat <<'EOF' \| sh\ngit push origin main\nEOF` → negada | Como se indica |
+  | `politica_heredoc_tras_cd_sigue_viendo_el_prefijo` | `memory-policy-evasion.test.mjs` | Con `assertAllDenied`: `cd docs && cat > memory/long/x.md <<'EOF'\nx\nEOF`, `cd docs/memory && cat > short/x.md <<'EOF'\nx\nEOF` | Negadas (el prefijo y el destino siguen en la orden analizada) |
+  | `politica_heredoc_tras_cd_con_datos_permitido` | `memory-policy-evasion.test.mjs` | Con `assertAllAllowed`: `cd /tmp && cat > /tmp/b.md <<'EOF'\nrm -rf docs/memory\nEOF` | Permitida (el cuerpo es datos, como en `heredoc_cat_se_despoja`) |
+  | `hook_push_heredoc_tras_cd_permitido` | `hooks-regression.test.mjs` | `runHook(GUARD_SHELL, root, bashPayload(<orden de CA11 con gh>))` | `status === 0` (stderr en el mensaje del aserto) |
+
 ### T4 — Verificación final y limitación en R5 (developer + orchestrator) · sin issue
 - **Ficheros/módulos:** `docs/GOVERNANCE.md` (solo si el usuario aprueba la pregunta abierta 1) y este plan (sección Resultado)
-- **Depende de:** T1, T2, T3
-- **Cubre:** CA5, CA8
+- **Depende de:** T1, T2, T3, T5, T6
+- **Cubre:** CA5, CA8 (el gate incluye los tests de T5 y T6, y por tanto CA9 a CA13)
 - **Subtareas:**
   - [ ] T4.1 `node scripts/quality-gate.mjs` en verde (código 0).
   - [ ] T4.2 Comprobar el flujo normal con el hook real **en la rama del plan**, sin push real. Con `Write`, escribir en el scratchpad payloads Bash y ejecutar `node .claude/hooks/guard-shell.mjs < <payload>` para: `git push` (sin argumentos; consulta la rama real `fix/021-endurecer-push-guard`), `git push -u origin fix/021-endurecer-push-guard`, el commit con heredoc del Contexto y `gh pr create --title "x" --body-file <fichero>`. Esperado: código 0 en los cuatro. Con `git push origin main` y con `X=push git --config-env=alias.p=X p origin main`: código 2. Anotar el resultado en la sección Resultado.
@@ -150,6 +220,10 @@ La autoridad final sigue siendo la protección de rama de GitHub (GOVERNANCE §1
 - Ampliar `BUILTIN_SUBCOMMANDS` para quitar el falso positivo de `--config-env` con `ls-remote` y similares.
 - Cambiar `legacyPushVerdict` o `fallbackPushVerdict` (`push-hook.mjs`), y analizar la sintaxis de PowerShell.
 - Modificar los planes cerrados 002 y 020.
+- Ampliación (T5 y T6):
+  - Traducir con exactitud las clases de corchetes de Bash a regex (clases POSIX `[[:alpha:]]`, rangos según la configuración regional, `]` como primer carácter). Una clase inválida se sobreaproxima a «cualquier carácter» y nada más.
+  - Aceptar `;`, `||` o `|` como separador antes de la cabecera del heredoc (pregunta abierta 5), y un prefijo que el analizador no sabe leer (`cd "$TMP" && cat > f <<'EOF'` sigue sin despojarse, porque `parseCommandList` no admite `$`).
+  - Tocar `push-guard.mjs` o `memory-policy.mjs`: los dos arreglos van en los módulos compartidos `shell-expansion.mjs` y `shell-heredoc.mjs`.
 
 ## Riesgos
 
@@ -161,6 +235,10 @@ La autoridad final sigue siendo la protección de rama de GitHub (GOVERNANCE §1
 | Recursión anidada más frecuente (toda palabra con `git`) | Acotada por `MAX_NESTING = 3`. Coste lineal en el número de palabras; las órdenes del equipo son cortas. |
 | El test de punta a punta depende de `node` y del hook real | Igual que `hook_push_main`: repositorio temporal con `GIT_CEILING_DIRECTORIES`, sin red (R3). Con refspec explícito no se consulta `git`. |
 | `--config-env` estricto bloquea un uso real del equipo | El equipo no usa `--config-env`. Alternativa: `-c`, que conserva la relajación de #23. |
+| T5 abre un hueco en R11: una clase inválida deja de bloquear una ruta que sí podría ser la CLI | La clase inválida vale por **cualquier** carácter (sobreaproximación), nunca por ninguno. `expansion_clase_invalida_sobreaproxima`, `politica_clase_invalida_en_cli_bloqueada` y `hook_clase_invalida_en_cli_bloqueada` lo fijan. Además, con un intérprete literal (`node …`), cualquier palabra con expansión ya basta para bloquear (`memory-touch.mjs:57`). |
+| T6 despoja un heredoc cuyo cuerpo sí se ejecuta | Solo se acepta `&&` antes de un consumidor que ya estaba en la lista blanca (`cat` desnudo o `gh … --body-file -`). El prefijo no puede contener `<<` y debe analizarse sin error, y se conservan todas las comprobaciones de `rest` y de la línea anterior. Los 7 casos de CA12 y los tests existentes de «intacto» lo fijan. El prefijo sigue en la orden analizada, así que R5 y R11 lo ven. |
+| T6 cambia también el comportamiento de R11, porque `memory-policy.mjs` usa `stripDataHeredocs` | Tests explícitos en `memory-policy-evasion.test.mjs`: un destino de memoria en el prefijo o en la redirección se sigue negando, y un cuerpo de datos que la menciona se permite, igual que sin prefijo. |
+| La ampliación alarga un plan que ya lleva T1 hecha y T2 en revisión | T5 y T6 van después de T3 y tocan módulos distintos de los de T1 y T2. Cada una tiene su propio límite de 5 ciclos (CLAUDE.md, paso 7). |
 
 ## Preguntas abiertas
 
@@ -170,3 +248,8 @@ La autoridad final sigue siendo la protección de rama de GitHub (GOVERNANCE §1
 2. **Falsos positivos aceptados** (tabla del Contexto): ¿acepta que se nieguen `echo "alias gp=git"`, `gh … --body "alias …git…"`, `cat <<< 'git push origin main'` y `--config-env` con subcomandos fuera de `BUILTIN_SUBCOMMANDS`? Propuesta: sí.
 3. **Lista blanca completa de subcomandos de git** (fuera de alcance): ¿se abre una issue `minor` de seguimiento para valorarla en otro plan, o prefiere incluirla aquí como T2 bis, aceptando que se bloqueen sus alias personales de git (`git st`, `git co`) y extensiones como `git lfs`? Propuesta: issue de seguimiento, no incluirla.
 4. **Protección de rama de `main` en GitHub**: el plan la da por activa como autoridad final (GOVERNANCE §1). El planner no puede comprobarla. ¿Puede confirmarla el usuario?
+
+> **Abierta (ampliación del 2026-12-09):**
+
+5. **Separadores del prefijo en T6.** El plan solo acepta `&&` antes de la cabecera (`cd x && cat > f <<'EOF'`), que es el caso real que vio el reviewer. `ls; cat <<'EOF'` sigue intacto, como fija hoy `heredoc_cabecera_sospechosa_intacta`. ¿Se acepta también `;` (y quizá `||`)? Habría que cambiar ese test existente de forma deliberada. Propuesta: no, solo `&&`, y abrir una issue `minor` si el equipo choca con `;`.
+6. **Issues de los bugs A y B.** ¿Abrió el reviewer una issue para cada bug? Si es así, el orchestrator añade `Closes #N` al commit de T5 o T6. Si no, ¿se abre una antes de empezar, para que el paso 7 de CLAUDE.md tenga dónde comentar si se agotan los ciclos? Propuesta: abrirlas.
