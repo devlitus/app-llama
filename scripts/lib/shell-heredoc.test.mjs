@@ -14,6 +14,28 @@ test("heredoc_comillas_dobles_y_guion", () =>
 test("heredoc_varios_cat", () =>
   assert.equal(stripDataHeredocs("cat > a <<'A'\nx\nA\ncat > b <<'B'\ny\nB"), "cat > a  \ncat > b  "));
 
+test("heredoc_gh_body_file_stdin_se_despoja", () =>
+  assert.equal(
+    stripDataHeredocs("gh issue create --title t --body-file - <<'EOF'\n`x`\nEOF"),
+    "gh issue create --title t --body-file -  ",
+  ));
+
+test("heredoc_sustitucion_de_cat_en_commit_se_despoja", () =>
+  assert.equal(stripDataHeredocs(`git commit -m "$(cat <<'EOF'\n\`x\`\nEOF\n)"`), 'git commit -m ""'));
+
+test("heredoc_sustitucion_con_otro_consumidor_intacta", () => {
+  const commands = [
+    `eval "$(cat <<'EOF'\nx\nEOF\n)"`,
+    `echo "$(cat <<'EOF'\nx\nEOF\n)" | bash`,
+    `git commit -m "$(cat <<'EOF'\nx\nEOF\nrm y\nEOF\n)"`,
+    `git commit -m "$(cat <<'EOF'\nx\nEOF\n)"; rm y`,
+  ];
+  for (const command of commands) assert.equal(stripDataHeredocs(command), command, command);
+});
+
+test("heredoc_gh_con_otra_lectura_intacto", () =>
+  assert.equal(stripDataHeredocs("gh api x --input - <<'EOF'\nx\nEOF"), "gh api x --input - <<'EOF'\nx\nEOF"));
+
 test("heredoc_sin_heredoc_igual", () => assert.equal(stripDataHeredocs("ls -la"), "ls -la"));
 
 test("heredoc_no_datos_intacto", () => {

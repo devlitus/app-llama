@@ -1,4 +1,8 @@
 // Detecta si un comando de shell menciona la memoria (docs/memory) o la CLI que la escribe, aunque esté ofuscado.
+import { INTERPRETER, splitSegments } from "./memory-inline.mjs";
+import { isPathWithExpansion, mayBeCliPath, mayBeInterpreter, runsExpandedCommandWithVariables } from "./shell-expansion.mjs";
+import { withSubstitutedBackticks } from "./shell-substitution.mjs";
+
 const P = "[a-z0-9_.-]";
 
 const DOCS_WORD = new RegExp(`(?<!${P})docs(?=$|[/\\s;&|])`);
@@ -33,15 +37,43 @@ function normalizePath(text) {
 
 // `\` es separador en Windows (variante A) y escape en bash (variante B): basta con que una variante mencione la memoria.
 function variantsOf(command) {
-  const plain = command.toLowerCase().replace(/['"`]/g, "");
+  const plain = command.toLowerCase().replace(/\\\r?\n/g, " ").replace(/['"]/g, "");
   return [plain.replace(/\\/g, "/"), plain.replace(/\\/g, "")].map(normalizePath);
 }
 
-export function touchesMemory(command) {
-  const variants = variantsOf(command);
-  return variants.some((variant) => CLI_MENTION.test(variant) || MENTIONS.some((mention) => matches(mention, variant)));
+// Los paréntesis separan palabras en PowerShell (`node (Resolve-Path scripts/memor?.mjs)`).
+const hasCliPath = (text) => text.split(/[\s()]+/).some(mayBeCliPath);
+
+const afterLiteralInterpreter =(segment) => {
+  const interpreter = INTERPRETER.exec(segment);
+  return interpreter ? segment.slice(interpreter.index + interpreter[0].length) : null;
+};
+
+// Con un intérprete literal basta cualquier expansión en sus argumentos. Sin él, una palabra con expansión que pueda
+// valer `node`/`bash` (en cualquier posición: tras `env -u X`, `command -p`, `f() {`…) seguida de una ruta que pueda
+// valer `memory.mjs` se trata como un intérprete que ejecuta la CLI.
+function segmentPassesExpansionToInterpreter(segment) {
+  const rest = afterLiteralInterpreter(segment);
+  if (rest !== null) return rest.includes("$(") || rest.split(/\s+/).some(isPathWithExpansion) || hasCliPath(rest);
+  const words = segment.trim().split(/\s+/);
+  return (
+    runsExpandedCommandWithVariables(words) ||
+    words.some((word, index) => mayBeInterpreter(word) && hasCliPath(words.slice(index + 1).join(" ")))
+  );
 }
 
+// El nombre de la CLI construido con comodín o variable no contiene el literal `memory.`: se detecta por el patrón.
+const mentionsCliByExpansionIn = (variant) => splitSegments(variant).some(segmentPassesExpansionToInterpreter);
+
+// La comilla invertida solo cuenta como sustitución de comandos en este análisis; en el resto es texto (Markdown).
+const mentionsCliByExpansion = (command) =>
+  variantsOf(withSubstitutedBackticks(command)).some(mentionsCliByExpansionIn);
+const mentionsCliLiterally = (command) => variantsOf(command).some((variant) => CLI_MENTION.test(variant));
+
 export function mentionsCli(command) {
-  return variantsOf(command).some((variant) => CLI_MENTION.test(variant));
+  return mentionsCliLiterally(command) || mentionsCliByExpansion(command);
+}
+
+export function touchesMemory(command) {
+  return mentionsCli(command) || variantsOf(command).some((variant) => MENTIONS.some((mention) => matches(mention, variant)));
 }

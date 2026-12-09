@@ -49,6 +49,8 @@ Las tres issues siguen **abiertas** en GitHub, pero las líneas que citan ya no 
 ## Tareas
 
 ### T1 — CLI por comodín o variable tras un intérprete (developer) · issue #11
+
+> **BLOQUEADA** (2026-12-09) tras 5 ciclos de revisión sin `APPROVED`. Quedan abiertos #234 y #235 (major). Detalle: https://github.com/devlitus/app-llama/issues/11#issuecomment-7563745461. El trabajo de los 5 ciclos se integra con `Refs #11` (no `Closes`); #11 sigue abierta.
 - **Ficheros/módulos:** `scripts/lib/memory-touch.mjs`, `scripts/lib/memory-inline.mjs` (exportar `INTERPRETER`), `scripts/lib/memory-policy-evasion.test.mjs`
 - **Depende de:** —
 - **Cubre:** CA1, CA2, CA3 (parte de la política)

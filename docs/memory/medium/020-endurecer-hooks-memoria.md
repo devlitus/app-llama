@@ -1,0 +1,49 @@
+---
+schema: memoria-plan/2
+plan: 020-endurecer-hooks-memoria
+estado: abierto
+---
+
+# Memoria del plan 020-endurecer-hooks-memoria
+
+## T1
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-09 | 1 | adb268e14cde1172a | rojo | CHANGES_REQUESTED |
+| 2 | 2026-12-09 | 1 | acc5ad309c659f95f | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-09 | 1 | a9c6252e1db24b5e7 | verde | CHANGES_REQUESTED |
+| 4 | 2026-12-09 | 1 | a63efb19e95deb036 | verde | CHANGES_REQUESTED |
+| 5 | 2026-12-09 | 1 | a692cb45c33095310 | verde | CHANGES_REQUESTED |
+
+### Resúmenes
+
+- C1 · developer · T1 plan 020 (#11): M7 en memory-touch detecta CLI por comodin o variable tras un interprete; INTERPRETER exportado
+- C1 · reviewer · T1 plan 020 M7 correcto para los casos del plan, pero quedan dos evasiones textuales de la CLI; gate verde
+- C2 · developer · T1 C2: M7 trata comilla invertida como $( y una orden-expansión como posible intérprete (#226, #227).
+- C2 · reviewer · T1 plan 020 C2 cierra las sondas de 226 y 227 pero quedan evasion por prefijo sintactico y falso positivo con comillas invertidas; gate verde
+- C3 · developer · C3 de T1 (#227, #228): prefijos sintácticos en M7 y comilla invertida solo como sustitución en M7 (fuera de comillas simples y de heredocs de datos)
+- C3 · reviewer · T1 plan 020 C3 cierra 226, 227 y 228 con el hook real, pero el descarte de heredocs y los prefijos con opciones abren evasiones; gate verde
+- C4 · developer · T1 ciclo 4: heredocs por lista blanca (shell-heredoc) y deteccion general de interprete con expansion por patron (shell-expansion)
+- C4 · reviewer · T1 plan 020 C4 cierra 226, 227, 228, 229 y 230 con el hook real y el flujo normal sigue permitido, pero quedan tres evasiones textuales de M7; gate verde
+- C5 · developer · T1 C5: continuación de línea, paréntesis de PowerShell y ruta armada por variables tras intérprete en expansión (#231-#233); EXPANSION_CHAR deja de exportarse.
+- C5 · reviewer · T1 plan 020 C5 cierra las sondas de 231, 232 y 233 y el flujo normal sigue permitido, pero quedan dos evasiones textuales; gate verde
+
+### Decisiones
+
+- **analizador-null-ante-duda** — la lista blanca de heredocs de datos en shell-heredoc (cat desnudo, gh body-file, commit con cat entre comillas) es correcta y no deja pasar consumidores que ejecutan (C3, C4)
+- **limitacion-documentada** — la concatenacion de cadenas en PowerShell dentro de Join-Path es construccion en tiempo de ejecucion, cubierta por la decision 1 (C1, C2, C3, C5)
+- **refactor-equivalente** — Orden en expansión pura (tras asignaciones y prefijos como env/then) con argumentos con variable se trata como intérprete+CLI; paréntesis separan palabras al buscar ruta de CLI. (C1, C5)
+- **tdd-verificado-por-mutacion** — sin rojo previo declarado; los tests nuevos fallan contra HEAD y por mutacion de shell-substitution (C2, C3)
+
+### Errores
+
+- **aserto-debil** — El probe de powershell -Command se deniega por código en línea, no por forma de CLI: se movió a assertAllDenied (#231 #232 #233). (C3, C5 · #228, #231, #232, #233)
+- **evasion-comillas-invertidas** — la sustitucion con comillas invertidas esquiva M7 porque variantsOf las quita antes #226 (C1 · #226)
+- **evasion-continuacion-linea** — la continuacion de linea se sustituye por espacio y no por nada, asi que partir el nombre del interprete o de la CLI llega a la CLI, incluso close como developer #234 (C4, C5 · #231, #234)
+- **evasion-heredoc-ejecutado** — heredoc entrecomillado canalizado a bash, evaluado con eval o leido con source esquiva M7, comprobado con el hook real #229 (C3 · #229)
+- **evasion-interprete-en-variable** — envoltorio con opciones, funcion o parametros posicionales con interprete y ruta en variables esquivan M7 #235 (C1, C2, C3, C4, C5 · #227, #230, #233, #235)
+- **evasion-subexpresion-powershell** — la subexpresion con parentesis de PowerShell tras node esquiva M7, tambien via powershell -Command desde Bash #232 (C4 · #232)
+- **falso-positivo-comillas-invertidas** — convertir toda comilla invertida en sustitucion bloquea commits e issues con Markdown #228 (C2 · #228)
