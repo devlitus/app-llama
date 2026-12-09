@@ -1,7 +1,7 @@
 # 020 — Endurecer los hooks de memoria (issues #11, #12 y #13)
 
 - **Tipo:** bug
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** fix/020-endurecer-hooks-memoria
 - **Fase del roadmap:** transversal (governance, R11); no pertenece a ninguna fase de [docs/MVP.md](../MVP.md), igual que los planes 000–002
 
@@ -52,15 +52,17 @@ Las tres issues siguen **abiertas** en GitHub, pero las líneas que citan ya no 
 
 > **BLOQUEADA** (2026-12-09) tras 5 ciclos de revisión sin `APPROVED`. Quedan abiertos #234 y #235 (major). Detalle: https://github.com/devlitus/app-llama/issues/11#issuecomment-7563745461. El trabajo de los 5 ciclos se integra con `Refs #11` (no `Closes`); #11 sigue abierta.
 >
-> **Ciclo 6** (autorizado por el usuario): resuelve #234 y #235 (`0833364`), pero el reviewer encuentra #236 y #237 (major) y no aprueba. El usuario decide **aceptarlos como límite documentado** en R11 y cerrar #11; #236 y #237 quedan abiertas como seguimiento. Como el último ciclo de T1 no es `APPROVED`, `memory.mjs close` no permite cerrar la memoria del plan: el plan queda `en curso`.
+> **Ciclo 6** (autorizado por el usuario): resuelve #234 y #235 (`0833364`), pero el reviewer encuentra #236 y #237 (major) y no aprueba. El usuario decide **aceptarlos como límite documentado** en R11 y cerrar #11; #236 y #237 quedan abiertas como seguimiento. 
+>
+> **Ciclo 7** (tras fusionar #238, rama `chore/020-endurecer-hooks-memoria`): con #236 y #237 fuera de alcance por decisión del usuario, el reviewer aprueba T1 (`APPROVED`) y cierra la memoria del plan.
 - **Ficheros/módulos:** `scripts/lib/memory-touch.mjs`, `scripts/lib/memory-inline.mjs` (exportar `INTERPRETER`), `scripts/lib/memory-policy-evasion.test.mjs`
 - **Depende de:** —
 - **Cubre:** CA1, CA2, CA3 (parte de la política)
 - **Commit:** `fix(memory): CLI de memoria por comodín o variable` con `Closes #11` en el cuerpo
 - **Subtareas:**
-  - [ ] T1.1 Tests primero (abajo). Confirmar en rojo `politica_11_comodin_en_el_nombre_de_la_cli` y `politica_11_variable_en_el_nombre_de_la_cli`. Si alguno sale en verde antes de tocar el código, anotarlo en la sesión: la hipótesis del hueco era falsa para ese caso.
-  - [ ] T1.2 Exportar `INTERPRETER` desde `memory-inline.mjs` sin cambiar su comportamiento.
-  - [ ] T1.3 Añadir M7 en `memory-touch.mjs` según la decisión 1 del Contexto. Forma parte de la mención de la CLI: `mentionsCli` y `touchesMemory` la incluyen. Funciones pequeñas (`segmentsOf`, `isPathLikeWithExpansion`…), sin duplicar la partición de segmentos de `memory-inline.mjs` si se puede reutilizar.
+  - [x] T1.1 Tests primero (abajo). Confirmar en rojo `politica_11_comodin_en_el_nombre_de_la_cli` y `politica_11_variable_en_el_nombre_de_la_cli`. Si alguno sale en verde antes de tocar el código, anotarlo en la sesión: la hipótesis del hueco era falsa para ese caso.
+  - [x] T1.2 Exportar `INTERPRETER` desde `memory-inline.mjs` sin cambiar su comportamiento.
+  - [x] T1.3 Añadir M7 en `memory-touch.mjs` según la decisión 1 del Contexto. Forma parte de la mención de la CLI: `mentionsCli` y `touchesMemory` la incluyen. Funciones pequeñas (`segmentsOf`, `isPathLikeWithExpansion`…), sin duplicar la partición de segmentos de `memory-inline.mjs` si se puede reutilizar.
 - **Tests unitarios** (en `memory-policy-evasion.test.mjs`, con `withRoot` y las identidades de `memory-policy-fixtures.mjs`; "orchestrator" = identidad sin `agent_type`, `{}`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -158,4 +160,4 @@ Verificación final (T4), 2026-12-09.
 - **T4.2, comodín de la CLI antes de T1:** ya no es reproducible, porque T1 está integrada. Los reviewers de T1 lo confirmaron con el hook real durante los ciclos 1 a 5 (memoria media del plan).
 - **T4.3, flujo del equipo:** funcionó durante el plan: `session` del developer, `flush` y `close` del reviewer, `git add -A` y lecturas de `docs/memory/` del orchestrator. Avisos observados: el hook R11 bloquea órdenes Bash con tuberías o redirecciones que mencionan ficheros `memory-*` (los agentes usaron Edit o evitaron las tuberías), y `"$(cat <<'EOF'` con `docs/…` en el cuerpo se denegaba en `main`; ahora se permite en commits.
 - **T4.4:** añadida a R11 de `docs/GOVERNANCE.md` la limitación de la política textual, con los huecos conocidos abiertos en #11 (#234, #235).
-- **Estado de T1:** bloqueada tras 5 ciclos. El ciclo 6 (autorizado por el usuario) cerró #234 y #235; #236 y #237 se aceptan como límite documentado en R11 y #11 se cierra por decisión del usuario. La memoria del plan no se puede cerrar (último ciclo de T1 sin `APPROVED`), así que el plan queda `en curso`.
+- **Estado de T1:** bloqueada tras 5 ciclos. El ciclo 6 (autorizado por el usuario) cerró #234 y #235; #236 y #237 se aceptan como límite documentado en R11 y #11 se cierra por decisión del usuario. En el ciclo 7, con esa decisión, el reviewer aprobó T1 y cerró la memoria del plan; el plan queda `hecho`.
