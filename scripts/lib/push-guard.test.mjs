@@ -383,3 +383,28 @@ test("push_powershell_comillas_partidas", () => {
   assertDenied(["git push origin feat/x -m '-f'"], FORCE, options);
   assertAllowed(["git push origin feat/x"], options);
 });
+
+const IMPLICIT_PROBES = [
+  String.raw`bash -c "bash -c \"git push\""`,
+  String.raw`bash -c "bash -c \"git pu''sh -u origin HEAD\""`,
+];
+
+test("push_no_analizable_implicito_en_main_bloqueado", () => {
+  for (const probe of IMPLICIT_PROBES) {
+    assert.equal(parseCommandList(stripDataHeredocs(probe)), null, probe);
+    for (const branch of ["main", "master", "", null]) assertDenied([probe], TO_MAIN, { branch });
+  }
+});
+
+test("push_no_analizable_implicito_en_rama_permitido", () => assertAllowed(IMPLICIT_PROBES));
+
+test("push_no_analizable_sin_push_no_consulta_la_rama", () => {
+  const currentBranch = () => {
+    throw new Error("no debe consultarse");
+  };
+  const verdict = checkPush(String.raw`bash -c "git log --grep=\"x\""`, { tool: "Bash", currentBranch });
+  assert.equal(verdict.allow, true);
+});
+
+test("push_no_analizable_en_main_falso_positivo_aceptado", () =>
+  assertDenied([String.raw`bash -c "bash -c \"git push origin feat/x\""`], TO_MAIN, { branch: "main" }));

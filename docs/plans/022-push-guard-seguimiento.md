@@ -122,9 +122,9 @@ Orden de ejecución: T1 → T2 (si se aprueba) → T3 → T4 → T5. Cada tarea 
 - **Cubre:** CA6
 - **Commit:** `fix(hooks): push implícito en main en orden no analizable`, con `Closes #243` en el cuerpo
 - **Subtareas:**
-  - [ ] T2.1 Tests primero. Confirmar en rojo `push_no_analizable_implicito_en_main_bloqueado`.
-  - [ ] T2.2 Decisión 2: `unparsableVerdict` recibe `currentBranch` (desde `checkPush`). Si `legacyPushVerdict` permite la orden y `LEGACY_PUSH` coincide con el texto normalizado, se consulta la rama, y si `isProtectedBranch(currentBranch())`, se devuelve `PROTECTED`. Si no hay push, no se consulta. Función ≤ 40 líneas. Se reutilizan `isProtectedBranch` y `plainWord`, sin duplicar regex.
-  - [ ] T2.3 `push_explicito_no_consulta_la_rama` (orden analizable) no se modifica.
+  - [x] T2.1 Tests primero. Confirmar en rojo `push_no_analizable_implicito_en_main_bloqueado`.
+  - [x] T2.2 Decisión 2: `unparsableVerdict` recibe `currentBranch` (desde `checkPush`). Si `legacyPushVerdict` permite la orden y `LEGACY_PUSH` coincide con el texto normalizado, se consulta la rama, y si `isProtectedBranch(currentBranch())`, se devuelve `PROTECTED`. Si no hay push, no se consulta. Función ≤ 40 líneas. Se reutilizan `isProtectedBranch` y `plainWord`, sin duplicar regex.
+  - [x] T2.3 `push_explicito_no_consulta_la_rama` (orden analizable) no se modifica.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

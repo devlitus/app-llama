@@ -232,11 +232,19 @@ function checkSimpleCommand({ words, redirects }, context) {
 
 const CONFIG_ENV_OPTION = /--config-env/;
 
+// Un push sin destino explícito depende de la rama actual, que la regla anterior no conoce:
+// si la orden menciona un push, solo se consulta la rama cuando la regla anterior lo permite.
+function legacyVerdictWithBranch(command, currentBranch) {
+  const verdict = legacyPushVerdict(command);
+  if (!verdict.allow || plainWord(command).match(LEGACY_PUSH) === null) return verdict;
+  return isProtectedBranch(currentBranch()) ? PROTECTED : ALLOW;
+}
+
 // Si no se puede analizar la orden, un git con configuración oculta (alias por entorno) podría esconder un push.
-function unparsableVerdict(command, envConfigured) {
+function unparsableVerdict(command, { envConfigured, currentBranch }) {
   const hiddenConfig = envConfigured || CONFIG_ENV_OPTION.test(command);
   if (hiddenConfig && mentionsGitText(command)) return OPAQUE;
-  return legacyPushVerdict(command);
+  return legacyVerdictWithBranch(command, currentBranch);
 }
 
 /**
@@ -249,7 +257,7 @@ export function checkPush(command, { tool, currentBranch, depth = 0, hidden = fa
   if (definesAliasNearGit(code)) return OPAQUE;
   const commands = parseCommandList(code);
   const configuredByEnv = envConfigured || ENV_CONFIG.test(command);
-  if (commands === null) return unparsableVerdict(command, configuredByEnv);
+  if (commands === null) return unparsableVerdict(command, { envConfigured: configuredByEnv, currentBranch });
   const context = { currentBranch, envConfigured: configuredByEnv, depth, hidden };
   for (const command of commands) {
     const verdict = checkSimpleCommand(command, context);

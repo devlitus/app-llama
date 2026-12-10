@@ -29,3 +29,27 @@ estado: abierto
 ### Errores
 
 - **limitacion-documentada** — preexistente: orden no analizable con un slug que contiene la palabra del subcomando y la rama protegida se niega; minor sin issue (C1 · #243)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-10 | 1 | a3c0b187dd4604a20 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 plan 022: orden no analizable con push se juzga también por la rama actual (PROTECTED en main/master/vacía/null).
+- C1 · reviewer · T2 plan 022 aprobada; unparsableVerdict consulta la rama solo si la regla anterior permite y ve un envio; CA6 cubierto y verificado por mutacion.
+
+### Decisiones
+
+- **analizador-null-ante-duda** — la rama solo se consulta si la regla anterior permite y LEGACY_PUSH coincide sobre el texto normalizado. (C1)
+- **aserto-por-identidad** — las sondas implícitas verifican parseCommandList(...)===null para asegurar que pasan por unparsableVerdict. (C1)
+- **deuda-aceptada-usuario** — en la rama protegida se niega toda orden no analizable que cite un envio, incluido el slug del guard (clase de #250), coste aceptado en la decision 2. (C1)
+- **tdd-verificado-por-mutacion** — los tests nuevos fallan con el codigo previo y al quitar la guarda el test de no consultar la rama lo detecta. (C1)
+
+### Errores
+
+- **condicion-sin-test** — solo menores: recalculo duplicado de la regex y falso positivo del slug del guard en rama protegida sin test. (C1)
