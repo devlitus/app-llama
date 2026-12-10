@@ -135,6 +135,27 @@ test("hook_push_main", () =>
     assert.match(result.stderr, /main\/master/);
   }));
 
+test("hook_push_config_env_opaco", () =>
+  withRoot((root) => {
+    const result = runHook(GUARD_SHELL, root, bashPayload("X=push git --config-env=alias.p=X p origin main"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /no se puede analizar/);
+    assert.match(result.stderr, /R5/);
+  }));
+
+test("hook_push_alias_con_prefijo", () =>
+  withRoot((root) => {
+    const result = runHook(GUARD_SHELL, root, bashPayload("builtin alias gp='git push'\ngp origin main"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R5/);
+  }));
+
+test("hook_push_flujo_normal_rama_feature", () =>
+  withRoot((root) => {
+    const result = runHook(GUARD_SHELL, root, bashPayload("git push -u origin fix/021-endurecer-push-guard"));
+    assert.equal(result.status, 0, result.stderr);
+  }));
+
 test("hook_push_forzado", () =>
   withRoot((root) => {
     const result = runHook(GUARD_SHELL, root, bashPayload("git push -uf origin feat/x"));

@@ -152,7 +152,7 @@ Por decisión explícita del usuario, dos falsos positivos de los hooks que dete
 - **Cubre:** CA7
 - **Commit:** `test(hooks): alias y --config-env en el hook de push`
 - **Subtareas:**
-  - [ ] T3.1 Añadir los tests con `withRoot`, `runHook(GUARD_SHELL, …)` y `bashPayload`, como `hook_push_main`. Sin red y sin push real: el hook solo analiza el payload, y con un refspec explícito no consulta la rama.
+  - [x] T3.1 Añadir los tests con `withRoot`, `runHook(GUARD_SHELL, …)` y `bashPayload`, como `hook_push_main`. Sin red y sin push real: el hook solo analiza el payload, y con un refspec explícito no consulta la rama.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

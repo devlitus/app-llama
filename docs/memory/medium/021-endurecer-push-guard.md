@@ -69,3 +69,25 @@ estado: abierto
 - **contexto-anidado-perdido** — GIT_CONFIG asignado en la orden no se propaga a checkNestedWord; una shell anidada con alias sin push se permite #241 (C1 · #241)
 - **profundidad-maxima-permisiva** — cinco niveles de bash -c o una palabra final con comentario al agotar MAX_NESTING se permiten en el hook real #242 (C1, C2 · #242)
 - **reserva-sin-test** — la rama de MAX_NESTING se declaro inalcanzable sin probarla; si se alcanza y carece de test #242 (C2 · #242)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-10 | 1 | aeba8c5820ec7ecd1 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 añade 3 tests e2e del hook de push (config-env opaco, alias con prefijo, flujo normal); verdes directamente.
+- C1 · reviewer · T3 añade 3 tests e2e de guard-shell (config-env opaco, alias con prefijo, push a rama feature); cubren CA7 y el gate está en verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — solo se toca hooks-regression.test.mjs, sin código de producción (C1)
+- **tdd-verificado-por-mutacion** — los dos tests de denegación fallan con el push-guard previo a T1 (3208499) y pasan con HEAD (C1)
+
+### Errores
+
+- (ninguno)
