@@ -149,6 +149,14 @@ test("hook_push_main", () =>
     assert.match(result.stderr, /main\/master/);
   }));
 
+test("hook_push_comillas_partidas_bloqueado", () =>
+  withRoot((root) => {
+    const result = runHook(GUARD_SHELL, root, bashPayload(String.raw`bash -c "bash -c \"git pu''sh origin main\""`));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R5/);
+    assert.match(result.stderr, /main\/master/);
+  }));
+
 test("hook_push_config_env_opaco", () =>
   withRoot((root) => {
     const result = runHook(GUARD_SHELL, root, bashPayload("X=push git --config-env=alias.p=X p origin main"));

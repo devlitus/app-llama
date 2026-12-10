@@ -33,14 +33,14 @@ function stripSubstitutedCatHeredoc(lines) {
   return tail === null ? null : `${head[1]}""${tail[1]}`;
 }
 
-// Separa las órdenes encadenadas con `&&` (`cd x && ls`) de la última, que es la que lee el heredoc.
+// Devuelve la última orden de una cadena con `&&` (`cd x && ls` → ` ls`), que es la que lee el heredoc.
 // Devuelve null si el prefijo no se puede analizar (el `&&` iría dentro de unas comillas) o contiene otro heredoc.
-function splitChainedPrefix(before) {
+function lastChainedCommand(before) {
   const cut = before.lastIndexOf("&&");
-  if (cut === -1) return { prefix: "", consumer: before };
+  if (cut === -1) return before;
   const prefix = before.slice(0, cut);
   if (prefix.includes("<<") || parseCommandList(prefix) === null) return null;
-  return { prefix, consumer: before.slice(cut + 2) };
+  return before.slice(cut + 2);
 }
 
 // Devuelve la línea sin la cabecera, o null si no se puede garantizar que sea de datos.
@@ -51,10 +51,10 @@ function headerLineWithoutOperator(line, kept, header) {
   if (rest.includes("<<") || rest.includes("|")) return null;
   // Cada mitad debe cerrar sus propias comillas: si no, la cabecera estaría dentro de un texto entrecomillado.
   if (parseCommandList(before) === null || parseCommandList(rest) === null) return null;
-  const chained = splitChainedPrefix(before);
-  if (chained === null) return null;
+  const consumer = lastChainedCommand(before);
+  if (consumer === null) return null;
   const stripped = `${before} ${rest}`;
-  if (!isDataConsumer(`${chained.consumer} ${rest}`) || OPEN_ENDING.test(stripped)) return null;
+  if (!isDataConsumer(`${consumer} ${rest}`) || OPEN_ENDING.test(stripped)) return null;
   if (kept.length > 0 && OPEN_ENDING.test(kept[kept.length - 1])) return null;
   if (parseCommandList([...kept, stripped].join("\n")) === null) return null;
   return stripped;

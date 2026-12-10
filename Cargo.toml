@@ -1,6 +1,7 @@
 [workspace]
 members = ["crates/core", "src-tauri"]
 resolver = "3"
+exclude = [".claude/skills/archify/modules/code-analysis/extract/rust"]
 
 [workspace.package]
 version = "0.1.0"

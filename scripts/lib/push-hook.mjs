@@ -8,9 +8,10 @@ const UNRESOLVED = /[$`]/;
 const deny = (reason) => ({ allow: false, reason });
 
 // Reserva de último recurso, solo si falta el módulo del analizador: mira toda la orden, sin analizarla.
-// Duplica a propósito `legacyPushVerdict` de push-guard.mjs: no puede importarlo, que es justo lo que falla.
+// Duplica a propósito `legacyPushVerdict` de push-guard.mjs, con la misma normalización de comillas y barras
+// invertidas: no puede importarlo, que es justo lo que falla.
 function fallbackPushVerdict(command) {
-  const plain = command.replaceAll("\\", "");
+  const plain = command.replaceAll(/["'\\]/g, "");
   const pushes = plain.match(PUSH);
   if (pushes === null) return { allow: true };
   if (FORCE.test(plain)) return deny("prohibido el push forzado. R5.");

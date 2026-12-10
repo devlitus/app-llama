@@ -46,8 +46,12 @@ const LEGACY_FORCE = /(--force\b|--force-with-lease\b|\s-f\b|\s\+\S)/;
 const LEGACY_PROTECTED = /\b(main|master)\b/i;
 const LEGACY_UNRESOLVED = /[$`]/;
 
+// Comillas y barras invertidas dentro de una palabra pueden partir un nombre (`p"u"sh` en un alias de `-c`).
+const plainWord = (word) => word.replaceAll(/["'\\]/g, "");
+
+// Normaliza igual que el resto del analizador: quitar comillas no añade separadores, solo une trozos de una palabra.
 export function legacyPushVerdict(command) {
-  const plain = command.replaceAll("\\", "");
+  const plain = plainWord(command);
   const pushes = plain.match(LEGACY_PUSH);
   if (pushes === null) return ALLOW;
   if (LEGACY_FORCE.test(plain)) return FORCED;
@@ -141,8 +145,6 @@ function checkPushArguments(args, currentBranch) {
   return ALLOW;
 }
 
-// Comillas y barras invertidas dentro de una palabra pueden partir un nombre (`p"u"sh` en un alias de `-c`).
-const plainWord = (word) => word.replaceAll(/["'\\]/g, "");
 const mentionsPush = (words) => words.some((word) => /push/i.test(plainWord(word)));
 const mentionsGit = (words) => words.some((word) => /\bgit\b/i.test(word));
 
@@ -230,11 +232,19 @@ function checkSimpleCommand({ words, redirects }, context) {
 
 const CONFIG_ENV_OPTION = /--config-env/;
 
+// Un push sin destino explícito depende de la rama actual, que la regla anterior no conoce:
+// si la orden menciona un push, solo se consulta la rama cuando la regla anterior lo permite.
+function legacyVerdictWithBranch(command, currentBranch) {
+  const verdict = legacyPushVerdict(command);
+  if (!verdict.allow || plainWord(command).match(LEGACY_PUSH) === null) return verdict;
+  return isProtectedBranch(currentBranch()) ? PROTECTED : ALLOW;
+}
+
 // Si no se puede analizar la orden, un git con configuración oculta (alias por entorno) podría esconder un push.
-function unparsableVerdict(command, envConfigured) {
+function unparsableVerdict(command, { envConfigured, currentBranch }) {
   const hiddenConfig = envConfigured || CONFIG_ENV_OPTION.test(command);
   if (hiddenConfig && mentionsGitText(command)) return OPAQUE;
-  return legacyPushVerdict(command);
+  return legacyVerdictWithBranch(command, currentBranch);
 }
 
 /**
@@ -247,7 +257,7 @@ export function checkPush(command, { tool, currentBranch, depth = 0, hidden = fa
   if (definesAliasNearGit(code)) return OPAQUE;
   const commands = parseCommandList(code);
   const configuredByEnv = envConfigured || ENV_CONFIG.test(command);
-  if (commands === null) return unparsableVerdict(command, configuredByEnv);
+  if (commands === null) return unparsableVerdict(command, { envConfigured: configuredByEnv, currentBranch });
   const context = { currentBranch, envConfigured: configuredByEnv, depth, hidden };
   for (const command of commands) {
     const verdict = checkSimpleCommand(command, context);
