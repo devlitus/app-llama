@@ -75,6 +75,20 @@ test("hook_r11_sesion_permitida", () =>
     assert.equal(result.status, 0, result.stderr);
   }));
 
+test("hook_titulo_con_corchetes_permitido", () =>
+  withRoot((root) => {
+    const result = runHook(PROTECT_FILES, root, bashPayload('gh issue create --title "[push-guard] x" --body-file -'));
+    assert.equal(result.status, 0, result.stderr);
+  }));
+
+test("hook_clase_invalida_en_cli_bloqueada", () =>
+  withRoot((root) => {
+    const result = runHook(PROTECT_FILES, root, bashPayload("node scripts/memor[z-a].mjs flush"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R11/);
+    assert.doesNotMatch(result.stderr, /no se pudo analizar/);
+  }));
+
 test("hook_excepcion_bloquea", () =>
   withRoot((root) => {
     const result = runHook(PROTECT_FILES, root, bashPayload("constructor docs/memory"));
@@ -133,6 +147,35 @@ test("hook_push_main", () =>
     const result = runHook(GUARD_SHELL, root, bashPayload("git push origin HEAD:main"));
     assert.equal(result.status, 2);
     assert.match(result.stderr, /main\/master/);
+  }));
+
+test("hook_push_config_env_opaco", () =>
+  withRoot((root) => {
+    const result = runHook(GUARD_SHELL, root, bashPayload("X=push git --config-env=alias.p=X p origin main"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /no se puede analizar/);
+    assert.match(result.stderr, /R5/);
+  }));
+
+test("hook_push_alias_con_prefijo", () =>
+  withRoot((root) => {
+    const result = runHook(GUARD_SHELL, root, bashPayload("builtin alias gp='git push'\ngp origin main"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R5/);
+  }));
+
+test("hook_push_flujo_normal_rama_feature", () =>
+  withRoot((root) => {
+    const result = runHook(GUARD_SHELL, root, bashPayload("git push -u origin fix/021-endurecer-push-guard"));
+    assert.equal(result.status, 0, result.stderr);
+  }));
+
+test("hook_push_heredoc_tras_cd_permitido", () =>
+  withRoot((root) => {
+    const command =
+      "cd /tmp && cat > /tmp/b.md <<'EOF'\nusa `git push origin main`\nEOF\ngh pr create --title x --body-file /tmp/b.md";
+    const result = runHook(GUARD_SHELL, root, bashPayload(command));
+    assert.equal(result.status, 0, result.stderr);
   }));
 
 test("hook_push_forzado", () =>

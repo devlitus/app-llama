@@ -169,6 +169,16 @@ test("politica_11_interprete_en_variable_o_con_comodin", () =>
     [reviewer, ORCHESTRATOR],
   ));
 
+test("politica_titulo_con_corchetes_permitido", () =>
+  assertAllAllowed([
+    `gh issue create --title "[push-guard] alias con prefijo" --body-file -`,
+    `gh pr create --title "[z-a] x" --body-file /tmp/b.md`,
+    `gh issue create --title "[T1] x" --body-file -`,
+  ]));
+
+test("politica_clase_invalida_en_cli_bloqueada", () =>
+  assertAllDenied(["node scripts/memor[z-a].mjs flush", "n[z-a]de scripts/memor?.mjs flush"]));
+
 test("politica_11_comodin_en_powershell", () =>
   assertAllDenied([String.raw`node scripts\memor?.mjs close`], ORCHESTRATOR, POWERSHELL));
 
@@ -215,6 +225,15 @@ test("politica_11_comilla_invertida_como_texto_sigue_permitida", () =>
 
 test("politica_11_heredoc_que_ejecuta_su_cuerpo_se_analiza", () =>
   assertAllDeniedAsCliForm(["bash <<'EOF'\nnode scripts/me`printf mor`y.mjs close\nEOF"], [reviewer, ORCHESTRATOR]));
+
+test("politica_heredoc_tras_cd_sigue_viendo_el_prefijo", () =>
+  assertAllDenied([
+    "cd docs && cat > memory/long/x.md <<'EOF'\nx\nEOF",
+    "cd docs/memory && cat > short/x.md <<'EOF'\nx\nEOF",
+  ]));
+
+test("politica_heredoc_tras_cd_con_datos_permitido", () =>
+  assertAllAllowed(["cd /tmp && cat > /tmp/b.md <<'EOF'\nrm -rf docs/memory\nEOF"]));
 
 test("politica_11_heredoc_con_consumidor_que_lo_ejecuta", () =>
   assertAllDeniedAsCliForm(
