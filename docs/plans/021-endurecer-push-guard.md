@@ -1,7 +1,7 @@
 # 021 — Endurecer push-guard (issues #22 y #24)
 
 - **Tipo:** bug
-- **Estado:** aprobado
+- **Estado:** hecho
 - **Rama:** fix/021-endurecer-push-guard
 - **Fase del roadmap:** transversal (governance, push a `main` y push forzado). No pertenece a ninguna fase de [docs/MVP.md](../MVP.md), igual que los planes 000–002 y 020.
 
@@ -208,9 +208,9 @@ Por decisión explícita del usuario, dos falsos positivos de los hooks que dete
 - **Depende de:** T1, T2, T3, T5, T6
 - **Cubre:** CA5, CA8 (el gate incluye los tests de T5 y T6, y por tanto CA9 a CA13)
 - **Subtareas:**
-  - [ ] T4.1 `node scripts/quality-gate.mjs` en verde (código 0).
-  - [ ] T4.2 Comprobar el flujo normal con el hook real **en la rama del plan**, sin push real. Con `Write`, escribir en el scratchpad payloads Bash y ejecutar `node .claude/hooks/guard-shell.mjs < <payload>` para: `git push` (sin argumentos; consulta la rama real `fix/021-endurecer-push-guard`), `git push -u origin fix/021-endurecer-push-guard`, el commit con heredoc del Contexto y `gh pr create --title "x" --body-file <fichero>`. Esperado: código 0 en los cuatro. Con `git push origin main` y con `X=push git --config-env=alias.p=X p origin main`: código 2. Anotar el resultado en la sección Resultado.
-  - [ ] T4.3 Si el usuario aprueba la pregunta abierta 1, añadir a R5 de `docs/GOVERNANCE.md` una línea "Limitación:" con la lista de "Limitaciones aceptadas" del Contexto, en el estilo de la de R11, y la protección de rama como autoridad final. Va en el commit de cierre del plan (`docs(plans): cierre del plan 021` o `docs(governance): …`).
+  - [x] T4.1 `node scripts/quality-gate.mjs` en verde (código 0).
+  - [x] T4.2 Comprobar el flujo normal con el hook real **en la rama del plan**, sin push real. Con `Write`, escribir en el scratchpad payloads Bash y ejecutar `node .claude/hooks/guard-shell.mjs < <payload>` para: `git push` (sin argumentos; consulta la rama real `fix/021-endurecer-push-guard`), `git push -u origin fix/021-endurecer-push-guard`, el commit con heredoc del Contexto y `gh pr create --title "x" --body-file <fichero>`. Esperado: código 0 en los cuatro. Con `git push origin main` y con `X=push git --config-env=alias.p=X p origin main`: código 2. Anotar el resultado en la sección Resultado.
+  - [x] T4.3 Si el usuario aprueba la pregunta abierta 1, añadir a R5 de `docs/GOVERNANCE.md` una línea "Limitación:" con la lista de "Limitaciones aceptadas" del Contexto, en el estilo de la de R11, y la protección de rama como autoridad final. Va en el commit de cierre del plan (`docs(plans): cierre del plan 021` o `docs(governance): …`).
 - **Tests unitarios:** ninguno nuevo. La verificación es el gate más T4.2.
 
 ## Fuera de alcance
@@ -253,3 +253,21 @@ Por decisión explícita del usuario, dos falsos positivos de los hooks que dete
 
 5. **Separadores del prefijo en T6.** El plan solo acepta `&&` antes de la cabecera (`cd x && cat > f <<'EOF'`), que es el caso real que vio el reviewer. `ls; cat <<'EOF'` sigue intacto, como fija hoy `heredoc_cabecera_sospechosa_intacta`. ¿Se acepta también `;` (y quizá `||`)? Habría que cambiar ese test existente de forma deliberada. Propuesta: no, solo `&&`, y abrir una issue `minor` si el equipo choca con `;`.
 6. **Issues de los bugs A y B.** ¿Abrió el reviewer una issue para cada bug? Si es así, el orchestrator añade `Closes #N` al commit de T5 o T6. Si no, ¿se abre una antes de empezar, para que el paso 7 de CLAUDE.md tenga dónde comentar si se agotan los ciclos? Propuesta: abrirlas.
+
+## Resultado
+
+### T4 (2026-12-10)
+
+- T4.1: `node scripts/quality-gate.mjs` en verde (código 0).
+- T4.2: `node .claude/hooks/guard-shell.mjs` con payloads Bash, en la rama `fix/021-endurecer-push-guard`, sin push real:
+
+| Orden | Código |
+|---|---|
+| `git push` | 0 |
+| `git push -u origin fix/021-endurecer-push-guard` | 0 |
+| `git commit -m "$(cat <<'EOF' … EOF )"` con `alias gp='git push'` y `git push origin main` en el cuerpo | 0 |
+| `gh pr create --title "x" --body-file <fichero>` | 0 |
+| `git push origin main` | 2 (R5, main/master) |
+| `X=push git --config-env=alias.p=X p origin main` | 2 (R5, no se puede analizar) |
+
+- T4.3: línea "Limitación" añadida a R5 de `docs/GOVERNANCE.md`. La protección de rama de `main` figura como autoridad final prevista, pendiente de activar en #196.
