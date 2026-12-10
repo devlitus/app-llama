@@ -17,6 +17,12 @@ test("hook_push_excepcion_bloquea", async () => {
   assert.match(verdict.reason, /fallo interno/);
 });
 
+test("hook_push_reserva_comillas_partidas", async () => {
+  const options = { tool: "Bash", loadGuard: withoutModule, currentBranch };
+  assert.equal((await pushVerdict(String.raw`bash -c "bash -c \"git pu''sh origin main\""`, options)).allow, false);
+  assert.equal((await pushVerdict(String.raw`bash -c "bash -c \"git pu''sh origin feat/x\""`, options)).allow, true);
+});
+
 test("hook_push_reserva_sin_modulo", async () => {
   const options = { tool: "Bash", loadGuard: withoutModule, currentBranch };
   assert.equal((await pushVerdict("git push origin main", options)).allow, false);

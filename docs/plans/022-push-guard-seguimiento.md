@@ -100,10 +100,10 @@ Orden de ejecución: T1 → T2 (si se aprueba) → T3 → T4 → T5. Cada tarea 
 - **Cubre:** CA1, CA2, CA3, CA4, CA5
 - **Commit:** `fix(hooks): comillas partidas en la regla anterior de R5`, con `Closes #243` en el cuerpo. Si T2 se aprueba, `Closes #243` pasa al commit de T2 y este lleva `Refs #243`.
 - **Subtareas:**
-  - [ ] T1.1 Tests primero (abajo). Confirmar en rojo `push_no_analizable_con_comillas_partidas`, `push_comillas_partidas_en_palabra_anidada`, `hook_push_reserva_comillas_partidas` y `hook_push_comillas_partidas_bloqueado`. Para cada sonda de `push_no_analizable_con_comillas_partidas`, confirmar además que **pasa por `unparsableVerdict`**: `parseCommandList(stripDataHeredocs(sonda)) === null`. Así se evita el error `aserto-debil` del plan 021, en el que la sonda llegaba por otra rama. Si alguna sonda no da `null`, anotarlo en la sesión y avisar en el informe: la hipótesis del Contexto sería falsa para ese caso.
-  - [ ] T1.2 Decisión 1: mover `plainWord` antes de `legacyPushVerdict` y usarla para la normalización (`const plain = plainWord(command)`). Actualizar el comentario de la función (la normalización es la misma que la del resto del analizador).
-  - [ ] T1.3 `fallbackPushVerdict` (`push-hook.mjs`): la misma normalización (`/["'\\]/g`), duplicada a propósito. Actualizar el comentario, que hoy dice que duplica a `legacyPushVerdict`, para que siga siendo cierto.
-  - [ ] T1.4 No modificar ningún test existente (regresión del flujo normal).
+  - [x] T1.1 Tests primero (abajo). Confirmar en rojo `push_no_analizable_con_comillas_partidas`, `push_comillas_partidas_en_palabra_anidada`, `hook_push_reserva_comillas_partidas` y `hook_push_comillas_partidas_bloqueado`. Para cada sonda de `push_no_analizable_con_comillas_partidas`, confirmar además que **pasa por `unparsableVerdict`**: `parseCommandList(stripDataHeredocs(sonda)) === null`. Así se evita el error `aserto-debil` del plan 021, en el que la sonda llegaba por otra rama. Si alguna sonda no da `null`, anotarlo en la sesión y avisar en el informe: la hipótesis del Contexto sería falsa para ese caso.
+  - [x] T1.2 Decisión 1: mover `plainWord` antes de `legacyPushVerdict` y usarla para la normalización (`const plain = plainWord(command)`). Actualizar el comentario de la función (la normalización es la misma que la del resto del analizador).
+  - [x] T1.3 `fallbackPushVerdict` (`push-hook.mjs`): la misma normalización (`/["'\\]/g`), duplicada a propósito. Actualizar el comentario, que hoy dice que duplica a `legacyPushVerdict`, para que siga siendo cierto.
+  - [x] T1.4 No modificar ningún test existente (regresión del flujo normal).
 - **Tests unitarios** (`\` y `"` dentro de las sondas son caracteres literales de la orden; en JS conviene escribirlas con `String.raw` o con comillas simples para no escapar dos veces):
   | Test | Fichero | Entrada | Resultado esperado |
   |---|---|---|---|

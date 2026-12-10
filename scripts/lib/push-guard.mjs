@@ -46,8 +46,12 @@ const LEGACY_FORCE = /(--force\b|--force-with-lease\b|\s-f\b|\s\+\S)/;
 const LEGACY_PROTECTED = /\b(main|master)\b/i;
 const LEGACY_UNRESOLVED = /[$`]/;
 
+// Comillas y barras invertidas dentro de una palabra pueden partir un nombre (`p"u"sh` en un alias de `-c`).
+const plainWord = (word) => word.replaceAll(/["'\\]/g, "");
+
+// Normaliza igual que el resto del analizador: quitar comillas no añade separadores, solo une trozos de una palabra.
 export function legacyPushVerdict(command) {
-  const plain = command.replaceAll("\\", "");
+  const plain = plainWord(command);
   const pushes = plain.match(LEGACY_PUSH);
   if (pushes === null) return ALLOW;
   if (LEGACY_FORCE.test(plain)) return FORCED;
@@ -141,8 +145,6 @@ function checkPushArguments(args, currentBranch) {
   return ALLOW;
 }
 
-// Comillas y barras invertidas dentro de una palabra pueden partir un nombre (`p"u"sh` en un alias de `-c`).
-const plainWord = (word) => word.replaceAll(/["'\\]/g, "");
 const mentionsPush = (words) => words.some((word) => /push/i.test(plainWord(word)));
 const mentionsGit = (words) => words.some((word) => /\bgit\b/i.test(word));
 

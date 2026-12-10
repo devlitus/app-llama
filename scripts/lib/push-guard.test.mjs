@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkPush } from "./push-guard.mjs";
+import { parseCommandList } from "./shell-words.mjs";
+import { stripDataHeredocs } from "./shell-heredoc.mjs";
 
 const FEATURE = "fix/002-falsos-positivos-hooks";
 const TO_MAIN = /main\/master/;
@@ -345,3 +347,39 @@ test("push_anidado_menciona_git_sin_push_permitido", () =>
   ]));
 
 test("push_anidado_con_barra_invertida", () => assertDenied(["sh -c 'g\\it push origin main'"], TO_MAIN));
+
+const SPLIT_QUOTES_PROBES = [
+  String.raw`bash -c "bash -c \"git pu''sh origin main\""`,
+  String.raw`bash -c "bash -c \"git -c alias.p=pu''sh p origin main\""`,
+  String.raw`bash -c "bash -c \"git push origin ma''in\""`,
+];
+
+test("push_no_analizable_con_comillas_partidas", () => {
+  for (const probe of SPLIT_QUOTES_PROBES) {
+    assert.equal(parseCommandList(stripDataHeredocs(probe)), null, probe);
+  }
+  assertDenied(SPLIT_QUOTES_PROBES, TO_MAIN);
+});
+
+test("push_no_analizable_forzado_con_comillas_partidas", () =>
+  assertDenied(
+    [String.raw`bash -c "bash -c \"git push --for''ce origin feat/x\""`, String.raw`bash -c "bash -c \"git pu''sh -f origin feat/x\""`],
+    FORCE,
+  ));
+
+test("push_comillas_partidas_en_palabra_anidada", () => assertDenied([`env -S'git pu""sh origin main'`], TO_MAIN));
+
+test("push_no_analizable_legitimo_permitido", () =>
+  assertAllowed([
+    String.raw`bash -c "git log --grep=\"fix\" main"`,
+    String.raw`gh issue create --title x --body "usa \"git status\" en main"`,
+    "git diff $BASE..HEAD",
+    String.raw`bash -c "bash -c \"git pu''sh origin feat/x\""`,
+  ]));
+
+test("push_powershell_comillas_partidas", () => {
+  const options = { tool: "PowerShell" };
+  assertDenied(["git pu''sh origin main"], TO_MAIN, options);
+  assertDenied(["git push origin feat/x -m '-f'"], FORCE, options);
+  assertAllowed(["git push origin feat/x"], options);
+});
