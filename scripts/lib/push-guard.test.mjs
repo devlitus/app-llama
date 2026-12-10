@@ -121,7 +121,7 @@ test("push_heredoc_tras_cd_permitido", () =>
 
 test("push_heredoc_tras_cd_a_interprete_negado", () => {
   assertDenied(["cd x && bash <<'EOF'\ngit push origin main\nEOF"], TO_MAIN);
-  assertDenied(["cd x && cat <<'EOF' | sh\ngit push origin main\nEOF"], /./);
+  assertDenied(["cd x && cat <<'EOF' | sh\ngit push origin main\nEOF"], TO_MAIN);
 });
 
 test("push_powershell_regla_anterior", () => {

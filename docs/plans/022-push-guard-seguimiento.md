@@ -139,8 +139,8 @@ Orden de ejecución: T1 → T2 (si se aprueba) → T3 → T4 → T5. Cada tarea 
 - **Cubre:** CA7
 - **Commit:** `refactor(hooks): campo sin uso y aserto débil en heredoc tras cd`, con `Closes #246` en el cuerpo
 - **Subtareas:**
-  - [ ] T3.1 En `push_heredoc_tras_cd_a_interprete_negado`, sustituir `/./` por `TO_MAIN`. Comprobar que el test sigue en verde, y comprobar por mutación que falla si el motivo esperado fuera `FORCE` (no se deja así: solo se verifica que el aserto discrimina).
-  - [ ] T3.2 Decisión 3: `splitChainedPrefix` → función que devuelve solo el consumidor (`string | null`), con un nombre acorde. Actualizar su comentario y el de cabecera del módulo si dejan de describirla, y su único llamador. Sin cambios de comportamiento.
+  - [x] T3.1 En `push_heredoc_tras_cd_a_interprete_negado`, sustituir `/./` por `TO_MAIN`. Comprobar que el test sigue en verde, y comprobar por mutación que falla si el motivo esperado fuera `FORCE` (no se deja así: solo se verifica que el aserto discrimina).
+  - [x] T3.2 Decisión 3: `splitChainedPrefix` → función que devuelve solo el consumidor (`string | null`), con un nombre acorde. Actualizar su comentario y el de cabecera del módulo si dejan de describirla, y su único llamador. Sin cambios de comportamiento.
 - **Tests unitarios:** refactor equivalente; ningún test nuevo.
   | Test | Entrada | Resultado esperado |
   |---|---|---|

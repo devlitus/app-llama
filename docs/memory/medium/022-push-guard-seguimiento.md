@@ -53,3 +53,26 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — solo menores: recalculo duplicado de la regex y falso positivo del slug del guard en rama protegida sin test. (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-10 | 1 | a287431285fc52884 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 (#246) aserto TO_MAIN en push_heredoc_tras_cd_a_interprete_negado y splitChainedPrefix pasa a lastChainedCommand (string|null). Ficheros: scripts/lib/push-guard.test.mjs, scripts/lib/shell-heredoc.mjs
+- C1 · reviewer · T3 aprobada; aserto TO_MAIN en heredoc tras cd a interprete y lastChainedCommand devuelve solo el consumidor
+
+### Decisiones
+
+- **aserto-por-identidad** — verificado con sonda aparte que las 2 sondas dan motivo main/master y no forzado, el aserto discrimina (C1)
+- **refactor-equivalente** — lastChainedCommand conserva las tres salidas (sin &&, prefijo invalido null, consumidor tras el ultimo &&); el unico llamador solo leia consumer (C1)
+- **tdd-verificado-por-mutacion** — con FORCE esperado el test falla (48 pass, 1 fail); con TO_MAIN pasa (C1)
+
+### Errores
+
+- (ninguno)
