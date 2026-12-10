@@ -76,3 +76,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-10 | 1 | a08dfbff9cc8486c8 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 del plan 022: completada la línea Limitación de R5 con HOME/XDG_CONFIG_HOME y upstream (#247)
+- C1 · reviewer · T4 aprobada: el paréntesis de la Limitación de R5 añade HOME/XDG_CONFIG_HOME y el upstream ya configurado, literal a la decisión 4; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — el diff con seguimiento solo toca docs/GOVERNANCE.md; skills y skills-lock.json quedan para T5 (C1)
+- **limitacion-documentada** — T4.2 no aplica porque T2 se hizo con OK del usuario (decisión 2 y pregunta abierta 1); el resto de la línea de R5 queda intacto (C1)
+
+### Errores
+
+- **memoria-ficheros-inexactos** — la memoria corta del developer lista como cambiados los ficheros de T5 (.claude/skills/, skills-lock.json), que no son de T4 (minor) (C1)

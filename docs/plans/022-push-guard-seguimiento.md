@@ -154,8 +154,8 @@ Orden de ejecución: T1 → T2 (si se aprueba) → T3 → T4 → T5. Cada tarea 
 - **Cubre:** CA8
 - **Commit:** `docs(governance): completa la limitación de R5`, con `Closes #247` en el cuerpo
 - **Subtareas:**
-  - [ ] T4.1 Decisión 4: en la línea "Limitación" de R5, el paréntesis pasa a `(`git config alias.p push`, `-c include.path=…`, `GIT_CONFIG_GLOBAL`, `HOME`/`XDG_CONFIG_HOME`, `remote.<x>.push`, `push.default` o el upstream ya configurado)`. El resto de la línea no cambia.
-  - [ ] T4.2 Solo si T2 **no** se hizo: añadir a la misma línea que, en una orden que el analizador no puede leer, el push implícito (sin rama de destino) se juzga con la regla textual y no consulta la rama actual.
+  - [x] T4.1 Decisión 4: en la línea "Limitación" de R5, el paréntesis pasa a `(`git config alias.p push`, `-c include.path=…`, `GIT_CONFIG_GLOBAL`, `HOME`/`XDG_CONFIG_HOME`, `remote.<x>.push`, `push.default` o el upstream ya configurado)`. El resto de la línea no cambia.
+  - [x] T4.2 (no aplica: T2 se hizo) Solo si T2 **no** se hizo: añadir a la misma línea que, en una orden que el analizador no puede leer, el push implícito (sin rama de destino) se juzga con la regla textual y no consulta la rama actual.
 - **Tests unitarios:** ninguno (documentación). Verificación: `Grep` de `XDG_CONFIG_HOME` y `upstream` en `docs/GOVERNANCE.md` encuentra la línea de R5, y el gate está en verde.
 
 ### T5 — Versionar las skills Archify (developer + orchestrator) · chore, sin issue
