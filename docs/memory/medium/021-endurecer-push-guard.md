@@ -91,3 +91,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-10 | 1 | a4283fd42a5ba0e71 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 hecha: bracketClass sustituye por . una clase de corchetes que no es regex válida; 6 tests nuevos en tres ficheros
+- C1 · reviewer · T5 revisada: clase de corchetes invalida se sustituye por punto en bracketClass; gate verde y CA cubiertos en tres niveles
+
+### Decisiones
+
+- **analizador-null-ante-duda** — la clase invalida vale por cualquier caracter, superconjunto de lo que Bash puede casar; no abre huecos en R11 (C1)
+- **condicion-sin-test** — la rama invalida esta fijada por tests de expansion, politica y hook, incluida la sobreaproximacion (C1)
+
+### Errores
+
+- (ninguno)

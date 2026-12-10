@@ -75,6 +75,20 @@ test("hook_r11_sesion_permitida", () =>
     assert.equal(result.status, 0, result.stderr);
   }));
 
+test("hook_titulo_con_corchetes_permitido", () =>
+  withRoot((root) => {
+    const result = runHook(PROTECT_FILES, root, bashPayload('gh issue create --title "[push-guard] x" --body-file -'));
+    assert.equal(result.status, 0, result.stderr);
+  }));
+
+test("hook_clase_invalida_en_cli_bloqueada", () =>
+  withRoot((root) => {
+    const result = runHook(PROTECT_FILES, root, bashPayload("node scripts/memor[z-a].mjs flush"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R11/);
+    assert.doesNotMatch(result.stderr, /no se pudo analizar/);
+  }));
+
 test("hook_excepcion_bloquea", () =>
   withRoot((root) => {
     const result = runHook(PROTECT_FILES, root, bashPayload("constructor docs/memory"));

@@ -20,11 +20,23 @@ const CONCRETE_INTERPRETERS = [...INTERPRETER_NAMES, "python3"].flatMap((name) =
 
 const escapeLiteral = (char) => char.replace(/[.+^$()|\\/\]{}[*?-]/g, "\\$&");
 
+function isValidRegex(source) {
+  try {
+    new RegExp(source);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Una clase que no es regex válida (`[push-guard]`, `[z-a]`) vale por cualquier carácter. Es una sobreaproximación
+// deliberada: la palabra puede coincidir con más nombres que en Bash, nunca con menos, así que no abre huecos.
 function bracketClass(pattern, start) {
   const end = pattern.indexOf("]", start + 2);
   if (end === -1) return null;
   const body = pattern.slice(start + 1, end).replace(/^!/, "^").replaceAll("\\", "\\\\");
-  return { source: `[${body}]`, next: end + 1 };
+  const source = `[${body}]`;
+  return { source: isValidRegex(source) ? source : ".", next: end + 1 };
 }
 
 function braceAlternatives(pattern, start) {

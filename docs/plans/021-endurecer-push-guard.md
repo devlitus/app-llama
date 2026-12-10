@@ -166,9 +166,9 @@ Por decisión explícita del usuario, dos falsos positivos de los hooks que dete
 - **Cubre:** CA9, CA10, CA13 (parte de `protect-files`)
 - **Commit:** `fix(hooks): clase de corchetes inválida sin excepción en R11`. Si el reviewer abrió una issue para el bug A, el orchestrator añade `Closes #N` en el cuerpo.
 - **Subtareas:**
-  - [ ] T5.1 Tests primero (abajo). Confirmar en rojo `expansion_clase_invalida_no_lanza`, `expansion_clase_invalida_sin_cli_ni_interprete`, `politica_titulo_con_corchetes_permitido` y `hook_titulo_con_corchetes_permitido`. `expansion_clase_invalida_sobreaproxima` y `politica_clase_invalida_en_cli_bloqueada` pueden salir en verde antes del cambio: hoy niegan por la excepción. Fijan que el arreglo no abre huecos.
-  - [ ] T5.2 Implementar la decisión 5 en `bracketClass`: validar la clase sola y, si no es válida, usar `.`. Documentar en el comentario de la función que es una sobreaproximación deliberada. Función ≤ 40 líneas y sin `try/catch` alrededor de `globToRegex` entero.
-  - [ ] T5.3 No modificar los 4 tests existentes de `shell-expansion.test.mjs` (regresión de las clases válidas).
+  - [x] T5.1 Tests primero (abajo). Confirmar en rojo `expansion_clase_invalida_no_lanza`, `expansion_clase_invalida_sin_cli_ni_interprete`, `politica_titulo_con_corchetes_permitido` y `hook_titulo_con_corchetes_permitido`. `expansion_clase_invalida_sobreaproxima` y `politica_clase_invalida_en_cli_bloqueada` pueden salir en verde antes del cambio: hoy niegan por la excepción. Fijan que el arreglo no abre huecos.
+  - [x] T5.2 Implementar la decisión 5 en `bracketClass`: validar la clase sola y, si no es válida, usar `.`. Documentar en el comentario de la función que es una sobreaproximación deliberada. Función ≤ 40 líneas y sin `try/catch` alrededor de `globToRegex` entero.
+  - [x] T5.3 No modificar los 4 tests existentes de `shell-expansion.test.mjs` (regresión de las clases válidas).
 - **Tests unitarios:**
   | Test | Fichero | Entrada | Resultado esperado |
   |---|---|---|---|
@@ -249,7 +249,7 @@ Por decisión explícita del usuario, dos falsos positivos de los hooks que dete
 3. **Lista blanca completa de subcomandos de git** (fuera de alcance): ¿se abre una issue `minor` de seguimiento para valorarla en otro plan, o prefiere incluirla aquí como T2 bis, aceptando que se bloqueen sus alias personales de git (`git st`, `git co`) y extensiones como `git lfs`? Propuesta: issue de seguimiento, no incluirla.
 4. **Protección de rama de `main` en GitHub**: el plan la da por activa como autoridad final (GOVERNANCE §1). El planner no puede comprobarla. ¿Puede confirmarla el usuario?
 
-> **Abierta (ampliación del 2026-12-09):**
+> **Resueltas por el usuario el 2026-12-10 (ampliación del 2026-12-09):** se aceptan las propuestas. 5: solo `&&` como separador del prefijo en T6. 6: se abren las issues #244 (bug A, T5) y #245 (bug B, T6); los commits de T5 y T6 llevan `Closes #244` y `Closes #245`.
 
 5. **Separadores del prefijo en T6.** El plan solo acepta `&&` antes de la cabecera (`cd x && cat > f <<'EOF'`), que es el caso real que vio el reviewer. `ls; cat <<'EOF'` sigue intacto, como fija hoy `heredoc_cabecera_sospechosa_intacta`. ¿Se acepta también `;` (y quizá `||`)? Habría que cambiar ese test existente de forma deliberada. Propuesta: no, solo `&&`, y abrir una issue `minor` si el equipo choca con `;`.
 6. **Issues de los bugs A y B.** ¿Abrió el reviewer una issue para cada bug? Si es así, el orchestrator añade `Closes #N` al commit de T5 o T6. Si no, ¿se abre una antes de empezar, para que el paso 7 de CLAUDE.md tenga dónde comentar si se agotan los ciclos? Propuesta: abrirlas.

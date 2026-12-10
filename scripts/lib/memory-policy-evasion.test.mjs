@@ -169,6 +169,16 @@ test("politica_11_interprete_en_variable_o_con_comodin", () =>
     [reviewer, ORCHESTRATOR],
   ));
 
+test("politica_titulo_con_corchetes_permitido", () =>
+  assertAllAllowed([
+    `gh issue create --title "[push-guard] alias con prefijo" --body-file -`,
+    `gh pr create --title "[z-a] x" --body-file /tmp/b.md`,
+    `gh issue create --title "[T1] x" --body-file -`,
+  ]));
+
+test("politica_clase_invalida_en_cli_bloqueada", () =>
+  assertAllDenied(["node scripts/memor[z-a].mjs flush", "n[z-a]de scripts/memor?.mjs flush"]));
+
 test("politica_11_comodin_en_powershell", () =>
   assertAllDenied([String.raw`node scripts\memor?.mjs close`], ORCHESTRATOR, POWERSHELL));
 
