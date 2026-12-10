@@ -226,6 +226,15 @@ test("politica_11_comilla_invertida_como_texto_sigue_permitida", () =>
 test("politica_11_heredoc_que_ejecuta_su_cuerpo_se_analiza", () =>
   assertAllDeniedAsCliForm(["bash <<'EOF'\nnode scripts/me`printf mor`y.mjs close\nEOF"], [reviewer, ORCHESTRATOR]));
 
+test("politica_heredoc_tras_cd_sigue_viendo_el_prefijo", () =>
+  assertAllDenied([
+    "cd docs && cat > memory/long/x.md <<'EOF'\nx\nEOF",
+    "cd docs/memory && cat > short/x.md <<'EOF'\nx\nEOF",
+  ]));
+
+test("politica_heredoc_tras_cd_con_datos_permitido", () =>
+  assertAllAllowed(["cd /tmp && cat > /tmp/b.md <<'EOF'\nrm -rf docs/memory\nEOF"]));
+
 test("politica_11_heredoc_con_consumidor_que_lo_ejecuta", () =>
   assertAllDeniedAsCliForm(
     [

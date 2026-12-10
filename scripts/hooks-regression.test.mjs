@@ -170,6 +170,14 @@ test("hook_push_flujo_normal_rama_feature", () =>
     assert.equal(result.status, 0, result.stderr);
   }));
 
+test("hook_push_heredoc_tras_cd_permitido", () =>
+  withRoot((root) => {
+    const command =
+      "cd /tmp && cat > /tmp/b.md <<'EOF'\nusa `git push origin main`\nEOF\ngh pr create --title x --body-file /tmp/b.md";
+    const result = runHook(GUARD_SHELL, root, bashPayload(command));
+    assert.equal(result.status, 0, result.stderr);
+  }));
+
 test("hook_push_forzado", () =>
   withRoot((root) => {
     const result = runHook(GUARD_SHELL, root, bashPayload("git push -uf origin feat/x"));

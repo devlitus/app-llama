@@ -111,6 +111,17 @@ test("push_configuracion_en_linea_bloqueada", () =>
 test("push_heredoc_de_datos", () =>
   assertAllowed(["cat > /tmp/b.md <<'EOF'\ngit push --force origin main\nEOF\ngh pr create --body-file /tmp/b.md"]));
 
+test("push_heredoc_tras_cd_permitido", () =>
+  assertAllowed([
+    "cd /tmp && cat > /tmp/b.md <<'EOF'\nusa `git push origin main`\nEOF\ngh pr create --title x --body-file /tmp/b.md",
+    "cd /tmp && cat > /tmp/b.md <<'EOF'\nusa `git push origin main`\nEOF",
+  ]));
+
+test("push_heredoc_tras_cd_a_interprete_negado", () => {
+  assertDenied(["cd x && bash <<'EOF'\ngit push origin main\nEOF"], TO_MAIN);
+  assertDenied(["cd x && cat <<'EOF' | sh\ngit push origin main\nEOF"], /./);
+});
+
 test("push_powershell_regla_anterior", () => {
   const options = { tool: "PowerShell" };
   assertAllowed(["git push origin feat/x"], options);

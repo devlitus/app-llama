@@ -70,3 +70,31 @@ test("heredoc_cabecera_sospechosa_intacta", () => {
   ];
   for (const command of commands) assert.equal(stripDataHeredocs(command), command, command);
 });
+
+test("heredoc_tras_cd_y_and_se_despoja", () =>
+  assert.equal(
+    stripDataHeredocs("cd /tmp && cat > /tmp/b.md <<'EOF'\nusa `git push origin main`\nEOF\ngh pr create --title x --body-file /tmp/b.md"),
+    "cd /tmp && cat > /tmp/b.md  \ngh pr create --title x --body-file /tmp/b.md",
+  ));
+
+test("heredoc_tras_cd_sin_linea_siguiente", () =>
+  assert.equal(stripDataHeredocs("cd /tmp && cat > /tmp/b.md <<'EOF'\n`x`\nEOF"), "cd /tmp && cat > /tmp/b.md  "));
+
+test("heredoc_tras_varios_and_y_gh_stdin", () =>
+  assert.equal(
+    stripDataHeredocs("cd /tmp && ls && gh issue create --title t --body-file - <<'EOF'\n`x`\nEOF"),
+    "cd /tmp && ls && gh issue create --title t --body-file -  ",
+  ));
+
+test("heredoc_prefijo_encadenado_no_datos_intacto", () => {
+  const commands = [
+    "cd x && bash <<'EOF'\ngit push origin main\nEOF",
+    "cd x && cat <<'EOF' | sh\nrm x\nEOF",
+    "cd x && cat <<'EOF' && sh\nrm x\nEOF",
+    "sh <<X && cat <<'EOF'\nrm x\nEOF\nX",
+    `echo "a && cat <<'EOF'\nrm x\nEOF\n"`,
+    "cd x || cat <<'EOF'\nrm x\nEOF",
+    "ls; cat <<'EOF'\nrm x\nEOF",
+  ];
+  for (const command of commands) assert.equal(stripDataHeredocs(command), command, command);
+});

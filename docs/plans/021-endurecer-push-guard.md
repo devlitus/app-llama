@@ -187,9 +187,9 @@ Por decisión explícita del usuario, dos falsos positivos de los hooks que dete
 - **Cubre:** CA11, CA12, CA13 (parte de `guard-shell`)
 - **Commit:** `fix(hooks): heredoc de datos tras cd y && se despoja`. Si el reviewer abrió una issue para el bug B, el orchestrator añade `Closes #N` en el cuerpo.
 - **Subtareas:**
-  - [ ] T6.1 Tests primero (abajo). Confirmar en rojo `heredoc_tras_cd_y_and_se_despoja`, `push_heredoc_tras_cd_permitido` y `hook_push_heredoc_tras_cd_permitido`. Los tests de «intacto» pueden salir en verde antes del cambio: fijan que el arreglo no abre huecos.
-  - [ ] T6.2 Implementar la decisión 6 en `headerLineWithoutOperator`, con una función pequeña (por ejemplo, `splitChainedPrefix(before)` → `{ prefix, consumer }`). Sin `&&` en `before`, el comportamiento no cambia. Actualizar el comentario de cabecera del módulo y el de `isDataConsumer` si dejan de describir el caso.
-  - [ ] T6.3 No modificar `heredoc_no_datos_intacto` ni `heredoc_cabecera_sospechosa_intacta` (regresión; incluye `ls; cat <<'EOF'` intacto).
+  - [x] T6.1 Tests primero (abajo). Confirmar en rojo `heredoc_tras_cd_y_and_se_despoja`, `push_heredoc_tras_cd_permitido` y `hook_push_heredoc_tras_cd_permitido`. Los tests de «intacto» pueden salir en verde antes del cambio: fijan que el arreglo no abre huecos.
+  - [x] T6.2 Implementar la decisión 6 en `headerLineWithoutOperator`, con una función pequeña (por ejemplo, `splitChainedPrefix(before)` → `{ prefix, consumer }`). Sin `&&` en `before`, el comportamiento no cambia. Actualizar el comentario de cabecera del módulo y el de `isDataConsumer` si dejan de describir el caso.
+  - [x] T6.3 No modificar `heredoc_no_datos_intacto` ni `heredoc_cabecera_sospechosa_intacta` (regresión; incluye `ls; cat <<'EOF'` intacto).
 - **Tests unitarios** (`\n` es un salto de línea real dentro de la cadena JS):
   | Test | Fichero | Entrada | Resultado esperado |
   |---|---|---|---|

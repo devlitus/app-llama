@@ -113,3 +113,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-10 | 1 | a5dd7f39ec9c9a40a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 hecha: stripDataHeredocs despoja el heredoc de datos precedido de órdenes encadenadas con && (splitChainedPrefix).
+- C1 · reviewer · T6 aprobada; el despojo tras && no abre huecos en R5 ni R11 (comillas, <<, tuberias, && tras cabecera, comentarios); gate verde
+
+### Decisiones
+
+- **analizador-null-ante-duda** — && entre comillas deja el prefijo sin cerrar y el parser devuelve null; # y $' tambien dan null y la orden queda intacta (C1)
+- **fuera-de-alcance-respetado** — solo && como separador; ; y || siguen intactos, push-guard.mjs sin tocar. (C1)
+- **limitacion-documentada** — hash -p o PATH= antes de cat ya se despojaban con salto de linea en HEAD; && no añade hueco nuevo (C1)
+
+### Errores
+
+- (ninguno)
