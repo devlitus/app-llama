@@ -359,12 +359,12 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA14 (reducer)
 - **Issues:** Closes #211, Closes #138, Closes #141, Closes #209
 - **Subtareas:**
-  - [ ] T11.1 `finish` acepta `Pick<Msg, "state"> & Partial<Pick<Msg, "error" | "timings" | "finishReason">>`. Es un cambio solo de tipos: lo verifica `npm run check` y no lleva test nuevo.
-  - [ ] T11.2 Si no cambia nada, el reducer devuelve el mismo `state`:
+  - [x] T11.1 `finish` acepta `Pick<Msg, "state"> & Partial<Pick<Msg, "error" | "timings" | "finishReason">>`. Es un cambio solo de tipos: lo verifica `npm run check` y no lleva test nuevo.
+  - [x] T11.2 Si no cambia nada, el reducer devuelve el mismo `state`:
     - `setSystemPrompt` con el mismo texto;
     - `newConversation` con `messages` vacío, `status: "idle"`, `activeRequestId: null` y `contextUsed: null`.
-  - [ ] T11.3 `ChatStore.state` pasa a `$state.raw<ChatState>(initialState)`. Es una optimización sin cambio observable: la cubren los tests de store y de la vista Chat que ya existen.
-  - [ ] T11.4 Tests de delta pendiente tras una nueva conversación y del `null` del `catch` de `RunningModel`.
+  - [x] T11.3 `ChatStore.state` pasa a `$state.raw<ChatState>(initialState)`. Es una optimización sin cambio observable: la cubren los tests de store y de la vista Chat que ya existen.
+  - [x] T11.4 Tests de delta pendiente tras una nueva conversación y del `null` del `catch` de `RunningModel`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

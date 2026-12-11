@@ -242,3 +242,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — El test del ciclo 1 nunca llegaba a pedir la lista y pasaba sin la guarda (#93). (C1, C2 · #93)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | a351819b4eba668f6 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T11 reducer devuelve el mismo estado sin cambios, ChatStore con $state.raw, finish tipado y tests de delta pendiente y catch de RunningModel
+- C1 · reviewer · T11 aprobada; reducer conserva identidad sin cambios, $state.raw seguro porque el store solo reasigna, tests de delta y catch cubren la tabla
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests del reducer comprueban toBe/not.toBe del estado, como pide CA14 (C1)
+- **refactor-equivalente** — $state.raw sin cambio observable: dispatch es la única escritura y siempre reasigna; ninguna vista muta store.state (C1)
+- **tdd-verificado-por-mutacion** — los tests de store y RunningModel ya pasaban; verificados rompiendo el guard de requestId y el catch (C1)
+
+### Errores
+
+- **aserto-debil** — minor: running_model_rechazo_tras_info_vuelve_a_null crea Promise.reject al construir el array; frágil ante rechazos no manejados si cambia el flush (C1)
