@@ -155,12 +155,12 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA3 (descripción), CA4
 - **Issues:** Closes #128 (puntos 1, 2 y 4; el 3 está obsoleto)
 - **Subtareas:**
-  - [ ] T3.1 `validateProfile(draft: ModelProfile): FieldError[]` en `server/view-model.ts`, en el orden del formulario:
+  - [x] T3.1 `validateProfile(draft: ModelProfile): FieldError[]` en `server/view-model.ts`, en el orden del formulario:
     - Enteros (`Number.isInteger`): `ctx_size`, `n_gpu_layers` (solo si es `{Exact}`), `threads` (solo si no es `null`), `batch_size` y `port`. Motivo: «Introduce un número entero».
     - Decimales (`Number.isFinite`): `temperature` y `top_p`. Motivo: «Introduce un número».
     - Los rangos los sigue validando Rust.
-  - [ ] T3.2 `Run.svelte` `save()`: si `validateProfile` devuelve errores, se asignan a `fieldErrors` y no se llama a `profile_save`.
-  - [ ] T3.3 `ProfileForm.svelte`: los inputs «Número de capas» y «Número de hilos» reciben también el `aria-describedby` y el `aria-invalid` de su `Field`.
+  - [x] T3.2 `Run.svelte` `save()`: si `validateProfile` devuelve errores, se asignan a `fieldErrors` y no se llama a `profile_save`.
+  - [x] T3.3 `ProfileForm.svelte`: los inputs «Número de capas» y «Número de hilos» reciben también el `aria-describedby` y el `aria-invalid` de su `Field`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

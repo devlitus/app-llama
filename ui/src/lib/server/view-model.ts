@@ -1,4 +1,4 @@
-import type { LogLine, LogsDto, ServerState } from "./types";
+import type { FieldError, LogLine, LogsDto, ModelProfile, ServerState } from "./types";
 
 export const LOG_CAPACITY = 2000;
 
@@ -77,6 +77,31 @@ export function suggestedPortFor(failure: ServerFailure | null, hasProfile: bool
 
 /** Plantillas integradas de llama.cpp que ofrece el formulario; `null` en el perfil es "la del modelo". */
 export const CHAT_TEMPLATES = ["chatml", "llama3", "mistral-v7", "gemma", "phi4", "deepseek3"] as const;
+
+const NOT_AN_INTEGER = "Introduce un número entero";
+const NOT_A_NUMBER = "Introduce un número";
+
+function numericError(field: string, value: number, isValid: (n: number) => boolean, reason: string): FieldError[] {
+  return isValid(value) ? [] : [{ field, reason }];
+}
+
+const integerError = (field: string, value: number) =>
+  numericError(field, value, Number.isInteger, NOT_AN_INTEGER);
+const decimalError = (field: string, value: number) =>
+  numericError(field, value, Number.isFinite, NOT_A_NUMBER);
+
+/** Solo comprueba el tipo (entero o número), en el orden del formulario; los rangos los valida Rust. */
+export function validateProfile(draft: ModelProfile): FieldError[] {
+  return [
+    ...integerError("ctx_size", draft.ctx_size),
+    ...(typeof draft.n_gpu_layers === "object" ? integerError("n_gpu_layers", draft.n_gpu_layers.Exact) : []),
+    ...(draft.threads === null ? [] : integerError("threads", draft.threads)),
+    ...integerError("batch_size", draft.batch_size),
+    ...integerError("port", draft.port),
+    ...decimalError("temperature", draft.temperature),
+    ...decimalError("top_p", draft.top_p),
+  ];
+}
 
 function trimToCapacity(lines: LogLine[], dropped: number, capacity: number): LogBuffer {
   const excess = Math.max(0, lines.length - capacity);

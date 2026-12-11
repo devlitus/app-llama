@@ -265,6 +265,42 @@ describe("Ejecutar: perfil", () => {
     expect(screen.queryByText("No se pudo cargar el perfil")).not.toBeInTheDocument();
   });
 
+  it("guardar_con_campo_invalido_no_llama_al_backend", async () => {
+    const tauri = mount({ overrides: { profile_save: () => [] } });
+    await chooseModel();
+    await fireEvent.input(screen.getByLabelText("Contexto"), { target: { value: "" } });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    await settle();
+
+    expect(tauri.callsTo("profile_save")).toHaveLength(0);
+    const context = screen.getByLabelText("Contexto");
+    expect(context).toHaveAccessibleDescription("Introduce un número entero");
+    expect(context).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("guardar_con_campo_invalido_limpia_el_error_ipc_previo", async () => {
+    let attempts = 0;
+    mount({
+      overrides: {
+        profile_save: () => {
+          attempts += 1;
+          return Promise.reject({ code: "Io", message: "Error de acceso al disco" });
+        },
+      },
+    });
+    await chooseModel();
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Error de acceso al disco");
+
+    await fireEvent.input(screen.getByLabelText("Contexto"), { target: { value: "" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    await settle();
+
+    expect(attempts).toBe(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("selector_bloqueado_durante_el_guardado", async () => {
     let finishSave: (errors: FieldError[]) => void = () => undefined;
     mount({

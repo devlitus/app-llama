@@ -50,3 +50,29 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — perfil_que_falla_ofrece_reintentar usa toHaveTextContent("x") (subcadena) y no comprueba que la alerta desaparece tras reintentar con exito. (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | ad6c0e1f966266349 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-11 | 1 | a286d9bf1ca01fc4c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 del plan 024: validateProfile (tipo entero/número), save() no llama al backend con errores, capas e hilos con aria-describedby/invalid
+- C1 · reviewer · T3 correcta y gate verde; mutaciones de ProfileForm, Run.svelte y guardas de capas/hilos detectadas, pero quitar la validacion de batch_size (listada en CA4) no rompe ningun test
+- C2 · developer · T3 ciclo 2: test de batch_size, limpieza de error IPC al validar, nombres it.each del plan y toEqual completo
+- C2 · reviewer · T3 C2: los 4 hallazgos de C1 resueltos (batch_size con test, error limpiado con test, nombres it.each y toEqual completo); gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — solo se valida tipo; rangos siguen en Rust (C1, C2)
+- **tdd-verificado-por-mutacion** — quitar integerError("batch_size") o error = null en save() rompe ahora validar_entero_con_decimales y guardar_con_campo_invalido_limpia_el_error_ipc_previo (C1, C2)
+
+### Errores
+
+- **aserto-debil** — save() con errores locales no limpia el banner error previo; nombres it.each difieren del plan (C1)
+- **condicion-sin-test** — view-model.ts validateProfile: borrar integerError("batch_size") deja la suite en verde aunque CA4 nombra batch_size (C1)

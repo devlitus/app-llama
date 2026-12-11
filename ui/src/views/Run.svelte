@@ -14,7 +14,7 @@
   import RunNotices from "../lib/server/RunNotices.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
   import type { FieldError, ModelProfile } from "../lib/server/types";
-  import { endpointUrl, serverFailureOf, statusView, suggestedPortFor } from "../lib/server/view-model";
+  import { endpointUrl, serverFailureOf, statusView, suggestedPortFor, validateProfile } from "../lib/server/view-model";
 
   interface Props {
     onNavigate?: (id: SectionId) => void;
@@ -84,6 +84,13 @@
 
   async function save(): Promise<void> {
     if (draft === null || profileBusy) return;
+    const invalid = validateProfile(draft);
+    if (invalid.length > 0) {
+      fieldErrors = invalid;
+      restartNotice = false;
+      error = null;
+      return;
+    }
     profileBusy = true;
     restartNotice = false;
     error = null;

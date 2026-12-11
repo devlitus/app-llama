@@ -124,6 +124,20 @@ describe("ProfilePanel", () => {
     expect(screen.getByLabelText("Lote")).not.toHaveAccessibleDescription();
   });
 
+  it.each([
+    ["numero_de_capas", "n_gpu_layers", { n_gpu_layers: { Exact: 3 } }, "Número de capas"],
+    ["numero_de_hilos", "threads", { threads: 2 }, "Número de hilos"],
+  ])("panel_error_en_%s", (_slug, field, values, label) => {
+    renderPanel({
+      draft: defaultProfile(values),
+      errors: [{ field, reason: "fuera de rango" }],
+    });
+
+    const input = screen.getByLabelText(label);
+    expect(input).toHaveAccessibleDescription("fuera de rango");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("panel_sin_style", () => {
     const { container } = render(ProfilePanel, {
       draft: defaultProfile(),

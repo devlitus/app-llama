@@ -9,10 +9,12 @@ import {
   serverFailureOf,
   statusView,
   suggestedPortFor,
+  validateProfile,
   visibleLines,
 } from "./view-model";
 import type { ServerFailure } from "./view-model";
-import type { LogLine, LogStream, ServerState } from "./types";
+import { defaultProfile } from "./test-support";
+import type { LogLine, LogStream, ModelProfile, ServerState } from "./types";
 
 function line(seq: number, stream: LogStream = "Stdout"): LogLine {
   return { seq, stream, text: `línea ${seq}` };
@@ -265,5 +267,46 @@ describe("etiqueta de líneas descartadas", () => {
   it("descartadas_singular_y_plural", () => {
     expect(droppedLabel(1)).toBe("1 línea descartada");
     expect(droppedLabel(500)).toBe("500 líneas descartadas");
+  });
+});
+
+describe("validación local del perfil", () => {
+  const INTEGER = "Introduce un número entero";
+  const NUMBER = "Introduce un número";
+  const withValues = (values: Record<string, unknown>) =>
+    defaultProfile(values as Partial<ModelProfile>);
+
+  it("validar_perfil_valido", () => {
+    expect(validateProfile(defaultProfile())).toEqual([]);
+  });
+
+  it("validar_entero_vacio", () => {
+    expect(validateProfile(withValues({ ctx_size: null }))).toEqual([{ field: "ctx_size", reason: INTEGER }]);
+  });
+
+  it("validar_entero_con_decimales", () => {
+    expect(validateProfile(withValues({ ctx_size: 1.5, batch_size: 512.5, port: 8080.5 }))).toEqual([
+      { field: "ctx_size", reason: INTEGER },
+      { field: "batch_size", reason: INTEGER },
+      { field: "port", reason: INTEGER },
+    ]);
+  });
+
+  it("validar_capas_y_hilos_exactos", () => {
+    expect(validateProfile(withValues({ n_gpu_layers: { Exact: 2.5 }, threads: 1.5 }))).toEqual([
+      { field: "n_gpu_layers", reason: INTEGER },
+      { field: "threads", reason: INTEGER },
+    ]);
+  });
+
+  it("validar_capas_auto_y_hilos_auto", () => {
+    expect(validateProfile(withValues({ n_gpu_layers: "Auto", threads: null }))).toEqual([]);
+  });
+
+  it("validar_decimal_vacio", () => {
+    expect(validateProfile(withValues({ temperature: null, top_p: null }))).toEqual([
+      { field: "temperature", reason: NUMBER },
+      { field: "top_p", reason: NUMBER },
+    ]);
   });
 });
