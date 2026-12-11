@@ -81,7 +81,7 @@
 
     {#if explore.error}
       <p role="alert" class="error-text">{explore.error}</p>
-      <button type="button" class="button-secondary" onclick={() => explore.search()}>Reintentar</button>
+      <button type="button" class="button-secondary" onclick={() => explore.retry()}>Reintentar</button>
     {:else if showNoResults}
       <p class="empty-state">Sin resultados</p>
     {:else if showInitialHint}

@@ -143,6 +143,34 @@ describe("FocusedDownload", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Descarga desconocida");
   });
 
+  it("error_de_orden_desaparece_con_snapshot_nuevo", async () => {
+    mockIPC(() => {
+      throw { code: "UnknownDownload", message: "X" };
+    });
+    const { rerender } = render(FocusedDownload, { unit: unit("Downloading") });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("X");
+
+    await rerender({ unit: unit("Downloading", { version: 2 }) });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("error_de_orden_persiste_sin_snapshot_nuevo", async () => {
+    mockIPC(() => {
+      throw { code: "UnknownDownload", message: "X" };
+    });
+    const { rerender } = render(FocusedDownload, { unit: unit("Downloading") });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    await screen.findByRole("alert");
+
+    await rerender({ unit: unit("Downloading") });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("X");
+  });
+
   it("foco_sin_style", () => {
     const { container } = render(FocusedDownload, { unit: verifyingByPhase() });
 

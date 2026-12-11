@@ -5,9 +5,12 @@ const FAST_TOKENS_PER_SECOND = 10;
 
 const integer = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const temperature = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
 function formatSpeed(tokensPerSecond: number): string {
-  return tokensPerSecond >= FAST_TOKENS_PER_SECOND
+  // Se compara ya redondeado: 9,97 se mostraría como «10,0» en la rama decimal.
+  const rounded = Math.round(tokensPerSecond * 10) / 10;
+  return rounded >= FAST_TOKENS_PER_SECOND
     ? integer.format(tokensPerSecond)
     : oneDecimal.format(tokensPerSecond);
 }
@@ -61,10 +64,15 @@ export function maxTokensLabel(maxTokens: number | null): string {
   return maxTokens === null ? "Sin límite" : String(maxTokens);
 }
 
+/** Un decimal como mínimo y dos como máximo, porque la temperatura avanza en pasos de 0,05. */
+export function formatTemperature(value: number): string {
+  return temperature.format(value);
+}
+
 /** Con sobrescritura se muestra su valor; si no, el del perfil (o "Perfil" si no hay servidor). */
 export function temperatureLabel(override: number | null, profile: number | null): string {
   if (override !== null) {
-    return oneDecimal.format(override);
+    return formatTemperature(override);
   }
-  return profile === null ? "Perfil" : `${oneDecimal.format(profile)} (perfil)`;
+  return profile === null ? "Perfil" : `${formatTemperature(profile)} (perfil)`;
 }

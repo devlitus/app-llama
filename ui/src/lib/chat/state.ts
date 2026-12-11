@@ -48,7 +48,7 @@ export const initialState: ChatState = {
 
 const MIN_TEMPERATURE = 0;
 const MAX_TEMPERATURE = 2;
-const TEMPERATURE_DECIMALS = 10;
+const TEMPERATURE_STEPS_PER_UNIT = 20;
 
 export function reduce(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -59,7 +59,7 @@ export function reduce(state: ChatState, action: ChatAction): ChatState {
     case "retry":
       return retry(state);
     case "setSystemPrompt":
-      return { ...state, systemPrompt: action.text };
+      return action.text === state.systemPrompt ? state : { ...state, systemPrompt: action.text };
     case "setTemperature":
       return { ...state, temperature: normalizeTemperature(action.value) };
     case "setMaxTokens":
@@ -67,12 +67,23 @@ export function reduce(state: ChatState, action: ChatAction): ChatState {
     case "resetSampling":
       return { ...state, temperature: null, maxTokens: null };
     case "newConversation":
-      return { ...state, messages: [], status: "idle", activeRequestId: null, contextUsed: null };
+      return newConversation(state);
   }
 }
 
+function newConversation(state: ChatState): ChatState {
+  const alreadyEmpty =
+    state.messages.length === 0 &&
+    state.status === "idle" &&
+    state.activeRequestId === null &&
+    state.contextUsed === null;
+  return alreadyEmpty
+    ? state
+    : { ...state, messages: [], status: "idle", activeRequestId: null, contextUsed: null };
+}
+
 function normalizeTemperature(value: number): number {
-  const rounded = Math.round(value * TEMPERATURE_DECIMALS) / TEMPERATURE_DECIMALS;
+  const rounded = Math.round(value * TEMPERATURE_STEPS_PER_UNIT) / TEMPERATURE_STEPS_PER_UNIT;
   return Math.min(MAX_TEMPERATURE, Math.max(MIN_TEMPERATURE, rounded));
 }
 
@@ -158,7 +169,10 @@ function updateAssistant(state: ChatState, update: (msg: Msg) => Msg): ChatState
 }
 
 /** Cierra la generación activa: el asistente en curso toma su estado final y el chat queda libre. */
-function finish(state: ChatState, outcome: (msg: Msg) => Partial<Msg> & Pick<Msg, "state">): ChatState {
+function finish(
+  state: ChatState,
+  outcome: (msg: Msg) => Pick<Msg, "state"> & Partial<Pick<Msg, "error" | "timings" | "finishReason">>,
+): ChatState {
   const closed = updateAssistant(state, (msg) => ({ ...msg, ...outcome(msg) }));
   return { ...closed, status: "idle", activeRequestId: null };
 }

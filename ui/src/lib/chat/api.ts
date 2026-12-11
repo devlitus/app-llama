@@ -1,6 +1,12 @@
 import { Channel, invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { errorMessage, isErrorPayload } from "../errors";
-import type { ChatErrorKind, ChatEvent, ChatMessage, SamplingOverride } from "./types";
+import {
+  CHAT_ERROR_KINDS,
+  type ChatErrorKind,
+  type ChatEvent,
+  type ChatMessage,
+  type SamplingOverride,
+} from "./types";
 
 export interface ChatChannel {
   onmessage: (event: ChatEvent) => void;
@@ -28,8 +34,12 @@ const productionDeps: ChatApiDeps = {
 };
 
 /** Traduce el rechazo de `invoke` al mismo evento terminal que emite el canal. */
+function isChatErrorKind(code: string): code is ChatErrorKind {
+  return (CHAT_ERROR_KINDS as readonly string[]).includes(code);
+}
+
 function toErrorEvent(failure: unknown): ChatEvent {
-  const kind = isErrorPayload(failure) ? (failure.code as ChatErrorKind) : "Ipc";
+  const kind = isErrorPayload(failure) && isChatErrorKind(failure.code) ? failure.code : "Ipc";
   return { type: "Error", kind, message: errorMessage(failure) };
 }
 
@@ -44,8 +54,8 @@ export function createChatApi({ invoke, createChannel }: ChatApiDeps = productio
         onEvent(toErrorEvent(failure));
       }
     },
-    cancel(requestId) {
-      return invoke("chat_cancel", { requestId }) as Promise<boolean>;
+    async cancel(requestId) {
+      return (await invoke("chat_cancel", { requestId })) === true;
     },
   };
 }

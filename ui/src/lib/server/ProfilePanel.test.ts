@@ -6,13 +6,14 @@ import { defaultProfile } from "./test-support";
 afterEach(cleanup);
 
 function renderPanel(overrides: Record<string, unknown> = {}) {
-  const callbacks = { onSave: vi.fn(), onReset: vi.fn() };
+  const callbacks = { onSave: vi.fn(), onReset: vi.fn(), onRetry: vi.fn() };
   render(ProfilePanel, {
     draft: defaultProfile(),
     modelSelected: true,
     errors: [],
     busy: false,
     restartNotice: false,
+    loadFailed: false,
     ...callbacks,
     ...overrides,
   });
@@ -32,10 +33,28 @@ describe("ProfilePanel", () => {
   });
 
   it("panel_cargando", () => {
-    renderPanel({ modelSelected: true, draft: null });
+    renderPanel({ modelSelected: true, draft: null, loadFailed: false });
 
     expect(within(panel()).getByText("Cargando perfil…")).toHaveClass("empty-state");
     expect(screen.queryByRole("button", { name: "Restablecer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+  });
+
+  it("panel_fallo_de_carga", async () => {
+    const callbacks = renderPanel({ modelSelected: true, draft: null, loadFailed: true });
+
+    expect(within(panel()).getByText("No se pudo cargar el perfil")).toHaveClass("empty-state");
+    expect(screen.queryByText("Cargando perfil…")).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    expect(callbacks.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("panel_numero_extra_con_clase", () => {
+    renderPanel({ draft: defaultProfile({ n_gpu_layers: { Exact: 10 }, threads: 4 }) });
+
+    expect(screen.getByLabelText("Número de capas")).toHaveClass("profile-number");
+    expect(screen.getByLabelText("Número de hilos")).toHaveClass("profile-number");
   });
 
   it("panel_con_perfil", () => {
@@ -105,6 +124,20 @@ describe("ProfilePanel", () => {
     expect(screen.getByLabelText("Lote")).not.toHaveAccessibleDescription();
   });
 
+  it.each([
+    ["numero_de_capas", "n_gpu_layers", { n_gpu_layers: { Exact: 3 } }, "Número de capas"],
+    ["numero_de_hilos", "threads", { threads: 2 }, "Número de hilos"],
+  ])("panel_error_en_%s", (_slug, field, values, label) => {
+    renderPanel({
+      draft: defaultProfile(values),
+      errors: [{ field, reason: "fuera de rango" }],
+    });
+
+    const input = screen.getByLabelText(label);
+    expect(input).toHaveAccessibleDescription("fuera de rango");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("panel_sin_style", () => {
     const { container } = render(ProfilePanel, {
       draft: defaultProfile(),
@@ -112,8 +145,10 @@ describe("ProfilePanel", () => {
       errors: [{ field: "port", reason: "puerto no válido" }],
       busy: false,
       restartNotice: true,
+      loadFailed: false,
       onSave: vi.fn(),
       onReset: vi.fn(),
+      onRetry: vi.fn(),
     });
 
     expect(container.querySelectorAll("[style]")).toHaveLength(0);

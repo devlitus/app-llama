@@ -4,6 +4,7 @@ import { emit } from "@tauri-apps/api/event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import RuntimeSettings from "./RuntimeSettings.svelte";
 import type { ActiveRuntime, HardwareInfo, RuntimeStatus, UpdateInfo } from "./types";
+import { backendOptions } from "./view-model";
 
 afterEach(clearMocks);
 
@@ -52,8 +53,16 @@ function updateInfo(overrides: Partial<UpdateInfo>): UpdateInfo {
   };
 }
 
-function radioNames(): (string | null)[] {
-  return screen.getAllByRole("radio").map((radio) => radio.closest("label")?.querySelector(".settings-backend-label")?.textContent ?? null);
+function expectRadioNames(names: string[]): void {
+  const radios = screen.getAllByRole("radio");
+  expect(radios).toHaveLength(names.length);
+  radios.forEach((radio, index) => expect(radio).toHaveAccessibleName(names[index]));
+}
+
+function expectRadioDescriptions(descriptions: string[]): void {
+  const radios = screen.getAllByRole("radio");
+  expect(radios).toHaveLength(descriptions.length);
+  radios.forEach((radio, index) => expect(radio).toHaveAccessibleDescription(descriptions[index]));
 }
 
 function expectEnabled(name: string): Promise<void> {
@@ -134,10 +143,15 @@ describe("RuntimeSettings", () => {
     await waitFor(() => expect(calls).toContain("runtime_install"));
     await emit("runtime://progress", progress(42));
 
-    expect(await screen.findByText("Descargando llama.cpp… 42 %")).toBeInTheDocument();
-    const progressBox = container.querySelector(".settings-progress");
-    expect(progressBox?.querySelector("progress")).toHaveAttribute("value", "42");
-    expect(within(progressBox as HTMLElement).getByRole("button", { name: "Cancelar" })).toHaveClass("button-secondary");
+    const progressBox = await waitFor(() => {
+      const box = container.querySelector<HTMLElement>(".settings-progress");
+      expect(box).not.toBeNull();
+      return box as HTMLElement;
+    });
+    const inProgress = within(progressBox);
+    expect(await inProgress.findByText("Descargando llama.cpp… 42 %")).toBeInTheDocument();
+    expect(progressBox.querySelector("progress")).toHaveAttribute("value", "42");
+    expect(inProgress.getByRole("button", { name: "Cancelar" })).toHaveClass("button-secondary");
     await fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(calls).toContain("runtime_cancel_install");
 
@@ -210,14 +224,14 @@ describe("RuntimeSettings", () => {
 
     render(RuntimeSettings);
     expect(await screen.findByText(hint)).toBeInTheDocument();
-    expect(radioNames()).toEqual(["Automático"]);
+    expectRadioNames(["Automático"]);
     expect(screen.getByRole("group", { name: "Backend" })).toHaveAccessibleDescription(hint);
     expect(calls).not.toContain("runtime_check_update");
 
     await fireEvent.click(await screen.findByRole("button", { name: "Buscar actualizaciones" }));
 
     await waitFor(() => expect(screen.queryByText(hint)).not.toBeInTheDocument());
-    expect(radioNames()).toEqual(["Automático", "CUDA 13.5", "Vulkan", "CPU"]);
+    expectRadioNames(["Automático", "CUDA 13.5", "Vulkan", "CPU"]);
     expect(calls.filter((cmd) => cmd === "runtime_check_update")).toHaveLength(1);
   });
 
@@ -328,11 +342,10 @@ describe("RuntimeSettings", () => {
   });
 
   it("runtime_backends_en_tarjetas", async () => {
+    const info = updateInfo({ available_backends: [CUDA_13, "Vulkan", { Cpu: { isa: "Avx2" } }] });
     mockIPC((cmd) => {
       if (cmd === "runtime_hardware") return HARDWARE;
-      if (cmd === "runtime_check_update") {
-        return updateInfo({ available_backends: [CUDA_13, "Vulkan", { Cpu: { isa: "Avx2" } }] });
-      }
+      if (cmd === "runtime_check_update") return info;
       return EXTERNAL;
     });
 
@@ -341,7 +354,8 @@ describe("RuntimeSettings", () => {
 
     await waitFor(() => expect(screen.getAllByRole("radio")).toHaveLength(4));
     expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("name"))).toEqual(Array(4).fill("runtime-backend"));
-    expect(screen.getByRole("radio", { name: "Vulkan" })).toHaveAccessibleDescription("GPU AMD, Intel o NVIDIA");
+    expectRadioNames(["Automático", "CUDA 13.5", "Vulkan", "CPU"]);
+    expectRadioDescriptions(backendOptions(info).map((option) => option.hint));
     expect(screen.getByRole("radio", { name: "Automático" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Vulkan" })).not.toBeChecked();
   });

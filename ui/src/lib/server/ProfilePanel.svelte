@@ -8,11 +8,23 @@
     errors: readonly FieldError[];
     busy: boolean;
     restartNotice: boolean;
+    loadFailed: boolean;
     onSave: () => void;
     onReset: () => void;
+    onRetry: () => void;
   }
 
-  let { draft = $bindable(), modelSelected, errors, busy, restartNotice, onSave, onReset }: Props = $props();
+  let {
+    draft = $bindable(),
+    modelSelected,
+    errors,
+    busy,
+    restartNotice,
+    loadFailed,
+    onSave,
+    onReset,
+    onRetry,
+  }: Props = $props();
 </script>
 
 <aside class="run-profile" aria-labelledby="run-profile-title">
@@ -25,6 +37,9 @@
 
   {#if !modelSelected}
     <p class="empty-state">Elige un modelo para editar su perfil</p>
+  {:else if draft === null && loadFailed}
+    <p class="empty-state">No se pudo cargar el perfil</p>
+    <button type="button" class="button-secondary" onclick={onRetry}>Reintentar</button>
   {:else if draft === null}
     <p class="empty-state">Cargando perfil…</p>
   {:else}

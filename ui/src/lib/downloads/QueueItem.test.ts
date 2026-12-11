@@ -133,6 +133,20 @@ describe("QueueItem", () => {
     );
   });
 
+  it("error_de_orden_desaparece_con_snapshot_nuevo", async () => {
+    mockIPC(() => {
+      throw { code: "UnknownDownload", message: "X" };
+    });
+    const { rerender } = render(QueueItem, { unit: paused() });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Reanudar modelo-Q4_K_M" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("X");
+
+    await rerender({ unit: { ...paused(), version: 2 } });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("cola_iconos_ocultos", () => {
     const { container } = render(QueueItem, { unit: paused() });
 

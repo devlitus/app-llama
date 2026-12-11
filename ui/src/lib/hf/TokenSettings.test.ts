@@ -153,7 +153,96 @@ describe("TokenSettings", () => {
 
     render(TokenSettings, { onStatusChange });
 
-    await waitFor(() => expect(onStatusChange).toHaveBeenCalledWith(NO_TOKEN));
+    await waitFor(() => expect(onStatusChange).toHaveBeenCalled());
+    expect(onStatusChange.mock.calls).toEqual([[NO_TOKEN]]);
+  });
+
+  it("token_comprobando_mientras_carga", async () => {
+    mockIPC((cmd) => (cmd === "hf_token_status" ? new Promise(() => {}) : undefined));
+    const { container } = render(TokenSettings);
+
+    const title = container.querySelector(".settings-card .settings-card-title");
+    expect(title?.textContent).toBe("Comprobando…");
+    expect(title?.querySelector("span.settings-dot-neutral")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Borrar token" })).toBeNull();
+    expect(tokenField().id).toBe("hf-token");
+  });
+
+  it("token_fallo_al_cargar", async () => {
+    mockIPC((cmd) => {
+      if (cmd === "hf_token_status") throw { code: "Secret", message: "Llavero bloqueado" };
+      return undefined;
+    });
+    render(TokenSettings);
+
+    expect(await screen.findByText("No se pudo comprobar el token")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Llavero bloqueado");
+    expect(screen.queryByRole("button", { name: "Borrar token" })).toBeNull();
+    expect(tokenField().id).toBe("hf-token");
+  });
+
+  it("token_respuesta_inicial_tardia_no_pisa", async () => {
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => (release = resolve));
+    mockIPC((cmd) => {
+      if (cmd === "hf_token_status") return pending;
+      if (cmd === "hf_token_save") return { name: "ana", role: "read" };
+      return undefined;
+    });
+    const onStatusChange = vi.fn();
+    render(TokenSettings, { onStatusChange });
+
+    await typeAndSave(TOKEN);
+    await screen.findByText("Conectado como ana");
+    release(NO_TOKEN);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText("Conectado como ana")).toBeInTheDocument();
+    expect(onStatusChange.mock.calls).toEqual([[CONNECTED]]);
+  });
+
+  it("token_se_reactiva_tras_guardado_fallido", async () => {
+    mockHf(CONNECTED, {
+      hf_token_save: () => {
+        throw { code: "Secret", message: "No se pudo acceder al llavero del sistema" };
+      },
+    });
+    render(TokenSettings);
+    await screen.findByText("Conectado como ana");
+    await fireEvent.input(tokenField("Sustituir token"), { target: { value: TOKEN } });
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await screen.findByRole("alert");
+
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Borrar token" })).toBeEnabled();
+  });
+
+  it("token_se_reactiva_tras_borrado_fallido", async () => {
+    mockHf(CONNECTED, {
+      hf_token_delete: () => {
+        throw { code: "Secret", message: "No se pudo acceder al llavero del sistema" };
+      },
+    });
+    render(TokenSettings);
+    await screen.findByText("Conectado como ana");
+    await fireEvent.click(screen.getByRole("button", { name: "Borrar token" }));
+    await screen.findByRole("alert");
+
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Borrar token" })).toBeEnabled();
+  });
+
+  it("token_intro_guarda", async () => {
+    const calls = mockHf(NO_TOKEN, { hf_token_save: () => ({ name: "ana", role: "read" }) });
+    const { container } = render(TokenSettings);
+    await screen.findByText("Sin token");
+
+    await fireEvent.input(tokenField(), { target: { value: TOKEN } });
+    await fireEvent.submit(container.querySelector("form.settings-token-row") as HTMLFormElement);
+
+    expect(await screen.findByText("Conectado como ana")).toBeInTheDocument();
+    expect(calls["hf_token_save"]).toEqual([{ token: TOKEN }]);
+    expect(screen.getByRole("button", { name: "Guardar" })).toHaveAttribute("type", "submit");
   });
 
   it("token_avisa_al_guardar_y_borrar", async () => {

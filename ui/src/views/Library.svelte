@@ -5,8 +5,8 @@
   import { errorMessage } from "../lib/errors";
   import { confirmDelete, libraryDelete, libraryList, libraryReveal } from "../lib/library/api";
   import { deleteConfirmation } from "../lib/library/format";
-  import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ImportPanel from "../lib/library/ImportPanel.svelte";
+  import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ModelDrawer from "../lib/library/ModelDrawer.svelte";
   import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";
@@ -14,9 +14,14 @@
 
   let entries = $state<LibraryEntry[]>([]);
   let loading = $state(true);
-  let error = $state<string | null>(null);
+  // Tres fuentes de error independientes: una recarga no debe borrar el aviso de una acción ni el del oyente.
+  let listError = $state<string | null>(null);
+  let actionError = $state<string | null>(null);
+  let listenError = $state<string | null>(null);
   let selectedId = $state<string | null>(null);
+  let deletingId: string | null = null;
   let trigger: HTMLElement | null = null;
+  let title: HTMLElement | undefined;
   let latestRequest = 0;
 
   const selected = $derived(entries.find((entry) => entry.id === selectedId) ?? null);
@@ -29,13 +34,22 @@
       const list = await libraryList();
       if (request !== latestRequest) return;
       entries = list;
-      if (!list.some((entry) => entry.id === selectedId)) selectedId = null;
-      error = null;
+      listError = null;
+      if (!list.some((entry) => entry.id === selectedId)) await dropVanishedSelection();
     } catch (failure) {
       if (request !== latestRequest) return;
-      error = errorMessage(failure);
+      listError = errorMessage(failure);
     }
     loading = false;
+  }
+
+  // Si el panel abierto desaparece con el foco dentro, el foco se lleva al título para no perderlo en `body`.
+  async function dropVanishedSelection(): Promise<void> {
+    if (selectedId === null) return;
+    selectedId = null;
+    trigger = null;
+    await tick();
+    title?.focus();
   }
 
   function openDetail(id: string, opener: HTMLElement): void {
@@ -52,25 +66,35 @@
   }
 
   async function reveal(id: string): Promise<void> {
-    error = null;
+    actionError = null;
     try {
       await libraryReveal(id);
     } catch (failure) {
-      error = errorMessage(failure);
+      actionError = errorMessage(failure);
+    }
+  }
+
+  async function remove(entry: LibraryEntry): Promise<void> {
+    if (deletingId !== null) return;
+    deletingId = entry.id;
+    actionError = null;
+    try {
+      if (await confirmDelete(deleteConfirmation(entry))) await deleteAndReload(entry);
+    } catch (failure) {
+      actionError = errorMessage(failure);
+    } finally {
+      deletingId = null;
     }
   }
 
   // Tras un borrado fallido (p. ej. parcial) también se recarga: algunos ficheros pueden haber desaparecido.
-  async function remove(entry: LibraryEntry): Promise<void> {
-    if (!(await confirmDelete(deleteConfirmation(entry)))) return;
-    let failure: string | null = null;
+  async function deleteAndReload(entry: LibraryEntry): Promise<void> {
     try {
       await libraryDelete(entry.id);
-    } catch (cause) {
-      failure = errorMessage(cause);
+    } catch (failure) {
+      actionError = errorMessage(failure);
     }
     await load();
-    if (failure !== null) error = failure;
   }
 
   onMount(() => {
@@ -84,7 +108,7 @@
         if (active) unlisten = stop;
         else stop();
       })
-      .catch((failure) => (error = errorMessage(failure)));
+      .catch((failure) => (listenError = errorMessage(failure)));
     void load();
 
     return () => {
@@ -94,16 +118,22 @@
   });
 </script>
 
+{#snippet alertText(message: string | null)}
+  {#if message !== null}
+    <p class="error-text" role="alert">{message}</p>
+  {/if}
+{/snippet}
+
 <div class="library">
   <div class="library-content" inert={selected !== null}>
     <header class="library-header">
-      <h1>{sectionLabel("library")}</h1>
+      <h1 bind:this={title} tabindex="-1">{sectionLabel("library")}</h1>
       <ImportPanel onImported={() => void load()} />
     </header>
 
-    {#if error !== null}
-      <p class="error-text" role="alert">{error}</p>
-    {/if}
+    {@render alertText(listError)}
+    {@render alertText(actionError)}
+    {@render alertText(listenError)}
 
     <div class="library-scroll">
       {#if loading}
@@ -114,7 +144,7 @@
             <LibraryCard {entry} onSelect={openDetail} onReveal={reveal} onDelete={remove} />
           {/each}
         </ul>
-      {:else if error === null}
+      {:else if listError === null}
         <p class="empty-state">No hay modelos en la biblioteca</p>
       {/if}
     </div>

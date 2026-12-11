@@ -351,6 +351,14 @@ describe("reducer del chat: contexto usado", () => {
     expect(initialState.contextUsed).toBeNull();
   });
 
+  it.each([
+    [0.76, 0.75],
+    [0.73, 0.75],
+    [0.72, 0.7],
+  ])("reducer_temperatura_en_pasos_de_005 %#", (value, expected) => {
+    expect(run([{ type: "setTemperature", value }]).temperature).toBe(expected);
+  });
+
   it("reducer_temperatura_redondea", () => {
     expect(run([{ type: "setTemperature", value: 0.7000000001 }]).temperature).toBe(0.7);
   });
@@ -386,5 +394,35 @@ describe("reducer del chat: contexto usado", () => {
     ]);
     expect(state.temperature).toBe(0.7);
     expect(state.maxTokens).toBe(1024);
+  });
+});
+
+describe("reducer del chat: estado sin cambios", () => {
+  it("reducer_prompt_igual_devuelve_el_mismo_estado", () => {
+    const state = run([{ type: "setSystemPrompt", text: "S" }]);
+
+    expect(reduce(state, { type: "setSystemPrompt", text: "S" })).toBe(state);
+  });
+
+  it("reducer_prompt_distinto_devuelve_estado_nuevo", () => {
+    const state = run([{ type: "setSystemPrompt", text: "S" }]);
+
+    const next = reduce(state, { type: "setSystemPrompt", text: "T" });
+
+    expect(next).not.toBe(state);
+    expect(next.systemPrompt).toBe("T");
+  });
+
+  it("reducer_nueva_conversacion_sobre_vacio_devuelve_el_mismo_estado", () => {
+    expect(reduce(initialState, { type: "newConversation" })).toBe(initialState);
+  });
+
+  it("reducer_nueva_conversacion_con_contexto_crea_estado", () => {
+    const state: ChatState = { ...initialState, contextUsed: 10 };
+
+    const next = reduce(state, { type: "newConversation" });
+
+    expect(next).not.toBe(state);
+    expect(next.contextUsed).toBeNull();
   });
 });

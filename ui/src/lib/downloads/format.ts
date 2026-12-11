@@ -4,10 +4,15 @@ const KIB = 1024;
 const UNITS = ["B", "KiB", "MiB", "GiB"] as const;
 const NO_ETA = "—";
 
+// Se compara con el valor que se va a mostrar, para no escribir «1024,0 KiB».
+function roundedToTenth(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
 export function formatBytes(bytes: number): string {
   let value = bytes;
   let unit = 0;
-  while (value >= KIB && unit < UNITS.length - 1) {
+  while (roundedToTenth(value) >= KIB && unit < UNITS.length - 1) {
     value /= KIB;
     unit += 1;
   }

@@ -58,9 +58,7 @@ describe("applyState", () => {
     const newer = applyState([], snapshot(1, 3, "Paused"));
     const result = applyState(newer, snapshot(1, 2, "Queued"));
 
-    expect(result).toHaveLength(1);
-    expect(result[0].version).toBe(3);
-    expect(result[0].state).toBe("Paused");
+    expect(result).toBe(newer);
   });
 
   it("applyState_conserva_el_progreso", () => {
@@ -143,7 +141,7 @@ describe("applyProgress", () => {
   });
 
   it("applyProgress_por_fase", () => {
-    let units = [view(1, 1, "Downloading")];
+    let units: readonly UnitView[] = [view(1, 1, "Downloading")];
     units = applyProgress(units, progress(1, "Download", 1048576));
     units = applyProgress(units, progress(1, "Verify", 524288));
 
@@ -228,6 +226,52 @@ describe("DownloadsStore", () => {
     await emit("downloads://state", snapshot(1, 1));
 
     expect(store.units).toEqual([]);
+  });
+
+  it("start_y_stop_tras_suscribirse_descarta_la_lista", async () => {
+    let resolveList: (list: DownloadSnapshot[]) => void = () => undefined;
+    const pendingList = new Promise<DownloadSnapshot[]>((resolve) => {
+      resolveList = resolve;
+    });
+    let onListRequested: () => void = () => undefined;
+    const listRequested = new Promise<void>((resolve) => {
+      onListRequested = resolve;
+    });
+    mockIPC((cmd) => {
+      if (cmd === "plugin:event|listen") return 1;
+      if (cmd === "downloads_list") {
+        onListRequested();
+        return pendingList;
+      }
+      return undefined;
+    });
+    const store = new DownloadsStore();
+
+    const started = store.start();
+    await listRequested;
+    store.stop();
+    resolveList([snapshot(1, 1)]);
+    await started;
+
+    expect(store.units).toEqual([]);
+  });
+
+  it("start_libera_el_oyente_si_el_otro_falla", async () => {
+    const unlistened: unknown[] = [];
+    mockIPC((cmd, args) => {
+      const payload = args as { event?: string; eventId?: number };
+      if (cmd === "plugin:event|listen") {
+        if (payload.event === "downloads://progress") throw new Error("listen roto");
+        return 7;
+      }
+      if (cmd === "plugin:event|unlisten") unlistened.push(payload.eventId);
+      return undefined;
+    });
+    const store = new DownloadsStore();
+
+    await expect(store.start()).rejects.toThrow("listen roto");
+
+    expect(unlistened).toEqual([7]);
   });
 
   it("start_concurrente_no_pierde_suscripciones", async () => {

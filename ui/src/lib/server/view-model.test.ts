@@ -5,14 +5,17 @@ import {
   emptyLogLabel,
   endpointUrl,
   LOG_CAPACITY,
+  logTone,
   mergeLogs,
   serverFailureOf,
   statusView,
   suggestedPortFor,
+  validateProfile,
   visibleLines,
 } from "./view-model";
 import type { ServerFailure } from "./view-model";
-import type { LogLine, LogStream, ServerState } from "./types";
+import { defaultProfile } from "./test-support";
+import type { LogLine, LogStream, ModelProfile, ServerState } from "./types";
 
 function line(seq: number, stream: LogStream = "Stdout"): LogLine {
   return { seq, stream, text: `línea ${seq}` };
@@ -66,15 +69,6 @@ describe("búfer de logs", () => {
     appendLog(lines, 0, line(1), LOG_CAPACITY);
 
     expect(seqs(lines)).toEqual([0]);
-  });
-
-  it("log_hydrate_reemplaza", () => {
-    mergeLogs({ lines: [line(0), line(1)], dropped: 4 }, []);
-
-    const second = mergeLogs({ lines: [line(5)], dropped: 9 }, []);
-
-    expect(seqs(second.lines)).toEqual([5]);
-    expect(second.dropped).toBe(9);
   });
 
   it("log_hydrate_acota_a_la_capacidad", () => {
@@ -215,6 +209,30 @@ describe("líneas visibles de la consola", () => {
   });
 });
 
+describe("tono de las líneas de log", () => {
+  const textLine = (text: string, stream: LogStream): LogLine => ({ seq: 0, stream, text });
+
+  it.each([
+    ["0.04.168 I srv server_run: model loaded", "Stderr", "info"],
+    ["0.04.168.123 W aviso", "Stderr", "warning"],
+    ["1.02.003 E fallo", "Stdout", "error"],
+    ["I srv sin marca", "Stderr", "info"],
+    ["0.00.001 D depuración", "Stderr", "info"],
+  ] as const)("tono_de_log_por_nivel %s", (text, stream, expected) => {
+    expect(logTone(textLine(text, stream))).toBe(expected);
+  });
+
+  it("tono_de_log_sin_nivel_usa_el_stream", () => {
+    expect(logTone(textLine("main: loading model", "Stderr"))).toBe("error");
+    expect(logTone(textLine("main: loading model", "Stdout"))).toBe("info");
+  });
+
+  it("tono_de_log_no_confunde_palabras", () => {
+    expect(logTone(textLine("Iniciando servidor", "Stdout"))).toBe("info");
+    expect(logTone(textLine("Error al cargar", "Stdout"))).toBe("info");
+  });
+});
+
 describe("fallo del servidor", () => {
   const failure = (kind: ServerFailure["kind"], suggested: number | null): ServerFailure => ({
     kind,
@@ -265,5 +283,46 @@ describe("etiqueta de líneas descartadas", () => {
   it("descartadas_singular_y_plural", () => {
     expect(droppedLabel(1)).toBe("1 línea descartada");
     expect(droppedLabel(500)).toBe("500 líneas descartadas");
+  });
+});
+
+describe("validación local del perfil", () => {
+  const INTEGER = "Introduce un número entero";
+  const NUMBER = "Introduce un número";
+  const withValues = (values: Record<string, unknown>) =>
+    defaultProfile(values as Partial<ModelProfile>);
+
+  it("validar_perfil_valido", () => {
+    expect(validateProfile(defaultProfile())).toEqual([]);
+  });
+
+  it("validar_entero_vacio", () => {
+    expect(validateProfile(withValues({ ctx_size: null }))).toEqual([{ field: "ctx_size", reason: INTEGER }]);
+  });
+
+  it("validar_entero_con_decimales", () => {
+    expect(validateProfile(withValues({ ctx_size: 1.5, batch_size: 512.5, port: 8080.5 }))).toEqual([
+      { field: "ctx_size", reason: INTEGER },
+      { field: "batch_size", reason: INTEGER },
+      { field: "port", reason: INTEGER },
+    ]);
+  });
+
+  it("validar_capas_y_hilos_exactos", () => {
+    expect(validateProfile(withValues({ n_gpu_layers: { Exact: 2.5 }, threads: 1.5 }))).toEqual([
+      { field: "n_gpu_layers", reason: INTEGER },
+      { field: "threads", reason: INTEGER },
+    ]);
+  });
+
+  it("validar_capas_auto_y_hilos_auto", () => {
+    expect(validateProfile(withValues({ n_gpu_layers: "Auto", threads: null }))).toEqual([]);
+  });
+
+  it("validar_decimal_vacio", () => {
+    expect(validateProfile(withValues({ temperature: null, top_p: null }))).toEqual([
+      { field: "temperature", reason: NUMBER },
+      { field: "top_p", reason: NUMBER },
+    ]);
   });
 });

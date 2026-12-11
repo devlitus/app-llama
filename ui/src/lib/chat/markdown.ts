@@ -4,6 +4,7 @@ const ALLOWED_SCHEMES = ["http:", "https:", "mailto:"];
 const SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/;
 const TEXT_ALIGN_STYLE = /^text-align:(left|center|right)$/;
 
+// Un escape de porcentaje inválido rechaza el enlace: ante la duda se falla en cerrado.
 function decodeOrNull(url: string): string | null {
   try {
     return decodeURIComponent(url);

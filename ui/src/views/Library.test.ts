@@ -18,7 +18,7 @@ afterEach(() => {
   clearMocks();
 });
 
-const TEMPLATE = "{% for m in messages %}{{ m.content }}{% endfor %}";
+const TEMPLATE = summary().chat_template ?? "";
 
 function invalidEntry(): LibraryEntry {
   return {
@@ -229,15 +229,36 @@ describe("Biblioteca", () => {
   });
 
   it("deja_de_escuchar_al_desmontar", async () => {
-    const calls = mockList(() => []);
+    const tauri = mockTauri({ library_list: () => [] });
     const { unmount } = render(Library);
     await screen.findByText("No hay modelos en la biblioteca");
-    await settle();
+    await settleTauri();
+    expect(tauri.activeListeners("downloads://state")).toBe(1);
 
     unmount();
-    await emit("downloads://state", download("Completed"));
 
-    expect(listCalls(calls)).toBe(1);
+    expect(tauri.activeListeners("downloads://state")).toBe(0);
+  });
+
+  it("fallo_al_escuchar_persiste_tras_cargar", async () => {
+    const calls: string[] = [];
+    mockIPC((cmd) => {
+      calls.push(cmd);
+      if (cmd === "plugin:event|listen") return Promise.reject({ code: "Ipc", message: "Sin eventos" });
+      if (cmd === "plugin:dialog|message") return "Borrar";
+      return cmd === "library_list" ? [readyEntry()] : null;
+    });
+    render(Library);
+
+    await screen.findByText("mistral-7b-Q4_K_M");
+    await settle();
+    expect(screen.getByRole("alert")).toHaveTextContent("Sin eventos");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Borrar mistral-7b-Q4_K_M" }));
+    await waitFor(() => expect(listCalls(calls)).toBe(2));
+    await settle();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Sin eventos");
   });
 });
 
@@ -334,6 +355,77 @@ describe("Biblioteca: acciones", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No se pudieron borrar todos los ficheros");
     expect(tauri.callsTo("library_list")).toHaveLength(2);
+  });
+
+  it("borrar_dos_veces_solo_borra_una", async () => {
+    const tauri = mockTauri(
+      actionRoutes(() => [readyEntry()], {
+        [CONFIRM]: () => "Borrar",
+        library_delete: () => new Promise(() => {}),
+      }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
+
+    expect(tauri.callsTo("library_delete")).toHaveLength(1);
+    expect(tauri.callsTo(CONFIRM)).toHaveLength(1);
+  });
+
+  it("confirmacion_que_falla_avisa", async () => {
+    const tauri = mockTauri(
+      actionRoutes(() => [readyEntry()], {
+        [CONFIRM]: () => Promise.reject({ code: "Dialog", message: "No se pudo abrir el diálogo" }),
+      }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo abrir el diálogo");
+    expect(tauri.callsTo("library_delete")).toHaveLength(0);
+  });
+
+  it("aviso_de_borrado_parcial_sobrevive_a_recargas", async () => {
+    const tauri = mockTauri(
+      actionRoutes(() => [readyEntry()], {
+        [CONFIRM]: () => "Borrar",
+        library_delete: () => Promise.reject({ code: "PartialDelete", message: "P" }),
+      }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(cards()[0], "Borrar mistral-7b-Q4_K_M");
+    expect(await screen.findByRole("alert")).toHaveTextContent("P");
+    tauri.emit("downloads://state", download("Completed"));
+    await waitFor(() => expect(tauri.callsTo("library_list")).toHaveLength(3));
+    await settleTauri();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("P");
+  });
+
+  it("error_de_accion_se_limpia_en_la_siguiente", async () => {
+    let attempts = 0;
+    mockTauri(
+      actionRoutes(() => [readyEntry()], {
+        library_reveal: () => {
+          attempts += 1;
+          return attempts === 1 ? Promise.reject({ code: "Io", message: "No se pudo abrir" }) : null;
+        },
+      }),
+    );
+    render(Library);
+    await screen.findByText("mistral-7b-Q4_K_M");
+
+    await clickIn(cards()[0], "Abrir carpeta de mistral-7b-Q4_K_M");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo abrir");
+    await clickIn(cards()[0], "Abrir carpeta de mistral-7b-Q4_K_M");
+
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("abrir_carpeta_pasa_id", async () => {
@@ -532,6 +624,8 @@ describe("Biblioteca: panel de detalle", () => {
     await screen.findByText("No hay modelos en la biblioteca");
     expect(screen.queryAllByRole("dialog")).toHaveLength(0);
     expect(isInert(container)).toBe(false);
+    const title = screen.getByRole("heading", { level: 1, name: "Biblioteca" });
+    await waitFor(() => expect(document.activeElement).toBe(title));
 
     models = [readyEntry()];
     await emit("downloads://state", download("Completed"));

@@ -11,20 +11,32 @@
     endpoint: string | null;
     canStart: boolean;
     canStop: boolean;
+    modelLocked: boolean;
     onSelectModel: (id: string) => void;
     onStart: () => void;
     onStop: () => void;
   }
 
-  const { title, models, modelId, view, endpoint, canStart, canStop, onSelectModel, onStart, onStop }: Props =
-    $props();
+  const {
+    title,
+    models,
+    modelId,
+    view,
+    endpoint,
+    canStart,
+    canStop,
+    modelLocked,
+    onSelectModel,
+    onStart,
+    onStop,
+  }: Props = $props();
 </script>
 
 <header class="run-bar">
   <h1>{title}</h1>
   <div class="run-model">
     <label for="run-model">Modelo</label>
-    <select id="run-model" value={modelId} onchange={(event) => onSelectModel(event.currentTarget.value)}>
+    <select id="run-model" value={modelId} disabled={modelLocked} onchange={(event) => onSelectModel(event.currentTarget.value)}>
       <option value="">Elige un modelo</option>
       {#each models as entry (entry.id)}
         <option value={entry.id}>{entry.display_name}</option>

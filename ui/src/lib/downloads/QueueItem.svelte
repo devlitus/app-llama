@@ -1,6 +1,12 @@
 <script lang="ts">
   import { actionsFor, type UnitAction, type UnitView } from "./store.svelte";
-  import { actionAriaLabel, runUnitCommand } from "./unit-actions";
+  import {
+    actionAriaLabel,
+    runUnitCommand,
+    toActionError,
+    visibleActionError,
+    type ActionError,
+  } from "./unit-actions";
   import { queueProgress, queueStatus } from "./view-model";
 
   interface Props {
@@ -9,14 +15,16 @@
 
   let { unit }: Props = $props();
 
-  let actionError = $state<string | null>(null);
+  let failedAction = $state<ActionError | null>(null);
 
+  const actionError = $derived(visibleActionError(failedAction, unit.version));
   const status = $derived(queueStatus(unit));
   const progress = $derived(queueProgress(unit));
 
   async function run(action: Exclude<UnitAction, "remove">): Promise<void> {
-    actionError = null;
-    actionError = await runUnitCommand(action, unit.id);
+    const { id, version } = unit;
+    failedAction = null;
+    failedAction = toActionError(await runUnitCommand(action, id), version);
   }
 </script>
 

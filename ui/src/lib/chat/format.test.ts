@@ -5,6 +5,7 @@ import {
   maxTokensFromSlider,
   maxTokensLabel,
   sliderFromMaxTokens,
+  formatTemperature,
   temperatureLabel,
 } from "./format";
 import type { Timings } from "./types";
@@ -24,6 +25,18 @@ describe("formatMetrics", () => {
 
   it("formato_metricas_velocidad_baja", () => {
     expect(formatMetrics(timings({ predicted_n: 12, predicted_ms: 5000 }))).toBe("12 tok · 2,4 tok/s · 5,0 s");
+  });
+
+  it("formato_metricas_umbral_de_diez", () => {
+    expect(formatMetrics(timings({ predicted_n: 997, predicted_ms: 100000 }))).toBe(
+      "997 tok · 10 tok/s · 100,0 s",
+    );
+  });
+
+  it("formato_metricas_bajo_el_umbral", () => {
+    expect(formatMetrics(timings({ predicted_n: 994, predicted_ms: 100000 }))).toBe(
+      "994 tok · 9,9 tok/s · 100,0 s",
+    );
   });
 
   it("formato_metricas_sin_duracion", () => {
@@ -93,7 +106,18 @@ describe("muestreo", () => {
     [0.7, 0.8, "0,7"],
     [null, 0.8, "0,8 (perfil)"],
     [null, null, "Perfil"],
+    [null, 0.75, "0,75 (perfil)"],
+    [0.75, 0.8, "0,75"],
   ])("etiqueta_temperatura %#", (override, profile, expected) => {
     expect(temperatureLabel(override, profile)).toBe(expected);
+  });
+
+  it.each([
+    [0.8, "0,8"],
+    [0.75, "0,75"],
+    [1, "1,0"],
+    [0, "0,0"],
+  ])("formato_temperatura %#", (value, expected) => {
+    expect(formatTemperature(value)).toBe(expected);
   });
 });

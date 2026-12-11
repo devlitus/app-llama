@@ -96,4 +96,87 @@ describe("ExploreState", () => {
 
     expect(state.items.map((i) => i.model.id)).toEqual(["fresh/model"]);
   });
+
+  it("explore_state_reintenta_la_busqueda_fallida", async () => {
+    const calls: Array<[string, unknown]> = [];
+    let failing = true;
+    mockIPC((cmd, args) => {
+      calls.push([cmd, args]);
+      if (failing) throw { code: "Network", message: "Sin conexión" };
+      return page(["a/ok"]);
+    });
+    const state = new ExploreState();
+    state.query = "qwen";
+
+    await state.search();
+    state.query = "llama";
+    failing = false;
+    await state.retry();
+
+    expect(calls[1]).toEqual(["hf_search", { query: "qwen", sort: "downloads" }]);
+    expect(state.query).toBe("qwen");
+    expect(state.error).toBeNull();
+  });
+
+  it("explore_state_reintenta_la_pagina_fallida", async () => {
+    const calls: Array<[string, unknown]> = [];
+    let nextAttempts = 0;
+    mockIPC((cmd, args) => {
+      calls.push([cmd, args]);
+      if (cmd === "hf_search") return page(["a/1"], "u2");
+      nextAttempts += 1;
+      if (nextAttempts === 1) throw { code: "Network", message: "Sin conexión" };
+      return page(["b/1"]);
+    });
+    const state = new ExploreState();
+
+    await state.search();
+    await state.loadMore();
+    expect(state.next).toBe("u2");
+    await state.retry();
+
+    const nextCalls = calls.filter(([cmd]) => cmd === "hf_search_next");
+    expect(nextCalls).toEqual([
+      ["hf_search_next", { nextUrl: "u2" }],
+      ["hf_search_next", { nextUrl: "u2" }],
+    ]);
+    expect(calls.filter(([cmd]) => cmd === "hf_search")).toHaveLength(1);
+    expect(state.items.map((i) => i.model.id)).toEqual(["a/1", "b/1"]);
+  });
+
+  it("explore_state_reintentar_sin_fallo_no_hace_nada", async () => {
+    const calls: string[] = [];
+    mockIPC((cmd) => {
+      calls.push(cmd);
+      return page([]);
+    });
+    const state = new ExploreState();
+
+    await state.retry();
+
+    expect(calls).toEqual([]);
+  });
+
+  it("explore_state_busqueda_durante_carga_de_mas", async () => {
+    const pending: Record<string, (value: SearchPage) => void> = {};
+    mockIPC(
+      (cmd) =>
+        new Promise<SearchPage>((resolve) => {
+          pending[cmd] = resolve;
+        }),
+    );
+    const state = new ExploreState();
+    state.items = [item("old/1")];
+    state.next = "u2";
+
+    const more = state.loadMore();
+    const fresh = state.search();
+    pending["hf_search"](page(["fresh/1"]));
+    await fresh;
+    pending["hf_search_next"](page(["stale/1"]));
+    await more;
+
+    expect(state.items.map((i) => i.model.id)).toEqual(["fresh/1"]);
+    expect(state.loading).toBe(false);
+  });
 });

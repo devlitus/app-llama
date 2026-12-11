@@ -71,6 +71,11 @@ function parseColorTokens(css: string): Record<string, string> {
   return tokens;
 }
 
+function declaresToken(css: string, name: string, value: string): boolean {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(String.raw`--${name}\s*:\s*${escaped}\s*;`).test(css);
+}
+
 function withoutRootBlock(css: string): string {
   return css.replace(/:root\s*\{[^}]*\}/, "");
 }
@@ -94,8 +99,14 @@ describe("tokens de tema", () => {
 
   it("tokens_de_radio_y_fuente_definidos", () => {
     for (const [name, value] of Object.entries(EXPECTED_NON_COLOR_TOKENS)) {
-      expect(appCss).toContain(`--${name}: ${value};`);
+      expect(declaresToken(appCss, name, value)).toBe(true);
     }
+  });
+
+  it("declaracion_de_token_tolera_espacios", () => {
+    expect(declaresToken("--radius-sm:8px;", "radius-sm", "8px")).toBe(true);
+    expect(declaresToken("--radius-sm :  8px ;", "radius-sm", "8px")).toBe(true);
+    expect(declaresToken("--radius-sm: 9px;", "radius-sm", "8px")).toBe(false);
   });
 
   it("tema_oscuro_global", () => {
@@ -169,6 +180,11 @@ describe("tabla de variantes", () => {
       cells.some((cell) => selector.split(/\s+/).pop() === cell),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it("celdas_con_clases_literales", () => {
+    expect(variantRowSource.match(/<td[^>]*class=\{/g)).toBeNull();
+    expect(variantRowSource.match(/<td[^>]*class:/g)).toBeNull();
   });
 });
 
@@ -286,6 +302,7 @@ describe("respiro visual y barras de scroll", () => {
     expect(exploreRule).toContain("height: 100%");
     expect(exploreRule).toContain("min-height: 0");
     expect(exploreRule).toContain("flex-wrap: nowrap");
+    expect(exploreRule).toContain("align-items: stretch");
   });
 
   it("columnas_con_scroll_propio", () => {
@@ -519,10 +536,7 @@ describe("biblioteca en tarjetas", () => {
   });
 
   it("biblioteca_overflow_acotado", () => {
-    const selectors = [...libraryCss.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, , body]) => /(^|[\s;])overflow(-x|-y)?\s*:/.test(body))
-      .map(([, selector]) => normalizeSpaces(selector));
-    expect(selectors.sort()).toEqual([".library-drawer", ".library-scroll", "main:has(> .library)"]);
+    expect(selectorsDeclaringOverflow(libraryCss)).toEqual([".library-drawer", ".library-scroll", "main:has(> .library)"]);
   });
 
   it("botones_de_herramientas_tactiles", () => {
@@ -543,7 +557,7 @@ describe("biblioteca en tarjetas", () => {
   });
 
   it("biblioteca_reglas_clave_no_se_pisan", () => {
-    const selectors = [...libraryCss.matchAll(/([^{}]+)\{/g)].map(([, selector]) => normalizeSpaces(selector));
+    const selectors = ruleSelectors(libraryCss);
     for (const key of [".library-grid", ".card-open::after", ".library-drawer"]) {
       expect(selectors.filter((selector) => selector === key)).toHaveLength(1);
     }
@@ -573,8 +587,16 @@ describe("consola de Ejecutar", () => {
     expect(body).not.toContain("max-height");
   });
 
-  it("stderr_con_token", () => {
-    expect(ruleBody(run.rest, ".log-line.stderr")).toContain("color: var(--color-danger)");
+  it("niveles_de_log_con_tokens", () => {
+    expect(ruleBody(run.rest, ".log-line.log-error")).toContain("color: var(--color-danger)");
+    expect(ruleBody(run.rest, ".log-line.log-warning")).toContain("color: var(--color-warning-text)");
+    expect(ruleBody(run.rest, ".log-line.stderr")).toBe("");
+  });
+
+  it("contraste_niveles_de_log", () => {
+    for (const text of ["color-danger", "color-warning-text"]) {
+      expect(contrastRatio(tokens[text], tokens["color-bg"])).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("consola_tactil", () => {
@@ -657,6 +679,10 @@ describe("panel de perfil de Ejecutar", () => {
     expect(ruleBody(run.rest, ".profile-row .field-error")).toContain("grid-column: 1 / -1");
   });
 
+  it("numero_extra_en_la_columna_del_control", () => {
+    expect(ruleBody(run.rest, ".profile-row .profile-number")).toContain("grid-column: 2");
+  });
+
   it("app_css_sin_campos", () => {
     expect(ruleBody(appTopLevel, ".field")).toBe("");
     expect(ruleBody(appTopLevel, ".field label")).toBe("");
@@ -664,21 +690,38 @@ describe("panel de perfil de Ejecutar", () => {
   });
 });
 
+function withoutComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
 function ruleSelectors(css: string): string[] {
-  return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
-    selectors
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .split(",")
-      .map(normalizeSpaces),
-  );
+  return [...withoutComments(css).matchAll(/([^{}]*)\{/g)]
+    .map(([, prelude]) => prelude.trim())
+    .filter((prelude) => !prelude.startsWith("@"))
+    .flatMap((prelude) => prelude.split(",").map(normalizeSpaces));
 }
 
 function selectorsDeclaringOverflow(css: string): string[] {
-  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+  return [...withoutComments(css).matchAll(/([^{}]+)\{([^}]*)\}/g)]
     .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
     .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
     .sort();
 }
+
+describe("ruleSelectors", () => {
+  it("rule_selectors_entra_en_at_rules", () => {
+    const css = "@container c (max-width: 1rem) { nav { a: b; } .x { c: d; } } .y { e: f; }";
+    expect(ruleSelectors(css)).toEqual(["nav", ".x", ".y"]);
+  });
+
+  it("rule_selectors_entra_en_media", () => {
+    expect(ruleSelectors("@media (min-width: 1px) { .a, .b { c: d; } }")).toEqual([".a", ".b"]);
+  });
+
+  it("rule_selectors_sin_comentarios", () => {
+    expect(ruleSelectors("/* nota */ .library-grid { a: b; }")).toEqual([".library-grid"]);
+  });
+});
 
 describe("disposición de Ejecutar", () => {
   const run = containerBlock(runCss);
@@ -693,6 +736,24 @@ describe("disposición de Ejecutar", () => {
     for (const declaration of ["flex-wrap: nowrap", "min-height: 0", "gap: var(--space-6)"]) {
       expect(body).toContain(declaration);
     }
+    expect(body).not.toContain("align-items");
+  });
+
+  it("tonos_de_estado_unicos", () => {
+    const selectors = ruleSelectors(run.rest);
+    for (const tone of ["neutral", "busy", "success", "error"]) {
+      const selector = `.run-status-${tone}`;
+      expect(selectors.filter((candidate) => candidate === selector)).toHaveLength(1);
+    }
+  });
+
+  it("contraste_pildora_de_estado", () => {
+    const percent = /color-mix\(in srgb, currentColor (\d+)%, transparent\)/.exec(ruleBody(run.rest, ".run-status"));
+    expect(percent).not.toBeNull();
+    for (const token of ["color-text-muted", "color-warning-text", "color-success-text", "color-danger"]) {
+      const mixed = mixSrgb(tokens[token], tokens["color-surface"], Number(percent?.[1]));
+      expect(contrastRatio(tokens[token], mixed)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("ejecutar_punto_de_apilado", () => {
@@ -706,6 +767,7 @@ describe("disposición de Ejecutar", () => {
     const body = ruleBody(run.content, ".run-body");
     expect(body).toContain("flex-direction: column");
     expect(body).toContain("overflow-y: auto");
+    expect(body).toContain("scrollbar-gutter: stable");
     expect(ruleBody(run.content, ".run-console, .run-profile")).toContain("flex: 0 0 auto");
     expect(ruleBody(run.content, ".run-profile")).toContain("overflow: visible");
     expect(ruleBody(run.content, ".log-console")).toContain("height: 20rem");
@@ -1213,6 +1275,17 @@ describe("disposición de Ajustes", () => {
     expect(input).toContain("min-height: 44px");
     expect(input).toContain("background: var(--color-surface)");
     expect(input).toContain("border: 1px solid var(--color-border-strong)");
+    expect(input).toContain("border-radius: var(--radius-sm)");
+    expect(input).toContain("flex: 1 1 14rem");
     expect(ruleBody(settings.rest, ".settings-token-row")).toContain("flex-wrap: wrap");
+  });
+
+  it("ajustes_botones_y_cabeceras", () => {
+    expect(ruleBody(settings.rest, ".settings-panel button")).toContain("min-height: 44px");
+    const title = ruleBody(settings.rest, ".settings-sidebar h1");
+    expect(title).toContain("font-size: 1.125rem");
+    expect(title).toContain("font-weight: 600");
+    expect(ruleBody(settings.rest, ".settings-section-header h2")).toContain("font-size: 1.25rem");
+    expect(ruleBody(settings.rest, ".settings-section-description")).toContain("color: var(--color-text-muted)");
   });
 });

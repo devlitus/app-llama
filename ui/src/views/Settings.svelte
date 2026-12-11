@@ -41,21 +41,23 @@
     <h1>{sectionLabel("settings")}</h1>
     <nav class="settings-nav" aria-label="Apartados de Ajustes">
       {#each SETTINGS_SECTIONS as section (section.id)}
+        {@const dot = dots[section.id]}
         <button
           type="button"
           aria-current={active === section.id ? "page" : undefined}
-          aria-describedby={dots[section.id] ? `settings-${section.id}-state` : undefined}
+          aria-describedby={dot ? `settings-${section.id}-state` : undefined}
           onclick={() => (active = section.id)}
         >
           {section.label}
-          {#if dots[section.id]}
-            <StatusDot tone={dots[section.id]!.tone} />
+          {#if dot}
+            <StatusDot tone={dot.tone} />
           {/if}
         </button>
       {/each}
       {#each SETTINGS_SECTIONS as section (section.id)}
-        {#if dots[section.id]}
-          <span class="visually-hidden" id="settings-{section.id}-state">{dots[section.id]!.label}</span>
+        {@const dot = dots[section.id]}
+        {#if dot}
+          <span class="visually-hidden" id="settings-{section.id}-state">{dot.label}</span>
         {/if}
       {/each}
     </nav>

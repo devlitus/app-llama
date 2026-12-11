@@ -79,11 +79,11 @@ describe("LibraryCard", () => {
   });
 
   it("tarjeta_seleccionar", async () => {
-    const { entry, onSelect, onReveal, onDelete } = renderCard();
+    const { onSelect, onReveal, onDelete } = renderCard();
     const open = screen.getByRole("button", { name: NAME });
     await fireEvent.click(open);
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(entry.id, open);
+    expect(onSelect).toHaveBeenCalledWith("C:\\models\\mistral-7b-Q4_K_M.gguf", open);
     expect(onReveal).not.toHaveBeenCalled();
     expect(onDelete).not.toHaveBeenCalled();
   });
@@ -100,12 +100,14 @@ describe("LibraryCard", () => {
   });
 
   it("tarjeta_iconos_ocultos", () => {
-    const statuses: ModelStatus[] = ["Ready", { Incomplete: { missing: [2] } }];
-    for (const status of statuses) {
+    const cases: [ModelStatus, number][] = [
+      ["Ready", 2],
+      [{ Incomplete: { missing: [2] } }, 3],
+    ];
+    for (const [status, hiddenIcons] of cases) {
       const { container, unmount } = renderCard({ status });
-      const icons = [...container.querySelectorAll("svg")];
-      expect(icons.length).toBeGreaterThan(0);
-      expect(icons.map((icon) => icon.getAttribute("aria-hidden"))).toEqual(icons.map(() => "true"));
+      expect(container.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(hiddenIcons);
+      expect(container.querySelectorAll("svg:not([aria-hidden])")).toHaveLength(0);
       expect(screen.getByRole("button", { name: `Abrir carpeta de ${NAME}` }).getAttribute("title")).toBe("Abrir carpeta");
       expect(screen.getByRole("button", { name: `Borrar ${NAME}` }).getAttribute("title")).toBe("Borrar");
       unmount();

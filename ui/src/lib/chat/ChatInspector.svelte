@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     contextView,
+    formatTemperature,
     maxTokensFromSlider,
     maxTokensLabel,
     sliderFromMaxTokens,
@@ -94,21 +95,23 @@
     <h2 class="inspector-title">Muestreo</h2>
     <label class="sampling-control">
       <span class="sampling-label">
-        Temperatura
+        <span id="sampling-temperature-label">Temperatura</span>
         <span class="sampling-value">{temperatureLabel(temperature, profileTemperature)}</span>
       </span>
       <input
         type="range"
         min="0"
         max="2"
-        step="0.1"
+        step="0.05"
         value={temperatureSlider}
+        aria-labelledby="sampling-temperature-label"
+        aria-valuetext={formatTemperature(temperatureSlider)}
         oninput={(event) => onTemperature(event.currentTarget.valueAsNumber)}
       />
     </label>
     <label class="sampling-control">
       <span class="sampling-label">
-        Máx. tokens
+        <span id="sampling-max-tokens-label">Máx. tokens</span>
         <span class="sampling-value">{maxTokensLabel(maxTokens)}</span>
       </span>
       <input
@@ -117,6 +120,7 @@
         max="4160"
         step="64"
         value={sliderFromMaxTokens(maxTokens)}
+        aria-labelledby="sampling-max-tokens-label"
         aria-valuetext={maxTokensLabel(maxTokens)}
         oninput={(event) => onMaxTokens(maxTokensFromSlider(event.currentTarget.valueAsNumber))}
       />

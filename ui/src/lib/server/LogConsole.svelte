@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { LogLine } from "./types";
-  import { droppedLabel, emptyLogLabel, visibleLines, type LogFilter } from "./view-model";
+  import { droppedLabel, emptyLogLabel, logTone, visibleLines, type LogFilter } from "./view-model";
 
   interface Props {
     lines: readonly LogLine[];
@@ -59,7 +59,8 @@
   </div>
   <div class="log-console" role="log" bind:this={viewport} onscroll={trackScroll}>
     {#each visible as entry (entry.seq)}
-      <div class="log-line" class:stderr={entry.stream === "Stderr"}>{entry.text}</div>
+      {@const tone = logTone(entry)}
+      <div class="log-line" class:log-error={tone === "error"} class:log-warning={tone === "warning"}>{entry.text}</div>
     {:else}
       <p class="empty-state">{emptyLogLabel(filter)}</p>
     {/each}

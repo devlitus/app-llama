@@ -87,6 +87,20 @@ describe("FailureNotice", () => {
     expect(container.querySelectorAll("p.error-text")).toHaveLength(1);
   });
 
+  it("error_de_orden_desaparece_con_snapshot_nuevo", async () => {
+    mockIPC(() => {
+      throw { code: "UnknownDownload", message: "X" };
+    });
+    const { rerender } = render(FailureNotice, { unit: failed("Network"), onRemove: vi.fn() });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("X")).toBeInTheDocument();
+
+    await rerender({ unit: { ...failed("Network"), version: 2 }, onRemove: vi.fn() });
+
+    expect(screen.queryByText("X")).toBeNull();
+  });
+
   it("aviso_sin_style", () => {
     const { container } = render(FailureNotice, {
       unit: failed("Network"),

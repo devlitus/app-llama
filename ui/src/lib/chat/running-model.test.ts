@@ -93,4 +93,17 @@ describe("RunningModel", () => {
 
     expect(model.info).toBeNull();
   });
+
+  it("running_model_rechazo_tras_info_vuelve_a_null", async () => {
+    const answers = [Promise.resolve<RunningServerInfo | null>(INFO), Promise.reject(new Error("fallo"))];
+    const model = new RunningModel(() => answers.shift() ?? Promise.resolve(null));
+
+    model.sync(STARTING);
+    await flush();
+    expect(model.info).toEqual(INFO);
+
+    model.sync(READY);
+    await flush();
+    expect(model.info).toBeNull();
+  });
 });

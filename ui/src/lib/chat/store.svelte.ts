@@ -9,7 +9,7 @@ export interface ChatStoreDeps {
 }
 
 export class ChatStore {
-  state = $state<ChatState>(initialState);
+  state = $state.raw<ChatState>(initialState);
 
   private readonly api: ChatApi;
   private readonly schedule: (callback: () => void) => void;

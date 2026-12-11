@@ -59,6 +59,18 @@ describe("createChatApi", () => {
     });
   });
 
+  it("api_codigo_desconocido_es_ipc", async () => {
+    const { api } = setup(vi.fn().mockRejectedValue({ code: "Nuevo", message: "m" }));
+    const onEvent = vi.fn();
+    await api.send(0, "S", messages, sampling, onEvent);
+    expect(onEvent.mock.calls[0][0]).toEqual({ type: "Error", kind: "Ipc", message: "m" });
+  });
+
+  it("api_cancel_valor_no_booleano_es_false", async () => {
+    const { api } = setup(vi.fn().mockResolvedValue("x"));
+    await expect(api.cancel(3)).resolves.toBe(false);
+  });
+
   it("api_cancel_invoca_chat_cancel", async () => {
     const { api, invoke } = setup(vi.fn().mockResolvedValue(true));
     await expect(api.cancel(3)).resolves.toBe(true);

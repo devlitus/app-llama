@@ -104,6 +104,16 @@ describe("ChatStore", () => {
     expect(store.state.status).toBe("idle");
   });
 
+  it("store_chat_delta_pendiente_no_cruza_a_la_nueva_conversacion", () => {
+    const { store, emit, runFrames } = setup();
+    store.send("Hola");
+    emit(0, delta("x"));
+    store.newConversation();
+    store.send("Otra");
+    runFrames();
+    expect(store.state.messages[1].content).toBe("");
+  });
+
   it("store_chat_cancel_rechazado_no_rompe", async () => {
     const { store, emit } = setup(() => Promise.reject(new Error("ipc")));
     store.send("Hola");

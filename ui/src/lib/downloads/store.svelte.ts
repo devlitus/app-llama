@@ -1,5 +1,4 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { SvelteSet } from "svelte/reactivity";
 import {
   downloadsList,
   downloadsRemove,
@@ -13,6 +12,7 @@ import type {
   ProgressPhase,
   UnitState,
 } from "./types";
+import { idSet } from "./view-model";
 
 export interface PhaseProgress {
   downloaded_bytes: number;
@@ -47,10 +47,13 @@ function replaceUnit(previous: UnitView, snapshot: DownloadSnapshot): UnitView {
     : snapshot;
 }
 
-export function applyState(units: readonly UnitView[], snapshot: DownloadSnapshot): UnitView[] {
+export function applyState(
+  units: readonly UnitView[],
+  snapshot: DownloadSnapshot,
+): readonly UnitView[] {
   const known = units.find((unit) => unit.id === snapshot.id);
   if (!known) return [...units, snapshot];
-  if (snapshot.version < known.version) return [...units];
+  if (snapshot.version < known.version) return units;
   return units.map((unit) => (unit.id === snapshot.id ? replaceUnit(unit, snapshot) : unit));
 }
 
@@ -64,7 +67,10 @@ function withPhase(progress: UnitProgress | undefined, event: DownloadProgress):
   return { ...progress, [PHASE_KEY[event.phase]]: phaseProgress, phase: event.phase };
 }
 
-export function applyProgress(units: readonly UnitView[], event: DownloadProgress): UnitView[] {
+export function applyProgress(
+  units: readonly UnitView[],
+  event: DownloadProgress,
+): readonly UnitView[] {
   return units.map((unit) =>
     unit.id === event.id && isRunning(unit.state)
       ? { ...unit, progress: withPhase(unit.progress, event) }
@@ -76,14 +82,14 @@ export function mergeList(
   units: readonly UnitView[],
   list: readonly DownloadSnapshot[],
   knownBefore: ReadonlySet<DownloadId>,
-): UnitView[] {
+): readonly UnitView[] {
   const kept = units.filter(
     (unit) => list.some((snapshot) => snapshot.id === unit.id) || !knownBefore.has(unit.id),
   );
   return list.reduce(applyState, kept);
 }
 
-export function removeUnit(units: readonly UnitView[], id: DownloadId): UnitView[] {
+export function removeUnit(units: readonly UnitView[], id: DownloadId): readonly UnitView[] {
   return units.filter((unit) => unit.id !== id);
 }
 
@@ -104,7 +110,7 @@ export function actionsFor(state: UnitState): UnitAction[] {
 }
 
 export class DownloadsStore {
-  units = $state<UnitView[]>([]);
+  units = $state<readonly UnitView[]>([]);
 
   private unlisteners: UnlistenFn[] = [];
   private generation = 0;
@@ -112,16 +118,19 @@ export class DownloadsStore {
   async start(): Promise<void> {
     this.stop();
     const generation = this.generation;
-    const fresh = await Promise.all([
+    const settled = await Promise.allSettled([
       onDownloadState((snapshot) => (this.units = applyState(this.units, snapshot))),
       onDownloadProgress((event) => (this.units = applyProgress(this.units, event))),
     ]);
-    if (this.generation !== generation) {
+    const fresh = settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+    const failure = settled.find((result) => result.status === "rejected");
+    if (failure || this.generation !== generation) {
       fresh.forEach((unlisten) => unlisten());
+      if (failure) throw failure.reason;
       return;
     }
     this.unlisteners = fresh;
-    const knownBefore = new SvelteSet(this.units.map((unit) => unit.id));
+    const knownBefore = idSet(this.units);
     const list = await downloadsList();
     if (this.generation !== generation) return;
     this.units = mergeList(this.units, list, knownBefore);

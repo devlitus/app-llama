@@ -14,7 +14,6 @@ main:has(> .run) {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: nowrap;
-  align-items: stretch;
   gap: var(--space-6);
   min-height: 0;
 }
@@ -75,8 +74,12 @@ main:has(> .run) {
   overflow-wrap: anywhere;
 }
 
-.log-line.stderr {
+.log-line.log-error {
   color: var(--color-danger);
+}
+
+.log-line.log-warning {
+  color: var(--color-warning-text);
 }
 
 .log-footer {
@@ -232,6 +235,10 @@ main:has(> .run) {
 .profile-row select {
   box-sizing: border-box;
   width: 100%;
+}
+
+.profile-row .profile-number {
+  grid-column: 2;
 }
 
 .profile-row .field-error {

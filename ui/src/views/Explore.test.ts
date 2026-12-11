@@ -232,6 +232,26 @@ describe("Explore", () => {
     expect(searches[1].args).toEqual(searches[0].args);
   });
 
+  it("explorar_reintentar_tras_cargar_mas", async () => {
+    let nextFails = true;
+    const calls = record((cmd) => {
+      if (cmd === "hf_search") return page([item("a/1")], "https://huggingface.co/next");
+      if (nextFails) throw { code: "Network", message: "Sin conexión con Hugging Face" };
+      return page([item("b/1")]);
+    });
+    render(Explore);
+
+    await search("llama");
+    await fireEvent.click(await screen.findByRole("button", { name: "Cargar más" }));
+    const retry = await screen.findByRole("button", { name: "Reintentar" });
+    nextFails = false;
+    await fireEvent.click(retry);
+
+    await waitFor(() => expect(resultRows()).toHaveLength(2));
+    expect(callsTo(calls, "hf_search")).toHaveLength(1);
+    expect(callsTo(calls, "hf_search_next")).toHaveLength(2);
+  });
+
   it("explorar_seleccion_muestra_detalle", async () => {
     const calls = record((cmd) =>
       cmd === "hf_model_detail" ? detailFor("a/open") : page([item("a/open"), item("b/other")]),

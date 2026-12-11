@@ -239,6 +239,82 @@ describe("Ejecutar: perfil", () => {
     expect(screen.getByLabelText("Top-p")).not.toHaveAccessibleDescription();
   });
 
+  it("perfil_que_falla_ofrece_reintentar", async () => {
+    let attempts = 0;
+    const tauri = mount({
+      overrides: {
+        profile_get: () => {
+          attempts += 1;
+          return attempts === 1
+            ? Promise.reject({ code: "Io", message: "x" })
+            : defaultProfile();
+        },
+      },
+    });
+    await screen.findByRole("option", { name: "mistral-7b-Q4_K_M" });
+    await fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: MODEL_ID } });
+
+    expect(await screen.findByText("No se pudo cargar el perfil")).toBeInTheDocument();
+    expect(screen.queryByText("Cargando perfil…")).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("x");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    expect(await screen.findByRole("button", { name: "Guardar perfil" })).toBeInTheDocument();
+    expect(tauri.callsTo("profile_get")).toHaveLength(2);
+    expect(screen.queryByText("No se pudo cargar el perfil")).not.toBeInTheDocument();
+  });
+
+  it("guardar_con_campo_invalido_no_llama_al_backend", async () => {
+    const tauri = mount({ overrides: { profile_save: () => [] } });
+    await chooseModel();
+    await fireEvent.input(screen.getByLabelText("Contexto"), { target: { value: "" } });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    await settle();
+
+    expect(tauri.callsTo("profile_save")).toHaveLength(0);
+    const context = screen.getByLabelText("Contexto");
+    expect(context).toHaveAccessibleDescription("Introduce un número entero");
+    expect(context).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("guardar_con_campo_invalido_limpia_el_error_ipc_previo", async () => {
+    let attempts = 0;
+    mount({
+      overrides: {
+        profile_save: () => {
+          attempts += 1;
+          return Promise.reject({ code: "Io", message: "Error de acceso al disco" });
+        },
+      },
+    });
+    await chooseModel();
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Error de acceso al disco");
+
+    await fireEvent.input(screen.getByLabelText("Contexto"), { target: { value: "" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    await settle();
+
+    expect(attempts).toBe(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("selector_bloqueado_durante_el_guardado", async () => {
+    let finishSave: (errors: FieldError[]) => void = () => undefined;
+    mount({
+      overrides: { profile_save: () => new Promise<FieldError[]>((resolve) => (finishSave = resolve)) },
+    });
+    await chooseModel();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Modelo")).toBeDisabled());
+    finishSave([]);
+    await waitFor(() => expect(screen.getByLabelText("Modelo")).toBeEnabled());
+  });
+
   it("perfil_obsoleto_no_pisa_al_del_modelo_elegido", async () => {
     const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
     const resolvers = new Map<string, (profile: ModelProfile) => void>();
@@ -596,6 +672,20 @@ describe("Ejecutar: consola", () => {
     expect(screen.queryByText("línea 3")).not.toBeInTheDocument();
     expect(screen.queryByText("línea 4")).not.toBeInTheDocument();
     expect(screen.queryByText(/descartadas/)).not.toBeInTheDocument();
+    expect(tauri.calls).toHaveLength(callsBefore);
+  });
+
+  it("filtrar_la_consola_no_llama_al_backend", async () => {
+    const tauri = mount({ logs: { lines: [line(3), line(4, "Stderr")], dropped: 0 } });
+    await screen.findByText("línea 4");
+    await settle();
+    const callsBefore = tauri.calls.length;
+
+    await fireEvent.click(screen.getByRole("button", { name: "Solo stderr" }));
+    expect(screen.queryByText("línea 3")).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Todo" }));
+
+    expect(screen.getByText("línea 3")).toBeInTheDocument();
     expect(tauri.calls).toHaveLength(callsBefore);
   });
 

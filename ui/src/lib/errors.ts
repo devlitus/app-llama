@@ -10,6 +10,7 @@ export function isErrorPayload(error: unknown): error is ErrorPayload {
     typeof error === "object" &&
     error !== null &&
     "code" in error &&
+    typeof error.code === "string" &&
     "message" in error &&
     typeof error.message === "string"
   );
