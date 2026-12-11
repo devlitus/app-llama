@@ -1,7 +1,7 @@
 # 024 — Menores acumulados de la UI
 
 - **Tipo:** chore
-- **Estado:** aprobado
+- **Estado:** hecho
 - **Rama:** chore/024-menores-ui
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidades A–E). Resuelve los hallazgos `minor` que los reviewers dejaron en issues etiquetadas `[ui]` y que la regla de menores aplazaba hasta completar el MVP. Solo toca `ui/` (Svelte/TS, CSS y tests). No cambia comandos Tauri ni código Rust.
 
@@ -452,10 +452,10 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA15 (asertos)
 - **Issues:** Closes #173, Closes #224, Closes #220 (punto 2), Closes #199, Closes #198, Closes #203
 - **Subtareas:**
-  - [ ] T15.1 `run.css`:
+  - [x] T15.1 `run.css`:
     - Se quita `align-items: stretch` de `.run-body`.
     - `scrollbar-gutter: stable` se queda en el bloque `@container` (evita el salto de anchura cuando aparece el scroll del apilado, como `.library-scroll`) y se fija con test.
-  - [ ] T15.2 Asertos nuevos en `theme.test.ts` (tabla).
+  - [x] T15.2 Asertos nuevos en `theme.test.ts` (tabla).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

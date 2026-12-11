@@ -302,6 +302,7 @@ describe("respiro visual y barras de scroll", () => {
     expect(exploreRule).toContain("height: 100%");
     expect(exploreRule).toContain("min-height: 0");
     expect(exploreRule).toContain("flex-wrap: nowrap");
+    expect(exploreRule).toContain("align-items: stretch");
   });
 
   it("columnas_con_scroll_propio", () => {
@@ -735,6 +736,24 @@ describe("disposición de Ejecutar", () => {
     for (const declaration of ["flex-wrap: nowrap", "min-height: 0", "gap: var(--space-6)"]) {
       expect(body).toContain(declaration);
     }
+    expect(body).not.toContain("align-items");
+  });
+
+  it("tonos_de_estado_unicos", () => {
+    const selectors = ruleSelectors(run.rest);
+    for (const tone of ["neutral", "busy", "success", "error"]) {
+      const selector = `.run-status-${tone}`;
+      expect(selectors.filter((candidate) => candidate === selector)).toHaveLength(1);
+    }
+  });
+
+  it("contraste_pildora_de_estado", () => {
+    const percent = /color-mix\(in srgb, currentColor (\d+)%, transparent\)/.exec(ruleBody(run.rest, ".run-status"));
+    expect(percent).not.toBeNull();
+    for (const token of ["color-text-muted", "color-warning-text", "color-success-text", "color-danger"]) {
+      const mixed = mixSrgb(tokens[token], tokens["color-surface"], Number(percent?.[1]));
+      expect(contrastRatio(tokens[token], mixed)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("ejecutar_punto_de_apilado", () => {
@@ -748,6 +767,7 @@ describe("disposición de Ejecutar", () => {
     const body = ruleBody(run.content, ".run-body");
     expect(body).toContain("flex-direction: column");
     expect(body).toContain("overflow-y: auto");
+    expect(body).toContain("scrollbar-gutter: stable");
     expect(ruleBody(run.content, ".run-console, .run-profile")).toContain("flex: 0 0 auto");
     expect(ruleBody(run.content, ".run-profile")).toContain("overflow: visible");
     expect(ruleBody(run.content, ".log-console")).toContain("height: 20rem");
@@ -1255,6 +1275,17 @@ describe("disposición de Ajustes", () => {
     expect(input).toContain("min-height: 44px");
     expect(input).toContain("background: var(--color-surface)");
     expect(input).toContain("border: 1px solid var(--color-border-strong)");
+    expect(input).toContain("border-radius: var(--radius-sm)");
+    expect(input).toContain("flex: 1 1 14rem");
     expect(ruleBody(settings.rest, ".settings-token-row")).toContain("flex-wrap: wrap");
+  });
+
+  it("ajustes_botones_y_cabeceras", () => {
+    expect(ruleBody(settings.rest, ".settings-panel button")).toContain("min-height: 44px");
+    const title = ruleBody(settings.rest, ".settings-sidebar h1");
+    expect(title).toContain("font-size: 1.125rem");
+    expect(title).toContain("font-weight: 600");
+    expect(ruleBody(settings.rest, ".settings-section-header h2")).toContain("font-size: 1.25rem");
+    expect(ruleBody(settings.rest, ".settings-section-description")).toContain("color: var(--color-text-muted)");
   });
 });
