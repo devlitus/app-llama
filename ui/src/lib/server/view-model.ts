@@ -58,6 +58,20 @@ export function visibleLines(lines: readonly LogLine[], filter: LogFilter): read
   return lines.filter((line) => line.stream === "Stderr");
 }
 
+export type LogTone = "error" | "warning" | "info";
+
+// llama-server antepone una marca de tiempo y la letra de nivel (`0.04.168 I ...`).
+const LEVEL_PATTERN = /^(?:\d+(?:\.\d+){2,3}\s+)?([IWED])\s/;
+
+const TONE_BY_LEVEL: Record<string, LogTone> = { E: "error", W: "warning", I: "info", D: "info" };
+
+/** El nivel de la línea manda; el stream solo decide cuando la línea no lo trae. */
+export function logTone(line: LogLine): LogTone {
+  const level = LEVEL_PATTERN.exec(line.text)?.[1];
+  if (level !== undefined) return TONE_BY_LEVEL[level];
+  return line.stream === "Stderr" ? "error" : "info";
+}
+
 export function emptyLogLabel(filter: LogFilter): string {
   return filter === "all" ? "Sin registro todavía" : "No hay líneas de stderr";
 }

@@ -675,6 +675,20 @@ describe("Ejecutar: consola", () => {
     expect(tauri.calls).toHaveLength(callsBefore);
   });
 
+  it("filtrar_la_consola_no_llama_al_backend", async () => {
+    const tauri = mount({ logs: { lines: [line(3), line(4, "Stderr")], dropped: 0 } });
+    await screen.findByText("línea 4");
+    await settle();
+    const callsBefore = tauri.calls.length;
+
+    await fireEvent.click(screen.getByRole("button", { name: "Solo stderr" }));
+    expect(screen.queryByText("línea 3")).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Todo" }));
+
+    expect(screen.getByText("línea 3")).toBeInTheDocument();
+    expect(tauri.calls).toHaveLength(callsBefore);
+  });
+
   it("reinicio_vacia_la_consola_con_la_pantalla_abierta", async () => {
     const tauri = mount({
       state: { Error: { kind: "Exited", message: "x", suggested_port: null } },

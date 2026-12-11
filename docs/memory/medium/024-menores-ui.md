@@ -76,3 +76,25 @@ estado: abierto
 
 - **aserto-debil** — save() con errores locales no limpia el banner error previo; nombres it.each difieren del plan (C1)
 - **condicion-sin-test** — view-model.ts validateProfile: borrar integerError("batch_size") deja la suite en verde aunque CA4 nombra batch_size (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | acd255c899f8d79b1 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 plan 024: logTone por nivel I/W/E/D con respaldo en stream, consola coloreada, filtro sin IPC verificado, tests de api.ts completados, log_hydrate_reemplaza borrado
+- C1 · reviewer · T4 aprobada en ciclo 1; logTone por nivel con respaldo en stream, consola y CSS por tono, tests de api.ts y filtro sin IPC; gate verde
+
+### Decisiones
+
+- **limitacion-documentada** — lineas sin nivel por stderr siguen en rojo por decision del usuario (#129) (C1)
+- **tdd-verificado-por-mutacion** — tests de caracterizacion de api.ts y filtro sin IPC detectan mutaciones de nombre de comando, argumentos, payload y llamadas IPC sincronas al filtrar (C1)
+
+### Errores
+
+- (ninguno)

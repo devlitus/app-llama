@@ -19,11 +19,21 @@ function layout(viewport: HTMLElement, scrollTop: number): void {
 const viewport = () => screen.getByRole("log");
 
 describe("LogConsole", () => {
-  it("consola_diferencia_stderr", () => {
-    render(LogConsole, { lines: [line(0, "Stdout"), line(1, "Stderr")], dropped: 0, onClear: () => undefined });
+  it("consola_colorea_por_nivel", () => {
+    const lines: LogLine[] = [
+      { seq: 0, stream: "Stderr", text: "0.01.000 I info" },
+      { seq: 1, stream: "Stderr", text: "0.01.001 W aviso" },
+      { seq: 2, stream: "Stderr", text: "0.01.002 E fallo" },
+      { seq: 3, stream: "Stderr", text: "sin nivel" },
+    ];
+    render(LogConsole, { lines, dropped: 0, onClear: () => undefined });
 
-    expect(screen.getByText("línea 1")).toHaveClass("stderr");
-    expect(screen.getByText("línea 0")).not.toHaveClass("stderr");
+    const info = screen.getByText("0.01.000 I info");
+    expect(info).not.toHaveClass("log-error");
+    expect(info).not.toHaveClass("log-warning");
+    expect(screen.getByText("0.01.001 W aviso")).toHaveClass("log-warning");
+    expect(screen.getByText("0.01.002 E fallo")).toHaveClass("log-error");
+    expect(screen.getByText("sin nivel")).toHaveClass("log-error");
   });
 
   it("consola_sin_descartadas_no_muestra_contador", () => {
@@ -95,7 +105,6 @@ describe("LogConsole", () => {
     await fireEvent.click(filterButton("Solo stderr"));
 
     expect(logTexts()).toEqual(["línea 1"]);
-    expect(screen.getByText("línea 1")).toHaveClass("stderr");
     expect(filterButton("Todo")).toHaveAttribute("aria-pressed", "false");
     expect(filterButton("Solo stderr")).toHaveAttribute("aria-pressed", "true");
   });

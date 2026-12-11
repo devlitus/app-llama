@@ -573,8 +573,16 @@ describe("consola de Ejecutar", () => {
     expect(body).not.toContain("max-height");
   });
 
-  it("stderr_con_token", () => {
-    expect(ruleBody(run.rest, ".log-line.stderr")).toContain("color: var(--color-danger)");
+  it("niveles_de_log_con_tokens", () => {
+    expect(ruleBody(run.rest, ".log-line.log-error")).toContain("color: var(--color-danger)");
+    expect(ruleBody(run.rest, ".log-line.log-warning")).toContain("color: var(--color-warning-text)");
+    expect(ruleBody(run.rest, ".log-line.stderr")).toBe("");
+  });
+
+  it("contraste_niveles_de_log", () => {
+    for (const text of ["color-danger", "color-warning-text"]) {
+      expect(contrastRatio(tokens[text], tokens["color-bg"])).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("consola_tactil", () => {

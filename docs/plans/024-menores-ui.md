@@ -180,13 +180,13 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA6
 - **Issues:** Closes #129, Closes #200, Closes #125
 - **Subtareas:**
-  - [ ] T4.1 `logTone(line: LogLine): "error" | "warning" | "info"`:
+  - [x] T4.1 `logTone(line: LogLine): "error" | "warning" | "info"`:
     - Regex `^(?:\d+(?:\.\d+){2,3}\s+)?([IWED])\s`. `E` da `error`, `W` da `warning`, `I` y `D` dan `info`.
     - Sin coincidencia, se usa el stream: `Stderr` da `error` y `Stdout` da `info`.
-  - [ ] T4.2 `LogConsole.svelte`: la clase `stderr` se sustituye por `class:log-error` y `class:log-warning` según `logTone`. El filtro «Solo stderr» sigue filtrando por stream.
-  - [ ] T4.3 `run.css`: `.log-line.stderr` se sustituye por `.log-line.log-error { color: var(--color-danger) }` y `.log-line.log-warning { color: var(--color-warning-text) }`.
-  - [ ] T4.4 Test de 0 IPC al filtrar en `Run.test.ts`.
-  - [ ] T4.5 (#125) `log_hydrate_reemplaza` ya no prueba ningún reemplazo y duplica `merge_con_snapshot_vacio_conserva_las_recibidas`: se borra. Se añaden tests de IPC para todas las funciones de `ui/src/lib/server/api.ts` que hoy no tienen.
+  - [x] T4.2 `LogConsole.svelte`: la clase `stderr` se sustituye por `class:log-error` y `class:log-warning` según `logTone`. El filtro «Solo stderr» sigue filtrando por stream.
+  - [x] T4.3 `run.css`: `.log-line.stderr` se sustituye por `.log-line.log-error { color: var(--color-danger) }` y `.log-line.log-warning { color: var(--color-warning-text) }`.
+  - [x] T4.4 Test de 0 IPC al filtrar en `Run.test.ts`.
+  - [x] T4.5 (#125) `log_hydrate_reemplaza` ya no prueba ningún reemplazo y duplica `merge_con_snapshot_vacio_conserva_las_recibidas`: se borra. Se añaden tests de IPC para todas las funciones de `ui/src/lib/server/api.ts` que hoy no tienen.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

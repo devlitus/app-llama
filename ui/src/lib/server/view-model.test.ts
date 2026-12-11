@@ -5,6 +5,7 @@ import {
   emptyLogLabel,
   endpointUrl,
   LOG_CAPACITY,
+  logTone,
   mergeLogs,
   serverFailureOf,
   statusView,
@@ -68,15 +69,6 @@ describe("búfer de logs", () => {
     appendLog(lines, 0, line(1), LOG_CAPACITY);
 
     expect(seqs(lines)).toEqual([0]);
-  });
-
-  it("log_hydrate_reemplaza", () => {
-    mergeLogs({ lines: [line(0), line(1)], dropped: 4 }, []);
-
-    const second = mergeLogs({ lines: [line(5)], dropped: 9 }, []);
-
-    expect(seqs(second.lines)).toEqual([5]);
-    expect(second.dropped).toBe(9);
   });
 
   it("log_hydrate_acota_a_la_capacidad", () => {
@@ -214,6 +206,30 @@ describe("líneas visibles de la consola", () => {
   it("vacio_segun_filtro", () => {
     expect(emptyLogLabel("all")).toBe("Sin registro todavía");
     expect(emptyLogLabel("stderr")).toBe("No hay líneas de stderr");
+  });
+});
+
+describe("tono de las líneas de log", () => {
+  const textLine = (text: string, stream: LogStream): LogLine => ({ seq: 0, stream, text });
+
+  it.each([
+    ["0.04.168 I srv server_run: model loaded", "Stderr", "info"],
+    ["0.04.168.123 W aviso", "Stderr", "warning"],
+    ["1.02.003 E fallo", "Stdout", "error"],
+    ["I srv sin marca", "Stderr", "info"],
+    ["0.00.001 D depuración", "Stderr", "info"],
+  ] as const)("tono_de_log_por_nivel %s", (text, stream, expected) => {
+    expect(logTone(textLine(text, stream))).toBe(expected);
+  });
+
+  it("tono_de_log_sin_nivel_usa_el_stream", () => {
+    expect(logTone(textLine("main: loading model", "Stderr"))).toBe("error");
+    expect(logTone(textLine("main: loading model", "Stdout"))).toBe("info");
+  });
+
+  it("tono_de_log_no_confunde_palabras", () => {
+    expect(logTone(textLine("Iniciando servidor", "Stdout"))).toBe("info");
+    expect(logTone(textLine("Error al cargar", "Stdout"))).toBe("info");
   });
 });
 
