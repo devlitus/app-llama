@@ -34,6 +34,7 @@ function renderBar(overrides: Record<string, unknown> = {}) {
     endpoint: ENDPOINT,
     canStart: true,
     canStop: true,
+    modelLocked: false,
     ...callbacks,
     ...overrides,
   });
@@ -90,6 +91,15 @@ describe("RunBar", () => {
     expect(onSelectModel).toHaveBeenCalledWith(MODEL_ID);
   });
 
+  it.each([
+    [true, true],
+    [false, false],
+  ])("barra_selector_bloqueado_%s", (modelLocked, disabled) => {
+    renderBar({ modelLocked });
+
+    expect(screen.getByLabelText("Modelo").hasAttribute("disabled")).toBe(disabled);
+  });
+
   it("barra_botones_segun_props", async () => {
     const { onStart, onStop } = renderBar({ canStart: false, canStop: true });
 
@@ -137,6 +147,7 @@ describe("RunBar", () => {
       endpoint: ENDPOINT,
       canStart: true,
       canStop: true,
+      modelLocked: false,
       onSelectModel: vi.fn(),
       onStart: vi.fn(),
       onStop: vi.fn(),

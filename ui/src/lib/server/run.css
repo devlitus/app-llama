@@ -234,6 +234,10 @@ main:has(> .run) {
   width: 100%;
 }
 
+.profile-row .profile-number {
+  grid-column: 2;
+}
+
 .profile-row .field-error {
   grid-column: 1 / -1;
   color: var(--color-danger);

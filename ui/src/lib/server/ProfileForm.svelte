@@ -65,7 +65,7 @@
         <option value="Exact">número</option>
       </select>
       {#if typeof draft.n_gpu_layers === "object"}
-        <input aria-label="Número de capas" type="number" bind:value={draft.n_gpu_layers.Exact} />
+        <input class="profile-number" aria-label="Número de capas" type="number" bind:value={draft.n_gpu_layers.Exact} />
       {/if}
     {/snippet}
   </Field>
@@ -81,7 +81,7 @@
         <option value="Exact">número</option>
       </select>
       {#if draft.threads !== null}
-        <input aria-label="Número de hilos" type="number" bind:value={draft.threads} />
+        <input class="profile-number" aria-label="Número de hilos" type="number" bind:value={draft.threads} />
       {/if}
     {/snippet}
   </Field>

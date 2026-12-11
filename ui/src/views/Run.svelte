@@ -37,6 +37,7 @@
   let error = $state<string | null>(null);
   let commandBusy = $state(false);
   let profileBusy = $state(false);
+  let profileLoadFailed = $state(false);
   let latestProfileRequest = 0;
 
   const view = $derived(statusView(server.state));
@@ -56,15 +57,21 @@
     const request = latestProfileRequest;
     try {
       const profile = await load(modelId);
-      if (request === latestProfileRequest) draft = profile;
+      if (request !== latestProfileRequest) return;
+      draft = profile;
+      profileLoadFailed = false;
     } catch (failure) {
-      if (request === latestProfileRequest) report(failure);
+      if (request !== latestProfileRequest) return;
+      profileLoadFailed = true;
+      report(failure);
     }
   }
 
   async function selectModel(id: string): Promise<void> {
+    if (profileBusy) return;
     modelId = id;
     draft = null;
+    profileLoadFailed = false;
     fieldErrors = [];
     restartNotice = false;
     error = null;
@@ -88,6 +95,11 @@
     } finally {
       profileBusy = false;
     }
+  }
+
+  async function retryProfile(): Promise<void> {
+    error = null;
+    await loadProfile(profileGet);
   }
 
   async function reset(): Promise<void> {
@@ -151,6 +163,7 @@
     endpoint={view.port === null ? null : endpointUrl(view.port)}
     {canStart}
     {canStop}
+    modelLocked={profileBusy}
     onSelectModel={(id) => void selectModel(id)}
     onStart={() => void runCommand(() => serverStart(modelId))}
     onStop={() => void runCommand(serverStop)}
@@ -175,8 +188,10 @@
       errors={fieldErrors}
       busy={profileBusy}
       {restartNotice}
+      loadFailed={profileLoadFailed}
       onSave={save}
       onReset={reset}
+      onRetry={retryProfile}
     />
   </div>
 </div>

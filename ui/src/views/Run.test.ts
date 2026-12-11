@@ -239,6 +239,46 @@ describe("Ejecutar: perfil", () => {
     expect(screen.getByLabelText("Top-p")).not.toHaveAccessibleDescription();
   });
 
+  it("perfil_que_falla_ofrece_reintentar", async () => {
+    let attempts = 0;
+    const tauri = mount({
+      overrides: {
+        profile_get: () => {
+          attempts += 1;
+          return attempts === 1
+            ? Promise.reject({ code: "Io", message: "x" })
+            : defaultProfile();
+        },
+      },
+    });
+    await screen.findByRole("option", { name: "mistral-7b-Q4_K_M" });
+    await fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: MODEL_ID } });
+
+    expect(await screen.findByText("No se pudo cargar el perfil")).toBeInTheDocument();
+    expect(screen.queryByText("Cargando perfil…")).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("x");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    expect(await screen.findByRole("button", { name: "Guardar perfil" })).toBeInTheDocument();
+    expect(tauri.callsTo("profile_get")).toHaveLength(2);
+    expect(screen.queryByText("No se pudo cargar el perfil")).not.toBeInTheDocument();
+  });
+
+  it("selector_bloqueado_durante_el_guardado", async () => {
+    let finishSave: (errors: FieldError[]) => void = () => undefined;
+    mount({
+      overrides: { profile_save: () => new Promise<FieldError[]>((resolve) => (finishSave = resolve)) },
+    });
+    await chooseModel();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Modelo")).toBeDisabled());
+    finishSave([]);
+    await waitFor(() => expect(screen.getByLabelText("Modelo")).toBeEnabled());
+  });
+
   it("perfil_obsoleto_no_pisa_al_del_modelo_elegido", async () => {
     const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
     const resolvers = new Map<string, (profile: ModelProfile) => void>();

@@ -134,10 +134,10 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA2, CA3 (colocación), CA5
 - **Issues:** Closes #202, Closes #201 · parcial #128 (selector durante el guardado)
 - **Subtareas:**
-  - [ ] T2.1 `Run.svelte`: estado `profileLoadFailed`. Se pone a `true` en el `catch` de `loadProfile` si la petición es la última, y a `false` al elegir modelo y al cargar con éxito. Nueva función `retryProfile()` que vuelve a llamar a `loadProfile(profileGet)`.
-  - [ ] T2.2 `ProfilePanel.svelte`: props `loadFailed: boolean` y `onRetry: () => void`. Con modelo elegido, `draft === null` y `loadFailed`, pinta `p.empty-state` «No se pudo cargar el perfil» y un botón `button-secondary` «Reintentar».
-  - [ ] T2.3 `ProfileForm.svelte`: los inputs «Número de capas» y «Número de hilos» llevan `class="profile-number"`. En `run.css`, nueva regla `.profile-row .profile-number { grid-column: 2; }`.
-  - [ ] T2.4 `RunBar.svelte`: prop `modelLocked: boolean`, que deshabilita el `select#run-model`. `Run.svelte` pasa `modelLocked={profileBusy}`, y `selectModel` sale sin hacer nada si `profileBusy`.
+  - [x] T2.1 `Run.svelte`: estado `profileLoadFailed`. Se pone a `true` en el `catch` de `loadProfile` si la petición es la última, y a `false` al elegir modelo y al cargar con éxito. Nueva función `retryProfile()` que vuelve a llamar a `loadProfile(profileGet)`.
+  - [x] T2.2 `ProfilePanel.svelte`: props `loadFailed: boolean` y `onRetry: () => void`. Con modelo elegido, `draft === null` y `loadFailed`, pinta `p.empty-state` «No se pudo cargar el perfil» y un botón `button-secondary` «Reintentar».
+  - [x] T2.3 `ProfileForm.svelte`: los inputs «Número de capas» y «Número de hilos» llevan `class="profile-number"`. En `run.css`, nueva regla `.profile-row .profile-number { grid-column: 2; }`.
+  - [x] T2.4 `RunBar.svelte`: prop `modelLocked: boolean`, que deshabilita el `select#run-model`. `Run.svelte` pasa `modelLocked={profileBusy}`, y `selectModel` sale sin hacer nada si `profileBusy`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

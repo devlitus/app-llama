@@ -657,6 +657,10 @@ describe("panel de perfil de Ejecutar", () => {
     expect(ruleBody(run.rest, ".profile-row .field-error")).toContain("grid-column: 1 / -1");
   });
 
+  it("numero_extra_en_la_columna_del_control", () => {
+    expect(ruleBody(run.rest, ".profile-row .profile-number")).toContain("grid-column: 2");
+  });
+
   it("app_css_sin_campos", () => {
     expect(ruleBody(appTopLevel, ".field")).toBe("");
     expect(ruleBody(appTopLevel, ".field label")).toBe("");
