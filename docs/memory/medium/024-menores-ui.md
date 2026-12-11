@@ -311,3 +311,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T14
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | a0b6f4b2bb584e43f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T14 theme.test.ts con helpers robustos (ruleSelectors entra en at-rules y sin comentarios, withoutComments, declaresToken tolerante) y test.css.include acotado a ?raw.
+- C1 · reviewer · T14 aprobada; ruleSelectors entra en at-rules sin comentarios, declaresToken tolerante, celdas literales y css.include acotado a ?raw sin romper tests de componente
+
+### Decisiones
+
+- **limitacion-documentada** — ruleSelectors no trata @keyframes ni sentencias @import previas a una regla; ningun CSS del repo las usa y el plan no lo exige (C1)
+- **tdd-verificado-por-mutacion** — los 5 tests nuevos fijan salto de cabecera de at-rule, comentarios, espacios del token y class dinamica en td (C1)
+
+### Errores
+
+- **aserto-debil** — celdas_con_clases_literales usa <td[^>]*: un => en un atributo previo a class={ escaparia al aserto (minor) (C1)

@@ -71,6 +71,11 @@ function parseColorTokens(css: string): Record<string, string> {
   return tokens;
 }
 
+function declaresToken(css: string, name: string, value: string): boolean {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(String.raw`--${name}\s*:\s*${escaped}\s*;`).test(css);
+}
+
 function withoutRootBlock(css: string): string {
   return css.replace(/:root\s*\{[^}]*\}/, "");
 }
@@ -94,8 +99,14 @@ describe("tokens de tema", () => {
 
   it("tokens_de_radio_y_fuente_definidos", () => {
     for (const [name, value] of Object.entries(EXPECTED_NON_COLOR_TOKENS)) {
-      expect(appCss).toContain(`--${name}: ${value};`);
+      expect(declaresToken(appCss, name, value)).toBe(true);
     }
+  });
+
+  it("declaracion_de_token_tolera_espacios", () => {
+    expect(declaresToken("--radius-sm:8px;", "radius-sm", "8px")).toBe(true);
+    expect(declaresToken("--radius-sm :  8px ;", "radius-sm", "8px")).toBe(true);
+    expect(declaresToken("--radius-sm: 9px;", "radius-sm", "8px")).toBe(false);
   });
 
   it("tema_oscuro_global", () => {
@@ -169,6 +180,11 @@ describe("tabla de variantes", () => {
       cells.some((cell) => selector.split(/\s+/).pop() === cell),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it("celdas_con_clases_literales", () => {
+    expect(variantRowSource.match(/<td[^>]*class=\{/g)).toBeNull();
+    expect(variantRowSource.match(/<td[^>]*class:/g)).toBeNull();
   });
 });
 
@@ -519,10 +535,7 @@ describe("biblioteca en tarjetas", () => {
   });
 
   it("biblioteca_overflow_acotado", () => {
-    const selectors = [...libraryCss.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, , body]) => /(^|[\s;])overflow(-x|-y)?\s*:/.test(body))
-      .map(([, selector]) => normalizeSpaces(selector));
-    expect(selectors.sort()).toEqual([".library-drawer", ".library-scroll", "main:has(> .library)"]);
+    expect(selectorsDeclaringOverflow(libraryCss)).toEqual([".library-drawer", ".library-scroll", "main:has(> .library)"]);
   });
 
   it("botones_de_herramientas_tactiles", () => {
@@ -543,7 +556,7 @@ describe("biblioteca en tarjetas", () => {
   });
 
   it("biblioteca_reglas_clave_no_se_pisan", () => {
-    const selectors = [...libraryCss.matchAll(/([^{}]+)\{/g)].map(([, selector]) => normalizeSpaces(selector));
+    const selectors = ruleSelectors(libraryCss);
     for (const key of [".library-grid", ".card-open::after", ".library-drawer"]) {
       expect(selectors.filter((selector) => selector === key)).toHaveLength(1);
     }
@@ -676,21 +689,38 @@ describe("panel de perfil de Ejecutar", () => {
   });
 });
 
+function withoutComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
 function ruleSelectors(css: string): string[] {
-  return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].flatMap(([, selectors]) =>
-    selectors
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .split(",")
-      .map(normalizeSpaces),
-  );
+  return [...withoutComments(css).matchAll(/([^{}]*)\{/g)]
+    .map(([, prelude]) => prelude.trim())
+    .filter((prelude) => !prelude.startsWith("@"))
+    .flatMap((prelude) => prelude.split(",").map(normalizeSpaces));
 }
 
 function selectorsDeclaringOverflow(css: string): string[] {
-  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+  return [...withoutComments(css).matchAll(/([^{}]+)\{([^}]*)\}/g)]
     .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
     .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
     .sort();
 }
+
+describe("ruleSelectors", () => {
+  it("rule_selectors_entra_en_at_rules", () => {
+    const css = "@container c (max-width: 1rem) { nav { a: b; } .x { c: d; } } .y { e: f; }";
+    expect(ruleSelectors(css)).toEqual(["nav", ".x", ".y"]);
+  });
+
+  it("rule_selectors_entra_en_media", () => {
+    expect(ruleSelectors("@media (min-width: 1px) { .a, .b { c: d; } }")).toEqual([".a", ".b"]);
+  });
+
+  it("rule_selectors_sin_comentarios", () => {
+    expect(ruleSelectors("/* nota */ .library-grid { a: b; }")).toEqual([".library-grid"]);
+  });
+});
 
 describe("disposición de Ejecutar", () => {
   const run = containerBlock(runCss);

@@ -430,11 +430,11 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA15 (helpers)
 - **Issues:** Closes #219, Closes #183, Closes #172, Closes #163, Closes #162
 - **Subtareas:**
-  - [ ] T14.1 `ruleSelectors` quita comentarios y entra en los bloques `@container` y `@media`: devuelve los selectores de dentro y nunca la cabecera de la at-rule.
-  - [ ] T14.2 `biblioteca_reglas_clave_no_se_pisan` y `biblioteca_overflow_acotado` trabajan sobre el CSS sin comentarios: helper `withoutComments` o `ruleSelectors`/`selectorsDeclaringOverflow` sin comentarios.
-  - [ ] T14.3 `celdas_sin_display_propio` añade un aserto: ninguna `<td` de `VariantRow.svelte` usa `class={` ni la directiva `class:`. Así la extracción literal no deja huecos.
-  - [ ] T14.4 `tokens_de_radio_y_fuente_definidos` usa una regex tolerante a espacios: `--name\s*:\s*value\s*;`, con `value` escapado.
-  - [ ] T14.5 `vite.config.ts`: `test.css.include: /\.css\?raw$/`. El developer comprueba que `theme.test.ts` sigue leyendo el CSS real y que pasan todos los tests. Si algún test de componente depende del CSS procesado, se deja como está y se anota el motivo en el cierre de #162 (ver Riesgos).
+  - [x] T14.1 `ruleSelectors` quita comentarios y entra en los bloques `@container` y `@media`: devuelve los selectores de dentro y nunca la cabecera de la at-rule.
+  - [x] T14.2 `biblioteca_reglas_clave_no_se_pisan` y `biblioteca_overflow_acotado` trabajan sobre el CSS sin comentarios: helper `withoutComments` o `ruleSelectors`/`selectorsDeclaringOverflow` sin comentarios.
+  - [x] T14.3 `celdas_sin_display_propio` añade un aserto: ninguna `<td` de `VariantRow.svelte` usa `class={` ni la directiva `class:`. Así la extracción literal no deja huecos.
+  - [x] T14.4 `tokens_de_radio_y_fuente_definidos` usa una regex tolerante a espacios: `--name\s*:\s*value\s*;`, con `value` escapado.
+  - [x] T14.5 `vite.config.ts`: `test.css.include: /\.css\?raw$/`. El developer comprueba que `theme.test.ts` sigue leyendo el CSS real y que pasan todos los tests. Si algún test de componente depende del CSS procesado, se deja como está y se anota el motivo en el cierre de #162 (ver Riesgos).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
