@@ -1,8 +1,9 @@
 # 023 — Seguimiento de governance: M7 (#236, #237), push-guard (#250, #248) y protección de `main` (#196)
 
 - **Tipo:** chore
-- **Estado:** borrador
+- **Estado:** descartado
 - **Rama:** chore/023-governance-hooks-seguimiento
+- **Motivo del descarte (2026-12-11):** el usuario cerró el 2026-12-10 todas las issues del plan (#236, #237, #248, #250, #196 y #252–#257) porque solo afectan al harness y a la governance del repositorio, no al funcionamiento de la app. T1 agotó los 5 ciclos de revisión sin `APPROVED` (memoria media del plan) y su código no llegó a integrarse. No se hace ninguna tarea; `main` sigue sin ruleset y los límites de R11 y R5 quedan como están documentados hoy.
 - **Fase del roadmap:** transversal (governance: R5, R11 y §1). No pertenece a ninguna fase de [docs/MVP.md](../MVP.md), igual que los planes 000–002 y 020–022.
 
 ## Objetivo
@@ -123,6 +124,8 @@ Lo fijan los tests existentes (`politica_11_flujo_normal_sigue_permitido`, `poli
 Orden: T1 → T2 → T3 → T5 → T6 (T4 descartada por decisión del usuario). Cada tarea va en su propio commit.
 
 ### T1 — M7 sin depender de la cabecera: ruta compuesta y ruta nombrada en cualquier posición (developer) · cierra #236
+
+> **Bloqueada:** 5 ciclos sin `APPROVED` (hallazgos abiertos en #255 y #256; ver memoria media del plan). Plan descartado: ver «Motivo del descarte».
 - **Ficheros/módulos:** `scripts/lib/shell-expansion.mjs`, `scripts/lib/memory-touch.mjs`, `scripts/lib/shell-expansion.test.mjs`, `scripts/lib/memory-policy-evasion.test.mjs`, `scripts/hooks-regression.test.mjs`
 - **Depende de:** —
 - **Cubre:** CA1, CA2, CA3, CA5, CA6 (parte de D1 y D2), CA7 (tests)
