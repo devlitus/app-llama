@@ -9,6 +9,18 @@ describe("formato de descargas", () => {
     ).toEqual(["0 B", "1023 B", "1,5 KiB", "4,5 GiB", "60,0 GiB"]);
   });
 
+  it("format_bytes_sube_de_unidad_al_redondear", () => {
+    expect([1_048_575, 1_073_741_823].map(formatBytes)).toEqual(["1,0 MiB", "1,0 GiB"]);
+  });
+
+  it("format_bytes_sin_salto_justo_debajo", () => {
+    expect([1_047_552, 1023].map(formatBytes)).toEqual(["1023,0 KiB", "1023 B"]);
+  });
+
+  it("format_bytes_gib_es_la_unidad_maxima", () => {
+    expect(formatBytes(1024 ** 4)).toBe("1024,0 GiB");
+  });
+
   it("formatBytes_mib", () => {
     expect(formatBytes(5 * 1024 * 1024)).toBe("5,0 MiB");
   });

@@ -7,7 +7,9 @@ const integer = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function formatSpeed(tokensPerSecond: number): string {
-  return tokensPerSecond >= FAST_TOKENS_PER_SECOND
+  // Se compara ya redondeado: 9,97 se mostraría como «10,0» en la rama decimal.
+  const rounded = Math.round(tokensPerSecond * 10) / 10;
+  return rounded >= FAST_TOKENS_PER_SECOND
     ? integer.format(tokensPerSecond)
     : oneDecimal.format(tokensPerSecond);
 }

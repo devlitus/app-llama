@@ -5,11 +5,13 @@ export const NO_VALUE = "—";
 
 const MILLION = 1e6;
 const BILLION = 1e9;
+const MILLIONS_PER_BILLION = 1000;
 
 export function formatParams(count: number): string {
   if (count === 0) return NO_VALUE;
   if (count < MILLION) return String(count);
-  if (count < BILLION) return `${Math.round(count / MILLION)} M`;
+  const millions = Math.round(count / MILLION);
+  if (millions < MILLIONS_PER_BILLION) return `${millions} M`;
   return `${(count / BILLION).toFixed(1).replace(".", ",")} B`;
 }
 

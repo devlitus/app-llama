@@ -26,6 +26,18 @@ describe("formatMetrics", () => {
     expect(formatMetrics(timings({ predicted_n: 12, predicted_ms: 5000 }))).toBe("12 tok · 2,4 tok/s · 5,0 s");
   });
 
+  it("formato_metricas_umbral_de_diez", () => {
+    expect(formatMetrics(timings({ predicted_n: 997, predicted_ms: 100000 }))).toBe(
+      "997 tok · 10 tok/s · 100,0 s",
+    );
+  });
+
+  it("formato_metricas_bajo_el_umbral", () => {
+    expect(formatMetrics(timings({ predicted_n: 994, predicted_ms: 100000 }))).toBe(
+      "994 tok · 9,9 tok/s · 100,0 s",
+    );
+  });
+
   it("formato_metricas_sin_duracion", () => {
     expect(formatMetrics(timings({ predicted_n: 412, predicted_ms: 0 }))).toBe("412 tok");
   });

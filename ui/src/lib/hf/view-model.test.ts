@@ -48,6 +48,14 @@ describe("formatCount", () => {
     expect(formatCount(12_345)).toBe("12,3 mil");
   });
 
+  it("format_count_umbral_de_millon", () => {
+    expect([999_960, 999_950, 999_949].map(formatCount)).toEqual(["1 M", "1 M", "999,9 mil"]);
+  });
+
+  it("format_count_millon_exacto", () => {
+    expect(formatCount(1_000_000)).toBe("1 M");
+  });
+
   it("format_count_small", () => {
     expect(formatCount(999)).toBe("999");
   });

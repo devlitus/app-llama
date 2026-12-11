@@ -31,8 +31,12 @@ export function formatGiB(bytes: number): string {
   return `${oneDecimal.format(bytes / BYTES_PER_GIB)} GiB`;
 }
 
+// Se decide la escala con el valor ya redondeado a un decimal en miles, para no mostrar «1000 mil».
+const ROUNDED_THOUSANDS_PER_MILLION = 10_000;
+
 export function formatCount(count: number): string {
-  if (count >= MILLION) return `${compact.format(count / MILLION)} M`;
+  const tenthsOfThousand = Math.round(count / (THOUSAND / 10));
+  if (tenthsOfThousand >= ROUNDED_THOUSANDS_PER_MILLION) return `${compact.format(count / MILLION)} M`;
   if (count >= THOUSAND) return `${compact.format(count / THOUSAND)} mil`;
   return compact.format(count);
 }

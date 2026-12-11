@@ -112,10 +112,10 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA1
 - **Issues:** Closes #46, Closes #210 · parcial #109 (formatParams) · parcial #93 (formatBytes)
 - **Subtareas:**
-  - [ ] T1.1 `formatCount`: decidir la escala con el valor ya redondeado a un decimal en miles. Si `Math.round(count / 100) >= 10_000`, pasa a «M».
-  - [ ] T1.2 `formatMetrics`/`formatSpeed`: redondear la velocidad a un decimal antes de compararla con el umbral de 10.
-  - [ ] T1.3 `formatParams`: pasar a «B» cuando `Math.round(count / 1e6) >= 1000`.
-  - [ ] T1.4 `formatBytes`: tras dividir, si el valor redondeado a un decimal llega a 1024 y hay unidad mayor, subir de unidad. GiB sigue siendo la unidad máxima.
+  - [x] T1.1 `formatCount`: decidir la escala con el valor ya redondeado a un decimal en miles. Si `Math.round(count / 100) >= 10_000`, pasa a «M».
+  - [x] T1.2 `formatMetrics`/`formatSpeed`: redondear la velocidad a un decimal antes de compararla con el umbral de 10.
+  - [x] T1.3 `formatParams`: pasar a «B» cuando `Math.round(count / 1e6) >= 1000`.
+  - [x] T1.4 `formatBytes`: tras dividir, si el valor redondeado a un decimal llega a 1024 y hay unidad mayor, subir de unidad. GiB sigue siendo la unidad máxima.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -20,6 +20,10 @@ function summary(overrides: Partial<GgufSummary>): GgufSummary {
 }
 
 describe("formato de la biblioteca", () => {
+  it("format_params_umbral_de_millardo", () => {
+    expect([999_500_000, 999_499_999].map(formatParams)).toEqual(["1,0 B", "999 M"]);
+  });
+
   it("format_params_unidades", () => {
     expect([0, 999, 494_032_768, 7_241_732_096, 70_553_706_496].map(formatParams)).toEqual([
       "—",
