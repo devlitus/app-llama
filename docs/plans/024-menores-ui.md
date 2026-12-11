@@ -407,14 +407,14 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA16
 - **Issues:** Closes #223, Closes #218 · parcial #220 (punto 1)
 - **Subtareas:**
-  - [ ] T13.1 `radioNames()` devuelve el nombre accesible de cada radio (`toHaveAccessibleName` o el cálculo de Testing Library), no el texto del `span`.
-  - [ ] T13.2 `runtime_backends_en_tarjetas`:
+  - [x] T13.1 `radioNames()` devuelve el nombre accesible de cada radio (`toHaveAccessibleName` o el cálculo de Testing Library), no el texto del `span`.
+  - [x] T13.2 `runtime_backends_en_tarjetas`:
     - Compara la lista exacta de nombres accesibles.
     - Compara la lista exacta de descripciones accesibles, igual a las `hint` de `backendOptions(update)`.
-  - [ ] T13.3 `runtime_settings_instalar_y_cancelar` busca «Descargando llama.cpp… 42 %» dentro de `.settings-progress`.
-  - [ ] T13.4 `RuntimeSettings.svelte`: se sustituye `{#if status && action}` por un único derivado (`card`) que lleva `status` y `action`. Los tests actuales cubren la tarjeta.
-  - [ ] T13.5 `managed(build, backend: Backend | null)`; `resumen_gestionado_sin_backend` llama a `managed(12780, null)` sin el `throw`.
-  - [ ] T13.6 Se quita el aserto `root?.parentElement?.tagName` de `ajustes_dos_columnas`: el layout real lo comprueban los tests de `theme.test.ts`.
+  - [x] T13.3 `runtime_settings_instalar_y_cancelar` busca «Descargando llama.cpp… 42 %» dentro de `.settings-progress`.
+  - [x] T13.4 `RuntimeSettings.svelte`: se sustituye `{#if status && action}` por un único derivado (`card`) que lleva `status` y `action`. Los tests actuales cubren la tarjeta.
+  - [x] T13.5 `managed(build, backend: Backend | null)`; `resumen_gestionado_sin_backend` llama a `managed(12780, null)` sin el `throw`.
+  - [x] T13.6 Se quita el aserto `root?.parentElement?.tagName` de `ajustes_dos_columnas`: el layout real lo comprueban los tests de `theme.test.ts`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

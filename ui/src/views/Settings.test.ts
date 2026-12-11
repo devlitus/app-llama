@@ -101,7 +101,6 @@ describe("Settings", () => {
     const sidebar = children[0];
     expect(sidebar.querySelector("h1")?.textContent).toBe("Ajustes");
     expect(sidebar.querySelector("nav")).toBe(screen.getByRole("navigation", { name: NAV_NAME }));
-    expect(root?.parentElement?.tagName).toBe("DIV");
   });
 
   it("ajustes_subnavegacion_en_orden", () => {

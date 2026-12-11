@@ -288,3 +288,26 @@ estado: abierto
 ### Errores
 
 - **comentario-desplazado** — minor: el JSDoc de toErrorEvent quedo sobre isChatErrorKind en api.ts:36 (C1)
+
+## T13
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | abd0a229c6b3183b3 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T13 asertos exactos en tests de Ajustes/runtime, derivado card en RuntimeSettings.svelte, managed(build, null)
+- C1 · reviewer · T13 aprobada: nombres y descripciones accesibles exactos con longitud y orden, progreso dentro de .settings-progress, derivado card y managed(build, null)
+
+### Decisiones
+
+- **aserto-por-identidad** — expectRadioNames comprueba la longitud y luego el nombre exacto de cada radio por indice: desviacion de T13.1 aceptada, falla si sobra o falta un radio (C1)
+- **refactor-equivalente** — card = { status, action } equivale a {#if status && action}, porque action solo es null cuando status es null (C1)
+- **tdd-verificado-por-mutacion** — mutados aria-labelledby, aria-describedby y texto fuera de .settings-progress; los tests fallan y se restauro (C1)
+
+### Errores
+
+- (ninguno)

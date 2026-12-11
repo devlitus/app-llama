@@ -46,7 +46,7 @@ const MAC: HardwareInfo = {
   ram_bytes: 17179869184,
 };
 
-function managed(build: number, backend: Backend): RuntimeStatus {
+function managed(build: number, backend: Backend | null): RuntimeStatus {
   const active: ActiveRuntime = {
     source: { Managed: { tag: `b${build}` } },
     backend,
@@ -126,10 +126,7 @@ describe("runtimeSummary", () => {
   });
 
   it("resumen_gestionado_sin_backend", () => {
-    const status = managed(12780, CPU);
-    if (typeof status === "string" || "Broken" in status) throw new Error("fixture inválido");
-
-    expect(runtimeSummary({ Ready: { ...status.Ready, backend: null } })).toEqual({
+    expect(runtimeSummary(managed(12780, null))).toEqual({
       title: "Instalado · b12780",
       detail: "gestionado",
     });

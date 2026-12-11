@@ -31,7 +31,7 @@
   let installing = $state(false);
   let error = $state<string | null>(null);
 
-  const action = $derived(status ? primaryAction(status, update, selected) : null);
+  const card = $derived(status ? { status, action: primaryAction(status, update, selected) } : null);
   const options = $derived(backendOptions(update));
   const hint = $derived(backendHint(update));
 
@@ -84,8 +84,9 @@
   }
 
   function runAction(): Promise<void> {
-    if (action?.kind === "install") return install();
-    if (action?.kind !== "check") return Promise.resolve();
+    const kind = card?.action.kind;
+    if (kind === "install") return install();
+    if (kind !== "check") return Promise.resolve();
     return exclusive(async () => {
       update = await api.runtimeCheckUpdate();
     });
@@ -112,20 +113,20 @@
   });
 </script>
 
-{#if status && action}
-  {@const summary = runtimeSummary(status)}
+{#if card}
+  {@const summary = runtimeSummary(card.status)}
   <div class="settings-card">
     <div>
-      <p class="settings-card-title"><StatusDot tone={runtimeDot(status).tone} />{summary.title}</p>
+      <p class="settings-card-title"><StatusDot tone={runtimeDot(card.status).tone} />{summary.title}</p>
       <p class="settings-card-detail">{summary.detail}</p>
     </div>
     <button
       type="button"
-      class={action.kind === "none" ? "button-secondary" : "button-primary"}
+      class={card.action.kind === "none" ? "button-secondary" : "button-primary"}
       onclick={runAction}
-      disabled={!action.enabled || busy}
+      disabled={!card.action.enabled || busy}
     >
-      {action.label}
+      {card.action.label}
     </button>
   </div>
 {/if}
