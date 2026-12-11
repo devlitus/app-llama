@@ -166,3 +166,29 @@ estado: abierto
 
 - **alerta-obsoleta** — minor: si hf_token_status falla con un guardado en curso, la alerta del fallo inicial sigue visible tras guardar con exito (C1)
 - **condicion-sin-test** — minor: la guarda del fallo inicial tardio (TokenSettings.svelte:46) no la ejercita ningun test; solo se prueba la respuesta tardia con exito (C1 · #57)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | a9d07b461653083ba | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-11 | 1 | a06da589fb940d3c6 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 plan 024: Biblioteca con tres errores separados, borrado único con guarda, foco al h1 si el modelo abierto desaparece
+- C1 · reviewer · T8 bien implementada (errores separados, guarda de borrado, foco al h1); el test del fallo al escuchar no fuerza recarga
+- C2 · developer · T8 ciclo 2: fallo_al_escuchar_persiste_tras_cargar ahora fuerza una segunda library_list (Borrar confirmado) y comprueba que la alerta Sin eventos persiste
+- C2 · reviewer · T8 ciclo 2 aprobado; fallo_al_escuchar_persiste_tras_cargar ahora recarga y detecta la mutacion listenError->listError
+
+### Decisiones
+
+- **limitacion-documentada** — fallo_al_escuchar_persiste_tras_cargar usa mockIPC directo porque mockTauri intercepta plugin:event|listen (C1)
+- **refactor-equivalente** — deleteAndReload extraído conserva la recarga tras borrado fallido; deletingId cubre diálogo y recarga (C1)
+- **tdd-verificado-por-mutacion** — Mutacion del .catch de onDownloadState a listError hace fallar el test; hallazgo del ciclo 1 resuelto (C1, C2)
+
+### Errores
+
+- **aserto-debil** — El test solo miraba la alerta tras la primera carga y pasaba aunque el catch escribiera en listError (C1, C2)

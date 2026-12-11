@@ -290,13 +290,13 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA11
 - **Issues:** Closes #184 (punto 1; el 2 queda anotado), Closes #109 (puntos 1 y 3; el 2 en T1, el 4 obsoleto) · parcial #110 (puntos 1–3)
 - **Subtareas:**
-  - [ ] T8.1 Tres estados de error separados, cada uno en su propio `p.error-text role="alert"`:
+  - [x] T8.1 Tres estados de error separados, cada uno en su propio `p.error-text role="alert"`:
     - `listError`: lo pone y lo limpia `load()`.
     - `actionError`: lo ponen abrir carpeta, borrar y confirmar, y se limpia al empezar la siguiente acción.
     - `listenError`: el fallo de `onDownloadState`, que no se limpia.
     - El estado vacío depende de `listError`.
-  - [ ] T8.2 `remove`: guarda `deletingId`. Si ya hay un borrado en curso, sale sin hacer nada. El rechazo de `confirmDelete` se captura y va a `actionError`.
-  - [ ] T8.3 Si `load()` deja `selectedId` en `null` porque el modelo abierto desapareció, se vacía `trigger`, se espera a `tick()` y se lleva el foco al `h1` (con `tabindex="-1"`).
+  - [x] T8.2 `remove`: guarda `deletingId`. Si ya hay un borrado en curso, sale sin hacer nada. El rechazo de `confirmDelete` se captura y va a `actionError`.
+  - [x] T8.3 Si `load()` deja `selectedId` en `null` porque el modelo abierto desapareció, se vacía `trigger`, se espera a `tick()` y se lleva el foco al `h1` (con `tabindex="-1"`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
