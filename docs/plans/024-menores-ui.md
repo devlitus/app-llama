@@ -381,13 +381,13 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA14 (API, markdown, IME)
 - **Issues:** Closes #140, Closes #139, Closes #144
 - **Subtareas:**
-  - [ ] T12.1 `CHAT_ERROR_KINDS` (`as const`) en `types.ts`, con `ChatErrorKind` derivado de él. `toErrorEvent` usa `code` solo si está en la lista y, si no, `"Ipc"`.
-  - [ ] T12.2 `isErrorPayload` exige `typeof error.code === "string"`.
-  - [ ] T12.3 `cancel` devuelve `true` solo si `invoke` resuelve exactamente `true`.
-  - [ ] T12.4 `markdown.ts`:
+  - [x] T12.1 `CHAT_ERROR_KINDS` (`as const`) en `types.ts`, con `ChatErrorKind` derivado de él. `toErrorEvent` usa `code` solo si está en la lista y, si no, `"Ipc"`.
+  - [x] T12.2 `isErrorPayload` exige `typeof error.code === "string"`.
+  - [x] T12.3 `cancel` devuelve `true` solo si `invoke` resuelve exactamente `true`.
+  - [x] T12.4 `markdown.ts`:
     - Comentario en `decodeOrNull`: un escape inválido rechaza el enlace (falla en cerrado).
     - Se quita el `String(...)` sobrante.
-  - [ ] T12.5 `Composer.svelte`: tampoco se envía si `event.keyCode === 229`.
+  - [x] T12.5 `Composer.svelte`: tampoco se envía si `event.keyCode === 229`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

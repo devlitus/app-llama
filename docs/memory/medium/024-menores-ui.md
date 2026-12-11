@@ -265,3 +265,26 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — minor: running_model_rechazo_tras_info_vuelve_a_null crea Promise.reject al construir el array; frágil ante rechazos no manejados si cambia el flush (C1)
+
+## T12
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | aa502a48b6eb48c74 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T12 chat: CHAT_ERROR_KINDS, code string, cancel estricto, comentario markdown e IME keyCode 229; gate verde
+- C1 · reviewer · T12 chat (CHAT_ERROR_KINDS, code string, cancel estricto, IME 229, tests de markdown) cumple CA14 y su tabla; gate verde
+
+### Decisiones
+
+- **limitacion-documentada** — String() en markdown.ts se acepta: markdown-it 15 tipa attrGet como string|number|null, la premisa del plan de que sobra es falsa (C1)
+- **refactor-equivalente** — keyCode 229 se suma a isComposing sin tocar Enter normal (keyCode 13); los tests de envio con Enter siguen en verde (C1)
+- **tdd-verificado-por-mutacion** — tests de markdown ya pasaban; mutados (// , escape invalido, validateLink) y fallan al romperlo (C1)
+
+### Errores
+
+- **comentario-desplazado** — minor: el JSDoc de toErrorEvent quedo sobre isChatErrorKind en api.ts:36 (C1)

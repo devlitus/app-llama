@@ -10,16 +10,19 @@ export interface ChatMessage {
 }
 
 /** `"Ipc"` solo existe en la UI: rechazos de `invoke` que no son un `ErrorPayload`. */
-export type ChatErrorKind =
-  | "NotReady"
-  | "AlreadyGenerating"
-  | "Connect"
-  | "Http"
-  | "Server"
-  | "Interrupted"
-  | "Protocol"
-  | "InvalidSampling"
-  | "Ipc";
+export const CHAT_ERROR_KINDS = [
+  "NotReady",
+  "AlreadyGenerating",
+  "Connect",
+  "Http",
+  "Server",
+  "Interrupted",
+  "Protocol",
+  "InvalidSampling",
+  "Ipc",
+] as const;
+
+export type ChatErrorKind = (typeof CHAT_ERROR_KINDS)[number];
 
 /** Medidas de llama-server para una respuesta completa; `predicted_ms` va redondeado. */
 export interface Timings {

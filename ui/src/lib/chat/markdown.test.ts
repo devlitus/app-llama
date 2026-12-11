@@ -70,6 +70,24 @@ describe("renderMarkdown", () => {
     expect(doc.querySelector("iframe")).toBeNull();
   });
 
+  it("bloquea_ruta_relativa_al_protocolo", () => {
+    expect(renderMarkdown("[x](//evil.com)")).not.toContain("<a");
+  });
+
+  it("permite_enlace_con_espacio_codificado", () => {
+    expect(renderMarkdown("[x](https://e.com/a%20b)")).toContain(
+      '<a href="https://e.com/a%20b" rel="noopener noreferrer">x</a>',
+    );
+  });
+
+  it("bloquea_autolink_javascript", () => {
+    expect(renderMarkdown("<javascript:alert(1)>")).not.toContain("<a");
+  });
+
+  it("rechaza_enlace_con_escape_invalido", () => {
+    expect(renderMarkdown("[x](https://e.com/%FF)")).not.toContain("<a");
+  });
+
   it("permite_enlace_https_con_rel", () => {
     const link = parse("[x](https://e.com)").querySelector("a");
     expect(link?.getAttribute("href")).toBe("https://e.com");

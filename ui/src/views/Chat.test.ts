@@ -295,6 +295,25 @@ describe("Chat", () => {
     expect(textbox()).toBeEnabled();
   });
 
+  it("vista_chat_enter_de_ime_no_envia", async () => {
+    const { send } = await mountReady();
+    await fireEvent.input(textbox(), { target: { value: "Hola" } });
+
+    await fireEvent.keyDown(textbox(), { key: "Enter", keyCode: 229 });
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("vista_chat_enviar_deshabilitado_sin_texto", async () => {
+    await mountReady();
+
+    await fireEvent.input(textbox(), { target: { value: "" } });
+    expect(sendButton()).toBeDisabled();
+
+    await fireEvent.input(textbox(), { target: { value: "   " } });
+    expect(sendButton()).toBeDisabled();
+  });
+
   it("vista_chat_enter_mientras_genera_no_envia", async () => {
     const { send } = await mountReady();
     await typeAndSend("Hola");
