@@ -209,14 +209,14 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA7, CA8
 - **Issues:** Closes #215, Closes #216, Closes #214, Closes #206
 - **Subtareas:**
-  - [ ] T5.1 Paso común de 0,05 (decisión por defecto, ver Preguntas abiertas):
+  - [x] T5.1 Paso común de 0,05 (decisión por defecto, ver Preguntas abiertas):
     - `normalizeTemperature` redondea a `Math.round(v * 20) / 20` y acota a [0, 2].
     - El deslizador pasa a `step="0.05"`.
-  - [ ] T5.2 `formatTemperature(value)` en `format.ts`: es-ES con 1–2 decimales (`0.8` → `"0,8"`, `0.75` → `"0,75"`, `1` → `"1,0"`). `temperatureLabel` la usa.
-  - [ ] T5.3 Nombre accesible de los deslizadores:
+  - [x] T5.2 `formatTemperature(value)` en `format.ts`: es-ES con 1–2 decimales (`0.8` → `"0,8"`, `0.75` → `"0,75"`, `1` → `"1,0"`). `temperatureLabel` la usa.
+  - [x] T5.3 Nombre accesible de los deslizadores:
     - El texto de cada etiqueta va en su propio `span` con id (`sampling-temperature-label`, `sampling-max-tokens-label`) y el `input` usa `aria-labelledby` con ese id.
     - La temperatura lleva `aria-valuetext={formatTemperature(temperatureSlider)}`.
-  - [ ] T5.4 Tests de «Restablecer» con solo máx. tokens y de «Iniciar en Ejecutar» con los 4 estados que no son `Ready`.
+  - [x] T5.4 Tests de «Restablecer» con solo máx. tokens y de «Iniciar en Ejecutar» con los 4 estados que no son `Ready`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

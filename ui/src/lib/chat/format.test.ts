@@ -5,6 +5,7 @@ import {
   maxTokensFromSlider,
   maxTokensLabel,
   sliderFromMaxTokens,
+  formatTemperature,
   temperatureLabel,
 } from "./format";
 import type { Timings } from "./types";
@@ -105,7 +106,18 @@ describe("muestreo", () => {
     [0.7, 0.8, "0,7"],
     [null, 0.8, "0,8 (perfil)"],
     [null, null, "Perfil"],
+    [null, 0.75, "0,75 (perfil)"],
+    [0.75, 0.8, "0,75"],
   ])("etiqueta_temperatura %#", (override, profile, expected) => {
     expect(temperatureLabel(override, profile)).toBe(expected);
+  });
+
+  it.each([
+    [0.8, "0,8"],
+    [0.75, "0,75"],
+    [1, "1,0"],
+    [0, "0,0"],
+  ])("formato_temperatura %#", (value, expected) => {
+    expect(formatTemperature(value)).toBe(expected);
   });
 });

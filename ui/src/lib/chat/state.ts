@@ -48,7 +48,7 @@ export const initialState: ChatState = {
 
 const MIN_TEMPERATURE = 0;
 const MAX_TEMPERATURE = 2;
-const TEMPERATURE_DECIMALS = 10;
+const TEMPERATURE_STEPS_PER_UNIT = 20;
 
 export function reduce(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -72,7 +72,7 @@ export function reduce(state: ChatState, action: ChatAction): ChatState {
 }
 
 function normalizeTemperature(value: number): number {
-  const rounded = Math.round(value * TEMPERATURE_DECIMALS) / TEMPERATURE_DECIMALS;
+  const rounded = Math.round(value * TEMPERATURE_STEPS_PER_UNIT) / TEMPERATURE_STEPS_PER_UNIT;
   return Math.min(MAX_TEMPERATURE, Math.max(MIN_TEMPERATURE, rounded));
 }
 

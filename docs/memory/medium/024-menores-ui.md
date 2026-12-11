@@ -98,3 +98,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | aa45158703fe0f142 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 del plan 024: temperatura en pasos de 0,05, formatTemperature, nombres accesibles de los deslizadores y tests de #214 y #206.
+- C1 · reviewer · T5 aprobada en ciclo 1: paso 0,05 en reducer e inspector, formatTemperature es-ES, aria-labelledby estable y tests de #214/#206; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — Nombre accesible comprobado con getByRole name exacto antes y despues de cambiar el valor (CA8) (C1)
+- **refactor-equivalente** — El perfil ya tenia step 0.05, solo cambian reducer, inspector y etiquetas. (C1)
+- **tdd-verificado-por-mutacion** — Tests de #214 (maxTokens sin temperatura) y #206 (4 estados no Ready) detectan las mutaciones declaradas (C1)
+
+### Errores
+
+- (ninguno)

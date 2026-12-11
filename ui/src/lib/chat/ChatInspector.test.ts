@@ -57,8 +57,13 @@ describe("ChatInspector", () => {
     expect(onGoRun).toHaveBeenCalledTimes(1);
   });
 
-  it("inspector_iniciar_en_ejecutar_con_carga", () => {
-    renderInspector({ Starting: { port: 8080 } });
+  it.each<[ServerState]>([
+    ["Stopped"],
+    [{ Starting: { port: 8080 } }],
+    ["Stopping"],
+    [{ Error: { kind: "Exited", message: "x", suggested_port: null } }],
+  ])("inspector_iniciar_en_ejecutar_sin_listo %#", (state) => {
+    renderInspector(state);
 
     expect(screen.getByRole("button", { name: "Iniciar en Ejecutar" })).toBeInTheDocument();
   });
@@ -138,7 +143,7 @@ describe("ChatInspector", () => {
     expect(temperature).toHaveAttribute("type", "range");
     expect(temperature).toHaveAttribute("min", "0");
     expect(temperature).toHaveAttribute("max", "2");
-    expect(temperature).toHaveAttribute("step", "0.1");
+    expect(temperature).toHaveAttribute("step", "0.05");
     expect(temperature).toHaveValue("0.8");
     const maxTokens = screen.getByLabelText(/Máx\. tokens/);
     expect(maxTokens).toHaveAttribute("min", "64");
@@ -179,6 +184,30 @@ describe("ChatInspector", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Restablecer" }));
 
     expect(onResetSampling).toHaveBeenCalledTimes(1);
+  });
+
+  it("inspector_restablecer_con_solo_max_tokens", () => {
+    renderInspector(READY, { model: MODEL, maxTokens: 1024, temperature: null });
+
+    expect(screen.getByRole("button", { name: "Restablecer" })).toBeInTheDocument();
+  });
+
+  it("inspector_temperatura_del_perfil_con_dos_decimales", () => {
+    const { container } = renderInspector(READY, { model: { ...MODEL, temperature: 0.75 } });
+
+    expect(screen.getByRole("slider", { name: "Temperatura" })).toHaveValue("0.75");
+    expect(container.querySelector("span.sampling-value")?.textContent).toBe("0,75 (perfil)");
+  });
+
+  it("inspector_nombres_accesibles_estables", () => {
+    renderInspector(READY, { model: { ...MODEL, temperature: null } });
+    expect(screen.getByRole("slider", { name: "Temperatura" })).toHaveAttribute("aria-valuetext", "0,8");
+    expect(screen.getByRole("slider", { name: "Máx. tokens" })).toBeInTheDocument();
+    cleanup();
+
+    renderInspector(READY, { model: MODEL, temperature: 0.75, maxTokens: 1024 });
+    expect(screen.getByRole("slider", { name: "Temperatura" })).toHaveAttribute("aria-valuetext", "0,75");
+    expect(screen.getByRole("slider", { name: "Máx. tokens" })).toBeInTheDocument();
   });
 
   it("inspector_temperatura_sin_servidor", () => {

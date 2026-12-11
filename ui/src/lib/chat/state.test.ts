@@ -351,6 +351,14 @@ describe("reducer del chat: contexto usado", () => {
     expect(initialState.contextUsed).toBeNull();
   });
 
+  it.each([
+    [0.76, 0.75],
+    [0.73, 0.75],
+    [0.72, 0.7],
+  ])("reducer_temperatura_en_pasos_de_005 %#", (value, expected) => {
+    expect(run([{ type: "setTemperature", value }]).temperature).toBe(expected);
+  });
+
   it("reducer_temperatura_redondea", () => {
     expect(run([{ type: "setTemperature", value: 0.7000000001 }]).temperature).toBe(0.7);
   });
