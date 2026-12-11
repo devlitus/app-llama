@@ -1,7 +1,13 @@
 <script lang="ts">
   import { formatBytes } from "./format";
   import { actionsFor, type UnitAction, type UnitView } from "./store.svelte";
-  import { ACTION_LABELS, runUnitCommand } from "./unit-actions";
+  import {
+    ACTION_LABELS,
+    runUnitCommand,
+    toActionError,
+    visibleActionError,
+    type ActionError,
+  } from "./unit-actions";
   import {
     focusEyebrow,
     focusSubtitle,
@@ -17,14 +23,16 @@
 
   let { unit }: Props = $props();
 
-  let actionError = $state<string | null>(null);
+  let failedAction = $state<ActionError | null>(null);
 
+  const actionError = $derived(visibleActionError(failedAction, unit.version));
   const main = $derived(mainProgress(unit));
   const verify = $derived(isVerifying(unit) ? unit.progress?.verify : undefined);
 
   async function run(action: Exclude<UnitAction, "remove">): Promise<void> {
-    actionError = null;
-    actionError = await runUnitCommand(action, unit.id);
+    const { id, version } = unit;
+    failedAction = null;
+    failedAction = toActionError(await runUnitCommand(action, id), version);
   }
 </script>
 

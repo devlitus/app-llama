@@ -1,12 +1,16 @@
 import { formatBytes, formatEta, formatSpeed } from "./format";
 import type { PhaseProgress, UnitView } from "./store.svelte";
-import type { FailureKind, FileSnapshot, UnitState } from "./types";
+import type { DownloadId, FailureKind, FileSnapshot, UnitState } from "./types";
 
 export interface PartitionedUnits {
   failed: UnitView[];
   focus: UnitView | null;
   upcoming: UnitView[];
   finished: UnitView[];
+}
+
+export function idSet(units: readonly UnitView[]): ReadonlySet<DownloadId> {
+  return new Set(units.map((unit) => unit.id));
 }
 
 export function isFailed(state: UnitState): state is { Failed: FailureKind } {
@@ -63,7 +67,7 @@ export interface PhaseStep {
 
 function bytesOnDisk(files: readonly FileSnapshot[]): number {
   return files
-    .filter((file) => file.status !== "Pending")
+    .filter((file) => file.status === "Verified" || file.status === "Preexisting")
     .reduce((sum, file) => sum + file.size, 0);
 }
 

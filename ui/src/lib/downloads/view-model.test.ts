@@ -169,6 +169,17 @@ describe("mainProgress", () => {
     expect(mainProgress(u)).toEqual({ value: GIB, max: TOTAL });
   });
 
+  it("bytes_en_disco_por_inclusion", () => {
+    const u = unit(1, "Paused", {
+      files: [
+        { relative_path: "a.gguf", size: 10, status: "Verified" },
+        { relative_path: "b.gguf", size: 20, status: "Preexisting" },
+        { relative_path: "c.gguf", size: 40, status: "Pending" },
+      ],
+    });
+    expect(mainProgress(u).value).toBe(30);
+  });
+
   it("main_progress_completada_llena", () => {
     const u = unit(1, "Completed", {
       files: [

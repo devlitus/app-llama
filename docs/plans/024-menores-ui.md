@@ -337,11 +337,11 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA13
 - **Issues:** Closes #94, Closes #93
 - **Subtareas:**
-  - [ ] T10.1 `bytesOnDisk` suma por inclusión explícita: estados `Verified` o `Preexisting`.
-  - [ ] T10.2 El error de orden se guarda como `{ message, version }` con la `unit.version` del momento, y solo se pinta si `unit.version` sigue siendo la misma. Un helper puro en `unit-actions.ts` evita repetir la lógica en `FocusedDownload`, `QueueItem` y `FailureNotice`.
-  - [ ] T10.3 `applyState` devuelve el mismo `units` si la versión es vieja. Los tipos se ajustan a `readonly UnitView[]` donde haga falta, sin `as`.
-  - [ ] T10.4 `knownBefore` pasa de `SvelteSet` a un `ReadonlySet` creado por un helper puro en un `.ts` sin runas. Sin `eslint-disable`.
-  - [ ] T10.5 `start()` usa `Promise.allSettled`: si algún `listen` falla, libera los que se cumplieron y relanza el primer rechazo.
+  - [x] T10.1 `bytesOnDisk` suma por inclusión explícita: estados `Verified` o `Preexisting`.
+  - [x] T10.2 El error de orden se guarda como `{ message, version }` con la `unit.version` del momento, y solo se pinta si `unit.version` sigue siendo la misma. Un helper puro en `unit-actions.ts` evita repetir la lógica en `FocusedDownload`, `QueueItem` y `FailureNotice`.
+  - [x] T10.3 `applyState` devuelve el mismo `units` si la versión es vieja. Los tipos se ajustan a `readonly UnitView[]` donde haga falta, sin `as`.
+  - [x] T10.4 `knownBefore` pasa de `SvelteSet` a un `ReadonlySet` creado por un helper puro en un `.ts` sin runas. Sin `eslint-disable`.
+  - [x] T10.5 `start()` usa `Promise.allSettled`: si algún `listen` falla, libera los que se cumplieron y relanza el primer rechazo.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

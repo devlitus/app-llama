@@ -1,7 +1,13 @@
 <script lang="ts">
   import { failureMessage } from "./format";
   import type { UnitView } from "./store.svelte";
-  import { ACTION_LABELS, runUnitCommand } from "./unit-actions";
+  import {
+    ACTION_LABELS,
+    runUnitCommand,
+    toActionError,
+    visibleActionError,
+    type ActionError,
+  } from "./unit-actions";
   import type { DownloadId } from "./types";
 
   interface Props {
@@ -11,13 +17,15 @@
 
   let { unit, onRemove }: Props = $props();
 
-  let actionError = $state<string | null>(null);
+  let failedAction = $state<ActionError | null>(null);
 
+  const actionError = $derived(visibleActionError(failedAction, unit.version));
   const reason = $derived(typeof unit.state === "object" ? failureMessage(unit.state.Failed) : "");
 
   async function retry(): Promise<void> {
-    actionError = null;
-    actionError = await runUnitCommand("retry", unit.id);
+    const { id, version } = unit;
+    failedAction = null;
+    failedAction = toActionError(await runUnitCommand("retry", id), version);
   }
 </script>
 

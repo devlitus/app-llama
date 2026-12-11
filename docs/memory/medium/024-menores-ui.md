@@ -216,3 +216,29 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | aaaeccf25d0f60a54 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-11 | 1 | a06313ff6915d9865 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 hecha: error de orden ligado a unit.version, bytesOnDisk por inclusión, applyState sin copia, knownBefore sin SvelteSet y start() con allSettled.
+- C1 · reviewer · T10 correcta en producción y gate verde; el test de stop() tras suscribirse no pide la lista y deja sin cubrir CA13.4 (#93)
+- C2 · developer · T10 C2: el test de start/stop tras suscribirse ahora espera a que se pida la lista y falla sin la guarda de generacion.
+- C2 · reviewer · C2 resuelve #93; el test espera a downloads_list antes de stop y la guarda de generacion tras la lista queda cubierta; gate verde
+
+### Decisiones
+
+- **limitacion-documentada** — El test start_y_stop_tras_suscribirse_descarta_la_lista ya pasaba antes del cambio: el guard de generación existía; queda como regresión. (C1)
+- **refactor-equivalente** — ActionError con la versión del clic y visibleActionError en las tres vistas; applyState sin copia; allSettled libera oyentes (C1)
+- **tdd-verificado-por-mutacion** — sin guarda en store.svelte.ts:135, mergeList([], [snap], {}) devuelve [snap] y el test falla; mutacion confirmada leyendo el codigo (C2)
+
+### Errores
+
+- **aserto-debil** — El test del ciclo 1 nunca llegaba a pedir la lista y pasaba sin la guarda (#93). (C1, C2 · #93)

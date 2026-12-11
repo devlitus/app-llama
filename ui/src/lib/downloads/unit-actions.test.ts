@@ -1,6 +1,11 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
-import { ACTION_LABELS, actionAriaLabel, runUnitCommand } from "./unit-actions";
+import {
+  ACTION_LABELS,
+  actionAriaLabel,
+  runUnitCommand,
+  visibleActionError,
+} from "./unit-actions";
 
 afterEach(clearMocks);
 
@@ -47,5 +52,13 @@ describe("unit-actions", () => {
     });
 
     await expect(runUnitCommand("pause", 1)).resolves.toBe("Descarga desconocida");
+  });
+
+  it("error_de_orden_visible_solo_con_la_misma_version", () => {
+    const error = { message: "X", version: 2 };
+
+    expect(visibleActionError(error, 2)).toBe("X");
+    expect(visibleActionError(error, 3)).toBeNull();
+    expect(visibleActionError(null, 2)).toBeNull();
   });
 });
