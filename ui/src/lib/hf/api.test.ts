@@ -1,7 +1,7 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ErrorPayload } from "../errors";
-import { hfModelDetail, hfSearch, hfSearchNext, hfTokenSave } from "./api";
+import { hfModelDetail, hfSearch, hfSearchNext, hfTokenDelete, hfTokenSave, hfTokenStatus } from "./api";
 
 afterEach(clearMocks);
 
@@ -46,6 +46,20 @@ describe("api de Hugging Face", () => {
 
     await hfTokenSave("hf_abc");
     expect(calls).toEqual([["hf_token_save", { token: "hf_abc" }]]);
+  });
+
+  it("api_hf_token_status_invokes_command", async () => {
+    const calls = recordCalls({ name: "ana" });
+
+    await hfTokenStatus();
+    expect(calls).toEqual([["hf_token_status", {}]]);
+  });
+
+  it("api_hf_token_delete_invokes_command", async () => {
+    const calls = recordCalls(null);
+
+    await hfTokenDelete();
+    expect(calls).toEqual([["hf_token_delete", {}]]);
   });
 
   it("api_propagates_rejection", async () => {

@@ -121,3 +121,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | a1e91933ae512286e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 plan 024: ExploreState recuerda la operación fallida y retry() la repite; Explore usa retry(); tests de IPC de token.
+- C1 · reviewer · T6 aprobada: retry() repite búsqueda (query/sort capturados) o página fallida; gate verde, CA9 cubierto en estado y vista.
+
+### Decisiones
+
+- **condicion-sin-test** — No hay test de que un fallo de generación obsoleta no registre la operación fallida (T6.1); menor, el plan no lo pedía. (C1)
+- **tdd-verificado-por-mutacion** — Quitar la restauración de query o volver a explore.search() en la vista rompe los tests nuevos; la caracterización de #51 y #48 es válida. (C1)
+
+### Errores
+
+- (ninguno)

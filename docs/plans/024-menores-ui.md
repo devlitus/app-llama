@@ -236,16 +236,16 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA9
 - **Issues:** Closes #50, Closes #51, Closes #48 (punto 2; el 1 está obsoleto)
 - **Subtareas:**
-  - [ ] T6.1 `ExploreState` guarda la última operación fallida:
+  - [x] T6.1 `ExploreState` guarda la última operación fallida:
     - Si falla una búsqueda, guarda `{kind: "search", query, sort}` con los valores con los que se lanzó.
     - Si falla «Cargar más», guarda `{kind: "loadMore"}`; `next` no cambia al fallar.
     - Se limpia al empezar otra operación. Una respuesta descartada por `generation` no la registra.
-  - [ ] T6.2 Método `retry()`:
+  - [x] T6.2 Método `retry()`:
     - Tras una búsqueda fallida, restaura `query` y `sort` y llama a `search()`.
     - Tras un «Cargar más» fallido, llama a `loadMore()`.
     - Sin fallo, no hace nada.
-  - [ ] T6.3 `Explore.svelte`: «Reintentar» llama a `explore.retry()`.
-  - [ ] T6.4 Tests de IPC de `hfTokenStatus` y `hfTokenDelete`.
+  - [x] T6.3 `Explore.svelte`: «Reintentar» llama a `explore.retry()`.
+  - [x] T6.4 Tests de IPC de `hfTokenStatus` y `hfTokenDelete`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
