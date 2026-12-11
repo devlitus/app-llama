@@ -16,14 +16,39 @@
 
   let { onStatusChange }: Props = $props();
 
-  let status = $state<TokenStatus | null>(null);
+  type Load = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; status: TokenStatus };
+
+  let load = $state<Load>({ phase: "loading" });
   let token = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
 
+  const status = $derived(load.phase === "ready" ? load.status : null);
+  const title = $derived(
+    load.phase === "loading"
+      ? "Comprobando…"
+      : load.phase === "failed"
+        ? "No se pudo comprobar el token"
+        : tokenStatusLabel(load.status),
+  );
+
   function publish(next: TokenStatus): void {
-    status = next;
+    load = { phase: "ready", status: next };
     onStatusChange?.(next);
+  }
+
+  // Un guardado o borrado ya completado es más reciente que la respuesta inicial.
+  function loadInitialStatus(): void {
+    api.hfTokenStatus().then(
+      (initial) => {
+        if (load.phase === "loading") publish(initial);
+      },
+      (failure) => {
+        if (load.phase !== "loading") return;
+        load = { phase: "failed" };
+        error = errorMessage(failure);
+      },
+    );
   }
 
   async function exclusive(task: () => Promise<void>, describe: (failure: unknown) => string): Promise<void> {
@@ -58,16 +83,11 @@
     }, errorMessage);
   }
 
-  onMount(() => {
-    api.hfTokenStatus().then(
-      publish,
-      (failure) => (error = errorMessage(failure)),
-    );
-  });
+  onMount(loadInitialStatus);
 </script>
 
 <div class="settings-card">
-  <p class="settings-card-title"><StatusDot tone={tokenDot(status).tone} />{tokenStatusLabel(status)}</p>
+  <p class="settings-card-title"><StatusDot tone={tokenDot(status).tone} />{title}</p>
   {#if status?.present}
     <button type="button" class="button-secondary settings-danger-button" onclick={remove} disabled={busy}>
       Borrar token
@@ -76,10 +96,16 @@
 </div>
 
 <label for="hf-token">{status?.present ? "Sustituir token" : "Token de acceso"}</label>
-<div class="settings-token-row">
+<form
+  class="settings-token-row"
+  onsubmit={(event) => {
+    event.preventDefault();
+    submit();
+  }}
+>
   <input id="hf-token" type="password" bind:value={token} autocomplete="off" disabled={busy} />
-  <button type="button" class="button-primary" onclick={submit} disabled={busy}>Guardar</button>
-</div>
+  <button type="submit" class="button-primary" disabled={busy}>Guardar</button>
+</form>
 
 <p class="settings-help">
   Los tokens de Hugging Face empiezan por hf_. Se guardan en el llavero del sistema, no en la app.

@@ -152,7 +152,6 @@ describe("token", () => {
   });
 
   it("token_status_label_cases", () => {
-    expect(tokenStatusLabel(null)).toBe("Sin token");
     expect(tokenStatusLabel({ present: false, user: null, invalid: false })).toBe("Sin token");
     expect(tokenStatusLabel({ present: true, user: "ana", invalid: false })).toBe("Conectado como ana");
     expect(tokenStatusLabel({ present: true, user: null, invalid: true })).toBe("Token no válido");

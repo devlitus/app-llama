@@ -263,14 +263,14 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA10
 - **Issues:** Closes #56, Closes #57, Closes #221
 - **Subtareas:**
-  - [ ] T7.1 Fase de carga `"loading" | "failed" | "ready"` en `TokenSettings`:
+  - [x] T7.1 Fase de carga `"loading" | "failed" | "ready"` en `TokenSettings`:
     - `loading` muestra «Comprobando…».
     - `failed` muestra «No se pudo comprobar el token» junto a la alerta de error que ya existe.
     - `ready` muestra `tokenStatusLabel(status)`, que pasa a recibir un `TokenStatus` no nulo.
     - En `loading` y `failed` no se ofrece «Borrar token» y la etiqueta del campo es «Token de acceso».
-  - [ ] T7.2 Si se completa un guardado o un borrado antes de que llegue la respuesta de `hf_token_status`, esa respuesta y su fallo se ignoran.
-  - [ ] T7.3 El campo y «Guardar» quedan dentro de un `<form class="settings-token-row">` con `onsubmit` que llama a `preventDefault` y a `submit()`. «Guardar» pasa a `type="submit"`.
-  - [ ] T7.4 `Settings.svelte`: `{@const dot = dots[section.id]}` en cada `{#each}` en lugar del `!` no nulo.
+  - [x] T7.2 Si se completa un guardado o un borrado antes de que llegue la respuesta de `hf_token_status`, esa respuesta y su fallo se ignoran.
+  - [x] T7.3 El campo y «Guardar» quedan dentro de un `<form class="settings-token-row">` con `onsubmit` que llama a `preventDefault` y a `submit()`. «Guardar» pasa a `type="submit"`.
+  - [x] T7.4 `Settings.svelte`: `{@const dot = dots[section.id]}` en cada `{#each}` en lugar del `!` no nulo.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

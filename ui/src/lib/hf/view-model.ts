@@ -146,8 +146,8 @@ export function isValidTokenFormat(token: string): boolean {
   return TOKEN_FORMAT.test(token.trim());
 }
 
-export function tokenStatusLabel(status: TokenStatus | null): string {
-  if (!status?.present) return "Sin token";
+export function tokenStatusLabel(status: TokenStatus): string {
+  if (!status.present) return "Sin token";
   if (status.invalid) return INVALID_TOKEN;
   if (status.user) return `Conectado como ${status.user}`;
   return "Token guardado (sin verificar)";

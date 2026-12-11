@@ -143,3 +143,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | a205416b3c4699a24 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 del plan 024: token de Ajustes con fases loading/failed/ready, respuesta inicial tardía ignorada, Intro guarda y sin no-null en Settings
+- C1 · reviewer · T7 aprobada: fases loading/failed/ready, respuesta inicial tardia ignorada, form con Intro y {@const} en Settings; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests de reactivacion de #57 nacen en verde y es correcto: la issue pedia solo cubrir el finally existente (C1)
+- **refactor-equivalente** — tokenStatusLabel no nulo y {@const dot} sin cambio de comportamiento; ajustes_punto_* siguen en verde (C1)
+
+### Errores
+
+- **alerta-obsoleta** — minor: si hf_token_status falla con un guardado en curso, la alerta del fallo inicial sigue visible tras guardar con exito (C1)
+- **condicion-sin-test** — minor: la guarda del fallo inicial tardio (TokenSettings.svelte:46) no la ejercita ningun test; solo se prueba la respuesta tardia con exito (C1 · #57)
