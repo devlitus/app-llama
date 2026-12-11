@@ -5,8 +5,8 @@
   import { errorMessage } from "../lib/errors";
   import { confirmDelete, libraryDelete, libraryList, libraryReveal } from "../lib/library/api";
   import { deleteConfirmation } from "../lib/library/format";
-  import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ImportPanel from "../lib/library/ImportPanel.svelte";
+  import LibraryCard from "../lib/library/LibraryCard.svelte";
   import ModelDrawer from "../lib/library/ModelDrawer.svelte";
   import type { LibraryEntry } from "../lib/library/types";
   import { sectionLabel } from "../lib/navigation";

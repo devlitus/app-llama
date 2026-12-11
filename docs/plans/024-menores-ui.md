@@ -315,12 +315,12 @@ Orden: primero los fallos que ve el usuario (T1–T10) y después los tests y la
 - **Cubre:** CA12
 - **Issues:** Closes #110 (puntos 4 y 5), Closes #182, Closes #181, Closes #180, Closes #179
 - **Subtareas:**
-  - [ ] T9.1 `div.import-choice`:
+  - [x] T9.1 `div.import-choice`:
     - Lleva `role="group"` y `aria-labelledby` que apunta al `p` de la pregunta (con id `import-choice-question`).
     - El botón de cancelar pasa a «Cancelar importación».
-  - [ ] T9.2 El `<progress>` de la copia lleva `aria-label="Progreso de la importación"`.
-  - [ ] T9.3 Imports de componentes en orden alfabético en `Library.svelte` (`ImportPanel`, `LibraryCard`, `ModelDrawer`). Es un cambio de estilo: no tiene test propio y lo verifican `lint` y `check`.
-  - [ ] T9.4 Ajustes de tests de #179, #180 y #182.
+  - [x] T9.2 El `<progress>` de la copia lleva `aria-label="Progreso de la importación"`.
+  - [x] T9.3 Imports de componentes en orden alfabético en `Library.svelte` (`ImportPanel`, `LibraryCard`, `ModelDrawer`). Es un cambio de estilo: no tiene test propio y lo verifican `lint` y `check`.
+  - [x] T9.4 Ajustes de tests de #179, #180 y #182.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -1,5 +1,5 @@
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ImportPanel from "./ImportPanel.svelte";
 import { mockTauri, type Routes, settle } from "./test-support";
@@ -48,11 +48,10 @@ describe("Importar un modelo", () => {
 
     const copy = await screen.findByRole("button", { name: "Copiar a la biblioteca" });
     const reference = screen.getByRole("button", { name: "Usar en su ubicación" });
-    const cancel = screen.getByRole("button", { name: "Cancelar" });
-    const group = copy.closest(".import-choice");
-    expect(group).not.toBeNull();
-    expect(reference.closest(".import-choice")).toBe(group);
-    expect(cancel.closest(".import-choice")).toBe(group);
+    const group = screen.getByRole("group", { name: "¿Cómo quieres importar «m.gguf»?" });
+    const cancel = within(group).getByRole("button", { name: "Cancelar importación" });
+    expect(within(group).getByRole("button", { name: "Copiar a la biblioteca" })).toBe(copy);
+    expect(within(group).getByRole("button", { name: "Usar en su ubicación" })).toBe(reference);
     expect(copy).toHaveClass("button-primary");
     expect(reference).toHaveClass("button-secondary");
     expect(cancel).toHaveClass("button-secondary");
@@ -127,7 +126,7 @@ describe("Importar un modelo", () => {
     render(ImportPanel, { onImported });
 
     await chooseFile();
-    await fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Cancelar importación" }));
 
     expect(screen.queryByRole("button", { name: "Copiar a la biblioteca" })).not.toBeInTheDocument();
     expect(tauri.callsTo("library_import")).toHaveLength(0);
@@ -145,7 +144,7 @@ describe("Importar un modelo", () => {
     await settle();
     tauri.emit(PROGRESS_EVENT, { copied: 50, total: 100 });
 
-    const bar = await screen.findByRole("progressbar");
+    const bar = await screen.findByRole("progressbar", { name: "Progreso de la importación" });
     expect(bar).toHaveAttribute("value", "50");
     expect(bar).toHaveAttribute("max", "100");
     expect(bar).not.toHaveAttribute("style");

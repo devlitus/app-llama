@@ -192,3 +192,27 @@ estado: abierto
 ### Errores
 
 - **aserto-debil** — El test solo miraba la alerta tras la primera carga y pasaba aunque el catch escribiera en listError (C1, C2)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-11 | 1 | aa6925b0e42bcadb5 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 Biblioteca: grupo accesible, progreso con nombre y cancelar explícito en ImportPanel; imports ordenados; tests de tarjeta y plantilla ajustados.
+- C1 · reviewer · T9 aprobada en ciclo 1; grupo accesible, progreso con nombre, cancelar explícito, imports ordenados y tests de tarjeta reforzados; gate verde.
+
+### Decisiones
+
+- **aserto-por-identidad** — eleccion_agrupada busca el grupo por nombre accesible y compara los botones por identidad con within(group). (C1)
+- **fuera-de-alcance-respetado** — Mantener el fixture SOURCE D:\descargas\m.gguf en vez de C:\m\x.gguf es equivalente y evita tocar fixtures compartidos. (C1)
+- **refactor-equivalente** — tarjeta_seleccionar con literal y TEMPLATE desde summaryFixture fijan comportamiento existente; no requieren mutación. (C1)
+- **tdd-verificado-por-mutacion** — tarjeta_iconos_ocultos comprobado quitando aria-hidden de un svg (falla); los de ImportPanel fallaron antes de implementar. (C1)
+
+### Errores
+
+- (ninguno)

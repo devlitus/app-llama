@@ -18,7 +18,7 @@ afterEach(() => {
   clearMocks();
 });
 
-const TEMPLATE = "{% for m in messages %}{{ m.content }}{% endfor %}";
+const TEMPLATE = summary().chat_template ?? "";
 
 function invalidEntry(): LibraryEntry {
   return {

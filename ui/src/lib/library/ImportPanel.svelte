@@ -72,18 +72,18 @@
   <button type="button" class="button-primary" onclick={pick} disabled={busy}>Importar</button>
 
   {#if chosenPath !== null}
-    <div class="import-choice">
-      <p>¿Cómo quieres importar «{fileNameOf(chosenPath)}»?</p>
+    <div class="import-choice" role="group" aria-labelledby="import-choice-question">
+      <p id="import-choice-question">¿Cómo quieres importar «{fileNameOf(chosenPath)}»?</p>
       <button type="button" class="button-primary" onclick={() => start("copy")}>Copiar a la biblioteca</button>
       <button type="button" class="button-secondary" onclick={() => start("reference")}>Usar en su ubicación</button>
-      <button type="button" class="button-secondary" onclick={() => (chosenPath = null)}>Cancelar</button>
+      <button type="button" class="button-secondary" onclick={() => (chosenPath = null)}>Cancelar importación</button>
     </div>
   {/if}
 
   {#if importing !== null}
     <p>Importando…</p>
     {#if importing === "copy"}
-      <progress value={progress?.copied} max={progress?.total}></progress>
+      <progress aria-label="Progreso de la importación" value={progress?.copied} max={progress?.total}></progress>
     {/if}
   {/if}
 
