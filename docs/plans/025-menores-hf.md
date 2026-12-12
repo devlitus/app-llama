@@ -158,10 +158,10 @@ Orden: primero los tests de Rust que comparten ficheros (T1), luego los cambios 
 - **Cubre:** CA6
 - **Issues:** Closes #65, Closes #89
 - **Subtareas:**
-  - [ ] T4.1 (#65) `parse_split_suffix` pasa de `pub(crate)` a privada (`fn`). Su único uso externo es `parse_valid_split_suffix`, del mismo fichero (comprobado: `files.rs`, `split.rs` y `library/group.rs` solo importan `parse_valid_split_suffix`).
-  - [ ] T4.2 (#65) `strip_split_suffix` usa `parse_valid_split_suffix`. Es equivalente para `extract_quant`: las piezas del sufijo (`NNNNN`, `of`) nunca son tokens de cuantización, así que quitarlas o no da el mismo resultado; el cambio solo alinea el criterio con `files.rs` y `split.rs`.
-  - [ ] T4.3 (#65) Tests de total 0 en `split.rs`.
-  - [ ] T4.4 (#89) Casos nuevos en `unit_request_sha_laxo` y `revision_invalida`.
+  - [x] T4.1 (#65) `parse_split_suffix` pasa de `pub(crate)` a privada (`fn`). Su único uso externo es `parse_valid_split_suffix`, del mismo fichero (comprobado: `files.rs`, `split.rs` y `library/group.rs` solo importan `parse_valid_split_suffix`).
+  - [x] T4.2 (#65) `strip_split_suffix` usa `parse_valid_split_suffix`. Es equivalente para `extract_quant`: las piezas del sufijo (`NNNNN`, `of`) nunca son tokens de cuantización, así que quitarlas o no da el mismo resultado; el cambio solo alinea el criterio con `files.rs` y `split.rs`.
+  - [x] T4.3 (#65) Tests de total 0 en `split.rs`.
+  - [x] T4.4 (#89) Casos nuevos en `unit_request_sha_laxo` y `revision_invalida`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

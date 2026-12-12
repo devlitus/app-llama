@@ -73,3 +73,27 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-12 | 2 | a111af9bda9db0457 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 plan 025 (#65, #89): parse_split_suffix privada, strip_split_suffix usa parse_valid_split_suffix y tests de split total 0, sha 62/66 hex, mayusculas y revision.
+- C1 · developer · T4 plan 025 (#65, #89): parse_split_suffix privada, strip_split_suffix usa parse_valid_split_suffix y tests de split total 0, sha 62/66 hex, mayusculas y revision.
+- C1 · reviewer · T4 plan 025 (#65, #89) aprobada en ciclo 1: parse_split_suffix privada, strip_split_suffix con parse_valid_split_suffix y tests de total 0, sha 62/66 y revision 40 mayusculas/41 hex; gate verde (Tests UI dio un fallo intermitente en la primera pasada, ajeno a T4).
+
+### Decisiones
+
+- **refactor-equivalente** — strip_split_suffix con parse_valid_split_suffix no cambia extract_quant: las piezas NNNNN y of nunca son tokens de cuantizacion, incluido el caso prefijo vacio. (C1)
+- **tdd-verificado-por-mutacion** — el developer anota mutaciones en sha y revision que rompen los tests nuevos. (C1)
+- **validacion-hex-estricta** — sha256 en mayusculas sigue aceptado por decision del usuario y queda fijado por unit_request_sha_mayusculas_valido. (C1)
+
+### Errores
+
+- (ninguno)
