@@ -97,3 +97,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-12 | 1 | afd71f0d3b60c87b7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 tests de view-model renombrados según plan 012, casos de #164 y #166 añadidos; gate verde.
+- C1 · reviewer · T5 aprobada; nombres y datos de splitRepoId, resultSubtitle y searchRowLabel iguales al plan 012, casos de memoryUsage de #166 presentes, gate verde.
+
+### Decisiones
+
+- **aserto-por-identidad** — los nombres y literales de los tests coinciden uno a uno con la tabla de T2 del plan 012 y la de T5 del plan 025. (C1)
+- **refactor-equivalente** — quitar memory_usage_unified (gpu = ram) no pierde cobertura: memory_usage_unified_usa_la_gpu, con gpu distinta de ram, discrimina más. (C1)
+- **tdd-verificado-por-mutacion** — ceil por round, base unificada ram, unified sin gpu_bytes, split sin lados vacíos y sin Restringido fallan los tests nuevos. (C1)
+
+### Errores
+
+- **desviacion-no-declarada** — minor: el developer quitó memory_usage_unified, que está en la tabla del plan 012, sin anotarlo como desviación; el plan 025 no dice que lo sustituya. (C1)

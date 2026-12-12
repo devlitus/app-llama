@@ -179,9 +179,9 @@ Orden: primero los tests de Rust que comparten ficheros (T1), luego los cambios 
 - **Cubre:** CA7
 - **Issues:** Closes #164, Closes #165, Closes #166
 - **Subtareas:**
-  - [ ] T5.1 (#165) Renombrados según la tabla de T2 del plan 012 y borrado de la línea en blanco doble (168-169).
-  - [ ] T5.2 (#164) Casos que faltan, con los datos literales de esa tabla.
-  - [ ] T5.3 (#166) Casos de `memoryUsage`.
+  - [x] T5.1 (#165) Renombrados según la tabla de T2 del plan 012 y borrado de la línea en blanco doble (168-169).
+  - [x] T5.2 (#164) Casos que faltan, con los datos literales de esa tabla.
+  - [x] T5.3 (#166) Casos de `memoryUsage`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
