@@ -50,6 +50,17 @@ describe("TokenSettings", () => {
     expect(tokenField("Sustituir token").type).toBe("password");
   });
 
+  it("token_con_bom_y_nel_se_envia_recortado", async () => {
+    const calls = mockHf(NO_TOKEN, { hf_token_save: () => ({ name: "ana", role: "read" }) });
+    render(TokenSettings);
+    await screen.findByText("Sin token");
+
+    await typeAndSave("﻿" + TOKEN + "\u0085");
+
+    expect(await screen.findByText("Conectado como ana")).toBeInTheDocument();
+    expect(calls["hf_token_save"]).toEqual([{ token: TOKEN }]);
+  });
+
   it("token_settings_invalid_format_no_call", async () => {
     const calls = mockHf(NO_TOKEN);
     render(TokenSettings);

@@ -365,11 +365,15 @@ mod tests {
     #[test]
     fn revision_invalida() {
         let with_g = format!("{}G", &COMMIT[..39]);
+        let uppercase = COMMIT.to_uppercase();
+        let too_long = format!("{COMMIT}a");
         for revision in [
             "",
             "Main",
             &COMMIT[..39],
             with_g.as_str(),
+            uppercase.as_str(),
+            too_long.as_str(),
             "../main",
             "main/x",
         ] {

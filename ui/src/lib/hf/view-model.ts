@@ -142,8 +142,14 @@ export function memoryUsage(estimate: MemoryEstimate, budget: MemoryBudget): Mem
 const TOKEN_FORMAT = /^hf_[A-Za-z0-9]{30,}$/;
 const INVALID_TOKEN = "Token no válido";
 
+// Mismo conjunto que `trim_token` de `HfToken::parse` (Rust): espacios Unicode y BOM.
+// `\s` de JS ya incluye U+FEFF pero no U+0085, que Rust sí recorta.
+export function trimToken(token: string): string {
+  return token.replace(/^[\s\u0085]+|[\s\u0085]+$/g, "");
+}
+
 export function isValidTokenFormat(token: string): boolean {
-  return TOKEN_FORMAT.test(token.trim());
+  return TOKEN_FORMAT.test(trimToken(token));
 }
 
 export function tokenStatusLabel(status: TokenStatus): string {

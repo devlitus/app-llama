@@ -307,12 +307,50 @@ describe("Explore", () => {
     await waitFor(() => expect(resolvers.has("b/other")).toBe(true));
     resolvers.get("b/other")?.(detailFor("b/other"));
     await screen.findByRole("heading", { level: 2 });
+    expect(resolvers.has("a/open")).toBe(true);
     resolvers.get("a/open")?.(detailFor("a/open"));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const panel = screen.getByRole("region", { name: "Detalle del modelo" });
     expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^other$/);
     expect(within(panel).queryByText(/open/)).toBeNull();
+  });
+
+  it("explorar_detalle_se_conserva_tras_nueva_busqueda", async () => {
+    let searches = 0;
+    const calls = record((cmd) => {
+      if (cmd === "hf_model_detail") return detailFor("a/open");
+      searches += 1;
+      return page(searches === 1 ? [item("a/open")] : [item("c/new")]);
+    });
+    render(Explore);
+
+    await search("llama");
+    await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
+    await screen.findByRole("heading", { level: 2 });
+    await search("qwen");
+    await screen.findByRole("button", { name: /^c\/new,/ });
+
+    const panel = screen.getByRole("region", { name: "Detalle del modelo" });
+    expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^open$/);
+    expect(callsTo(calls, "hf_model_detail")).toHaveLength(1);
+    expect(callsTo(calls, "hf_search")).toHaveLength(2);
+  });
+
+  it("explorar_detalle_se_conserva_tras_cambiar_orden", async () => {
+    const calls = record((cmd) => (cmd === "hf_model_detail" ? detailFor("a/open") : page([item("a/open")])));
+    render(Explore);
+
+    await search("llama");
+    await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
+    await screen.findByRole("heading", { level: 2 });
+    await fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "likes" } });
+    await waitFor(() => expect(callsTo(calls, "hf_search")).toHaveLength(2));
+
+    const panel = screen.getByRole("region", { name: "Detalle del modelo" });
+    expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^open$/);
+    expect(callsTo(calls, "hf_model_detail")).toHaveLength(1);
+    expect(callsTo(calls, "hf_search")[1].args).toEqual({ query: "llama", sort: "likes" });
   });
 
   it("explorar_cambiar_seleccion_limpia_error", async () => {
@@ -419,6 +457,33 @@ describe("Explore", () => {
       expect(await within(panel).findByRole("alert")).toHaveTextContent("Ya está en la cola");
       expect(navigated).toEqual([]);
       expect(screen.getByRole("list", { name: "Resultados" })).toBeInTheDocument();
+    });
+
+    it("explorar_error_de_alta_tardio_no_cruza_de_modelo", async () => {
+      const navigated: string[] = [];
+      let rejectEnqueue: (reason: unknown) => void = () => undefined;
+      record((cmd, args) => {
+        if (cmd === "hf_model_detail") return detailWithVariant((args as { repoId: string }).repoId);
+        if (cmd === "downloads_enqueue_hf") {
+          return new Promise((_resolve, reject) => {
+            rejectEnqueue = reject;
+          });
+        }
+        return page([item("a/open"), item("b/other")]);
+      });
+      render(Explore, { onNavigate: (id: string) => navigated.push(id) });
+
+      await search("llama");
+      await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
+      await fireEvent.click(await screen.findByRole("button", { name: "Descargar" }));
+      await fireEvent.click(rowButton("b/other"));
+      const panel = screen.getByRole("region", { name: "Detalle del modelo" });
+      await waitFor(() => expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^other$/));
+      rejectEnqueue({ code: "AlreadyQueued", message: "Ya está en la cola" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(within(panel).queryByRole("alert")).toBeNull();
+      expect(navigated).toEqual([]);
     });
   });
 

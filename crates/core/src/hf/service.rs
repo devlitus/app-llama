@@ -1,5 +1,5 @@
 //! Casos de uso del explorador: ficha del modelo y búsqueda, ambas con encaje.
-use std::sync::{PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
 
 use reqwest::Url;
 use serde::{Serialize, Serializer};
@@ -66,12 +66,15 @@ pub struct TokenStatus {
 pub struct HfService {
     http: reqwest::Client,
     base_url: Url,
-    store: Box<dyn SecretStore + Send + Sync>,
+    store: Arc<dyn SecretStore + Send + Sync>,
     client: RwLock<HfClient>,
+    /// Serializa «persistir + actualizar memoria» para que guardar y borrar no se crucen.
+    token_write: tokio::sync::Mutex<()>,
 }
 
 impl HfService {
-    /// Si el almacén falla al leer, arranca sin token en vez de fallar.
+    /// Si el almacén falla al leer, arranca sin token: un llavero roto no debe
+    /// impedir abrir la app.
     pub fn new(
         http: reqwest::Client,
         base_url: Url,
@@ -82,8 +85,9 @@ impl HfService {
         Self {
             http,
             base_url,
-            store,
+            store: Arc::from(store),
             client,
+            token_write: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -91,20 +95,25 @@ impl HfService {
     pub async fn save_token(&self, raw: &str) -> Result<WhoAmI, HfError> {
         let token = HfToken::parse(raw)?;
         let who = self.current_client().whoami(&token).await?;
-        self.store.set(&token)?;
+        let _write = self.token_write.lock().await;
+        let stored = token.clone();
+        self.with_store(move |store| store.set(&stored)).await?;
         self.replace_token(Some(token));
         Ok(who)
     }
 
-    pub fn delete_token(&self) -> Result<(), HfError> {
-        self.store.delete()?;
+    pub async fn delete_token(&self) -> Result<(), HfError> {
+        let _write = self.token_write.lock().await;
+        self.with_store(|store| store.delete()).await?;
         self.replace_token(None);
         Ok(())
     }
 
-    /// Un token rechazado (401) se marca como inválido, pero no se borra.
+    /// Propaga el fallo del almacén (`HfError::Secret`): Ajustes debe mostrar que
+    /// no se pudo comprobar, no un falso «Sin token». Un token rechazado (401) se
+    /// marca como inválido, pero no se borra.
     pub async fn token_status(&self) -> Result<TokenStatus, HfError> {
-        let Some(token) = self.store.get()? else {
+        let Some(token) = self.with_store(|store| store.get()).await? else {
             return Ok(TokenStatus {
                 present: false,
                 user: None,
@@ -121,6 +130,20 @@ impl HfService {
             user,
             invalid,
         })
+    }
+
+    /// El llavero puede bloquear (en macOS pide permiso al usuario), así que se
+    /// ejecuta fuera del hilo async.
+    async fn with_store<T: Send + 'static>(
+        &self,
+        op: impl FnOnce(&dyn SecretStore) -> Result<T, HfError> + Send + 'static,
+    ) -> Result<T, HfError> {
+        let store = Arc::clone(&self.store);
+        tokio::task::spawn_blocking(move || op(store.as_ref()))
+            .await
+            .map_err(|_| {
+                HfError::Secret("la tarea del almacén terminó de forma inesperada".to_owned())
+            })?
     }
 
     /// Clona el cliente y suelta el cerrojo antes de cualquier `await`.
@@ -255,9 +278,15 @@ fn variant_views(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hf::token::{FailingStore, MemoryStore};
+    use crate::hf::test_support::closed_port_base;
+    use crate::hf::token::{
+        FailingStore, GatedStore, MemoryStore, PanickingStore, ThreadRecordingStore,
+    };
     use crate::hf::url::SortBy;
-    use wiremock::matchers::{method, path};
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::thread::ThreadId;
+    use wiremock::matchers::{method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     const INFO_GGUF: &str = include_str!("../../fixtures/hf/model_info_gguf.json");
@@ -439,6 +468,14 @@ mod tests {
         detail.variants.iter().map(|view| view.fit).collect()
     }
 
+    fn variant_names(detail: &ModelDetail) -> Vec<&str> {
+        detail
+            .variants
+            .iter()
+            .map(|view| view.variant.name.as_str())
+            .collect()
+    }
+
     fn recommended_names(detail: &ModelDetail) -> Vec<&str> {
         detail
             .variants
@@ -526,7 +563,7 @@ mod tests {
         let mut entries: Vec<serde_json::Value> = serde_json::from_str(TREE).unwrap();
         entries.retain(|entry| {
             let path = entry["path"].as_str().unwrap_or_default();
-            !path.contains("MTP") && !path.ends_with("00002-of-00002.gguf")
+            path == "BF16/Qwen3.8-27B-BF16-00001-of-00002.gguf" || path == "Qwen3.8-27B-Q4_0.gguf"
         });
         let tree = serde_json::to_string(&entries).unwrap();
         let detail = detail(INFO_GGUF, &tree, &rtx_4090()).await;
@@ -535,6 +572,10 @@ mod tests {
             .iter()
             .find(|view| view.variant.quant.as_deref() == Some("BF16"))
             .unwrap();
+        assert_eq!(
+            variant_names(&detail),
+            ["Qwen3.8-27B-Q4_0", "BF16/Qwen3.8-27B-BF16"]
+        );
         assert!(!bf16.variant.complete);
         assert_eq!(bf16.fit, None);
         assert!(!bf16.recommended);
@@ -639,19 +680,23 @@ mod tests {
         let mut items: Vec<serde_json::Value> = serde_json::from_str(SEARCH_PAGE).unwrap();
         items.truncate(1);
         let server = MockServer::start().await;
-        mount_json(
-            &server,
-            "/api/models",
-            &serde_json::to_string(&items).unwrap(),
-        )
-        .await;
+        Mock::given(method("GET"))
+            .and(path("/api/models"))
+            .and(query_param("cursor", "abc"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_string(serde_json::to_string(&items).unwrap()),
+            )
+            .mount(&server)
+            .await;
         let next = Url::parse(&format!("{}/api/models?cursor=abc", server.uri())).unwrap();
         let results = service_for(&server)
             .search_next(&next, &rtx_4070())
             .await
             .unwrap();
         assert_eq!(results.items[0].hint.unwrap().fit, Some(Fit::Gpu));
-        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].url.query(), Some("cursor=abc"));
     }
 
     #[tokio::test]
@@ -709,7 +754,7 @@ mod tests {
         mount_search_ok(&server).await;
         let service = service_for(&server);
         service.save_token(&raw_token()).await.unwrap();
-        service.delete_token().unwrap();
+        service.delete_token().await.unwrap();
         assert!(service.store.get().unwrap().is_none());
         assert_eq!(search_authorization(&service, &server).await, None);
     }
@@ -717,7 +762,122 @@ mod tests {
     #[tokio::test]
     async fn delete_token_absent_ok() {
         let server = MockServer::start().await;
-        assert!(service_for(&server).delete_token().is_ok());
+        assert!(service_for(&server).delete_token().await.is_ok());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn delete_espera_al_guardado_en_curso() {
+        let server = MockServer::start().await;
+        mount_whoami(&server).await;
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let done = Arc::new(Mutex::new(Vec::new()));
+        let store = GatedStore::new(entered_tx, release_rx, Arc::clone(&done));
+        let service = Arc::new(service_with(&server, store));
+
+        let saving = tokio::spawn({
+            let service = Arc::clone(&service);
+            async move { service.save_token(&raw_token()).await }
+        });
+        entered_rx.await.unwrap();
+        let deleting = tokio::spawn({
+            let service = Arc::clone(&service);
+            async move { service.delete_token().await }
+        });
+        // Pasar por el pool bloqueante da tiempo a que un delete sin cerrojo
+        // llegara al almacén, sin recurrir al reloj.
+        for _ in 0..10 {
+            tokio::task::yield_now().await;
+            tokio::task::spawn_blocking(|| ()).await.unwrap();
+        }
+        assert!(!deleting.is_finished());
+        assert!(done.lock().unwrap().is_empty());
+
+        release_tx.send(()).unwrap();
+        saving.await.unwrap().unwrap();
+        deleting.await.unwrap().unwrap();
+        assert_eq!(*done.lock().unwrap(), ["set", "delete"]);
+        assert!(service.store.get().unwrap().is_none());
+        assert!(service.current_token().is_none());
+    }
+
+    #[tokio::test]
+    async fn guardar_y_borrar_en_secuencia_coinciden() {
+        let server = MockServer::start().await;
+        mount_whoami(&server).await;
+        let service = service_for(&server);
+        service.save_token(&raw_token()).await.unwrap();
+        service.delete_token().await.unwrap();
+        assert!(service.store.get().unwrap().is_none());
+        assert!(service.current_token().is_none());
+
+        service.save_token(&raw_token()).await.unwrap();
+        let stored = service.store.get().unwrap().unwrap();
+        assert_eq!(stored.expose(), raw_token());
+        assert_eq!(service.current_token().unwrap().expose(), raw_token());
+    }
+
+    type CallLog = Arc<Mutex<Vec<(&'static str, ThreadId)>>>;
+
+    fn recording_service(server: &MockServer, inner: MemoryStore) -> (HfService, CallLog) {
+        let calls = CallLog::default();
+        let store = ThreadRecordingStore::new(inner, Arc::clone(&calls));
+        let service = service_with(server, store);
+        calls.lock().unwrap().clear();
+        (service, calls)
+    }
+
+    fn assert_called_off_test_thread(calls: &CallLog, operation: &'static str) {
+        let calls = calls.lock().unwrap();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, operation);
+        assert_ne!(calls[0].1, std::thread::current().id());
+    }
+
+    #[tokio::test]
+    async fn token_status_lee_el_almacen_fuera_del_hilo_async() {
+        let server = MockServer::start().await;
+        mount_whoami(&server).await;
+        let (service, calls) = recording_service(&server, MemoryStore::with_token(token()));
+        service.token_status().await.unwrap();
+        assert_called_off_test_thread(&calls, "get");
+    }
+
+    #[tokio::test]
+    async fn save_token_escribe_el_almacen_fuera_del_hilo_async() {
+        let server = MockServer::start().await;
+        mount_whoami(&server).await;
+        let (service, calls) = recording_service(&server, MemoryStore::default());
+        service.save_token(&raw_token()).await.unwrap();
+        assert_called_off_test_thread(&calls, "set");
+    }
+
+    #[tokio::test]
+    async fn delete_token_borra_el_almacen_fuera_del_hilo_async() {
+        let server = MockServer::start().await;
+        let (service, calls) = recording_service(&server, MemoryStore::with_token(token()));
+        service.delete_token().await.unwrap();
+        assert_called_off_test_thread(&calls, "delete");
+    }
+
+    #[tokio::test]
+    async fn token_status_panico_del_almacen_es_secret() {
+        let server = MockServer::start().await;
+        let armed = Arc::new(AtomicBool::new(false));
+        let service = service_with(&server, PanickingStore::new(Arc::clone(&armed)));
+        armed.store(true, Ordering::SeqCst);
+        let result = service.token_status().await;
+        assert!(matches!(result, Err(HfError::Secret(_))));
+        assert!(server.received_requests().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn status_store_failure_propagates() {
+        let server = MockServer::start().await;
+        let service = service_with(&server, FailingStore);
+        let result = service.token_status().await;
+        assert!(matches!(result, Err(HfError::Secret(_))));
+        assert!(server.received_requests().await.unwrap().is_empty());
     }
 
     #[tokio::test]
@@ -761,13 +921,8 @@ mod tests {
 
     #[tokio::test]
     async fn status_network_error() {
-        // Un puerto liberado de verdad: `MockServer` seguiría escuchando desde su pool.
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        drop(listener);
-        let base = Url::parse(&format!("http://127.0.0.1:{port}/")).unwrap();
         let store = MemoryStore::with_token(token());
-        let service = HfService::new(reqwest::Client::new(), base, Box::new(store));
+        let service = HfService::new(reqwest::Client::new(), closed_port_base(), Box::new(store));
         assert_eq!(
             service.token_status().await.unwrap(),
             present_no_user(false)
@@ -801,14 +956,14 @@ mod tests {
         assert_eq!(service.current_token().unwrap().expose(), raw_token());
     }
 
-    #[test]
-    fn hf_service_token_tras_borrar() {
+    #[tokio::test]
+    async fn hf_service_token_tras_borrar() {
         let service = HfService::new(
             reqwest::Client::new(),
             Url::parse("http://127.0.0.1:1/").unwrap(),
             Box::new(MemoryStore::with_token(token())),
         );
-        service.delete_token().unwrap();
+        service.delete_token().await.unwrap();
         assert!(service.current_token().is_none());
     }
 }

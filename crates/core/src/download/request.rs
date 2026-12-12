@@ -134,9 +134,21 @@ mod tests {
 
     #[test]
     fn unit_request_sha_laxo() {
-        for sha in ["+f".repeat(32), "a".repeat(63), "a".repeat(65)] {
+        for sha in [
+            "+f".repeat(32),
+            "a".repeat(62),
+            "a".repeat(63),
+            "a".repeat(65),
+            "a".repeat(66),
+        ] {
             assert_invalid(single(10, Some(&sha)));
         }
+    }
+
+    #[test]
+    fn unit_request_sha_mayusculas_valido() {
+        let sha = "A".repeat(64);
+        assert!(UnitRequest::try_from(single(10, Some(&sha))).is_ok());
     }
 
     #[test]

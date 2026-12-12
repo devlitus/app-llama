@@ -196,6 +196,16 @@ mod tests {
     }
 
     #[test]
+    fn valida_total_cero_como_unico() {
+        assert!(validate_parts(&["x-00001-of-00000.gguf"]).is_ok());
+    }
+
+    #[test]
+    fn display_name_total_cero() {
+        assert_eq!(display_name("x-00001-of-00000.gguf"), "x-00001-of-00000");
+    }
+
+    #[test]
     fn display_name_unico() {
         assert_eq!(display_name("m-Q4_0.gguf"), "m-Q4_0");
     }

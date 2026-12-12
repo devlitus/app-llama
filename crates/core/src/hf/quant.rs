@@ -34,7 +34,7 @@ pub(crate) struct SplitSuffix {
     pub total: u32,
 }
 
-pub(crate) fn parse_split_suffix(stem: &str) -> Option<SplitSuffix> {
+fn parse_split_suffix(stem: &str) -> Option<SplitSuffix> {
     let bytes = stem.as_bytes();
     let suffix_len = 1 + SPLIT_DIGITS + "-of-".len() + SPLIT_DIGITS;
     let start = bytes.len().checked_sub(suffix_len)?;
@@ -68,7 +68,7 @@ pub(crate) fn parse_valid_split_suffix(stem: &str) -> Option<SplitSuffix> {
 
 /// Quita el sufijo `-NNNNN-of-NNNNN` de los archivos divididos.
 fn strip_split_suffix(stem: &str) -> &str {
-    match parse_split_suffix(stem) {
+    match parse_valid_split_suffix(stem) {
         Some(split) => &stem[..split.prefix_len],
         None => stem,
     }
@@ -120,6 +120,17 @@ mod tests {
 
     fn some(value: &str) -> Option<String> {
         Some(value.to_owned())
+    }
+
+    #[test]
+    fn quant_split_invalido_conserva_la_cuantizacion() {
+        for name in [
+            "m-Q4_K_M-00000-of-00002.gguf",
+            "m-Q4_K_M-00003-of-00002.gguf",
+            "m-Q4_K_M-00001-of-00000.gguf",
+        ] {
+            assert_eq!(extract_quant(name), some("Q4_K_M"), "{name}");
+        }
     }
 
     #[test]

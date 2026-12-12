@@ -5,7 +5,7 @@
   import StatusDot from "../settings/StatusDot.svelte";
   import { tokenDot } from "../settings/view-model";
   import type { TokenStatus } from "./types";
-  import { isValidTokenFormat, tokenSaveErrorMessage, tokenStatusLabel } from "./view-model";
+  import { isValidTokenFormat, tokenSaveErrorMessage, tokenStatusLabel, trimToken } from "./view-model";
 
   const FORMAT_HINT = "El token debe empezar por hf_ y tener al menos 30 caracteres alfanuméricos más";
   const NO_TOKEN: TokenStatus = { present: false, user: null, invalid: false };
@@ -68,7 +68,7 @@
       error = FORMAT_HINT;
       return;
     }
-    const candidate = token.trim();
+    const candidate = trimToken(token);
     await exclusive(async () => {
       const identity = await api.hfTokenSave(candidate);
       publish({ present: true, user: identity.name, invalid: false });

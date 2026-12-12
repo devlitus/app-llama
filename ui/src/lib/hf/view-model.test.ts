@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FitHint, MemoryBudget, MemoryEstimate, ModelInfo, ModelSummary, SearchItem } from "./types";
+import type { FitHint, MemoryBudget, MemoryEstimate, ModelInfo, ModelSummary } from "./types";
 import {
   budgetLegend,
   detailTags,
@@ -17,6 +17,7 @@ import {
   resultSubtitle,
   searchRowLabel,
   splitRepoId,
+  trimToken,
 } from "./view-model";
 
 const HINT_8B: FitHint = { estimate: { bytes: 6_481_006_131, kv_included: true }, fit: "Gpu" };
@@ -144,6 +145,22 @@ describe("token", () => {
     expect(isValidTokenFormat(`  ${valid} `)).toBe(true);
   });
 
+  it.each([
+    ["﻿" + valid + "\u0085"],
+    ["\u0085" + valid + "﻿"],
+    ["  " + valid + "\n"],
+  ])("trim_token_bom_y_nel", (padded) => {
+    expect(trimToken(padded)).toBe(valid);
+  });
+
+  it("token_format_valid_con_bom_y_nel", () => {
+    expect(isValidTokenFormat("﻿" + valid + "\u0085")).toBe(true);
+  });
+
+  it("token_format_bom_interior_invalido", () => {
+    expect(isValidTokenFormat("hf_﻿" + "a".repeat(34))).toBe(false);
+  });
+
   it("token_format_invalid", () => {
     const spaced = `hf_${"a".repeat(15)} ${"b".repeat(19)}`;
     for (const token of ["abc", "hf_abc", spaced, ""]) {
@@ -166,7 +183,6 @@ describe("token", () => {
   });
 });
 
-
 const MODEL: ModelSummary = {
   id: "bartowski/Llama-3-8B-GGUF",
   downloads: 8_181_570,
@@ -178,32 +194,42 @@ const MODEL: ModelSummary = {
 };
 
 describe("splitRepoId", () => {
-  it("split_repo_id_author_and_name", () => {
-    expect(splitRepoId("bartowski/Llama-3")).toEqual({ author: "bartowski", name: "Llama-3" });
+  it("split_repo_id_owner_and_name", () => {
+    expect(splitRepoId("acme/model-GGUF")).toEqual({ author: "acme", name: "model-GGUF" });
   });
 
-  it("split_repo_id_first_slash_only", () => {
+  it("split_repo_id_without_owner", () => {
+    expect(splitRepoId("gpt2")).toEqual({ author: null, name: "gpt2" });
+  });
+
+  it("split_repo_id_extra_slashes", () => {
     expect(splitRepoId("a/b/c")).toEqual({ author: "a", name: "b/c" });
   });
 
-  it("split_repo_id_without_author", () => {
-    expect(splitRepoId("gpt2")).toEqual({ author: null, name: "gpt2" });
-    expect(splitRepoId("/gpt2")).toEqual({ author: null, name: "/gpt2" });
-    expect(splitRepoId("a/")).toEqual({ author: null, name: "a/" });
+  it.each(["a/", "/b", ""])("split_repo_id_empty_side", (id) => {
+    expect(splitRepoId(id)).toEqual({ author: null, name: id });
   });
 });
 
 describe("resultSubtitle", () => {
-  it("result_subtitle_author_and_architecture", () => {
-    expect(resultSubtitle(MODEL)).toBe("bartowski · llama");
+  const acme = { ...MODEL, id: "acme/x" };
+  const archOf = (architecture: string) => ({ total: null, architecture, context_length: null });
+
+  it("result_subtitle_author_and_arch", () => {
+    expect(resultSubtitle({ ...acme, gguf: archOf("llama") })).toBe("acme · llama");
   });
 
-  it("result_subtitle_omits_missing_parts", () => {
-    expect(resultSubtitle({ ...MODEL, gguf: null })).toBe("bartowski");
-    expect(resultSubtitle({ ...MODEL, id: "gpt2" })).toBe("llama");
-    expect(
-      resultSubtitle({ ...MODEL, id: "gpt2", gguf: { total: null, architecture: "", context_length: null } }),
-    ).toBe("");
+  it("result_subtitle_without_arch", () => {
+    expect(resultSubtitle({ ...acme, gguf: null })).toBe("acme");
+  });
+
+  it("result_subtitle_without_owner_with_arch", () => {
+    expect(resultSubtitle({ ...MODEL, id: "gpt2", gguf: archOf("gpt2") })).toBe("gpt2");
+  });
+
+  it("result_subtitle_empty", () => {
+    expect(resultSubtitle({ ...MODEL, id: "gpt2", gguf: null })).toBe("");
+    expect(resultSubtitle({ ...MODEL, id: "gpt2", gguf: archOf("") })).toBe("");
   });
 });
 
@@ -217,17 +243,16 @@ describe("fitTone", () => {
 });
 
 describe("searchRowLabel", () => {
-  it("search_row_label_open_without_hint", () => {
-    expect(searchRowLabel({ model: MODEL, hint: null })).toBe(
-      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes",
+  it("search_row_label_with_fit", () => {
+    const model = { ...MODEL, id: "a/gpu", downloads: 12_345, likes: 7, gated: "Open" as const };
+    expect(searchRowLabel({ model, hint: HINT_8B })).toBe(
+      "a/gpu, 12,3 mil descargas, 7 likes, ≈ Cabe en GPU",
     );
   });
 
-  it("search_row_label_with_hint_and_gated", () => {
-    const item: SearchItem = { model: { ...MODEL, gated: "Manual" }, hint: HINT_8B };
-    expect(searchRowLabel(item)).toBe(
-      "bartowski/Llama-3-8B-GGUF, 8,2 M descargas, 999 likes, ≈ Cabe en GPU, Restringido",
-    );
+  it("search_row_label_gated_no_hint", () => {
+    const model = { ...MODEL, id: "b/closed", downloads: 999, likes: 0, gated: "Manual" as const };
+    expect(searchRowLabel({ model, hint: null })).toBe("b/closed, 999 descargas, 0 likes, Restringido");
   });
 
   it("search_row_label_hint_without_fit", () => {
@@ -297,11 +322,19 @@ describe("memoryUsage", () => {
     });
   });
 
-  it("memory_usage_unified", () => {
-    const b = budget({ gpu_bytes: 13_743_895_347, ram_bytes: 13_743_895_347, unified: true });
-    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
-      percent: 48,
-      label: "48 % de la memoria utilizable",
+  it("memory_usage_unified_usa_la_gpu", () => {
+    const b = budget({ gpu_bytes: 10_000, ram_bytes: 20_000, unified: true });
+    expect(memoryUsage(estimate(5_000), b)).toEqual({
+      percent: 50,
+      label: "50 % de la memoria utilizable",
+    });
+  });
+
+  it("memory_usage_unified_sin_gpu_usa_la_ram", () => {
+    const b = budget({ gpu_bytes: null, ram_bytes: 20_000, unified: true });
+    expect(memoryUsage(estimate(5_000), b)).toEqual({
+      percent: 25,
+      label: "25 % de la RAM utilizable",
     });
   });
 
@@ -317,6 +350,13 @@ describe("memoryUsage", () => {
     expect(memoryUsage(estimate(200), budget({ gpu_bytes: 200 }))).toEqual({
       percent: 100,
       label: "100 % de la VRAM utilizable",
+    });
+  });
+
+  it("memory_usage_rounds_down_below_half", () => {
+    expect(memoryUsage(estimate(1), budget({ gpu_bytes: 300 }))).toEqual({
+      percent: 0,
+      label: "0 % de la VRAM utilizable",
     });
   });
 
