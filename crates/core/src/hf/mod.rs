@@ -9,6 +9,8 @@ pub mod memory;
 pub mod model;
 pub mod quant;
 pub mod service;
+#[cfg(test)]
+mod test_support;
 pub mod token;
 pub mod url;
 

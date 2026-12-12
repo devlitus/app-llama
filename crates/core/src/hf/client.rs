@@ -147,13 +147,14 @@ fn retry_after_secs(response: &Response) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hf::test_support::closed_port_base;
     use crate::hf::url::SortBy;
-
-    const INFO_GGUF: &str = include_str!("../../fixtures/hf/model_info_gguf.json");
     use wiremock::matchers::{method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
+    const INFO_GGUF: &str = include_str!("../../fixtures/hf/model_info_gguf.json");
     const SEARCH_PAGE: &str = include_str!("../../fixtures/hf/search_page.json");
+    const WHOAMI: &str = include_str!("../../fixtures/hf/whoami.json");
 
     fn token() -> HfToken {
         HfToken::parse(&format!("hf_{}", "a1B2".repeat(9))).unwrap()
@@ -195,8 +196,6 @@ mod tests {
             .map(|value| value.to_str().unwrap().to_owned())
     }
 
-    const WHOAMI: &str = include_str!("../../fixtures/hf/whoami.json");
-
     #[tokio::test]
     async fn whoami_uses_given_token_not_client_token() {
         let server = MockServer::start().await;
@@ -224,15 +223,6 @@ mod tests {
             .await;
         let result = client_for(&server, None).whoami(&token()).await;
         assert!(matches!(result, Err(HfError::Unauthorized)));
-    }
-
-    /// `MockServer` devuelve el puerto a un pool al soltarse y sigue escuchando,
-    /// así que un puerto cerrado de verdad se obtiene con un listener efímero.
-    fn closed_port_base() -> Url {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        drop(listener);
-        Url::parse(&format!("http://127.0.0.1:{port}/")).unwrap()
     }
 
     #[tokio::test]
@@ -509,13 +499,7 @@ mod tests {
 
     #[tokio::test]
     async fn client_maps_connection_refused() {
-        let closed_port = std::net::TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port();
-        let base = Url::parse(&format!("http://127.0.0.1:{closed_port}")).unwrap();
-        let client = HfClient::new(reqwest::Client::new(), base, None);
+        let client = HfClient::new(reqwest::Client::new(), closed_port_base(), None);
         assert!(matches!(
             client.search(&params()).await,
             Err(HfError::Network)

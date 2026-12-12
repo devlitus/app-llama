@@ -88,11 +88,11 @@ Orden: primero los tests de Rust que comparten ficheros (T1), luego los cambios 
 - **Cubre:** CA1
 - **Issues:** Closes #35, Closes #36, Closes #37, Closes #38, Closes #43
 - **Subtareas:**
-  - [ ] T1.1 (#35) `search_next_computes_hints`: el mock añade `.and(query_param("cursor", "abc"))` y el test comprueba que la única petición recibida tiene `url.query() == Some("cursor=abc")`.
-  - [ ] T1.2 (#36) `model_detail_incomplete_variant_no_fit`: el `retain` deja solo las entradas cuyo `path` es `BF16/Qwen3.8-27B-BF16-00001-of-00002.gguf` o `Qwen3.8-27B-Q4_0.gguf`. Se añade el aserto de `names`.
-  - [ ] T1.3 (#37) En `client.rs`, `INFO_GGUF`, `SEARCH_PAGE` y `WHOAMI` se agrupan después de los `use` del módulo `tests`.
-  - [ ] T1.4 (#38) `memory_store_with_token_starts_filled` compara `store.get().unwrap().unwrap().expose()` con `raw_token()`.
-  - [ ] T1.5 (#43) `hf/test_support.rs` con `pub(crate) fn closed_port_base() -> Url` (D6). Lo usan `whoami_network_error`, `client_maps_connection_refused` y `status_network_error`. Se borra el `closed_port_base` local de `client.rs` y el cálculo en línea.
+  - [x] T1.1 (#35) `search_next_computes_hints`: el mock añade `.and(query_param("cursor", "abc"))` y el test comprueba que la única petición recibida tiene `url.query() == Some("cursor=abc")`.
+  - [x] T1.2 (#36) `model_detail_incomplete_variant_no_fit`: el `retain` deja solo las entradas cuyo `path` es `BF16/Qwen3.8-27B-BF16-00001-of-00002.gguf` o `Qwen3.8-27B-Q4_0.gguf`. Se añade el aserto de `names`.
+  - [x] T1.3 (#37) En `client.rs`, `INFO_GGUF`, `SEARCH_PAGE` y `WHOAMI` se agrupan después de los `use` del módulo `tests`.
+  - [x] T1.4 (#38) `memory_store_with_token_starts_filled` compara `store.get().unwrap().unwrap().expose()` con `raw_token()`.
+  - [x] T1.5 (#43) `hf/test_support.rs` con `pub(crate) fn closed_port_base() -> Url` (D6). Lo usan `whoami_network_error`, `client_maps_connection_refused` y `status_network_error`. Se borra el `closed_port_base` local de `client.rs` y el cálculo en línea.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

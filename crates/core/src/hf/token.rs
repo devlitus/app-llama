@@ -247,6 +247,7 @@ mod tests {
     #[test]
     fn memory_store_with_token_starts_filled() {
         let store = MemoryStore::with_token(token());
-        assert!(store.get().unwrap().is_some());
+        let stored = store.get().unwrap().unwrap();
+        assert_eq!(stored.expose(), raw_token());
     }
 }

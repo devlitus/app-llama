@@ -255,9 +255,10 @@ fn variant_views(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hf::test_support::closed_port_base;
     use crate::hf::token::{FailingStore, MemoryStore};
     use crate::hf::url::SortBy;
-    use wiremock::matchers::{method, path};
+    use wiremock::matchers::{method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     const INFO_GGUF: &str = include_str!("../../fixtures/hf/model_info_gguf.json");
@@ -439,6 +440,14 @@ mod tests {
         detail.variants.iter().map(|view| view.fit).collect()
     }
 
+    fn variant_names(detail: &ModelDetail) -> Vec<&str> {
+        detail
+            .variants
+            .iter()
+            .map(|view| view.variant.name.as_str())
+            .collect()
+    }
+
     fn recommended_names(detail: &ModelDetail) -> Vec<&str> {
         detail
             .variants
@@ -526,7 +535,7 @@ mod tests {
         let mut entries: Vec<serde_json::Value> = serde_json::from_str(TREE).unwrap();
         entries.retain(|entry| {
             let path = entry["path"].as_str().unwrap_or_default();
-            !path.contains("MTP") && !path.ends_with("00002-of-00002.gguf")
+            path == "BF16/Qwen3.8-27B-BF16-00001-of-00002.gguf" || path == "Qwen3.8-27B-Q4_0.gguf"
         });
         let tree = serde_json::to_string(&entries).unwrap();
         let detail = detail(INFO_GGUF, &tree, &rtx_4090()).await;
@@ -535,6 +544,10 @@ mod tests {
             .iter()
             .find(|view| view.variant.quant.as_deref() == Some("BF16"))
             .unwrap();
+        assert_eq!(
+            variant_names(&detail),
+            ["Qwen3.8-27B-Q4_0", "BF16/Qwen3.8-27B-BF16"]
+        );
         assert!(!bf16.variant.complete);
         assert_eq!(bf16.fit, None);
         assert!(!bf16.recommended);
@@ -639,19 +652,23 @@ mod tests {
         let mut items: Vec<serde_json::Value> = serde_json::from_str(SEARCH_PAGE).unwrap();
         items.truncate(1);
         let server = MockServer::start().await;
-        mount_json(
-            &server,
-            "/api/models",
-            &serde_json::to_string(&items).unwrap(),
-        )
-        .await;
+        Mock::given(method("GET"))
+            .and(path("/api/models"))
+            .and(query_param("cursor", "abc"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_string(serde_json::to_string(&items).unwrap()),
+            )
+            .mount(&server)
+            .await;
         let next = Url::parse(&format!("{}/api/models?cursor=abc", server.uri())).unwrap();
         let results = service_for(&server)
             .search_next(&next, &rtx_4070())
             .await
             .unwrap();
         assert_eq!(results.items[0].hint.unwrap().fit, Some(Fit::Gpu));
-        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].url.query(), Some("cursor=abc"));
     }
 
     #[tokio::test]
@@ -761,13 +778,8 @@ mod tests {
 
     #[tokio::test]
     async fn status_network_error() {
-        // Un puerto liberado de verdad: `MockServer` seguiría escuchando desde su pool.
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        drop(listener);
-        let base = Url::parse(&format!("http://127.0.0.1:{port}/")).unwrap();
         let store = MemoryStore::with_token(token());
-        let service = HfService::new(reqwest::Client::new(), base, Box::new(store));
+        let service = HfService::new(reqwest::Client::new(), closed_port_base(), Box::new(store));
         assert_eq!(
             service.token_status().await.unwrap(),
             present_no_user(false)
