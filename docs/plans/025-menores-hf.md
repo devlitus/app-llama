@@ -137,9 +137,9 @@ Orden: primero los tests de Rust que comparten ficheros (T1), luego los cambios 
 - **Cubre:** CA5
 - **Issues:** Closes #58
 - **Subtareas:**
-  - [ ] T3.1 Rust: función privada `trim_token(raw: &str) -> &str` con `raw.trim_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}')`. `HfToken::parse` la usa. El doc comment de `parse` dice «tras recortar espacios Unicode y BOM (U+FEFF), igual que `trimToken` de la UI».
-  - [ ] T3.2 UI: `export function trimToken(token: string): string` con `token.replace(/^[\s\u0085]+|[\s\u0085]+$/g, "")` y un comentario que remite a `HfToken::parse`. `isValidTokenFormat` usa `trimToken`.
-  - [ ] T3.3 `TokenSettings.submit`: `const candidate = trimToken(token)`.
+  - [x] T3.1 Rust: función privada `trim_token(raw: &str) -> &str` con `raw.trim_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}')`. `HfToken::parse` la usa. El doc comment de `parse` dice «tras recortar espacios Unicode y BOM (U+FEFF), igual que `trimToken` de la UI».
+  - [x] T3.2 UI: `export function trimToken(token: string): string` con `token.replace(/^[\s\u0085]+|[\s\u0085]+$/g, "")` y un comentario que remite a `HfToken::parse`. `isValidTokenFormat` usa `trimToken`.
+  - [x] T3.3 `TokenSettings.submit`: `const candidate = trimToken(token)`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -11,13 +11,18 @@ const PREFIX: &str = "hf_";
 const MIN_BODY_LEN: usize = 30;
 const REDACTED: &str = "hf_***";
 
+fn trim_token(raw: &str) -> &str {
+    raw.trim_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}')
+}
+
 #[derive(Clone)]
 pub struct HfToken(String);
 
 impl HfToken {
-    /// Equivale a `^hf_[A-Za-z0-9]{30,}$` tras recortar los espacios.
+    /// Equivale a `^hf_[A-Za-z0-9]{30,}$` tras recortar espacios Unicode y BOM (U+FEFF),
+    /// igual que `trimToken` de la UI.
     pub fn parse(raw: &str) -> Result<HfToken, HfError> {
-        let trimmed = raw.trim();
+        let trimmed = trim_token(raw);
         let valid = trimmed.strip_prefix(PREFIX).is_some_and(|body| {
             body.len() >= MIN_BODY_LEN && body.chars().all(|c| c.is_ascii_alphanumeric())
         });
@@ -315,6 +320,23 @@ mod tests {
     fn token_parse_trims_whitespace() {
         let token = HfToken::parse(&format!("  {}  \n", raw_token())).unwrap();
         assert_eq!(token.expose(), raw_token());
+    }
+
+    #[test]
+    fn token_parse_trims_bom() {
+        let token = HfToken::parse(&format!("\u{FEFF}{}", raw_token())).unwrap();
+        assert_eq!(token.expose(), raw_token());
+    }
+
+    #[test]
+    fn token_parse_trims_nel() {
+        let token = HfToken::parse(&format!("{}\u{0085}", raw_token())).unwrap();
+        assert_eq!(token.expose(), raw_token());
+    }
+
+    #[test]
+    fn token_parse_bom_inside_is_invalid() {
+        assert_invalid(&format!("hf_\u{FEFF}{}", "a".repeat(34)));
     }
 
     #[test]

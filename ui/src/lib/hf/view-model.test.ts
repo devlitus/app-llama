@@ -17,6 +17,7 @@ import {
   resultSubtitle,
   searchRowLabel,
   splitRepoId,
+  trimToken,
 } from "./view-model";
 
 const HINT_8B: FitHint = { estimate: { bytes: 6_481_006_131, kv_included: true }, fit: "Gpu" };
@@ -142,6 +143,22 @@ describe("token", () => {
 
   it("token_format_valid", () => {
     expect(isValidTokenFormat(`  ${valid} `)).toBe(true);
+  });
+
+  it.each([
+    ["﻿" + valid + "\u0085"],
+    ["\u0085" + valid + "﻿"],
+    ["  " + valid + "\n"],
+  ])("trim_token_bom_y_nel", (padded) => {
+    expect(trimToken(padded)).toBe(valid);
+  });
+
+  it("token_format_valid_con_bom_y_nel", () => {
+    expect(isValidTokenFormat("﻿" + valid + "\u0085")).toBe(true);
+  });
+
+  it("token_format_bom_interior_invalido", () => {
+    expect(isValidTokenFormat("hf_﻿" + "a".repeat(34))).toBe(false);
   });
 
   it("token_format_invalid", () => {

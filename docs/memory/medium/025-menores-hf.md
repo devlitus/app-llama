@@ -51,3 +51,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-12 | 1 | a3fa9ee5ddf02d571 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 recorte del token igual en UI y Rust (trim_token / trimToken, BOM y NEL), cierra #58
+- C1 · reviewer · T3 recorte comun del token (trim_token/trimToken con BOM y NEL) correcto, CA5 cubierto, gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — docs/architect queda fuera del diff de la tarea; la sesion del developer lo lista por error, sin efecto en el codigo (C1)
+- **refactor-equivalente** — conjuntos JS (\s + U+0085) y Rust (is_whitespace + U+FEFF) verificados enumerando U+0000..U+10FFFF: 26 puntos de codigo identicos (C1)
+
+### Errores
+
+- (ninguno)
