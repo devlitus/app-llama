@@ -28,3 +28,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-12 | 1 | a4aa0c1d67eaa8afd | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 del plan 025: cerrojo token_write, llavero en spawn_blocking (with_store), delete_token async, docs y tests; gate verde.
+- C1 · reviewer · T2 aprobada: cerrojo token_write, llavero via spawn_blocking con JoinError a Secret, delete_token async y fallo del almacen documentado; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — get de HfService::new sigue sincrono segun D2; cancelacion de save_token a mitad de spawn_blocking no aplica a comandos Tauri (C1)
+- **refactor-equivalente** — GatedStore con oneshot de tokio y PanickingStore armable son desviaciones validas: evitan bloquear el runtime y el get sincrono de new (C1)
+- **tdd-verificado-por-mutacion** — delete_espera reforzado con spawn_blocking por iteracion es determinista con cerrojo (el lock lo retiene save hasta liberar) y detecta su ausencia (C1)
+
+### Errores
+
+- (ninguno)

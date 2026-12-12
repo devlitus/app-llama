@@ -172,7 +172,7 @@ pub async fn hf_token_save(
 
 #[tauri::command]
 pub async fn hf_token_delete(hf: State<'_, HfAppState>) -> Result<(), ErrorPayload> {
-    Ok(hf.service.delete_token()?)
+    Ok(hf.service.delete_token().await?)
 }
 
 #[cfg(test)]
@@ -271,6 +271,16 @@ mod tests {
             assert_eq!(payload.code, code);
             assert!(!payload.message.is_empty());
         }
+    }
+
+    #[test]
+    fn error_payload_hf_secret_exacto() {
+        let payload = payload(HfError::Secret("detalle".to_owned()));
+        assert_eq!(payload.code, "Secret");
+        assert_eq!(
+            payload.message,
+            "No se pudo acceder al almacén seguro de credenciales"
+        );
     }
 
     #[test]

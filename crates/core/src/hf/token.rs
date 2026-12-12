@@ -1,7 +1,7 @@
 //! Token de acceso de Hugging Face que nunca se muestra ni se registra.
 use std::fmt;
 #[cfg(test)]
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use keyring::Entry;
 
@@ -151,6 +151,146 @@ impl SecretStore for FailingStore {
 
     fn delete(&self) -> Result<(), HfError> {
         Err(Self::failure())
+    }
+}
+
+/// Almacén que anota el hilo desde el que se le llama cada operación.
+#[cfg(test)]
+pub(crate) struct ThreadRecordingStore {
+    inner: MemoryStore,
+    calls: Arc<Mutex<Vec<(&'static str, std::thread::ThreadId)>>>,
+}
+
+#[cfg(test)]
+impl ThreadRecordingStore {
+    pub(crate) fn new(
+        inner: MemoryStore,
+        calls: Arc<Mutex<Vec<(&'static str, std::thread::ThreadId)>>>,
+    ) -> Self {
+        Self { inner, calls }
+    }
+
+    fn record(&self, operation: &'static str) {
+        self.calls
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .push((operation, std::thread::current().id()));
+    }
+}
+
+#[cfg(test)]
+impl SecretStore for ThreadRecordingStore {
+    fn get(&self) -> Result<Option<HfToken>, HfError> {
+        self.record("get");
+        self.inner.get()
+    }
+
+    fn set(&self, token: &HfToken) -> Result<(), HfError> {
+        self.record("set");
+        self.inner.set(token)
+    }
+
+    fn delete(&self) -> Result<(), HfError> {
+        self.record("delete");
+        self.inner.delete()
+    }
+}
+
+/// Almacén cuyo `set` avisa al entrar y espera una señal antes de guardar.
+/// Anota cada operación terminada en `done`.
+#[cfg(test)]
+pub(crate) struct GatedStore {
+    inner: MemoryStore,
+    entered: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+    release: Mutex<std::sync::mpsc::Receiver<()>>,
+    done: Arc<Mutex<Vec<&'static str>>>,
+}
+
+#[cfg(test)]
+impl GatedStore {
+    pub(crate) fn new(
+        entered: tokio::sync::oneshot::Sender<()>,
+        release: std::sync::mpsc::Receiver<()>,
+        done: Arc<Mutex<Vec<&'static str>>>,
+    ) -> Self {
+        Self {
+            inner: MemoryStore::default(),
+            entered: Mutex::new(Some(entered)),
+            release: Mutex::new(release),
+            done,
+        }
+    }
+
+    fn finish(&self, operation: &'static str) {
+        self.done
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .push(operation);
+    }
+}
+
+#[cfg(test)]
+impl SecretStore for GatedStore {
+    fn get(&self) -> Result<Option<HfToken>, HfError> {
+        self.inner.get()
+    }
+
+    fn set(&self, token: &HfToken) -> Result<(), HfError> {
+        let entered = self
+            .entered
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        if let Some(entered) = entered {
+            let _ = entered.send(());
+        }
+        let _ = self
+            .release
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .recv();
+        self.inner.set(token)?;
+        self.finish("set");
+        Ok(())
+    }
+
+    fn delete(&self) -> Result<(), HfError> {
+        self.inner.delete()?;
+        self.finish("delete");
+        Ok(())
+    }
+}
+
+/// Almacén cuyo `get` entra en pánico una vez armado (el constructor del
+/// servicio también lo llama, y ahí no debe fallar).
+#[cfg(test)]
+pub(crate) struct PanickingStore {
+    armed: Arc<std::sync::atomic::AtomicBool>,
+}
+
+#[cfg(test)]
+impl PanickingStore {
+    pub(crate) fn new(armed: Arc<std::sync::atomic::AtomicBool>) -> Self {
+        Self { armed }
+    }
+}
+
+#[cfg(test)]
+impl SecretStore for PanickingStore {
+    fn get(&self) -> Result<Option<HfToken>, HfError> {
+        assert!(
+            !self.armed.load(std::sync::atomic::Ordering::SeqCst),
+            "el almacén entró en pánico"
+        );
+        Ok(None)
+    }
+
+    fn set(&self, _token: &HfToken) -> Result<(), HfError> {
+        Ok(())
+    }
+
+    fn delete(&self) -> Result<(), HfError> {
+        Ok(())
     }
 }
 

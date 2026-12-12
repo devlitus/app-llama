@@ -108,15 +108,15 @@ Orden: primero los tests de Rust que comparten ficheros (T1), luego los cambios 
 - **Cubre:** CA2, CA3, CA4
 - **Issues:** Closes #41, Closes #42, Closes #45
 - **Subtareas:**
-  - [ ] T2.1 (#45, D2) `store: Arc<dyn SecretStore + Send + Sync>`; `new` convierte el `Box` con `Arc::from`. Helper privado `with_store` con `spawn_blocking` y mapeo de `JoinError` a `HfError::Secret`. `token_status`, `save_token` y `delete_token` pasan por `with_store`.
-  - [ ] T2.2 (#41, D1) Campo `token_write: tokio::sync::Mutex<()>`. `save_token`: `parse` → `whoami` → lock → `with_store(set)` → `replace_token` → unlock. `delete_token` (ahora `async`): lock → `with_store(delete)` → `replace_token(None)` → unlock.
-  - [ ] T2.3 (#42, D3) Doc comment de `new`: «Si el almacén falla al leer, arranca sin token: un llavero roto no debe impedir abrir la app». Doc comment de `token_status`: «Propaga el fallo del almacén (`HfError::Secret`): Ajustes debe mostrar que no se pudo comprobar, no un falso "Sin token"».
-  - [ ] T2.4 `src-tauri/src/commands/hf.rs`: `hf_token_delete` hace `hf.service.delete_token().await`.
-  - [ ] T2.5 Stores de test en `token.rs` (o en `hf/test_support.rs`), solo `#[cfg(test)]`:
+  - [x] T2.1 (#45, D2) `store: Arc<dyn SecretStore + Send + Sync>`; `new` convierte el `Box` con `Arc::from`. Helper privado `with_store` con `spawn_blocking` y mapeo de `JoinError` a `HfError::Secret`. `token_status`, `save_token` y `delete_token` pasan por `with_store`.
+  - [x] T2.2 (#41, D1) Campo `token_write: tokio::sync::Mutex<()>`. `save_token`: `parse` → `whoami` → lock → `with_store(set)` → `replace_token` → unlock. `delete_token` (ahora `async`): lock → `with_store(delete)` → `replace_token(None)` → unlock.
+  - [x] T2.3 (#42, D3) Doc comment de `new`: «Si el almacén falla al leer, arranca sin token: un llavero roto no debe impedir abrir la app». Doc comment de `token_status`: «Propaga el fallo del almacén (`HfError::Secret`): Ajustes debe mostrar que no se pudo comprobar, no un falso "Sin token"».
+  - [x] T2.4 `src-tauri/src/commands/hf.rs`: `hf_token_delete` hace `hf.service.delete_token().await`.
+  - [x] T2.5 Stores de test en `token.rs` (o en `hf/test_support.rs`), solo `#[cfg(test)]`:
     - `ThreadRecordingStore`: envuelve un `MemoryStore` y anota `std::thread::current().id()` de cada llamada.
     - `GatedStore`: `set` avisa por un `std::sync::mpsc::Sender` al entrar y espera en un `Receiver` antes de guardar; cada operación terminada se anota en un `Mutex<Vec<&'static str>>`.
     - `PanickingStore`: `get` entra en pánico.
-  - [ ] T2.6 Los tests existentes que llaman a `delete_token()` añaden `.await`; `hf_service_token_tras_borrar` pasa a `#[tokio::test]`.
+  - [x] T2.6 Los tests existentes que llaman a `delete_token()` añaden `.await`; `hf_service_token_tras_borrar` pasa a `#[tokio::test]`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
