@@ -1,7 +1,7 @@
 # 025 — Menores acumulados de Hugging Face
 
 - **Tipo:** chore
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** chore/025-menores-hf
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidades A–E). Resuelve los hallazgos `minor` que los reviewers dejaron en issues `[hf]` (planes 005, 006 y 012) y que la regla de menores aplazaba hasta completar el MVP. Toca `crates/core/src/hf/`, `crates/core/src/download/{request,split}.rs`, el comando `hf_token_delete` de `src-tauri` y `ui/src/lib/hf/`, `ui/src/views/Explore.*`.
 
@@ -207,9 +207,9 @@ Orden: primero los tests de Rust que comparten ficheros (T1), luego los cambios 
 - **Cubre:** CA8, CA9
 - **Issues:** Closes #168, Closes #169, Closes #171
 - **Subtareas:**
-  - [ ] T6.1 (#168, D5) `enqueue` guarda `const repoId = selectedRepoId` antes del `await` y en el `catch` solo asigna `downloadError` si `selectedRepoId === repoId`.
-  - [ ] T6.2 (#169) Tests de detalle conservado y aserto `expect(resolvers.has("a/open")).toBe(true)` antes de resolver `a/open` en `explorar_respuesta_tardia_ignorada`.
-  - [ ] T6.3 (#171) `ficha_sin_barra_si_presupuesto_desconocido` usa `fit: "Ram"`.
+  - [x] T6.1 (#168, D5) `enqueue` guarda `const repoId = selectedRepoId` antes del `await` y en el `catch` solo asigna `downloadError` si `selectedRepoId === repoId`.
+  - [x] T6.2 (#169) Tests de detalle conservado y aserto `expect(resolvers.has("a/open")).toBe(true)` antes de resolver `a/open` en `explorar_respuesta_tardia_ignorada`.
+  - [x] T6.3 (#171) `ficha_sin_barra_si_presupuesto_desconocido` usa `fit: "Ram"`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

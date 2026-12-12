@@ -146,8 +146,9 @@ describe("ModelDetail", () => {
   });
 
   it("ficha_sin_barra_si_presupuesto_desconocido", async () => {
-    await renderDetail(detail([variant("Q4_K_M", { fit: null })], { budget: UNKNOWN_BUDGET }));
+    await renderDetail(detail([variant("Q4_K_M", { fit: "Ram" })], { budget: UNKNOWN_BUDGET }));
 
+    expect(within(dataRows()[0]).getByText("Cabe en RAM")).toBeInTheDocument();
     expect(screen.queryByRole("meter")).toBeNull();
   });
 

@@ -31,11 +31,12 @@
   );
 
   async function enqueue(request: DownloadRequest): Promise<void> {
+    const repoId = selectedRepoId;
     try {
       await downloadsEnqueueHf(request);
       onNavigate?.("downloads");
     } catch (failure) {
-      downloadError = errorMessage(failure);
+      if (selectedRepoId === repoId) downloadError = errorMessage(failure);
     }
   }
 
