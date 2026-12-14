@@ -106,10 +106,10 @@ Las cuatro tareas son independientes y se agrupan por fichero. Cada una lleva su
 - **Cubre:** CA3, CA4, CA5, CA10
 - **Issues:** Closes #188 (el punto 2 queda fuera de alcance por D4; el orchestrator lo indica al cerrar)
 - **Subtareas:**
-  - [ ] T2.1 `render`: con `sections` vacías y `omitted > 0`, añade el bloque `- … y ${omitted} cambios más` entre cabecera y pie (D3.2).
-  - [ ] T2.2 `buildReleaseNotes`: el bucle llega a `kept = 0`; si nada cabe, lanza el error de D3.3. Se elimina el `return render(header, [], 0)` final.
-  - [ ] T2.3 `escapeMentions(text)` exportada y aplicada en `formatEntry` a la descripción (D5).
-  - [ ] T2.4 `docs/empaquetado.md`: añadir a la viñeta «Notas de release» que, si ni una entrada cabe, se publica solo la línea de cambios omitidos, y que las menciones `@usuario` se muestran como código para no notificar a nadie.
+  - [x] T2.1 `render`: con `sections` vacías y `omitted > 0`, añade el bloque `- … y ${omitted} cambios más` entre cabecera y pie (D3.2).
+  - [x] T2.2 `buildReleaseNotes`: el bucle llega a `kept = 0`; si nada cabe, lanza el error de D3.3. Se elimina el `return render(header, [], 0)` final.
+  - [x] T2.3 `escapeMentions(text)` exportada y aplicada en `formatEntry` a la descripción (D5).
+  - [x] T2.4 `docs/empaquetado.md`: añadir a la viñeta «Notas de release» que, si ni una entrada cabe, se publica solo la línea de cambios omitidos, y que las menciones `@usuario` se muestran como código para no notificar a nadie.
 - **Tests unitarios** (en `release-notes.test.mjs`; `FOOTER` = `RELEASE_NOTES_FOOTER`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
