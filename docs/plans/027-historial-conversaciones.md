@@ -677,8 +677,8 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T6
 - **Cubre:** CA1, CA9, CA13 y CA14 (orden)
 - **Subtareas:**
-  - [ ] T7.1 `TurnPersister` (D6) con `newSession`, `registerLoadedTurn`, `beginTurn`, `finishTurn`, `discardTurn`, `idle()`, `onFailure` y `onTurnStarted`.
-  - [ ] T7.2 `HistoryList`:
+  - [x] T7.1 `TurnPersister` (D6) con `newSession`, `registerLoadedTurn`, `beginTurn`, `finishTurn`, `discardTurn`, `idle()`, `onFailure` y `onTurnStarted`.
+  - [x] T7.2 `HistoryList`:
     - estado: `status` (`idle`, `loading` o `error`), `conversations`, `error` y `availability`;
     - `refresh()`: llama a `status` y a `list`; gana la respuesta más reciente (contador);
     - `upsert(summary)`: quita el id si ya estaba y lo inserta el primero;

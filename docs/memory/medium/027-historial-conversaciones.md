@@ -146,3 +146,30 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a82065d73a11829f6 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-14 | 1 | abdd06e40fe36c6d2 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 TurnPersister (cola en serie con sesiones) y HistoryList (singleton historyList) con 18 tests
+- C1 · reviewer · TurnPersister ordena bien start/finish y aísla fallos, pero finishTurn borra el turno y el discard posterior de retry se pierde
+- C2 · developer · T7 ciclo 2: finishTurn ya no borra el turno; discardTurn tras finish llega a la api (#281)
+- C2 · reviewer · Ciclo 2 de T7: writeTurn ya no borra el turno y discardTurn lo borra tras encolar; #281 corregido con test que falla con el código anterior; gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — la cola en serie, el finish antes de resolver start y los fallos por sesión están bien implementados y cubiertos (C1)
+- **fuera-de-alcance-respetado** — los avisos de prettier en api.ts y otros ficheros commiteados son ruido: prettier no está en el proyecto y los ficheros de T7 sí cumplen (C2)
+- **refactor-equivalente** — settleTurn pasa a writeTurn; solo discardTurn elimina la entrada del Map (C1, C2)
+- **tdd-verificado-por-mutacion** — persister_descartar_tras_terminar espera [start, finish, discard, start] y falla si finishTurn borra la entrada del Map (C2)
+
+### Errores
+
+- **condicion-sin-test** — el ciclo 1 no cubría Reintentar tras un turno terminado; descartar tras finish no llegaba a la api (#281) (C1, C2 · #281)
