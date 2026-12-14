@@ -157,10 +157,10 @@ Las cuatro tareas son independientes y se agrupan por fichero. Cada una lleva su
 - **Cubre:** CA7, CA8, CA9, CA10
 - **Issues:** Closes #190
 - **Subtareas:**
-  - [ ] T4.1 `parsePlanArgs`: rechazo de `notesOut` que empieza por `-` (D7).
-  - [ ] T4.2 `release-plan.mjs`: `console.error(error.message)` en el `catch` (D8).
-  - [ ] T4.3 `check-release-tag.mjs`: `ROOT` y `cwd: ROOT` en `readAllTags` (D9).
-  - [ ] T4.4 Comprobaciones manuales de CA8 y CA9; el resultado se anota en la sesión del developer (o «no verificado» con el motivo).
+  - [x] T4.1 `parsePlanArgs`: rechazo de `notesOut` que empieza por `-` (D7).
+  - [x] T4.2 `release-plan.mjs`: `console.error(error.message)` en el `catch` (D8).
+  - [x] T4.3 `check-release-tag.mjs`: `ROOT` y `cwd: ROOT` en `readAllTags` (D9).
+  - [x] T4.4 Comprobaciones manuales de CA8 y CA9; el resultado se anota en la sesión del developer (o «no verificado» con el motivo).
 - **Tests unitarios** (en `release-plan.test.mjs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

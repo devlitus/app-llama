@@ -57,6 +57,6 @@ function planAndNotes({ sha, notesOut }) {
 try {
   console.log(planAndNotes(parsePlanArgs(process.argv.slice(2))));
 } catch (error) {
-  console.error(error.stderr ? `${error.message}\n${error.stderr}` : error.message);
+  console.error(error.message);
   process.exit(1);
 }
