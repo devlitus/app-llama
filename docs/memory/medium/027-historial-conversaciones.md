@@ -196,3 +196,38 @@ estado: abierto
 ### Errores
 
 - **reformateo-ajeno** — minor: el diff reenvuelve a 80 columnas lineas existentes de state.ts y state.test.ts sin cambio funcional y sin prettier configurado (C1)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a69a873392cc6b184 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-14 | 1 | af17fa6f2a079af8c | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-14 | 1 | abfdf2134b20ebd37 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 ChatStore con persistencia: guardado por turno, open, openDefault, borrado y renombrado.
+- C1 · reviewer · T9 ciclo 1, gate verde; guardado, cancelación y reintento correctos, pero open/openDefault tienen carreras con respuestas tardías y con escrituras pendientes
+- C2 · developer · T9 ciclo 2: token de apertura y espera a persister.idle() en open/openDefault del ChatStore (#283, #284)
+- C2 · reviewer · T9 ciclo 2: token y espera a idle() resuelven #284 y casi todo #283; queda volver a la abierta con un open pendiente
+- C3 · developer · T9 ciclo 3: open(id) incrementa openToken también al volver a la conversación abierta, anulando aperturas pendientes.
+- C3 · reviewer · T9 ciclo 3: open incrementa openToken antes de la comprobación de la abierta; resto de #283 corregido, #284 sin regresiones, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — finishTurn se llama una sola vez por turno: el reducer ignora el terminal tras leave/load y el aviso de guardado con Done previo es una desviación válida (C1)
+- **condicion-sin-test** — Test store_volver_a_la_abierta_anula_apertura_pendiente en rojo antes del arreglo (#283). (C2, C3)
+- **fuera-de-alcance-respetado** — No se filtra el aviso por sesión (#282): onFailure sigue sin recibir la sesión. (C1)
+- **limitacion-documentada** — idle() no se cuelga: start y writeTurn capturan sus errores y la cola nunca rechaza (C2)
+- **refactor-equivalente** — load compartido; si history.open falla, el estado no cambia porque leaveConversation va después (C2)
+- **tdd-verificado-por-mutacion** — store_volver_a_la_abierta_anula_apertura_pendiente falla al mover ++openToken tras la comprobación de la abierta (C3)
+
+### Errores
+
+- **aserto-debil** — store_sin_historial_no_llama_a_history no puede observar llamadas history_* porque no hay invoke espiado (C1)
+- **condicion-sin-test** — open(id) de la conversación abierta retorna sin invalidar el token, y gana un open pendiente de otra (#283) (C2 · #283)
+- **lectura-antes-de-escritura** — open lee la BD antes de guardar el parcial y de vaciar la cola del persister, y carga un asistente en streaming obsoleto #284 (C1 · #284)
+- **respuesta-tardia-pisa-estado** — openDefault no vuelve a comprobar isIntact tras history.open y un open tardío pisa la conversación en curso #283 (C1 · #283)

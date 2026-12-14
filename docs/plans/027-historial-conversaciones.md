@@ -731,15 +731,15 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T7, T8
 - **Cubre:** CA1, CA2, CA6, CA7, CA9, CA14, CA17 y CA18
 - **Subtareas:**
-  - [ ] T9.1 Dependencias opcionales `history?: HistoryApi` y `onSaved?: (summary) => void`. Sin `history` no se persiste nada. El singleton `chatStore` usa `createHistoryApi()` y `onSaved: (s) => historyList.upsert(s)`. Nuevo estado `saveWarning`.
-  - [ ] T9.2 En `startRequest`: `beginTurn` para `send` y `retry`. En `retry`, antes, `discardTurn` del último asistente.
-  - [ ] T9.3 En `applyEvents`: con un evento terminal que el reducer aplica, `finishTurn` con el mensaje resultante.
-  - [ ] T9.4 `newConversation()` y `open(id)`:
+  - [x] T9.1 Dependencias opcionales `history?: HistoryApi` y `onSaved?: (summary) => void`. Sin `history` no se persiste nada. El singleton `chatStore` usa `createHistoryApi()` y `onSaved: (s) => historyList.upsert(s)`. Nuevo estado `saveWarning`.
+  - [x] T9.2 En `startRequest`: `beginTurn` para `send` y `retry`. En `retry`, antes, `discardTurn` del último asistente.
+  - [x] T9.3 En `applyEvents`: con un evento terminal que el reducer aplica, `finishTurn` con el mensaje resultante.
+  - [x] T9.4 `newConversation()` y `open(id)`:
     - si hay un asistente en `streaming`, `finishTurn` como `stopped` con el parcial **antes** de despachar;
     - después, `newSession` y `saveWarning = null`;
     - `open` despacha `load` y registra los turnos cargados;
     - si `open` es rechazado, se propaga y el estado no cambia.
-  - [ ] T9.5 `openDefault()` (D12), `conversationDeleted(id)` y `conversationRenamed(summary)`.
+  - [x] T9.5 `openDefault()` (D12), `conversationDeleted(id)` y `conversationRenamed(summary)`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
