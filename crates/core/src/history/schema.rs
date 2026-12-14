@@ -34,14 +34,7 @@ CREATE UNIQUE INDEX messages_by_conversation ON messages(conversation_id, seq);"
 /// Aplica las migraciones pendientes, cada una en su propia transacción
 /// junto con la subida de `user_version`.
 pub fn migrate(conn: &mut Connection) -> Result<(), HistoryError> {
-    let supported = supported_version();
-    let applied: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if applied > supported {
-        return Err(HistoryError::NewerSchema {
-            found: applied,
-            supported,
-        });
-    }
+    let applied = ensure_supported_version(conn)?;
     for (sql, version) in MIGRATIONS
         .iter()
         .zip(1..)
@@ -50,6 +43,20 @@ pub fn migrate(conn: &mut Connection) -> Result<(), HistoryError> {
         apply(conn, sql, version)?;
     }
     Ok(())
+}
+
+/// Devuelve la versión aplicada, o `NewerSchema` si la BD es de una app más nueva.
+/// Solo lee, así que se puede llamar antes de tocar el fichero.
+pub(super) fn ensure_supported_version(conn: &Connection) -> Result<u32, HistoryError> {
+    let supported = supported_version();
+    let applied: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if applied > supported {
+        return Err(HistoryError::NewerSchema {
+            found: applied,
+            supported,
+        });
+    }
+    Ok(applied)
 }
 
 fn supported_version() -> u32 {

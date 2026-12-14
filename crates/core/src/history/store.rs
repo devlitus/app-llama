@@ -8,6 +8,11 @@ use super::{
 use crate::chat::{Role, Timings};
 
 const SUMMARY_COLUMNS: &str = "id, title, model_file, created_at, updated_at";
+pub(crate) const LIST_SQL: &str = "SELECT id, title, model_file, created_at, updated_at \
+     FROM conversations ORDER BY updated_at DESC, id DESC";
+pub(crate) const MESSAGES_SQL: &str = "SELECT id, role, content, reasoning, state, error, \
+     finish_reason, prompt_n, cache_n, predicted_n, predicted_ms \
+     FROM messages WHERE conversation_id = ?1 ORDER BY seq ASC";
 
 pub struct HistoryStore {
     conn: Connection,
@@ -15,11 +20,20 @@ pub struct HistoryStore {
 }
 
 impl HistoryStore {
+    pub(super) fn from_connection(conn: Connection, clock: Box<dyn WallClock>) -> Self {
+        Self { conn, clock }
+    }
+
+    #[cfg(test)]
+    pub(super) fn connection(&self) -> &Connection {
+        &self.conn
+    }
+
     pub fn open_in_memory(clock: Box<dyn WallClock>) -> Result<Self, HistoryError> {
         let mut conn = Connection::open_in_memory()?;
         conn.pragma_update(None, "foreign_keys", true)?;
         migrate(&mut conn)?;
-        Ok(Self { conn, clock })
+        Ok(Self::from_connection(conn, clock))
     }
 
     pub fn start_turn(&mut self, turn: NewTurn) -> Result<TurnStarted, HistoryError> {
@@ -125,20 +139,14 @@ impl HistoryStore {
     }
 
     pub fn list(&self) -> Result<Vec<ConversationSummary>, HistoryError> {
-        let mut stmt = self.conn.prepare_cached(&format!(
-            "SELECT {SUMMARY_COLUMNS} FROM conversations ORDER BY updated_at DESC, id DESC"
-        ))?;
+        let mut stmt = self.conn.prepare_cached(LIST_SQL)?;
         let rows = stmt.query_map([], summary_from_row)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
     pub fn conversation(&self, id: i64) -> Result<ConversationDetail, HistoryError> {
         let summary = select_summary(&self.conn, id)?;
-        let mut stmt = self.conn.prepare_cached(
-            "SELECT id, role, content, reasoning, state, error, finish_reason, \
-             prompt_n, cache_n, predicted_n, predicted_ms \
-             FROM messages WHERE conversation_id = ?1 ORDER BY seq ASC",
-        )?;
+        let mut stmt = self.conn.prepare_cached(MESSAGES_SQL)?;
         let messages = stmt
             .query_map([id], message_from_row)?
             .collect::<Result<Result<Vec<_>, _>, _>>()??;

@@ -74,3 +74,30 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: ningún test comprueba que start_turn sobre una conversación existente adelante updated_at (touch_conversation, store.rs:210) (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a5b8484ff055bdf75 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-14 | 1 | a80844b5116208edc | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 apertura de HistoryStore desde fichero (pragmas, reparación streaming, backup .bak de BD corrupta, Busy y NewerSchema sin tocar, planes de consulta)
+- C1 · reviewer · T4 apertura desde fichero correcta en Busy/NewerSchema/corrupcion por cabecera; una segunda instancia abre sin Busy y su reparacion pisa el turno en curso de la primera
+- C2 · developer · T4 ciclo 2: locking_mode=EXCLUSIVE tras WAL con BEGIN IMMEDIATE/COMMIT antes de migrar y reparar (D2.1, #277) y tests nuevos de bloqueo.
+- C2 · reviewer · T4 ciclo 2 aprobado: locking_mode EXCLUSIVE con BEGIN IMMEDIATE antes de migrar y reparar resuelve #277; gate verde y tests de segunda instancia presentes
+
+### Decisiones
+
+- **limitacion-documentada** — BEGIN IMMEDIATE es redundante hoy porque el UPDATE de la reparacion ya toma el bloqueo; sin diferencia observable, se acepta como defensa explicita (C1, C2)
+- **refactor-equivalente** — orden de pragmas distinto de D2 justificado: quick_check y version antes de WAL para no reescribir la cabecera de una BD mas nueva (C1)
+
+### Errores
+
+- **condicion-sin-test** — minor: ningun test distingue BEGIN IMMEDIATE de SELECT 1 en acquire_exclusive_lock (open.rs:390); falta un test directo de la funcion (C1, C2)
+- **plan-tabla-mal-formada** — minor: la fila fichero_vacio_es_bd_nueva esta pegada a ajustes_de_conexion_aplicados en la tabla de tests de T4 del plan (C2)
+- **segunda-instancia-sin-bloqueo** — WAL sin bloqueo exclusivo: la segunda instancia no da Busy y repair marca error el streaming de la primera, que pierde la respuesta #277 (C1 · #277)

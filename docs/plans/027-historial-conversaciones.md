@@ -78,14 +78,33 @@ La UI ya es la dueña del estado del chat: el reducer decide el estado final de 
 #### D2 — Fichero y ajustes de conexión
 
 - **Ruta:** `<app_local_data_dir>/history.db`, construida con `Path::join` (R3). El directorio se crea con `create_dir_all` antes de abrir.
-- **Al abrir**, en este orden:
-  1. `PRAGMA journal_mode = WAL`;
-  2. `PRAGMA synchronous = NORMAL`;
-  3. `PRAGMA foreign_keys = ON`;
-  4. `busy_timeout` configurable: 2000 ms en producción y 0 ms en los tests;
-  5. `PRAGMA quick_check` (D9);
-  6. migraciones (D3);
-  7. reparación de los mensajes en `streaming` (D8).
+- **Antes de abrir**, si `history.db` existe, no está vacío y su cabecera no es `SQLite format 3\0`, se respalda sin abrirlo (D9).
+- **Al abrir**, en este orden (el de `prepare_connection` en `open.rs`):
+  1. `busy_timeout` configurable: 2000 ms en producción y 0 ms en los tests;
+  2. `PRAGMA quick_check` (D9);
+  3. comprobación de versión (`ensure_supported_version`): `user_version` mayor que `MIGRATIONS.len()` → `NewerSchema`;
+  4. `PRAGMA journal_mode = WAL`;
+  5. `PRAGMA synchronous = NORMAL`;
+  6. `PRAGMA foreign_keys = ON`;
+  7. `PRAGMA locking_mode = EXCLUSIVE` y **adquisición efectiva** del bloqueo (D2.1);
+  8. migraciones (D3);
+  9. reparación de los mensajes en `streaming` (D8).
+- **Por qué las comprobaciones de solo lectura van antes de WAL.** `journal_mode = WAL` escribe en el fichero: cambia los bytes de versión de lectura y escritura de la cabecera (18 y 19) y crea `-wal` y `-shm`. Una BD de una versión más nueva de la app, o una corrupta que hay que respaldar, debe quedar intacta. Por eso `quick_check` y la comprobación de versión se hacen antes, sobre el modo de diario que tenga el fichero; lo comprueba `bd_de_version_mas_nueva_no_se_toca`, que compara los bytes.
+
+#### D2.1 — Una sola instancia con acceso: `locking_mode = EXCLUSIVE` (issue #277)
+
+**Problema.** Con WAL y el modo de bloqueo normal, una segunda instancia de la app abre `history.db` sin recibir `Busy`. Al arrancar, su reparación (D8) marca como `error` el `assistant` en `streaming` que la primera instancia sigue generando, y el `finish_turn` posterior de la primera falla con `InvalidTurn`. Además, las dos instancias podrían migrar a la vez (issue #273).
+
+**Decisión.**
+- `PRAGMA locking_mode = EXCLUSIVE` se activa **después** de `journal_mode = WAL`, de `synchronous` y de `foreign_keys`.
+- El modo exclusivo no bloquea nada hasta el primer acceso que pide el bloqueo de escritura. Por eso, antes de migrar y reparar, el bloqueo se adquiere de forma efectiva con `BEGIN IMMEDIATE` + `COMMIT`. Si el test `bloqueo_se_adquiere_sin_escrituras_pendientes` demuestra que no basta, se usa una escritura inocua dentro de esa transacción, como reescribir `user_version` con su propio valor. Si el bloqueo no se consigue → `Busy`, sin migrar ni reparar.
+- La conexión retiene el bloqueo durante toda la sesión, hasta que se cierra. Cualquier otra conexión, de otro proceso o del mismo, recibe `Busy` (con `busy_timeout` de 2000 ms en producción, tras esperar ese tiempo).
+- **Consecuencias:**
+  - una segunda instancia de la app arranca con el historial **no disponible** (D9): el chat funciona sin guardar y ve los avisos de D11, mientras la primera sigue guardando con normalidad;
+  - las migraciones y la reparación solo se ejecutan con el bloqueo en mano, lo que resuelve #273;
+  - con la app abierta, ninguna herramienta externa puede leer `history.db`.
+- **`-shm`:** SQLite solo prescinde del `-shm` compartido si el modo exclusivo está activo **antes** del primer acceso en WAL. Aquí WAL se activa antes (paso 4), así que el `-shm` puede seguir existiendo en disco; con el bloqueo exclusivo solo lo usa esta conexión. No cambia nada del plan: el respaldo por corrupción (D9) ya trata `-wal` y `-shm` como opcionales.
+- **Fuera de alcance:** una instancia única de la app (por ejemplo con `tauri-plugin-single-instance`, que llevaría al usuario a la ventana ya abierta). Queda como posible plan futuro.
 - **Conexión:** una sola `Connection` por proceso, en un `Arc<Mutex<HistoryStore>>`. Los comandos son `async` y ejecutan cada operación con `tauri::async_runtime::spawn_blocking`, nunca en el hilo principal (el mismo patrón que `run_blocking` en `library.rs`).
 - **Consultas:** todas usan `prepare_cached`.
 
@@ -237,13 +256,23 @@ Al abrir la BD se ejecuta, en una transacción:
 
 En los dos casos se guarda `error = 'La app se cerró antes de terminar la respuesta'`. Es la misma regla que aplica el reducer ante un `Error`.
 
+La reparación solo es correcta si nadie más está generando sobre el fichero. Por eso se ejecuta **con el bloqueo exclusivo ya adquirido** (D2.1): si otra instancia tiene la BD abierta, la apertura devuelve `Busy` antes de llegar aquí.
+
 #### D9 — BD corrupta, bloqueada, más nueva o inaccesible
 
-- **Corrupta:** `quick_check` distinto de `ok`, o `NotADatabase`/`DatabaseCorrupt` al abrir.
-  1. Se cierra la conexión.
-  2. Se renombran `history.db`, `history.db-wal` y `history.db-shm` (los que existan) a `history.db.bak`, `history.db-wal.bak` y `history.db-shm.bak`, pisando las copias anteriores.
-  3. Se crea una BD nueva y se devuelve `Opened { recovered: true }`.
-- **Bloqueada** (`Busy`): nunca se trata como corrupta y no se toca el fichero.
+- **Corrupta**, detectada de dos formas:
+  - **Cabecera inválida, antes de abrir.** Si `history.db` existe, no está vacío y sus primeros 16 bytes no son `SQLite format 3\0`, se respalda **sin abrirlo**. Motivo: SQLite borra el `-wal` y el `-shm` al cerrar una conexión que falló, y se perderían de la copia. Un fichero vacío (0 bytes) no se considera corrupto: SQLite lo inicializa como BD nueva.
+  - **Al abrir.** `quick_check` distinto de `ok`, o `NotADatabase`/`DatabaseCorrupt` en los pasos de D2. En este caso, primero se cierra la conexión.
+
+  En los dos casos:
+  1. se renombran `history.db`, `history.db-wal` y `history.db-shm` (los que existan) a `history.db.bak`, `history.db-wal.bak` y `history.db-shm.bak`, pisando las copias anteriores;
+  2. se crea una BD nueva y se devuelve `Opened { recovered: true }`.
+- **Limitación de `quick_check` con `-wal` y `-shm`:**
+  - Solo valida la BD que ve SQLite: el fichero principal más las tramas del `-wal` que tienen la cabecera y las sumas de verificación correctas.
+  - Un `-wal` dañado junto a un `history.db` válido **no** se detecta como corrupción: SQLite ignora las tramas inválidas y las que haya detrás, se pierden las transacciones que contenían (como mucho, las últimas desde el último *checkpoint*) y no se hace copia.
+  - Un `-shm` dañado tampoco se detecta: SQLite lo reconstruye a partir del `-wal`.
+  - Se acepta: el caso realista de corrupción total (fichero sobrescrito o truncado) sí se cubre, y SQLite no se corrompe por una caída en WAL.
+- **Bloqueada** (`Busy`): nunca se trata como corrupta y no se toca el fichero. Con D2.1 es el caso **normal** de una segunda instancia de la app: los bloqueos ajenos se esperan (`busy_timeout`) y después la apertura devuelve `Busy`, sin reparar ni migrar.
 - **Más nueva** (`NewerSchema`): no se toca el fichero.
 - **No disponible:** con `Busy`, `NewerSchema`, `Io` o `Sqlite` al abrir, el historial no está disponible durante la sesión.
   - `setup` **no falla** y el chat funciona sin guardar.
@@ -452,8 +481,9 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
   - Una BD nueva queda con `user_version = 1`, y migrar dos veces no cambia nada.
   - Con `user_version = 99`, devuelve `NewerSchema` y los bytes del fichero no cambian.
   - Una BD bloqueada en exclusiva devuelve `Busy` sin crear `.bak`.
+  - **Dos instancias de la app:** la primera retiene el bloqueo exclusivo toda la sesión (D2.1). La segunda recibe `Busy` al abrir, no repara ni migra nada, y el turno en curso de la primera termina bien con `finish_turn`.
   - En esos casos la app arranca y `history_status` devuelve `{available: false}`. El aviso aparece **en los dos sitios**: "Historial no disponible: las conversaciones no se guardarán." en el desplegable y "El historial no está disponible: las conversaciones no se guardarán." permanente en la vista de chat, que sigue enviando con normalidad.
-  - Lo verifican `migraciones_*` (T1), `bd_de_version_mas_nueva_no_se_toca` y `apertura_bloqueada_es_busy_y_no_respalda` (T4), `estado_no_disponible_*` (T5), `nav_chat_historial_no_disponible` (T10) y `vista_chat_historial_no_disponible_permanente` (T12).
+  - Lo verifican `migraciones_*` (T1), `bd_de_version_mas_nueva_no_se_toca` y `apertura_bloqueada_es_busy_y_no_respalda`, `segunda_apertura_no_repara_turno_en_curso` y `bloqueo_se_adquiere_sin_escrituras_pendientes` (T4), `estado_no_disponible_*` (T5), `nav_chat_historial_no_disponible` (T10) y `vista_chat_historial_no_disponible_permanente` (T12).
 - **CA16 — Rendimiento.**
   - Tras abrir: `journal_mode` = `wal`, `synchronous` = 1 y `foreign_keys` = 1.
   - `EXPLAIN QUERY PLAN` de los mensajes contiene `messages_by_conversation` y no `SCAN messages`.
@@ -572,14 +602,19 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T3
 - **Cubre:** CA3, CA8, CA9 (`Busy` al escribir), CA10, CA15 y CA16
 - **Subtareas:**
-  - [ ] T4.1 `HistoryStore::open`: crea el directorio padre con `create_dir_all` y aplica los ajustes de D2 en orden.
-  - [ ] T4.2 Corrupción (D9): cierra la conexión, renombra los ficheros a `.bak`, crea una BD nueva y devuelve `recovered: true`. `Busy` y `NewerSchema` se propagan sin tocar nada.
-  - [ ] T4.3 Reparación de los mensajes en `streaming` (D8).
+  - [x] T4.1 `HistoryStore::open`: crea el directorio padre con `create_dir_all` y aplica los ajustes de D2 en orden.
+  - [x] T4.2 Corrupción (D9): cierra la conexión, renombra los ficheros a `.bak`, crea una BD nueva y devuelve `recovered: true`. `Busy` y `NewerSchema` se propagan sin tocar nada.
+  - [x] T4.3 Reparación de los mensajes en `streaming` (D8).
+  - [x] T4.4 Bloqueo exclusivo (D2.1, issue #277):
+    - `locking_mode = EXCLUSIVE` después de WAL, `synchronous` y `foreign_keys`;
+    - adquisición efectiva del bloqueo antes de migrar y reparar;
+    - en `prepare_connection`, el orden de los pasos de D2.
 - **Tests unitarios** (en `tempfile::tempdir()`, con `busy_timeout` de 0):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
   | `abrir_crea_directorio_y_fichero` | `dir/sub/history.db` inexistente | `Ok(Opened { recovered: false })`; el fichero existe |
   | `ajustes_de_conexion_aplicados` | `open` | `journal_mode == "wal"`, `synchronous == 1` y `foreign_keys == 1` |
+  | `fichero_vacio_es_bd_nueva` | `history.db` existe con 0 bytes | `Ok(Opened { recovered: false })`; sin `.bak`; `start_turn` funciona |
   | `reabrir_fichero_conserva_conversaciones` | Escribir 2 conversaciones, `drop` y volver a abrir | `list()` y `conversation(id)` iguales a los de antes (`assert_eq!`) |
   | `apertura_repara_mensajes_en_curso` | Un asistente `streaming "Ho"` y otro `streaming ""` (con `start_turn` y `drop` sin `finish`) | `interrupted "Ho"` y `error ""`, los dos con `error == "La app se cerró antes de terminar la respuesta"` |
   | `apertura_no_toca_mensajes_terminados` | Mensajes `complete`, `stopped` y `error` | Iguales tras reabrir |
@@ -587,8 +622,11 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
   | `bd_corrupta_respalda_wal_y_shm` | Fichero corrupto más `-wal` y `-shm` con bytes conocidos | Los tres `.bak` con sus bytes originales; la BD nueva abre |
   | `bd_corrupta_pisa_copia_anterior` | Ya existe un `.bak` con `b"viejo"` | El `.bak` pasa a tener los bytes del fichero corrupto actual |
   | `bd_de_version_mas_nueva_no_se_toca` | `user_version = 99` | `Err(NewerSchema { found: 99, .. })`; mismos bytes; sin `.bak` |
-  | `apertura_bloqueada_es_busy_y_no_respalda` | Otra conexión con `PRAGMA locking_mode = EXCLUSIVE` y una escritura que mantiene el bloqueo | `Err(Busy)`; sin `.bak`; al soltar el bloqueo, `open` da `Ok` con los datos intactos |
-  | `escritura_con_bd_bloqueada_es_busy` | Otra conexión con `BEGIN IMMEDIATE` y un `INSERT` pendiente | `start_turn` da `Err(Busy)`; tras el `ROLLBACK`, da `Ok` |
+  | `apertura_bloqueada_es_busy_y_no_respalda` | (a) Otra conexión cruda con `PRAGMA locking_mode = EXCLUSIVE` y una escritura que retiene el bloqueo. (b) Un `HistoryStore` A abierto con una conversación, y se abre B sobre el mismo fichero | (a) `Err(Busy)`; sin `.bak`; tras `COMMIT` y `drop` de la otra conexión, `open` da `Ok` con `recovered: false` y los datos intactos. (b) `Err(Busy)` para B; sin `.bak`; tras `drop(A)`, `open` da `Ok` con `recovered: false` y la conversación de A |
+  | `escritura_con_bd_bloqueada_es_busy` | A abierto. Otra conexión cruda (`busy_timeout` 0) intenta `SELECT COUNT(*) FROM conversations` y `BEGIN IMMEDIATE` | Las dos dan `SQLITE_BUSY` y se traducen a `HistoryError::Busy`. El `start_turn` de A da `Ok`, porque su bloqueo no se ve afectado. Tras `drop(A)`, la conexión cruda lee sin error y ve la conversación |
+  | `segunda_apertura_no_repara_turno_en_curso` | A abierto, con un `start_turn` cuyo asistente queda en `streaming` (`"Ho"` escrito con `UPDATE` por la conexión de A). Se abre B sobre el mismo fichero | B da `Err(Busy)`. Después, `A.finish_turn(asst, complete "Hola")` da `Ok` y `A.conversation` muestra el asistente `complete "Hola"` sin error. Tras `drop(A)` y reabrir, sigue `complete` (no se repara) |
+  | `bloqueo_se_adquiere_sin_escrituras_pendientes` | BD ya migrada a v1, sin mensajes en `streaming` y cerrada (la apertura no tiene nada que migrar ni reparar). Se abre A y luego B | B da `Err(Busy)`: el bloqueo de A existe aunque la apertura no haya escrito nada |
+  | `ajustes_incluyen_bloqueo_exclusivo` | `open` | `PRAGMA locking_mode` devuelve `"exclusive"` |
   | `plan_de_consulta_usa_indices` | `EXPLAIN QUERY PLAN` de las consultas de `conversation` y `list` (constantes `pub(crate)`) | La de mensajes incluye `messages_by_conversation` y no `SCAN messages`; la de la lista incluye `conversations_by_updated` y no `USE TEMP B-TREE` |
 
 ### T5 — Comandos Tauri `history_*` y estado tolerante a fallos
@@ -794,7 +832,10 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
     3. renombrar y borrar desde el desplegable, solo con el teclado;
     4. cerrar la app a mitad de una respuesta y reabrirla (CA8);
     5. sustituir `history.db` por basura y arrancar (CA10);
-    6. abrir dos instancias de la app (CA15).
+    6. con una respuesta en curso en la primera instancia, abrir una segunda (CA15). Esperado:
+       - la segunda muestra los dos avisos de historial no disponible y chatea sin guardar;
+       - la respuesta de la primera termina y se guarda como `complete`;
+       - al cerrar las dos y reabrir, esa respuesta no aparece reparada como `error`.
 
     macOS se cubre solo con la compilación en la CI.
 - **Tests unitarios:**
@@ -820,7 +861,7 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
   - [ ] T13.2 `median(&mut [Duration])` y `percentile(&mut [Duration], 95)` por rango más cercano (`ceil(p/100 · n)`), más `report(...) -> String`.
   - [ ] T13.3 `main() -> ExitCode`:
     1. crea un `tempdir` y una BD con una conversación de `messages / 2` turnos completos con contenido determinista (usuario de 200 bytes y asistente de 2 KiB, con texto fijo y el índice);
-    2. en cada repetición mide con `Instant` `HistoryStore::open` (conexión nueva), `conversation(id)` y el total, y comprueba que se cargan `messages` mensajes;
+    2. en cada repetición mide con `Instant` `HistoryStore::open` (conexión nueva), `conversation(id)` y el total, y comprueba que se cargan `messages` mensajes. El store que crea los datos y el de cada repetición se cierran (`drop`) antes de abrir el siguiente, porque el bloqueo exclusivo (D2.1) haría fallar la siguiente apertura con `Busy`. El `drop` queda fuera de la medida;
     3. imprime la mediana y el p95 de cada serie en ms con dos decimales;
     4. devuelve `ExitCode::from(1)` si la mediana del total supera `max_median_ms`, `2` si los argumentos o la E/S fallan, y `SUCCESS` en otro caso.
 
@@ -848,7 +889,8 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - Puntos de control periódicos durante el streaming: un cierre a mitad de respuesta pierde el parcial (D8).
 - Paginación o carga perezosa de la lista y de los mensajes.
 - `VACUUM` o compactación tras borrar, y cifrado de la BD.
-- Reintentar abrir la BD durante la sesión.
+- Reintentar abrir la BD durante la sesión (por ejemplo, cuando se cierra la otra instancia que tenía el bloqueo).
+- Instancia única de la app (`tauri-plugin-single-instance`), que llevaría a la ventana ya abierta en lugar de arrancar una segunda instancia sin historial. Posible plan futuro (D2.1).
 - Migrar a SQLite los datos que hoy se guardan en JSON.
 - Cambiar `chat_send`/`chat_cancel`, `SECTIONS`, el ancho de `nav` o la geometría de columnas del chat.
 - Verificación manual en macOS (solo cuenta la compilación en la CI).
@@ -862,7 +904,13 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 | La API de `rusqlite` 0.44 no es como se supone | La versión queda fijada en `Cargo.lock` (`--locked`). Solo se usan APIs estables (`Connection`, `Transaction`, `prepare_cached`, `pragma_update`, `params!`). |
 | Las escrituras asíncronas se desordenan | Cola en serie del `TurnPersister`, con test explícito. |
 | Una respuesta tardía pisa otra conversación (`start` o `openDefault`) | Guarda por `requestId` en `conversationSaved`, y comprobación de "chat intacto" al llegar la lista, con sus tests. |
-| Se confunde una BD bloqueada con una corrupta | Solo `NotADatabase`, `DatabaseCorrupt` o un `quick_check` distinto de `ok` provocan la copia. `Busy` se propaga, con su test. |
+| Se confunde una BD bloqueada con una corrupta | Solo una cabecera inválida, `NotADatabase`, `DatabaseCorrupt` o un `quick_check` distinto de `ok` provocan la copia. `Busy` se propaga, con su test. |
+| Una segunda instancia repara (marca como `error`) el turno que la primera sigue generando, o migra a la vez que ella (#277, #273) | `locking_mode = EXCLUSIVE` con el bloqueo adquirido antes de migrar y reparar (D2.1). Lo cubren `segunda_apertura_no_repara_turno_en_curso` y `bloqueo_se_adquiere_sin_escrituras_pendientes`. |
+| El modo exclusivo no bloquea de verdad si la apertura no escribe | Adquisición explícita con `BEGIN IMMEDIATE` + `COMMIT` (o una escritura inocua), verificada por `bloqueo_se_adquiere_sin_escrituras_pendientes`. |
+| La segunda instancia se queda sin historial | Aceptado: arranca con el historial no disponible y los avisos de D11, y la primera sigue guardando. Una instancia única de la app (`tauri-plugin-single-instance`) queda como posible plan futuro. |
+| Con la app abierta, ninguna herramienta externa puede leer `history.db` | Aceptado: el bloqueo es justo lo que protege los datos. Para inspeccionar la BD hay que cerrar la app. |
+| Un `-wal` dañado junto a un `history.db` válido no se detecta y se pierden las últimas transacciones | Limitación documentada en D9: SQLite ignora las tramas inválidas sin corromper la BD. La corrupción total sí se cubre. |
+| El benchmark abre un `HistoryStore` por repetición y choca con su propio bloqueo | T13.3 cierra (`drop`) el store de cada repetición antes de abrir el siguiente, y crea la BD de prueba con un store que se cierra antes de medir. |
 | `quick_check` tarda con una BD grande | El benchmark mide la apertura completa, incluido `quick_check`. Si la mediana supera 50 ms, el comando falla y se ve antes del PR. |
 | `synchronous=NORMAL` pierde la última transacción si se va la luz | Aceptado en [Decisión de motor](#decisión-de-motor): no corrompe la BD. |
 | La lista de la barra lateral empuja "Ajustes" fuera de la ventana | `max-height: 40vh` y scroll propio en `.nav-conversations`, fijados en `theme.test.ts`. |
