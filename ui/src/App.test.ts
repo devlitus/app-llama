@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App.svelte";
+import { detailFixture, summaryFixture } from "./lib/history/test-support";
+import { mockTauri, type Routes } from "./lib/library/test-support";
 import { SECTIONS } from "./lib/navigation";
 
 afterEach(() => {
@@ -10,14 +12,18 @@ afterEach(() => {
   clearMocks();
 });
 
-function navigationButtons(): HTMLElement[] {
-  return within(screen.getByRole("navigation", { name: "Secciones" })).getAllByRole("button");
+const nav = () => screen.getByRole("navigation", { name: "Secciones" });
+
+function sectionButtons(): HTMLElement[] {
+  return within(nav())
+    .getAllByRole("button")
+    .filter((button) => button.classList.contains("nav-section"));
 }
 
 describe("App", () => {
   it("muestra_seis_botones_de_navegacion", () => {
     render(App);
-    expect(navigationButtons().map((b) => b.textContent?.trim())).toEqual(
+    expect(sectionButtons().map((b) => b.textContent?.trim())).toEqual(
       SECTIONS.map((s) => s.label),
     );
   });
@@ -36,7 +42,7 @@ describe("App", () => {
     for (const { label } of SECTIONS) {
       await fireEvent.click(screen.getByRole("button", { name: label }));
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(label);
-      const current = navigationButtons().filter((b) => b.getAttribute("aria-current") === "page");
+      const current = sectionButtons().filter((b) => b.getAttribute("aria-current") === "page");
       expect(current).toHaveLength(1);
       expect(current[0]).toHaveTextContent(label);
     }
@@ -140,5 +146,152 @@ describe("App", () => {
     render(App);
     await fireEvent.click(screen.getByRole("button", { name: "Explorar" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Explorar");
+  });
+
+  describe("historial en la barra lateral", () => {
+    // El chat y la lista son singletons de módulo (con estado privado, como la apertura por
+    // defecto): se recargan por test para que ninguno dependa del orden de ejecución.
+    // Svelte y testing-library se recargan junto con App para no mezclar dos runtimes.
+    let renderFresh: () => void;
+    let cleanupFresh: () => void;
+    beforeEach(async () => {
+      vi.resetModules();
+      const fresh = await import("@testing-library/svelte");
+      const { default: FreshApp } = await import("./App.svelte");
+      renderFresh = () => fresh.render(FreshApp);
+      cleanupFresh = fresh.cleanup;
+    });
+    afterEach(() => cleanupFresh());
+
+    const messages = ["a", "b", "c", "d"].map((content, index) => ({
+      id: index + 1,
+      role: index % 2 === 0 ? "user" : "assistant",
+      content,
+      reasoning: "",
+      state: "complete",
+      error: null,
+      finish_reason: null,
+      timings: null,
+    }));
+    const seven = { ...detailFixture(7), title: "Siete", messages };
+
+    function mountApp(routes: Routes = {}) {
+      const tauri = mockTauri({
+        history_status: () => ({ available: true, recovered: false }),
+        history_list: () => [],
+        library_list: () => [],
+        library_models_dir: () => ({ path: "C:\\m", is_default: true }),
+        server_status: () => "Stopped",
+        server_logs: () => ({ lines: [], dropped: 0 }),
+        ...routes,
+      });
+      renderFresh();
+      return tauri;
+    }
+
+    const goTo = (name: string) => fireEvent.click(within(nav()).getByRole("button", { name }));
+    const toggle = (name = "Mostrar conversaciones") => within(nav()).getByRole("button", { name });
+    const conversationTitle = () => document.querySelector(".chat-conversation-title");
+
+    async function openSeven() {
+      await goTo("Chat");
+      await fireEvent.click(await screen.findByRole("button", { name: /^Siete/ }));
+      await waitFor(() => expect(conversationTitle()).toHaveTextContent("Siete"));
+    }
+
+    const listSeven = { history_list: () => [summaryFixture(7, "Siete")], history_open: () => seven };
+
+    it("app_chat_tiene_desplegable_en_la_barra", () => {
+      mountApp();
+
+      const buttons = within(nav()).getAllByRole("button");
+      const chat = buttons.findIndex((b) => b.textContent?.trim() === "Chat");
+      expect(buttons[chat + 1]).toBe(toggle());
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("app_desplegable_se_conserva_al_cambiar_de_seccion", async () => {
+      mountApp({ history_list: () => [summaryFixture(1, "Hola")] });
+      await fireEvent.click(toggle());
+      await goTo("Biblioteca");
+
+      expect(toggle("Ocultar conversaciones")).toHaveAttribute("aria-expanded", "true");
+      expect(await within(nav()).findByRole("button", { name: /^Hola/ })).toBeVisible();
+    });
+
+    it("nav_chat_abrir_conversacion_navega_y_carga", async () => {
+      mountApp(listSeven);
+      await fireEvent.click(toggle());
+      await fireEvent.click(await screen.findByRole("button", { name: /^Siete/ }));
+
+      await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Chat"));
+      await waitFor(() => expect(document.querySelectorAll(".message")).toHaveLength(4));
+      expect(conversationTitle()).toHaveTextContent("Siete");
+    });
+
+    it("nav_chat_conversacion_nueva_aparece_primera", async () => {
+      const tauri = mountApp({
+        server_status: () => ({ Ready: { port: 8080 } }),
+        server_running: () => null,
+        history_list: () => [summaryFixture(1, "Vieja")],
+        history_start_turn: () => ({
+          conversation: summaryFixture(11, "Hola"),
+          user_message_id: 1,
+          assistant_message_id: 2,
+        }),
+      });
+      await fireEvent.click(toggle());
+      await goTo("Chat");
+      const input = await screen.findByRole("textbox", { name: "Mensaje" });
+      await waitFor(() => expect(input).toBeEnabled());
+      await fireEvent.input(input, { target: { value: "Hola" } });
+      await fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+      await waitFor(() => {
+        const first = within(nav()).getAllByRole("listitem")[0];
+        expect(within(first).getByRole("button", { name: /^Hola/ })).toBeInTheDocument();
+      });
+      // Refresco al desplegar y apertura por defecto; enviar el mensaje no vuelve a pedir la lista.
+      expect(tauri.callsTo("history_list")).toHaveLength(2);
+    });
+
+    it("nav_chat_renombrar_actualiza_cabecera", async () => {
+      mountApp({ ...listSeven, history_rename: () => ({ ...summaryFixture(7, "N") }) });
+      await fireEvent.click(toggle());
+      await openSeven();
+
+      await fireEvent.click(within(nav()).getByRole("button", { name: "Opciones de Siete" }));
+      await fireEvent.click(within(nav()).getByRole("button", { name: "Renombrar" }));
+      const input = within(nav()).getByRole("textbox", { name: "Nuevo título" });
+      await fireEvent.input(input, { target: { value: "N" } });
+      await fireEvent.keyDown(input, { key: "Enter" });
+
+      await waitFor(() => expect(conversationTitle()).toHaveTextContent("N"));
+      expect(conversationTitle()).not.toHaveTextContent("Siete");
+    });
+
+    it("nav_chat_borrar_la_abierta_vacia_el_chat", async () => {
+      mountApp({ ...listSeven, history_delete: () => undefined });
+      await fireEvent.click(toggle());
+      await openSeven();
+      expect(document.querySelectorAll(".message")).toHaveLength(4);
+
+      await fireEvent.click(within(nav()).getByRole("button", { name: "Opciones de Siete" }));
+      await fireEvent.click(within(nav()).getByRole("button", { name: "Borrar" }));
+      await fireEvent.click(within(nav()).getByRole("button", { name: "Confirmar borrado" }));
+
+      await waitFor(() => expect(document.querySelectorAll(".message")).toHaveLength(0));
+      expect(conversationTitle()).toBeNull();
+    });
+
+    it("app_chat_sin_conversaciones_queda_vacia", async () => {
+      const tauri = mountApp();
+      await goTo("Chat");
+
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Chat");
+      await waitFor(() => expect(tauri.callsTo("history_list")).toHaveLength(2));
+      expect(document.querySelectorAll(".message")).toHaveLength(0);
+      expect(tauri.callsTo("history_open")).toHaveLength(0);
+    });
   });
 });

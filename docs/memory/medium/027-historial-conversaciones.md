@@ -260,3 +260,31 @@ estado: abierto
 
 - **condicion-sin-test** — La rama catch de confirmDelete (history_delete rechazado) no tiene test (C1)
 - **estado-de-error-obsoleto** — openError de NavChat no vuelve a null y el alert queda toda la sesión (#287) (C1 · #287)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a6e8e41ccb4de1ec0 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-14 | 1 | a43a039b8a308fce5 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T11 integra NavChat en App.svelte con expanded elevado, nav-section en el resto y 7 tests de integracion nuevos
+- C1 · reviewer · NavChat integrado en App sin tocar la geometria ni theme.test; gate verde, pero los tests de App dependen del orden por defaultAttempted
+- C2 · developer · T11 ciclo 2: tests de App.test.ts aislados por test con vi.resetModules, sin tocar produccion (#289)
+- C2 · reviewer · Ciclo 2 de T11: aislamiento de App.test.ts corregido con resetModules por test; verificado con -t y orden aleatorio
+
+### Decisiones
+
+- **aislamiento-por-resetmodules** — El bloque de historial recarga App y @testing-library/svelte por test; recargar solo App duplica el runtime de Svelte y falla (C2)
+- **fuera-de-alcance-respetado** — Se acepta el span chat-conversation-title adelantado de T12.1: es minimo y los tests de T11 lo necesitan (C1)
+- **refactor-equivalente** — sectionButtons filtra .nav-section; tests reinician los singletons chatStore e historyList en afterEach (C1)
+- **tests-aislados-por-modulo** — Recargar App junto con testing-library en cada test evita arrastrar el estado de los singletons sin duplicar el runtime de Svelte (#289) (C2)
+
+### Errores
+
+- **aserto-debil** — Con estado limpio history_list se llama 2 veces (refresco y apertura por defecto) en nueva_aparece_primera; el 1 anterior dependia de la contaminacion (#289) (C2 · #289)
+- **test-dependiente-de-orden** — nav_chat_conversacion_nueva_aparece_primera falla al ejecutarlo solo y app_chat_sin_conversaciones no ejercita openDefault, porque el singleton guarda defaultAttempted #289 (C1 · #289)

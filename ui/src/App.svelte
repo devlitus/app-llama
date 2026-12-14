@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Component } from "svelte";
   import { INITIAL_SECTION, SECTIONS, type SectionId } from "./lib/navigation";
+  import { chatStore } from "./lib/chat/store.svelte";
+  import NavChat from "./lib/history/NavChat.svelte";
+  import { historyList } from "./lib/history/list.svelte";
   import Downloads from "./views/Downloads.svelte";
   import Chat from "./views/Chat.svelte";
   import Explore from "./views/Explore.svelte";
@@ -23,19 +26,32 @@
   };
 
   let active = $state<SectionId>(INITIAL_SECTION);
+  // Vive aquí para que el desplegable sobreviva a los cambios de sección.
+  let chatExpanded = $state(false);
   const ActiveView = $derived(VIEWS[active] as Component<ViewProps>);
 </script>
 
 <div class="shell">
   <nav aria-label="Secciones">
     {#each SECTIONS as section (section.id)}
-      <button
-        type="button"
-        aria-current={active === section.id ? "page" : undefined}
-        onclick={() => (active = section.id)}
-      >
-        {section.label}
-      </button>
+      {#if section.id === "chat"}
+        <NavChat
+          list={historyList}
+          chat={chatStore}
+          active={active === "chat"}
+          bind:expanded={chatExpanded}
+          onNavigate={(id) => (active = id)}
+        />
+      {:else}
+        <button
+          type="button"
+          class="nav-section"
+          aria-current={active === section.id ? "page" : undefined}
+          onclick={() => (active = section.id)}
+        >
+          {section.label}
+        </button>
+      {/if}
     {/each}
   </nav>
   <main>

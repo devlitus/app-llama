@@ -37,6 +37,9 @@
   <section class="chat-main" aria-label="Conversación actual">
     <header class="chat-header">
       <h1>{sectionLabel("chat")}</h1>
+      {#if store.state.conversation}
+        <span class="chat-conversation-title">{store.state.conversation.title}</span>
+      {/if}
       <button type="button" class="button-secondary" onclick={() => store.newConversation()}>
         Nueva conversación
       </button>

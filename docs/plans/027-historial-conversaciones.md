@@ -804,8 +804,8 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T10
 - **Cubre:** CA1 (lista viva), CA2, CA5, CA6, CA17 y CA18
 - **Subtareas:**
-  - [ ] T11.1 En el `#each SECTIONS`, la sección `chat` se pinta con `<NavChat list={historyList} chat={chatStore} active={active === "chat"} bind:expanded={chatExpanded} onNavigate={(id) => (active = id)} />`. Los botones del resto de secciones solo ganan la clase `nav-section`, igual que el de "Chat", sin otros cambios. `navigation.ts` no cambia.
-  - [ ] T11.2 En `App.test.ts`, `navigationButtons()` pasa a ser `sectionButtons()`, que toma solo los `button.nav-section` del `nav`. Los asertos de los tests existentes no cambian. `mockIPC` responde a `history_status` y `history_list` en los tests que entran en Chat.
+  - [x] T11.1 En el `#each SECTIONS`, la sección `chat` se pinta con `<NavChat list={historyList} chat={chatStore} active={active === "chat"} bind:expanded={chatExpanded} onNavigate={(id) => (active = id)} />`. Los botones del resto de secciones solo ganan la clase `nav-section`, igual que el de "Chat", sin otros cambios. `navigation.ts` no cambia.
+  - [x] T11.2 En `App.test.ts`, `navigationButtons()` pasa a ser `sectionButtons()`, que toma solo los `button.nav-section` del `nav`. Los asertos de los tests existentes no cambian. `mockIPC` responde a `history_status` y `history_list` en los tests que entran en Chat.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
