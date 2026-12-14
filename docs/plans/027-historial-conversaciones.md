@@ -657,9 +657,9 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T5
 - **Cubre:** el contrato de CA1, CA2, CA5, CA6, CA13 y CA15
 - **Subtareas:**
-  - [ ] T6.1 Tipos espejo de Rust: `ConversationSummary`, `StoredMessage`, `ConversationDetail` (sin `system_prompt`), `TurnStarted`, `TurnOutcome` y `HistoryStatus`. La cabecera remite a los tests `json_*` de T2 y T5.
-  - [ ] T6.2 `createHistoryApi({ invoke })` con `status`, `list`, `open`, `startTurn(conversationId, userContent)`, `finishTurn`, `discardTurn`, `rename` y `remove`. Los rechazos se propagan sin envolver.
-  - [ ] T6.3 `formatConversationDate(ms, timeZone?)` (D11).
+  - [x] T6.1 Tipos espejo de Rust: `ConversationSummary`, `StoredMessage`, `ConversationDetail` (sin `system_prompt`), `TurnStarted`, `TurnOutcome` y `HistoryStatus`. La cabecera remite a los tests `json_*` de T2 y T5.
+  - [x] T6.2 `createHistoryApi({ invoke })` con `status`, `list`, `open`, `startTurn(conversationId, userContent)`, `finishTurn`, `discardTurn`, `rename` y `remove`. Los rechazos se propagan sin envolver.
+  - [x] T6.3 `formatConversationDate(ms, timeZone?)` (D11).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

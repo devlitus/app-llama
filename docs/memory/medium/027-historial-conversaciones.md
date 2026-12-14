@@ -123,3 +123,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | aa9bbf1d86ad788d4 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 del plan 027: tipos, createHistoryApi y formatConversationDate en ui/src/lib/history con sus tests.
+- C1 · reviewer · T6 aprobada: tipos TS espejo exacto de serde (flatten, minúsculas, nulos), invoke con args camelCase y fechas con zona explícita; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests de list/open/status y del rechazo comparan con toBe el objeto del mock, sin envolver (C1)
+- **refactor-equivalente** — formatConversationDate usa Intl formatToParts en es-ES con hourCycle h23 para no depender del separador del locale. (C1)
+- **reloj-real-en-test** — los tests de fecha fijan timeZone UTC o Europe/Madrid y no dependen de la zona de la máquina (C1)
+
+### Errores
+
+- (ninguno)
