@@ -531,10 +531,10 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T1, T2
 - **Cubre:** CA1, CA2, CA5, CA6, CA9 (atomicidad), CA11, CA12, CA13, CA14 y CA16 (1000 mensajes)
 - **Subtareas:**
-  - [ ] T3.1 `HistoryStore { conn, clock }` y `open_in_memory`, que activa `foreign_keys` y ejecuta `migrate`.
-  - [ ] T3.2 `start_turn` y `finish_turn`, con transacción y `prepare_cached` (D4).
-  - [ ] T3.3 `discard_turn`, `rename` y `delete`.
-  - [ ] T3.4 `list` y `conversation`, con la lectura tolerante de `timings`.
+  - [x] T3.1 `HistoryStore { conn, clock }` y `open_in_memory`, que activa `foreign_keys` y ejecuta `migrate`.
+  - [x] T3.2 `start_turn` y `finish_turn`, con transacción y `prepare_cached` (D4).
+  - [x] T3.3 `discard_turn`, `rename` y `delete`.
+  - [x] T3.4 `list` y `conversation`, con la lectura tolerante de `timings`.
 - **Tests unitarios** (con `FakeWallClock`; un "turno completo" es `start_turn` + `finish_turn` en `complete`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

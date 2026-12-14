@@ -51,3 +51,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a140083268c54c450 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 HistoryStore en memoria (start/finish/discard turno, list, conversation, rename, delete) con 31 tests y gate en verde
+- C1 · reviewer · HistoryStore en memoria correcto: transacciones con rollback por drop, seq por COALESCE(MAX)+1, cascada con foreign_keys, sin prompt de sistema; 31 tests y gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests comparan StoredMessage y ConversationSummary completos con assert_eq (C1)
+- **fuera-de-alcance-respetado** — el esquema y NewTurn no tienen system_prompt; el prompt sigue siendo global (C1)
+- **turno-vacio-excluido** — start_turn rechaza contenido vacío antes de abrir la transacción; finish_turn valida estado y predicted_ms antes de escribir (C1)
+
+### Errores
+
+- **condicion-sin-test** — minor: ningún test comprueba que start_turn sobre una conversación existente adelante updated_at (touch_conversation, store.rs:210) (C1)
