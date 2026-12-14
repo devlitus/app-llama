@@ -69,7 +69,7 @@ Las dos tareas son independientes. Cada una lleva `Closes #N` para el commit o e
 - **Cubre:** CA1, CA7
 - **Issues:** Closes #39
 - **Subtareas:**
-  - [ ] T1.1 Añadir al final de la tabla de T8, después de `memory_store_delete_then_get`, estas dos filas (texto literal):
+  - [x] T1.1 Añadir al final de la tabla de T8, después de `memory_store_delete_then_get`, estas dos filas (texto literal):
     - `| \`failing_store_always_returns_secret_error\` | \`get\`, \`set(&token)\` y \`delete\` sobre \`FailingStore\` | Las tres devuelven \`Err(Secret(_))\` |`
     - `| \`memory_store_with_token_starts_filled\` | \`MemoryStore::with_token(token)\` y después \`get\` | \`Some(token)\` con \`expose() == raw_token()\` |`
 - **Tests unitarios:** no aplica (solo documentación). La comprobación es la de CA1: el `grep` devuelve 2 y `git diff --stat` muestra solo `docs/plans/005-explorador-hf.md` con 2 líneas añadidas y 0 borradas. El reviewer contrasta cada fila con `token.rs:401-414`.

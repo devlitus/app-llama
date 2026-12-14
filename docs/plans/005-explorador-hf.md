@@ -467,6 +467,8 @@ hint     = None (sin insignia)                                si falta gguf o gg
   | `memory_store_roundtrip` | `set` y después `get` | `Some(token)` |
   | `memory_store_delete_absent_ok` | `delete` sin entrada | `Ok(())` |
   | `memory_store_delete_then_get` | `set`, `delete`, `get` | `None` |
+  | `failing_store_always_returns_secret_error` | `get`, `set(&token)` y `delete` sobre `FailingStore` | Las tres devuelven `Err(Secret(_))` |
+  | `memory_store_with_token_starts_filled` | `MemoryStore::with_token(token)` y después `get` | `Some(token)` con `expose() == raw_token()` |
 
 ### T9 — Servicio del token: validar con whoami, guardar, borrar y estado
 - **Ficheros/módulos:** `crates/core/src/hf/client.rs` (`whoami`), `crates/core/src/hf/service.rs`
