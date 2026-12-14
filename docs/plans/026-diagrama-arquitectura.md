@@ -1,7 +1,7 @@
 # 026 — Diagrama de arquitectura versionado
 
 - **Tipo:** chore
-- **Estado:** aprobado (P1: opción por defecto, versionar tal cual)
+- **Estado:** hecho
 - **Rama:** chore/026-diagrama-arquitectura
 - **Fase del roadmap:** transversal, documentación ([docs/MVP.md](../MVP.md), «3. Arquitectura»)
 
@@ -80,10 +80,10 @@ Que cualquiera que clone el repo pueda abrir en el navegador un diagrama interac
 - **Depende de:** T1
 - **Cubre:** CA1 (README), CA5, CA6, CA7
 - **Subtareas:**
-  - [ ] T2.1 Escribir `docs/architect/README.md` (≤ 40 líneas, en español) con el contenido de CA5. Para cada JSON, una línea con su papel según su contenido real (leerlos, no suponer): modelo de arquitectura, comprobación en navegador, entrega, resumen y registro de finalización; y que `review-2/` es una segunda pasada de comprobación y finalización.
-  - [ ] T2.2 Añadir en `docs/MVP.md`, sección «3. Arquitectura», tras la lista de viñetas, una línea del tipo: «Diagrama interactivo: [architect/arquitectura.html](architect/arquitectura.html) (cómo abrirlo y qué contiene en [architect/README.md](architect/README.md)).»
-  - [ ] T2.3 Comprobar que los dos enlaces relativos resuelven a ficheros existentes y que el README no contiene rutas absolutas locales ni secretos (mismo detector de T1.1 sobre el README).
-  - [ ] T2.4 `node scripts/quality-gate.mjs` en verde.
+  - [x] T2.1 Escribir `docs/architect/README.md` (≤ 40 líneas, en español) con el contenido de CA5. Para cada JSON, una línea con su papel según su contenido real (leerlos, no suponer): modelo de arquitectura, comprobación en navegador, entrega, resumen y registro de finalización; y que `review-2/` es una segunda pasada de comprobación y finalización.
+  - [x] T2.2 Añadir en `docs/MVP.md`, sección «3. Arquitectura», tras la lista de viñetas, una línea del tipo: «Diagrama interactivo: [architect/arquitectura.html](architect/arquitectura.html) (cómo abrirlo y qué contiene en [architect/README.md](architect/README.md)).»
+  - [x] T2.3 Comprobar que los dos enlaces relativos resuelven a ficheros existentes y que el README no contiene rutas absolutas locales ni secretos (mismo detector de T1.1 sobre el README).
+  - [x] T2.4 `node scripts/quality-gate.mjs` en verde.
 - **Tests unitarios:** ninguno, solo documentación.
   | Comprobación | Entrada | Resultado esperado |
   |---|---|---|

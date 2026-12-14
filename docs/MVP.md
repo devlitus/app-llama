@@ -71,6 +71,8 @@ app-llama/
 - La UI llama a ese código mediante `#[tauri::command]`.
 - El backend envía el progreso de las descargas y los logs a la UI como **eventos**.
 
+Diagrama interactivo: [architect/arquitectura.html](architect/arquitectura.html) (cómo abrirlo y qué contiene en [architect/README.md](architect/README.md)).
+
 ---
 
 ## 4. Fases
