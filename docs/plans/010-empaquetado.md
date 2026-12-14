@@ -1,7 +1,7 @@
 # 010 — Empaquetado: instaladores, iconos, release y firma preparada
 
 - **Tipo:** chore
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** chore/010-empaquetado
 - **Fase del roadmap:** 7. Empaquetado ([docs/MVP.md](../MVP.md))
 
@@ -483,11 +483,11 @@ Que el usuario pueda descargar de una release de GitHub un instalador `.msi` o `
 - **Depende de:** T1–T10
 - **Cubre:** CA4, CA5, CA6, CA10
 - **Subtareas:**
-  - [ ] T11.1 Con el OK del usuario, push de `chore/010-empaquetado` y apertura del PR. `release.yml` corre en modo ensayo. Comprobar CA4 en el log y descargar `instaladores-windows` e `instaladores-macos`.
-  - [ ] T11.2 Con el OK del usuario, tag `v0.1.0` (la versión actual según `cargo metadata`) **sobre el último commit de la rama** `chore/010-empaquetado`. Comprobar CA5: descargar el borrador a una carpeta de Windows y ejecutar `sha256sum -c SHA256SUMS.txt` en Git Bash. Después, **borrar el borrador y el tag**: `gh release delete v0.1.0 --cleanup-tag --yes`. La `v0.1.0` real se publica más tarde sobre `main`, fuera de este plan.
-  - [ ] T11.3 Tag de prueba que no coincide (por ejemplo `v0.0.0-x`) → comprobar CA6. Borrar después ese tag (`git push origin :refs/tags/v0.0.0-x` y `git tag -d v0.0.0-x`); no debe existir release que borrar.
-  - [ ] T11.4 El usuario instala el `-setup.exe` en Windows y sigue `docs/instalacion-sin-firma.md`. **No hay Mac**: macOS queda verificado solo por la CI (CA4 y CA5), y `docs/checklist-prueba-mac.md` se deja pendiente de ejecutar; se anota así en el PR.
-  - [ ] T11.5 `node scripts/quality-gate.mjs` en verde (CA10).
+  - [x] T11.1 Con el OK del usuario, push de `chore/010-empaquetado` y apertura del PR. `release.yml` corre en modo ensayo. Comprobar CA4 en el log y descargar `instaladores-windows` e `instaladores-macos`.
+  - [x] T11.2 Con el OK del usuario, tag `v0.1.0` (la versión actual según `cargo metadata`) **sobre el último commit de la rama** `chore/010-empaquetado`. Comprobar CA5: descargar el borrador a una carpeta de Windows y ejecutar `sha256sum -c SHA256SUMS.txt` en Git Bash. Después, **borrar el borrador y el tag**: `gh release delete v0.1.0 --cleanup-tag --yes`. La `v0.1.0` real se publica más tarde sobre `main`, fuera de este plan.
+  - [x] T11.3 Tag de prueba que no coincide (por ejemplo `v0.0.0-x`) → comprobar CA6. Borrar después ese tag (`git push origin :refs/tags/v0.0.0-x` y `git tag -d v0.0.0-x`); no debe existir release que borrar.
+  - [x] T11.4 El usuario instala el `-setup.exe` en Windows y sigue `docs/instalacion-sin-firma.md`. **No hay Mac**: macOS queda verificado solo por la CI (CA4 y CA5), y `docs/checklist-prueba-mac.md` se deja pendiente de ejecutar; se anota así en el PR.
+  - [x] T11.5 `node scripts/quality-gate.mjs` en verde (CA10).
 
 ## Fuera de alcance
 
