@@ -80,9 +80,9 @@ Las dos tareas son independientes. Cada una lleva `Closes #N` para el commit o e
 - **Cubre:** CA2, CA3, CA4, CA5, CA6, CA7
 - **Issues:** Closes #174
 - **Subtareas:**
-  - [ ] T2.1 `window_frame(outer, inner) -> PhysicalSize<u32>` con `saturating_sub` en cada eje (D3).
-  - [ ] T2.2 `RestoreBounds` y `restore_bounds(work_area, frame) -> Option<RestoreBounds>` (D2, D3).
-  - [ ] T2.3 `fit_main_window`: si `exceeds_work_area`, lee `inner_size()`; si hay `RestoreBounds`, llama a `set_size(bounds.inner)` y `set_position(bounds.position)` ignorando sus errores; después `maximize()` (D4). Si `inner_size()` falla, solo maximiza. El doc comment explica por qué se fija el rectángulo normal antes de maximizar (#174).
+  - [x] T2.1 `window_frame(outer, inner) -> PhysicalSize<u32>` con `saturating_sub` en cada eje (D3).
+  - [x] T2.2 `RestoreBounds` y `restore_bounds(work_area, frame) -> Option<RestoreBounds>` (D2, D3).
+  - [x] T2.3 `fit_main_window`: si `exceeds_work_area`, lee `inner_size()`; si hay `RestoreBounds`, llama a `set_size(bounds.inner)` y `set_position(bounds.position)` ignorando sus errores; después `maximize()` (D4). Si `inner_size()` falla, solo maximiza. El doc comment explica por qué se fija el rectángulo normal antes de maximizar (#174).
   - [ ] T2.4 Verificación manual de CA6 en Windows; el resultado se anota en la sesión del developer (o «no verificado» si no se puede simular la pantalla).
 - **Tests unitarios** (en `window.rs`, puros):
   | Test | Entrada | Resultado esperado |
