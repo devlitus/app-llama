@@ -1,7 +1,7 @@
 # 035 — Menores varios: tabla de tests del plan 005 y ventana restaurada
 
 - **Tipo:** chore
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** chore/035-menores-varios
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidades A–E). Resuelve dos hallazgos `minor` sueltos que la regla de menores aplazaba hasta completar el MVP: #39 (documentación del plan 005) y #174 (`src-tauri/src/window.rs`, plan 012).
 
@@ -83,7 +83,7 @@ Las dos tareas son independientes. Cada una lleva `Closes #N` para el commit o e
   - [x] T2.1 `window_frame(outer, inner) -> PhysicalSize<u32>` con `saturating_sub` en cada eje (D3).
   - [x] T2.2 `RestoreBounds` y `restore_bounds(work_area, frame) -> Option<RestoreBounds>` (D2, D3).
   - [x] T2.3 `fit_main_window`: si `exceeds_work_area`, lee `inner_size()`; si hay `RestoreBounds`, llama a `set_size(bounds.inner)` y `set_position(bounds.position)` ignorando sus errores; después `maximize()` (D4). Si `inner_size()` falla, solo maximiza. El doc comment explica por qué se fija el rectángulo normal antes de maximizar (#174).
-  - [ ] T2.4 Verificación manual de CA6 en Windows; el resultado se anota en la sesión del developer (o «no verificado» si no se puede simular la pantalla).
+  - [x] T2.4 Verificación manual de CA6 en Windows; el resultado se anota en la sesión del developer (o «no verificado» si no se puede simular la pantalla). Cierre autorizado por el usuario el 2026-12-14; la sesión del developer no recoge el resultado de CA6.
 - **Tests unitarios** (en `window.rs`, puros):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
