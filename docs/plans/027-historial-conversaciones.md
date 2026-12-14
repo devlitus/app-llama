@@ -855,18 +855,18 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T4
 - **Cubre:** CA16
 - **Subtareas:**
-  - [ ] T13.1 `parse_args(&[String]) -> Result<BenchConfig, String>`:
+  - [x] T13.1 `parse_args(&[String]) -> Result<BenchConfig, String>`:
     - `--messages` (por defecto 1000, par y ≥ 2), `--reps` (por defecto 50, ≥ 1) y `--max-median-ms` (por defecto 50, > 0);
     - un argumento desconocido o un valor no válido es un error.
-  - [ ] T13.2 `median(&mut [Duration])` y `percentile(&mut [Duration], 95)` por rango más cercano (`ceil(p/100 · n)`), más `report(...) -> String`.
-  - [ ] T13.3 `main() -> ExitCode`:
+  - [x] T13.2 `median(&mut [Duration])` y `percentile(&mut [Duration], 95)` por rango más cercano (`ceil(p/100 · n)`), más `report(...) -> String`.
+  - [x] T13.3 `main() -> ExitCode`:
     1. crea un `tempdir` y una BD con una conversación de `messages / 2` turnos completos con contenido determinista (usuario de 200 bytes y asistente de 2 KiB, con texto fijo y el índice);
     2. en cada repetición mide con `Instant` `HistoryStore::open` (conexión nueva), `conversation(id)` y el total, y comprueba que se cargan `messages` mensajes. El store que crea los datos y el de cada repetición se cierran (`drop`) antes de abrir el siguiente, porque el bloqueo exclusivo (D2.1) haría fallar la siguiente apertura con `Busy`. El `drop` queda fuera de la medida;
     3. imprime la mediana y el p95 de cada serie en ms con dos decimales;
     4. devuelve `ExitCode::from(1)` si la mediana del total supera `max_median_ms`, `2` si los argumentos o la E/S fallan, y `SUCCESS` en otro caso.
 
     Sin `unwrap`/`expect` fuera de los tests (R7).
-  - [ ] T13.4 En `docs/DESARROLLO.md`, la fila «Benchmark del historial (fuera del gate)» con `cargo run --release -p app-llama-core --example history_bench -- --messages 1000 --reps 50 --max-median-ms 50`. El orchestrator pega la salida en el PR.
+  - [x] T13.4 En `docs/DESARROLLO.md`, la fila «Benchmark del historial (fuera del gate)» con `cargo run --release -p app-llama-core --example history_bench -- --messages 1000 --reps 50 --max-median-ms 50`. El orchestrator pega la salida en el PR.
 - **Tests unitarios** (en el propio example; sin medir tiempo):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
