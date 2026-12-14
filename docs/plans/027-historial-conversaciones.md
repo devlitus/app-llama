@@ -634,10 +634,10 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T4
 - **Cubre:** CA9, CA11, CA15 y CA16 (`spawn_blocking`)
 - **Subtareas:**
-  - [ ] T5.1 `HistoryAppState` (D10). `production_state(dir)` abre con 2000 ms y `SystemWallClock`; `state_in(dir, options, clock)` es para los tests.
-  - [ ] T5.2 `run_history`: si el estado es `Unavailable` → `HistoryUnavailable`; si no, `spawn_blocking` y `lock`. Un `Mutex` envenenado → `HistoryWrite`.
-  - [ ] T5.3 Los 8 comandos. `history_start_turn` lee `server.running().await` **antes** de `spawn_blocking`.
-  - [ ] T5.4 `From<HistoryError> for ErrorPayload` (D10).
+  - [x] T5.1 `HistoryAppState` (D10). `production_state(dir)` abre con 2000 ms y `SystemWallClock`; `state_in(dir, options, clock)` es para los tests.
+  - [x] T5.2 `run_history`: si el estado es `Unavailable` → `HistoryUnavailable`; si no, `spawn_blocking` y `lock`. Un `Mutex` envenenado → `HistoryWrite`.
+  - [x] T5.3 Los 8 comandos. `history_start_turn` lee `server.running().await` **antes** de `spawn_blocking`.
+  - [x] T5.4 `From<HistoryError> for ErrorPayload` (D10).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

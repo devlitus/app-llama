@@ -101,3 +101,25 @@ estado: abierto
 - **condicion-sin-test** — minor: ningun test distingue BEGIN IMMEDIATE de SELECT 1 en acquire_exclusive_lock (open.rs:390); falta un test directo de la funcion (C1, C2)
 - **plan-tabla-mal-formada** — minor: la fila fichero_vacio_es_bd_nueva esta pegada a ajustes_de_conexion_aplicados en la tabla de tests de T4 del plan (C2)
 - **segunda-instancia-sin-bloqueo** — WAL sin bloqueo exclusivo: la segunda instancia no da Busy y repair marca error el streaming de la primera, que pierde la respuesta #277 (C1 · #277)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a3e8936ea147c1b5e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 comandos Tauri history_* con HistoryAppState tolerante a fallos, ErrorPayload y registro IPC
+- C1 · reviewer · T5 comandos history_* aprobados; gate verde, CA de T5 cubiertos, lock solo dentro de spawn_blocking y errores sin rutas
+
+### Decisiones
+
+- **hash-en-spawn-blocking** — El Mutex se toma y suelta dentro de spawn_blocking, nunca cruza un .await; un único store retiene el bloqueo exclusivo de T4 (C1)
+- **limitacion-documentada** — Se acepta Unavailable sin HistoryError (D10): la UI solo usa available=false; la causa no se registra (menor) (C1)
+
+### Errores
+
+- (ninguno)
