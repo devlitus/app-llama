@@ -173,3 +173,26 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — el ciclo 1 no cubría Reintentar tras un turno terminado; descartar tras finish no llegaba a la api (#281) (C1, C2 · #281)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | abae15f88516c9a0b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 reducer del chat con load, conversationSaved, conversationRenamed y fromStored; gate verde
+- C1 · reviewer · T8 reducer con load, conversationSaved y conversationRenamed conforme a D7; 10 tests del plan presentes, gate verde, sin blocker ni major
+
+### Decisiones
+
+- **aserto-por-identidad** — guardado tardio y renombrado ajeno se verifican con toBe sobre el mismo estado (C1)
+- **limitacion-documentada** — fromStored mapea todo rol distinto de user a assistant; aceptado porque el esquema rechaza role system con CHECK y Msg.role no lo admite (C1)
+- **refactor-equivalente** — Msg.role solo admite user/assistant y Role incluye system: fromStored mapea todo lo que no es user a assistant (C1)
+
+### Errores
+
+- **reformateo-ajeno** — minor: el diff reenvuelve a 80 columnas lineas existentes de state.ts y state.test.ts sin cambio funcional y sin prettier configurado (C1)

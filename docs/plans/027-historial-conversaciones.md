@@ -710,8 +710,8 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T6
 - **Cubre:** CA2, CA8 y parte de CA6 y CA11
 - **Subtareas:**
-  - [ ] T8.1 `conversation` en `ChatState`, `null` en `initialState`. `newConversation` lo pone a `null`, y `alreadyEmpty` exige además `conversation === null`.
-  - [ ] T8.2 `load`, `conversationSaved` y `conversationRenamed` (D7), y `fromStored` como función pura exportada.
+  - [x] T8.1 `conversation` en `ChatState`, `null` en `initialState`. `newConversation` lo pone a `null`, y `alreadyEmpty` exige además `conversation === null`.
+  - [x] T8.2 `load`, `conversationSaved` y `conversationRenamed` (D7), y `fromStored` como función pura exportada.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
