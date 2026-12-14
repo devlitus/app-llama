@@ -1,3 +1,5 @@
 /.claude/skills/archify/** -text
 /.claude/skills/archify-pr/** -text
 /skills-lock.json -text
+/docs/architect/**/*.html -text linguist-generated
+/docs/architect/**/*.json -text linguist-generated
