@@ -1,7 +1,7 @@
 # 036 — Menores de CI/release: parseo del log, niveles, notas, set-version y argumentos
 
 - **Tipo:** chore
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** chore/036-menores-ci-release
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidades A–E completas). Resuelve los hallazgos `minor` del dominio CI/release que dejó la revisión del plan 016 (release por merge): #186, #187, #188, #189 y #190.
 
