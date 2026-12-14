@@ -504,9 +504,9 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T1
 - **Cubre:** CA4 y el contrato JSON de CA1 y CA2
 - **Subtareas:**
-  - [ ] T2.1 `MessageState` (`rename_all = "lowercase"`, con `as_sql`/`from_sql`; una cadena desconocida es un error), `NewTurn`, `TurnStarted`, `TurnOutcome`, `ConversationSummary`, `ConversationDetail` (con `flatten`) y `StoredMessage` (D4).
-  - [ ] T2.2 `WallClock`; `SystemWallClock`, que devuelve 0 si el reloj del sistema está antes de la época; y `FakeWallClock` (`#[cfg(test)]`) con `new`, `set` y `advance`.
-  - [ ] T2.3 `auto_title` y `validate_title` (D13), con `AUTO_TITLE_CHARS = 60` y `MAX_TITLE_CHARS = 120`.
+  - [x] T2.1 `MessageState` (`rename_all = "lowercase"`, con `as_sql`/`from_sql`; una cadena desconocida es un error), `NewTurn`, `TurnStarted`, `TurnOutcome`, `ConversationSummary`, `ConversationDetail` (con `flatten`) y `StoredMessage` (D4).
+  - [x] T2.2 `WallClock`; `SystemWallClock`, que devuelve 0 si el reloj del sistema está antes de la época; y `FakeWallClock` (`#[cfg(test)]`) con `new`, `set` y `advance`.
+  - [x] T2.3 `auto_title` y `validate_title` (D13), con `AUTO_TITLE_CHARS = 60` y `MAX_TITLE_CHARS = 120`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
