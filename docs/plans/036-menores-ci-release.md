@@ -88,8 +88,8 @@ Las cuatro tareas son independientes y se agrupan por fichero. Cada una lleva su
 - **Cubre:** CA1, CA2, CA10
 - **Issues:** Closes #186, Closes #187
 - **Subtareas:**
-  - [ ] T1.1 `parseGitLog`: si `separator === -1`, lanza el error de D1. El comentario de formato existente se mantiene.
-  - [ ] T1.2 `applyBump`: `Object.hasOwn(LEVEL_RANK, level)` en lugar de `level in LEVEL_RANK` (D2).
+  - [x] T1.1 `parseGitLog`: si `separator === -1`, lanza el error de D1. El comentario de formato existente se mantiene.
+  - [x] T1.2 `applyBump`: `Object.hasOwn(LEVEL_RANK, level)` en lugar de `level in LEVEL_RANK` (D2).
 - **Tests unitarios** (en `release-bump.test.mjs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
