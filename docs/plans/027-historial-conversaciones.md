@@ -483,10 +483,10 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** —
 - **Cubre:** CA15 (parte del core)
 - **Subtareas:**
-  - [ ] T1.1 Añadir `rusqlite` al workspace y a `core`. Comprobar con `cargo tree -p app-llama-core -e features` que no entra `ffi-sqlite-wasm-rs`.
-  - [ ] T1.2 `HistoryError` y `From<rusqlite::Error>` (D4).
-  - [ ] T1.3 `MIGRATIONS` (la migración 1 de D3) y `migrate(conn: &mut Connection)`.
-  - [ ] T1.4 En `docs/MVP.md`, la fila Persistencia pasa a decir: «TOML/JSON para ajustes, perfiles, biblioteca y descargas; SQLite (`rusqlite` con `bundled`) para el historial del chat ([plan 027, Decisión de motor](plans/027-historial-conversaciones.md#decisión-de-motor))».
+  - [x] T1.1 Añadir `rusqlite` al workspace y a `core`. Comprobar con `cargo tree -p app-llama-core -e features` que no entra `ffi-sqlite-wasm-rs`.
+  - [x] T1.2 `HistoryError` y `From<rusqlite::Error>` (D4).
+  - [x] T1.3 `MIGRATIONS` (la migración 1 de D3) y `migrate(conn: &mut Connection)`.
+  - [x] T1.4 En `docs/MVP.md`, la fila Persistencia pasa a decir: «TOML/JSON para ajustes, perfiles, biblioteca y descargas; SQLite (`rusqlite` con `bundled`) para el historial del chat ([plan 027, Decisión de motor](plans/027-historial-conversaciones.md#decisión-de-motor))».
 - **Tests unitarios** (en `schema.rs` y `error.rs`, con `Connection::open_in_memory()`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
