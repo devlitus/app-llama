@@ -21,6 +21,7 @@ sysinfo.workspace = true
 keyring.workspace = true
 tokio-util.workspace = true
 fs4.workspace = true
+rusqlite.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
@@ -29,3 +30,7 @@ windows-sys.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 wiremock.workspace = true
 tempfile.workspace = true
+
+[[example]]
+name = "history_bench"
+test = true

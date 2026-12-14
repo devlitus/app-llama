@@ -68,7 +68,7 @@ pub enum ChatErrorKind {
 
 /// Métricas de la respuesta según llama-server; `predicted_ms` va redondeado para
 /// que `ChatEvent` siga siendo `Eq`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Timings {
     pub prompt_n: u32,
     pub cache_n: u32,

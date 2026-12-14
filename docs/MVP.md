@@ -14,7 +14,7 @@ Aplicación de escritorio multiplataforma (Windows y macOS), escrita en Rust, pa
 | Hugging Face | API REST directa (`/api/models`, `/api/models/{id}/tree/main`) | Más control que el crate `hf-hub` para filtrar GGUF y reanudar descargas |
 | Lectura de GGUF | Parser propio mínimo (cabecera + metadatos) | Mostrar arquitectura, contexto, parámetros y cuantización sin cargar el modelo |
 | Procesos | `tokio::process` | Lanzar `llama-server` y capturar stdout/stderr en vivo |
-| Persistencia | TOML/JSON en el directorio de datos de la app (crate `directories`) | Suficiente para el MVP; SQLite más adelante si hace falta |
+| Persistencia | TOML/JSON para ajustes, perfiles, biblioteca y descargas; SQLite (`rusqlite` con `bundled`) para el historial del chat ([plan 027, Decisión de motor](plans/027-historial-conversaciones.md#decisión-de-motor)) | Suficiente para el MVP; el historial del chat necesita consultas e índices |
 | Secretos | Crate `keyring` | Token de HF en el llavero del sistema (Credential Manager / Keychain) |
 
 > **Alternativa nativa pura:** `egui` o `Slint`. Más fácil de empaquetar, pero UI menos pulida y más trabajo para tablas, búsqueda y chat. Se recomienda Tauri.

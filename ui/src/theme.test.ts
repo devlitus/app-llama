@@ -3,6 +3,7 @@ import appCss from "./app.css?raw";
 import chatCss from "./lib/chat/chat.css?raw";
 import downloadsCss from "./lib/downloads/downloads.css?raw";
 import exploreCss from "./lib/hf/explore.css?raw";
+import navHistoryCss from "./lib/history/nav-history.css?raw";
 import libraryCss from "./lib/library/library.css?raw";
 import runCss from "./lib/server/run.css?raw";
 import settingsCss from "./lib/settings/settings.css?raw";
@@ -157,6 +158,7 @@ describe("tokens de tema", () => {
     expect(libraryCss).not.toMatch(hex);
     expect(runCss).not.toMatch(hex);
     expect(chatCss).not.toMatch(hex);
+    expect(navHistoryCss).not.toMatch(hex);
     expect(settingsCss).not.toMatch(hex);
   });
 });
@@ -720,6 +722,36 @@ describe("ruleSelectors", () => {
 
   it("rule_selectors_sin_comentarios", () => {
     expect(ruleSelectors("/* nota */ .library-grid { a: b; }")).toEqual([".library-grid"]);
+  });
+});
+
+describe("desplegable de conversaciones", () => {
+  it("nav_history_css_sin_hex_y_overflow_acotado", () => {
+    expect(navHistoryCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(selectorsDeclaringOverflow(navHistoryCss)).toEqual([".history-title", ".nav-conversations"]);
+  });
+
+  it("nav_history_css_no_redefine_el_sidebar", () => {
+    const selectors = ruleSelectors(navHistoryCss);
+    for (const selector of ["nav", "nav button", ".shell", "main"]) {
+      expect(selectors).not.toContain(selector);
+    }
+    expect(navHistoryCss).not.toContain("width: 12rem");
+  });
+
+  it("nav_history_css_lista_acotada", () => {
+    const list = ruleBody(navHistoryCss, ".nav-conversations");
+    expect(list).toContain("max-height: 40vh");
+    expect(list).toContain("overflow-y: auto");
+  });
+
+  it("nav_history_css_tactil_y_recorte", () => {
+    const toggle = ruleBody(navHistoryCss, ".nav-chat-toggle");
+    expect(toggle).toContain("min-height: 44px");
+    expect(toggle).toContain("width: 2.75rem");
+    const title = ruleBody(navHistoryCss, ".history-title");
+    expect(title).toContain("text-overflow: ellipsis");
+    expect(title).toContain("white-space: nowrap");
   });
 });
 

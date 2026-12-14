@@ -307,6 +307,25 @@ main:has(> .chat) {
   padding: 0;
 }
 
+.chat-conversation-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.chat-history-unavailable,
+.chat-save-warning,
+.chat-model-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-6);
+  font-size: 0.875rem;
+}
+
+.chat-save-warning {
+  color: var(--color-danger);
+}
+
 @container content (max-width: 42.75rem) {
   .chat {
     flex-direction: column;

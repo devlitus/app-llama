@@ -4,6 +4,7 @@ pub mod config;
 pub mod download;
 pub mod gguf;
 pub mod hf;
+pub mod history;
 pub mod library;
 pub mod runtime;
 pub mod server;

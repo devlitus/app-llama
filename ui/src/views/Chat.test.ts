@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChatApi } from "../lib/chat/api";
 import { ChatStore } from "../lib/chat/store.svelte";
 import type { ChatEvent } from "../lib/chat/types";
-import { mockTauri, settle, type TauriMock } from "../lib/library/test-support";
+import { createHistoryApi } from "../lib/history/api";
+import { HistoryList } from "../lib/history/list.svelte";
+import { AVAILABLE, detailFixture } from "../lib/history/test-support";
+import type { HistoryStatus } from "../lib/history/types";
+import { mockTauri, settle, type Routes, type TauriMock } from "../lib/library/test-support";
 import type { RunningServerInfo, ServerState } from "../lib/server/types";
 import Chat from "./Chat.svelte";
 
@@ -23,7 +27,7 @@ afterEach(() => {
   clearMocks();
 });
 
-function fakeStore() {
+function fakeStore(withHistory = false) {
   const emitters: Array<(event: ChatEvent) => void> = [];
   const send = vi.fn<ChatApi["send"]>((_id, _system, _messages, _sampling, onEvent) => {
     emitters.push(onEvent);
@@ -36,6 +40,7 @@ function fakeStore() {
     schedule: (callback) => {
       frames.push(callback);
     },
+    history: withHistory ? createHistoryApi() : undefined,
   });
   return {
     store,
@@ -46,15 +51,30 @@ function fakeStore() {
   };
 }
 
-function mountChat(state: ServerState, store: ChatStore): TauriMock {
+function mountChat(
+  state: ServerState,
+  store: ChatStore,
+  routes: Routes = {},
+  history?: HistoryList,
+): TauriMock {
   const tauri = mockTauri({
     server_status: () => state,
     server_logs: () => ({ lines: [], dropped: 0 }),
     server_running: () => RUNNING,
+    ...routes,
   });
-  render(Chat, { store });
+  render(Chat, { store, history });
   return tauri;
 }
+
+function historyWith(availability: HistoryStatus): HistoryList {
+  const list = new HistoryList(createHistoryApi());
+  list.availability = availability;
+  return list;
+}
+
+const UNAVAILABLE_TEXT = "El historial no está disponible: las conversaciones no se guardarán.";
+const NEW_CONVERSATION = { name: "Nueva conversación" };
 
 const textbox = () => screen.getByRole("textbox", { name: "Mensaje" });
 const sendButton = () => screen.getByRole("button", { name: "Enviar" });
@@ -474,5 +494,161 @@ describe("Chat", () => {
     tauri.emit("server://status", "Stopped");
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Reintentar" })).toBeDisabled());
+  });
+  describe("historial", () => {
+    const openedWith = (modelFile: string | null, title = "Hola") => ({
+      history_open: () => ({ ...detailFixture(7), title, model_file: modelFile }),
+    });
+
+    async function openConversation(state: ServerState, routes: Routes) {
+      const fake = fakeStore(true);
+      mountChat(state, fake.store, routes, historyWith(AVAILABLE));
+      await settle();
+      await fake.store.open(7);
+      await settle();
+      return fake;
+    }
+
+    it("vista_chat_historial_no_disponible_permanente", async () => {
+      const unavailable = { code: "HistoryUnavailable", message: "no" };
+      const fake = fakeStore(true);
+      mountChat(
+        READY,
+        fake.store,
+        {
+          history_start_turn: () => {
+            throw unavailable;
+          },
+        },
+        historyWith({ available: false, recovered: false }),
+      );
+      await waitFor(() => expect(textbox()).toBeEnabled());
+      expect(screen.getByText(UNAVAILABLE_TEXT)).toHaveAttribute("role", "status");
+
+      await typeAndSend("Hola");
+      await settle();
+      expect(fake.send).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(UNAVAILABLE_TEXT)).toBeInTheDocument();
+
+      await fireEvent.click(screen.getByRole("button", NEW_CONVERSATION));
+      expect(screen.getByText(UNAVAILABLE_TEXT)).toBeInTheDocument();
+      expect(document.body.querySelector(".chat-save-warning")).toBeNull();
+    });
+
+    it("vista_chat_sin_aviso_si_disponible", async () => {
+      mountChat(READY, fakeStore().store, {}, historyWith(AVAILABLE));
+      await settle();
+
+      expect(document.body.querySelector(".chat-history-unavailable")).toBeNull();
+    });
+
+    it("vista_chat_aviso_de_guardado", async () => {
+      const fake = fakeStore(true);
+      mountChat(
+        READY,
+        fake.store,
+        {
+          history_start_turn: () => {
+            throw { code: "HistoryWrite", message: "M" };
+          },
+        },
+        historyWith(AVAILABLE),
+      );
+      await waitFor(() => expect(textbox()).toBeEnabled());
+
+      await typeAndSend("Hola");
+
+      const alert = await screen.findByText(
+        "No se pudo guardar esta conversación en el historial: M. Puedes seguir chateando, pero no se guardará.",
+      );
+      expect(alert).toHaveAttribute("role", "alert");
+      expect(alert).toHaveClass("chat-save-warning");
+    });
+
+    it("vista_chat_aviso_de_modelo_distinto", async () => {
+      await openConversation(READY, {
+        ...openedWith("viejo.gguf"),
+        server_running: () => ({ ...RUNNING, model_file: "nuevo.gguf" }),
+      });
+
+      const notice = await screen.findByText(
+        "Esta conversación usó viejo.gguf. Las respuestas nuevas usarán el modelo en marcha.",
+      );
+      expect(notice).toHaveAttribute("role", "status");
+      expect(notice).toHaveClass("chat-model-notice");
+    });
+
+    it("vista_chat_aviso_de_modelo_sin_servidor", async () => {
+      await openConversation("Stopped", openedWith("viejo.gguf"));
+
+      expect(await screen.findByText(/Esta conversación usó viejo\.gguf/)).toBeInTheDocument();
+    });
+
+    it("vista_chat_sin_aviso_si_coincide_el_modelo", async () => {
+      await openConversation(READY, {
+        ...openedWith("qwen.gguf"),
+        server_running: () => ({ ...RUNNING, model_file: "qwen.gguf" }),
+      });
+
+      await screen.findByText("qwen.gguf", { selector: ".chat-model-file" });
+      expect(document.body.querySelector(".chat-model-notice")).toBeNull();
+    });
+
+    it("vista_chat_aviso_de_modelo_espera_al_servidor", async () => {
+      const fake = fakeStore(true);
+      mountChat(READY, fake.store, openedWith("qwen.gguf"), historyWith(AVAILABLE));
+      await fake.store.open(7);
+      cleanup();
+      clearMocks();
+
+      let resolveRunning: (info: RunningServerInfo) => void = () => {};
+      const pending = new Promise<RunningServerInfo>((resolve) => {
+        resolveRunning = resolve;
+      });
+      mountChat(READY, fake.store, { server_running: () => pending }, historyWith(AVAILABLE));
+      await settle();
+      expect(document.body.querySelector(".chat-model-notice")).toBeNull();
+
+      resolveRunning({ ...RUNNING, model_file: "qwen.gguf" });
+      await screen.findByText("qwen.gguf", { selector: ".chat-model-file" });
+
+      expect(document.body.querySelector(".chat-model-notice")).toBeNull();
+    });
+
+    it("vista_chat_titulo_de_la_conversacion", async () => {
+      const fake = fakeStore(true);
+      mountChat(READY, fake.store, openedWith(null), historyWith(AVAILABLE));
+      await settle();
+      expect(document.body.querySelector(".chat-conversation-title")).toBeNull();
+
+      await fake.store.open(7);
+
+      const title = await screen.findByText("Hola", { selector: ".chat-conversation-title" });
+      expect(title.tagName).toBe("SPAN");
+    });
+
+    it("vista_chat_sin_style", async () => {
+      const fake = fakeStore(true);
+      mountChat(
+        READY,
+        fake.store,
+        {
+          ...openedWith("viejo.gguf"),
+          history_start_turn: () => {
+            throw { code: "HistoryWrite", message: "M" };
+          },
+        },
+        historyWith({ available: false, recovered: false }),
+      );
+      await waitFor(() => expect(textbox()).toBeEnabled());
+      await fake.store.open(7);
+      fake.store.saveWarning = "M";
+      await settle();
+
+      expect(document.body.querySelector(".chat-history-unavailable")).not.toBeNull();
+      expect(document.body.querySelector(".chat-save-warning")).not.toBeNull();
+      expect(document.body.querySelector(".chat-model-notice")).not.toBeNull();
+      expect(document.body.querySelectorAll("[style]")).toHaveLength(0);
+    });
   });
 });
