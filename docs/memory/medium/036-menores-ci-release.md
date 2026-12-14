@@ -50,3 +50,29 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: una comilla invertida desemparejada en la descripción desplaza el tramo de código y la mención escapada vuelve a quedar fuera de código (CommonMark) (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | ae2a38fdb3cc41a91 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-14 | 1 | aee3188cc7dbc6336 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 plan 036: writeAllOrRestore en set-version y cableado en scripts/set-version.mjs (#189)
+- C1 · reviewer · writeAllOrRestore y su cableado son correctos y el gate está en verde, pero sobrevive la mutación de parar la restauración al primer fallo
+- C2 · developer · Ciclo 2 T3: fallo_al_restaurar_lo_informa ahora falla la restauracion de Cargo.toml (el primero) y comprueba Cargo.lock en l0.
+- C2 · reviewer · T3 ciclo 2 aprobado; fallo_al_restaurar_lo_informa ya mata la mutación de parar al primer fallo, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — el error original se relanza tal cual si la restauración es completa; con fallo se envuelve con cause (C1)
+- **refactor-equivalente** — set-version.mjs solo cambia el cableado; el mensaje se mantiene y no hay restos del script de Python (C1)
+- **tdd-verificado-por-mutacion** — el reviewer reprodujo en copia aislada las tres mutaciones del plan; cada una hace fallar al menos el test previsto (C1, C2)
+
+### Errores
+
+- **condicion-sin-test** — fallo_al_restaurar_lo_informa falla en el último fichero y no prueba que se sigan restaurando los demás (D6.2) (C1)

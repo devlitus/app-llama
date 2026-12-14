@@ -137,8 +137,8 @@ Las cuatro tareas son independientes y se agrupan por fichero. Cada una lleva su
 - **Cubre:** CA6, CA10
 - **Issues:** Closes #189
 - **Subtareas:**
-  - [ ] T3.1 `writeAllOrRestore(files, { write, verify })` en `scripts/lib/set-version.mjs` (D6.1–D6.3).
-  - [ ] T3.2 `scripts/set-version.mjs`: `rewriteManifests` construye `files` con `original` y `updated` y llama a `writeAllOrRestore`; la comprobación de versión pasa a ser el `verify` (D6.4). El mensaje de error de versión distinta no cambia.
+  - [x] T3.1 `writeAllOrRestore(files, { write, verify })` en `scripts/lib/set-version.mjs` (D6.1–D6.3).
+  - [x] T3.2 `scripts/set-version.mjs`: `rewriteManifests` construye `files` con `original` y `updated` y llama a `writeAllOrRestore`; la comprobación de versión pasa a ser el `verify` (D6.4). El mensaje de error de versión distinta no cambia.
 - **Tests unitarios** (en `set-version.test.mjs`; disco falso = `Map` `{ "Cargo.toml" → "t0", "Cargo.lock" → "l0" }`; `files` = `[{ path: "Cargo.toml", original: "t0", updated: "t1" }, { path: "Cargo.lock", original: "l0", updated: "l1" }]`; `write` registra cada llamada `[path, text]` en orden):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -146,7 +146,7 @@ Las cuatro tareas son independientes y se agrupan por fichero. Cada una lleva su
   | `fallo_en_verificacion_restaura_todo` | `verify` lanza `const e = new Error("versión distinta")` | lanza un error que es `e` (identidad); disco `{ toml: "t0", lock: "l0" }`; llamadas a `write` `[toml t1, lock l1, toml t0, lock l0]` |
   | `fallo_en_segunda_escritura_restaura_las_dos` | el primer `write` de `Cargo.lock` pone `"parcial"` en el disco y lanza `e` | lanza `e`; disco `{ toml: "t0", lock: "l0" }`; `verify` no se llama |
   | `fallo_en_primera_escritura_no_verifica` | el primer `write` de `Cargo.toml` pone `"parcial"` y lanza `e` | lanza `e`; disco `{ toml: "t0", lock: "l0" }`; no se escribe `l1`; `verify` no se llama |
-  | `fallo_al_restaurar_lo_informa` | `verify` lanza `e` (`"versión distinta"`); el `write` de `"l0"` en `Cargo.lock` lanza | lanza `Error` con mensaje exacto `versión distinta; no se pudo restaurar: Cargo.lock` y `cause === e`; `Cargo.toml` sí queda en `"t0"` (se intentan todos) |
+  | `fallo_al_restaurar_lo_informa` | `verify` lanza `e` (`"versión distinta"`); el `write` de `"t0"` en `Cargo.toml` (el primero) lanza | lanza `Error` con mensaje exacto `versión distinta; no se pudo restaurar: Cargo.toml` y `cause === e`; `Cargo.lock` sí queda en `"l0"` (se intentan todos) |
   | Tests existentes (`workspace_*`, `lock_*`) | — | siguen en verde sin cambios |
 - **Nota:** `scripts/set-version.mjs` sigue sin test propio (llama a `cargo`); su cambio es solo cableado y se comprueba en revisión. Toda la lógica de restauración está en `writeAllOrRestore`.
 - **TDD por mutación:** restaurar solo los ficheros escritos con éxito hace fallar `fallo_en_segunda_escritura_restaura_las_dos`; parar la restauración al primer fallo hace fallar `fallo_al_restaurar_lo_informa`; envolver el error siempre en uno nuevo hace fallar el aserto de identidad de `fallo_en_verificacion_restaura_todo`. El developer lo anota en su sesión.

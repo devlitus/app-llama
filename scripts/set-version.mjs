@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { appVersionFromMetadata, checkReleaseVersion } from "./lib/release-version.mjs";
-import { setLockVersions, setWorkspaceVersion } from "./lib/set-version.mjs";
+import { setLockVersions, setWorkspaceVersion, writeAllOrRestore } from "./lib/set-version.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -20,13 +20,31 @@ function readCargoMetadata() {
   return JSON.parse(output);
 }
 
+function assertAppVersion(version) {
+  const applied = appVersionFromMetadata(readCargoMetadata());
+  if (applied !== version) {
+    throw new Error(`la versión de la app es ${applied} tras inyectar; se esperaba ${version}`);
+  }
+}
+
 function rewriteManifests(memberNames, version) {
   const tomlPath = join(ROOT, "Cargo.toml");
   const lockPath = join(ROOT, "Cargo.lock");
-  const toml = setWorkspaceVersion(readFileSync(tomlPath, "utf8"), version);
-  const lock = setLockVersions(readFileSync(lockPath, "utf8"), memberNames, version);
-  writeFileSync(tomlPath, toml);
-  writeFileSync(lockPath, lock);
+  const tomlOriginal = readFileSync(tomlPath, "utf8");
+  const lockOriginal = readFileSync(lockPath, "utf8");
+  const files = [
+    {
+      path: tomlPath,
+      original: tomlOriginal,
+      updated: setWorkspaceVersion(tomlOriginal, version),
+    },
+    {
+      path: lockPath,
+      original: lockOriginal,
+      updated: setLockVersions(lockOriginal, memberNames, version),
+    },
+  ];
+  writeAllOrRestore(files, { write: writeFileSync, verify: () => assertAppVersion(version) });
 }
 
 function setVersion(version) {
@@ -34,10 +52,6 @@ function setVersion(version) {
   if (error) throw new Error(error);
   const memberNames = readCargoMetadata().packages.map((pkg) => pkg.name);
   rewriteManifests(memberNames, version);
-  const applied = appVersionFromMetadata(readCargoMetadata());
-  if (applied !== version) {
-    throw new Error(`la versión de la app es ${applied} tras inyectar; se esperaba ${version}`);
-  }
   return `version=${version}`;
 }
 

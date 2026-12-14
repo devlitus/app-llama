@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setLockVersions, setWorkspaceVersion } from "./set-version.mjs";
+import { setLockVersions, setWorkspaceVersion, writeAllOrRestore } from "./set-version.mjs";
 
 const WORKSPACE = [
   "[workspace]",
@@ -122,4 +122,114 @@ test("lock_conserva_crlf", () => {
     setLockVersions(crlf, ["app-llama"], "0.2.0"),
     crlf.replace('name = "app-llama"\r\nversion = "0.1.0"', 'name = "app-llama"\r\nversion = "0.2.0"'),
   );
+});
+
+function fakeDisk() {
+  const disk = new Map([
+    ["Cargo.toml", "t0"],
+    ["Cargo.lock", "l0"],
+  ]);
+  const calls = [];
+  const write = (path, text) => {
+    calls.push([path, text]);
+    disk.set(path, text);
+  };
+  return { disk, calls, write };
+}
+
+const FILES = [
+  { path: "Cargo.toml", original: "t0", updated: "t1" },
+  { path: "Cargo.lock", original: "l0", updated: "l1" },
+];
+
+function diskState(disk) {
+  return { toml: disk.get("Cargo.toml"), lock: disk.get("Cargo.lock") };
+}
+
+test("escritura_completa_sin_restaurar", () => {
+  const { disk, calls, write } = fakeDisk();
+  let verified = 0;
+  writeAllOrRestore(FILES, { write, verify: () => (verified += 1) });
+  assert.deepEqual(diskState(disk), { toml: "t1", lock: "l1" });
+  assert.deepEqual(calls, [
+    ["Cargo.toml", "t1"],
+    ["Cargo.lock", "l1"],
+  ]);
+  assert.equal(verified, 1);
+});
+
+test("fallo_en_verificacion_restaura_todo", () => {
+  const { disk, calls, write } = fakeDisk();
+  const e = new Error("versión distinta");
+  assert.throws(
+    () => writeAllOrRestore(FILES, { write, verify: () => { throw e; } }),
+    (error) => error === e,
+  );
+  assert.deepEqual(diskState(disk), { toml: "t0", lock: "l0" });
+  assert.deepEqual(calls, [
+    ["Cargo.toml", "t1"],
+    ["Cargo.lock", "l1"],
+    ["Cargo.toml", "t0"],
+    ["Cargo.lock", "l0"],
+  ]);
+});
+
+function failingWriteOnce(fake, failingPath, error) {
+  let failed = false;
+  return (path, text) => {
+    if (path === failingPath && !failed) {
+      failed = true;
+      fake.disk.set(path, "parcial");
+      throw error;
+    }
+    fake.write(path, text);
+  };
+}
+
+test("fallo_en_segunda_escritura_restaura_las_dos", () => {
+  const fake = fakeDisk();
+  const e = new Error("disco lleno");
+  let verified = 0;
+  assert.throws(
+    () =>
+      writeAllOrRestore(FILES, {
+        write: failingWriteOnce(fake, "Cargo.lock", e),
+        verify: () => (verified += 1),
+      }),
+    (error) => error === e,
+  );
+  assert.deepEqual(diskState(fake.disk), { toml: "t0", lock: "l0" });
+  assert.equal(verified, 0);
+});
+
+test("fallo_en_primera_escritura_no_verifica", () => {
+  const fake = fakeDisk();
+  const e = new Error("disco lleno");
+  let verified = 0;
+  assert.throws(
+    () =>
+      writeAllOrRestore(FILES, {
+        write: failingWriteOnce(fake, "Cargo.toml", e),
+        verify: () => (verified += 1),
+      }),
+    (error) => error === e,
+  );
+  assert.deepEqual(diskState(fake.disk), { toml: "t0", lock: "l0" });
+  assert.equal(fake.calls.some(([, text]) => text === "l1"), false);
+  assert.equal(verified, 0);
+});
+
+test("fallo_al_restaurar_lo_informa", () => {
+  const fake = fakeDisk();
+  const e = new Error("versión distinta");
+  const write = (path, text) => {
+    if (path === "Cargo.toml" && text === "t0") throw new Error("sin permisos");
+    fake.write(path, text);
+  };
+  assert.throws(
+    () => writeAllOrRestore(FILES, { write, verify: () => { throw e; } }),
+    (error) =>
+      error.message === "versión distinta; no se pudo restaurar: Cargo.toml" && error.cause === e,
+  );
+  assert.equal(fake.disk.get("Cargo.lock"), "l0");
 });
