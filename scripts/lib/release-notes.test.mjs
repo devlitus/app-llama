@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildReleaseNotes, RELEASE_NOTES_FOOTER } from "./release-notes.mjs";
+import { buildReleaseNotes, escapeMentions, RELEASE_NOTES_FOOTER } from "./release-notes.mjs";
 
 const commit = (message, sha = "abcdef1234") => ({ sha, message });
 const notesOf = (messages, previousTag = null, maxLength) =>
@@ -121,4 +121,81 @@ test("notas_truncado_elimina_secciones_vacias", () => {
 test("notas_sin_truncar_si_caben", () => {
   const notes = notesOf(["feat: a", "feat: b", "fix: c"]);
   assert.ok(!notes.includes("cambios más"));
+});
+
+const bigFeat = `feat: ${"x".repeat(500)}`;
+const minimal = (header, omitted) =>
+  `${header}\n\n- … y ${omitted} cambios más\n\n${RELEASE_NOTES_FOOTER}\n`;
+const tooLong = (minimum, max) =>
+  new Error(`las notas de release ocupan como mínimo ${minimum} caracteres y superan el máximo de ${max}`);
+
+test("notas_truncado_extremo_solo_omitidos", () => {
+  const notes = notesOf([bigFeat, "fix: y"], null, 300);
+  assert.equal(notes, minimal("Primera release de app-llama.", 2));
+  assert.ok(notes.length <= 300);
+});
+
+test("notas_truncado_extremo_con_previo", () => {
+  assert.equal(notesOf([bigFeat], "v0.1.0", 300), minimal("Cambios desde v0.1.0.", 1));
+});
+
+test("notas_minimas_justo_en_el_maximo", () => {
+  const expected = minimal("Primera release de app-llama.", 1);
+  assert.equal(notesOf([bigFeat], null, expected.length), expected);
+});
+
+test("notas_minimas_no_caben_error", () => {
+  const minimum = minimal("Primera release de app-llama.", 1).length;
+  assert.throws(() => notesOf(["feat: a"], null, 50), tooLong(minimum, 50));
+});
+
+test("notas_sin_publicables_no_caben_error", () => {
+  const minimum = `Cambios desde v0.1.0.\n\n${RELEASE_NOTES_FOOTER}\n`.length;
+  assert.throws(() => notesOf(["docs: d"], "v0.1.0", 10), tooLong(minimum, 10));
+});
+
+test("mencion_entre_comillas_invertidas", () => {
+  assert.equal(escapeMentions("avisar a @octocat"), "avisar a `@octocat`");
+});
+
+test("mencion_al_inicio", () => {
+  assert.equal(escapeMentions("@octocat revisa"), "`@octocat` revisa");
+});
+
+test("mencion_varias", () => {
+  assert.equal(escapeMentions("@a y @b-c"), "`@a` y `@b-c`");
+});
+
+test("mencion_de_paquete_con_ambito", () => {
+  assert.equal(escapeMentions("subir @tauri-apps/api"), "subir `@tauri-apps/api`");
+});
+
+test("mencion_tras_parentesis", () => {
+  assert.equal(escapeMentions("(@octocat)"), "(`@octocat`)");
+});
+
+test("correo_no_es_mencion", () => {
+  const text = "escribir a soporte@ejemplo.com";
+  assert.equal(escapeMentions(text), text);
+});
+
+test("arroba_suelta_no_es_mencion", () => {
+  assert.equal(escapeMentions("a @ b"), "a @ b");
+  assert.equal(escapeMentions("@-x"), "@-x");
+});
+
+test("mencion_en_codigo_intacta", () => {
+  assert.equal(
+    escapeMentions("usar `npm i @scope/pkg` y @otro"),
+    "usar `npm i @scope/pkg` y `@otro`",
+  );
+});
+
+test("referencia_issue_intacta", () => {
+  assert.equal(escapeMentions("cierra #123"), "cierra #123");
+});
+
+test("notas_escapan_menciones", () => {
+  const notes = notesOf(["fix(ui): avisar a @octocat"]);
+  assert.ok(notes.split("\n").includes("- **ui:** avisar a `@octocat` (abcdef1)"));
 });

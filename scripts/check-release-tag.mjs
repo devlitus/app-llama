@@ -5,11 +5,15 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkManualTag } from "./lib/release-bump.mjs";
 import { parsePaginatedReleases, pickDraftRelease } from "./lib/release-version.mjs";
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
 function readAllTags() {
-  const output = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" });
+  const output = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8", cwd: ROOT });
   return output.split("\n").filter(Boolean);
 }
 

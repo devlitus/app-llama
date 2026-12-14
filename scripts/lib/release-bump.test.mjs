@@ -189,7 +189,26 @@ test("bump_excede_msi", () => {
 });
 
 test("bump_nivel_invalido", () => {
-  assert.throws(() => applyBump("0.1.0", null), Error);
+  for (const level of [null, "", "toString", "constructor", "__proto__", "hasOwnProperty"]) {
+    assert.throws(
+      () => applyBump("0.1.0", level),
+      new Error(`nivel de versión desconocido: ${level}`),
+    );
+  }
+});
+
+const sinSeparador = (fragment) => new Error(`entrada de git log sin separador NUL: "${fragment}"`);
+
+test("git_log_trozo_sin_nul_error", () => {
+  assert.throws(() => parseGitLog("sinnul\x1e"), sinSeparador("sinnul"));
+});
+
+test("git_log_trozo_sin_nul_entre_validos", () => {
+  assert.throws(() => parseGitLog("aaa\x00feat: x\x1e\nsinnul\n\x1e"), sinSeparador("sinnul"));
+});
+
+test("git_log_trozo_sin_nul_largo_recortado", () => {
+  assert.throws(() => parseGitLog(`${"x".repeat(100)}\x1e`), sinSeparador("x".repeat(40)));
 });
 
 const plan = (reachableTags, allTags, messages, baseVersion = "0.1.0") =>

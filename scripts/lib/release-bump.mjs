@@ -42,6 +42,12 @@ export function parseGitLog(text) {
     .filter((chunk) => chunk.trim() !== "")
     .map((chunk) => {
       const separator = chunk.indexOf("\x00");
+      // Parar es mejor que publicar con datos incompletos: el formato cambió o el mensaje contiene \x1e.
+      if (separator === -1) {
+        throw new Error(
+          `entrada de git log sin separador NUL: ${JSON.stringify(chunk.trim().slice(0, 40))}`,
+        );
+      }
       return {
         sha: chunk.slice(0, separator).trim(),
         message: chunk.slice(separator + 1).trimEnd(),
@@ -83,7 +89,7 @@ function bumpedParts([major, minor, patch], level) {
 }
 
 export function applyBump(version, level) {
-  if (!(level in LEVEL_RANK)) throw new Error(`nivel de versión desconocido: ${level}`);
+  if (!Object.hasOwn(LEVEL_RANK, level)) throw new Error(`nivel de versión desconocido: ${level}`);
   const next = bumpedParts(version.split(".").map(Number), level).join(".");
   const error = checkReleaseVersion(next);
   if (error) throw new Error(error);

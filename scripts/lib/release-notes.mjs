@@ -20,9 +20,20 @@ function sectionKey(parsed) {
   return parsed.breaking ? "breaking" : parsed.type;
 }
 
+const CODE_SPAN = /(`[^`]*`)/;
+const MENTION = /(^|[^A-Za-z0-9_])@([A-Za-z0-9][A-Za-z0-9-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.-]*)?)/g;
+
+// Las menciones van como código para que GitHub no notifique a desconocidos.
+export function escapeMentions(text) {
+  return text
+    .split(CODE_SPAN)
+    .map((part, index) => (index % 2 === 1 ? part : part.replace(MENTION, "$1`@$2`")))
+    .join("");
+}
+
 function formatEntry({ sha, parsed }) {
   const prefix = parsed.scope ? `**${parsed.scope}:** ` : "";
-  return `- ${prefix}${parsed.description} (${sha.slice(0, SHA_LENGTH)})`;
+  return `- ${prefix}${escapeMentions(parsed.description)} (${sha.slice(0, SHA_LENGTH)})`;
 }
 
 function publishableEntries(commits) {
@@ -50,10 +61,17 @@ function keepFirst(sections, count) {
     .filter((section) => section.lines.length > 0);
 }
 
+function omittedLine(omitted) {
+  return `- … y ${omitted} cambios más`;
+}
+
 function render(header, sections, omitted) {
+  if (sections.length === 0 && omitted > 0) {
+    return [header, omittedLine(omitted), RELEASE_NOTES_FOOTER].join("\n\n") + "\n";
+  }
   const blocks = sections.map(({ title, lines }, index) => {
     const isLast = index === sections.length - 1;
-    const withNote = omitted > 0 && isLast ? [...lines, `- … y ${omitted} cambios más`] : lines;
+    const withNote = omitted > 0 && isLast ? [...lines, omittedLine(omitted)] : lines;
     return [`## ${title}`, "", ...withNote].join("\n");
   });
   return [header, ...blocks, RELEASE_NOTES_FOOTER].join("\n\n") + "\n";
@@ -63,9 +81,12 @@ export function buildReleaseNotes({ commits, previousTag, maxLength = DEFAULT_MA
   const header = previousTag ? `Cambios desde ${previousTag}.` : "Primera release de app-llama.";
   const sections = groupBySection(publishableEntries(commits));
   const total = sections.reduce((sum, section) => sum + section.lines.length, 0);
-  for (let kept = total; kept > 0; kept -= 1) {
+  for (let kept = total; kept >= 0; kept -= 1) {
     const notes = render(header, keepFirst(sections, kept), total - kept);
     if (notes.length <= maxLength) return notes;
   }
-  return render(header, [], 0);
+  const minimum = render(header, [], total).length;
+  throw new Error(
+    `las notas de release ocupan como mínimo ${minimum} caracteres y superan el máximo de ${maxLength}`,
+  );
 }

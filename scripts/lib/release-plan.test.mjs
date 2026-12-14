@@ -34,6 +34,31 @@ test("args_sha_como_opcion_de_git_error", () => {
   });
 });
 
+test("args_notes_out_como_opcion_error", () => {
+  assert.throws(() => parsePlanArgs(["--notes-out", "--sha", "HEAD"]), {
+    message: 'el fichero de notas "--sha" no puede empezar por "-"',
+  });
+});
+
+test("args_notes_out_guion_error", () => {
+  assert.throws(() => parsePlanArgs(["--sha", "abc", "--notes-out", "-"]), {
+    message: 'el fichero de notas "-" no puede empezar por "-"',
+  });
+});
+
+test("args_notes_out_sin_valor_error", () => {
+  assert.throws(() => parsePlanArgs(["--sha", "abc", "--notes-out"]), {
+    message: "uso: release-plan.mjs --sha <sha> --notes-out <fichero>",
+  });
+});
+
+test("args_notes_out_relativo_con_punto", () => {
+  assert.deepEqual(parsePlanArgs(["--sha", "abc", "--notes-out", "./-n.md"]), {
+    sha: "abc",
+    notesOut: "./-n.md",
+  });
+});
+
 test("rango_con_tag_previo", () => {
   assert.equal(logRange("v0.1.0", "abc"), "v0.1.0..abc");
 });

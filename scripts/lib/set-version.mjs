@@ -79,3 +79,29 @@ export function setLockVersions(lockText, packageNames, version) {
   }
   return lines.join("");
 }
+
+// Intenta restaurar todos los ficheros aunque alguno falle; devuelve las rutas que no se pudieron.
+function restoreAll(files, write) {
+  return files.flatMap(({ path, original }) => {
+    try {
+      write(path, original);
+      return [];
+    } catch {
+      return [path];
+    }
+  });
+}
+
+// Escribe todos los ficheros y verifica; si algo falla, deja todos como estaban.
+export function writeAllOrRestore(files, { write, verify }) {
+  try {
+    for (const { path, updated } of files) write(path, updated);
+    verify();
+  } catch (error) {
+    const unrestored = restoreAll(files, write);
+    if (unrestored.length === 0) throw error;
+    throw new Error(`${error.message}; no se pudo restaurar: ${unrestored.join(", ")}`, {
+      cause: error,
+    });
+  }
+}
