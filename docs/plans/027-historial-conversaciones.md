@@ -768,9 +768,9 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Depende de:** T7, T9
 - **Cubre:** CA5, CA6, CA10, CA13, CA15 y CA17
 - **Subtareas:**
-  - [ ] T10.1 `NavChat`. Props: `list: HistoryList`, `chat: ChatStore`, `active: boolean`, `timeZone?: string` y `onNavigate(id: SectionId)`. El estado `expanded` lo recibe como `$bindable` para que sobreviva a los remontajes. Al montarse llama a `list.refresh()`. Fila, lista, avisos y estados según D11.
-  - [ ] T10.2 `HistoryItem`: abrir, "⋯", renombrar en línea y borrar en dos pasos. Al abrir llama a `chat.open(id)` y a `onNavigate("chat")`; al renombrar, a `list.rename` y `chat.conversationRenamed`; al borrar, a `list.remove` y `chat.conversationDeleted`.
-  - [ ] T10.3 `nav-history.css` según D11.
+  - [x] T10.1 `NavChat`. Props: `list: HistoryList`, `chat: ChatStore`, `active: boolean`, `timeZone?: string` y `onNavigate(id: SectionId)`. El estado `expanded` lo recibe como `$bindable` para que sobreviva a los remontajes. Al montarse llama a `list.refresh()`. Fila, lista, avisos y estados según D11.
+  - [x] T10.2 `HistoryItem`: abrir, "⋯", renombrar en línea y borrar en dos pasos. Al abrir llama a `chat.open(id)` y a `onNavigate("chat")`; al renombrar, a `list.rename` y `chat.conversationRenamed`; al borrar, a `list.remove` y `chat.conversationDeleted`.
+  - [x] T10.3 `nav-history.css` según D11.
 - **Tests unitarios** (`@testing-library/svelte` con `mockTauri`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

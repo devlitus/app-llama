@@ -231,3 +231,32 @@ estado: abierto
 - **condicion-sin-test** — open(id) de la conversación abierta retorna sin invalidar el token, y gana un open pendiente de otra (#283) (C2 · #283)
 - **lectura-antes-de-escritura** — open lee la BD antes de guardar el parcial y de vaciar la cola del persister, y carga un asistente en streaming obsoleto #284 (C1 · #284)
 - **respuesta-tardia-pisa-estado** — openDefault no vuelve a comprobar isIntact tras history.open y un open tardío pisa la conversación en curso #283 (C1 · #283)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a8f6a8475acdd7463 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-14 | 1 | a18aa6e4029510f50 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 NavChat y HistoryItem con CSS nav-history.css, tests y gate verde
+- C1 · reviewer · T10 NavChat/HistoryItem correctos en a11y y CSS, pero el error de apertura no se limpia y el fallo de borrado no tiene test
+- C2 · developer · T10 ciclo 2: el error de apertura de NavChat se limpia al abrir otra con éxito y se añade el test del borrado rechazado en HistoryItem.
+- C2 · reviewer · T10 ciclo 2 aprobado: openError se limpia al abrir otra con exito y el borrado rechazado tiene test; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — Los botones de título se buscan con /^Título/ para no confundirlos con "Opciones de Título" (C1)
+- **condicion-sin-test** — el test de limpieza de openError falla si se quita navigateAfterOpen (la alerta persiste y waitFor expira) (C2)
+- **fuera-de-alcance-respetado** — menores de #288 y #273-#286 no se repiten; el boton Chat no limpia openError, queda como minor (C1, C2)
+- **limitacion-documentada** — El test de teclado con keyDown+click por jsdom se acepta: son button nativos (C1)
+- **refactor-equivalente** — La limpieza va en un wrapper de onNavigate (la apertura exitosa navega) sin añadir props a HistoryItem. (C2)
+
+### Errores
+
+- **condicion-sin-test** — La rama catch de confirmDelete (history_delete rechazado) no tiene test (C1)
+- **estado-de-error-obsoleto** — openError de NavChat no vuelve a null y el alert queda toda la sesión (#287) (C1 · #287)
