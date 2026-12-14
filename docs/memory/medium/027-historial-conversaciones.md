@@ -288,3 +288,32 @@ estado: abierto
 
 - **aserto-debil** — Con estado limpio history_list se llama 2 veces (refresco y apertura por defecto) en nueva_aparece_primera; el 1 anterior dependia de la contaminacion (#289) (C2 · #289)
 - **test-dependiente-de-orden** — nav_chat_conversacion_nueva_aparece_primera falla al ejecutarlo solo y app_chat_sin_conversaciones no ejercita openDefault, porque el singleton guarda defaultAttempted #289 (C1 · #289)
+
+## T12
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-14 | 1 | a75724d7952520f18 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-14 | 1 | ab5f74db6966896fc | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T12.1 y T12.2: avisos de historial, guardado y modelo en Chat.svelte con prop history, 4 reglas en chat.css y 8 tests
+- C1 · reviewer · T12.1/T12.2 avisos de Chat.svelte con textos, roles, orden y CSS correctos y gate verde; el aviso de modelo aparece en falso al montar la vista
+- C2 · developer · T12 ciclo 2: el aviso de modelo espera a conocer el estado del servidor (serverKnown) y a info cargada (#290)
+- C2 · reviewer · T12.1/T12.2 ciclo 2 aprobado: el aviso de modelo espera a server.start() y a info en Starting/Ready (#290 corregido); gate verde
+
+### Decisiones
+
+- **analizador-null-ante-duda** — Con estado del servidor desconocido o info pendiente no se afirma que el modelo difiera; se oculta el aviso (C2)
+- **condicion-sin-test** — El aviso solo se evalua tras server.start() resuelto; con Starting/Ready exige info no nula (C2)
+- **fuera-de-alcance-respetado** — solo cambian Chat.svelte, Chat.test.ts y 4 reglas de chat.css sin overflow; theme.test.ts no se toca (C1)
+- **refactor-equivalente** — Las reglas nuevas van antes del bloque @container de chat.css porque chat_reglas_clave_no_se_pisan prohibe selectores .chat tras ese bloque (C1)
+
+### Errores
+
+- **aviso-modelo-estado-desconocido** — modelDiffers trata info null (estado aun no hidratado) como sin servidor y el aviso parpadea en cada montaje de Chat #290 (C1 · #290)
+- **condicion-sin-test** — minor: la guarda serverKnown (Chat.svelte:36) no la ejercita ningun test; el test nuevo solo mira tras settle, cuando start ya resolvio (C2)
+- **limitacion-documentada** — minor: si server.start() rechaza tras registrar listeners, serverKnown queda falso y el aviso no aparece aunque llegue un evento de estado (Chat.svelte:47) (C2 · #290)
