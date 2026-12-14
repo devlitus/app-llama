@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6a7a4340-0dc8-4b4e-a951-396a0cab4627",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "W:\\app-llama\\docs\\architect\\arquitectura.architecture.json",
+  "output": "W:\\app-llama\\docs\\architect\\arquitectura.html",
+  "specification": {
+    "sha256": "4b1a6304855b71a0980453a36f24fb18a28b8d0e520dd11e582a62ec360e5862",
+    "bytes": 11318
+  },
+  "artifact": {
+    "sha256": "188787a0d11c943c894e0014395319de6d30aae91480912e50786f52acfd37c9",
+    "bytes": 982480
+  }
+}
