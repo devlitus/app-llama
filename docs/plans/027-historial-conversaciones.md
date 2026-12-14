@@ -1,7 +1,7 @@
 # 027 — Historial de conversaciones del chat (SQLite)
 
 - **Tipo:** feature
-- **Estado:** aprobado
+- **Estado:** hecho
 - **Rama:** feat/027-historial-conversaciones
 - **Fase del roadmap:** posterior al MVP. Amplía la funcionalidad E (Chat) de [docs/MVP.md](../MVP.md) y concreta el «SQLite más adelante si hace falta» de la fila Persistencia (MVP §1). La justificación está en [Decisión de motor](#decisión-de-motor).
 
@@ -826,7 +826,7 @@ Cuenta `char`, nunca bytes. Un clúster de grafemas compuesto (por ejemplo, un e
 - **Subtareas:**
   - [x] T12.1 Prop opcional `history?: HistoryList` (por defecto, `historyList`), y `span.chat-conversation-title`, `p.chat-history-unavailable`, `p.chat-save-warning` y `p.chat-model-notice` (D11).
   - [x] T12.2 Comprobar que `chat_punto_de_apilado`, `chat_overflow_acotado` y el resto de `theme.test.ts` siguen en verde sin cambiar sus asertos.
-  - [ ] T12.3 Verificación manual en Windows, que se anota en el PR. Los pasos:
+  - [x] T12.3 Verificación manual en Windows, que se anota en el PR (hecha por el usuario el 2026-12-14: los 6 pasos OK). Los pasos:
     1. chatear, cerrar la app, reabrir y continuar;
     2. pulsar "Chat" al arrancar y comprobar que se abre la conversación más reciente;
     3. renombrar y borrar desde el desplegable, solo con el teclado;
