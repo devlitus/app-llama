@@ -262,3 +262,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — La mutacion "len()<6 => None; &value[..6]" sobrevive a todos los tests y paniquea con "bytesñ1-2/3" (minor: to_str() de reqwest no deja pasar no ASCII). (C1)
+
+## T12
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a63cd77ea18f7b4c7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T12: precondición de URL firmada, tests de URL inválida, esperas fijadas y doc de HttpFetcher::new.
+- C1 · reviewer · T12 C1 aprobada; precondición secreto123, tests de URL inválida (rama is_builder) y esperas [1],[1],[1,2,4,8,1,2,4,8] fijadas; doc de HttpFetcher::new; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — las esperas se comparan con la secuencia exacta, comprobada contra Attempts::record y delay_after (C1)
+- **tdd-verificado-por-mutacion** — anular is_builder devuelve Ok(Interrupted) y rompe ambos tests de URL inválida; sin reset del contador cambian las esperas de progreso_reinicia_contador (C1)
+
+### Errores
+
+- (ninguno)

@@ -323,6 +323,19 @@ mod tests {
         assert!(matches!(outcome, Ok(TransferOutcome::Completed)));
         assert_eq!(server.ranges().len(), 10);
         assert_eq!(std::fs::read(part_path(&dest)).expect("leer"), body);
+        assert_eq!(sleeper.slept_secs(), [1, 2, 4, 8, 1, 2, 4, 8]);
+    }
+
+    #[tokio::test]
+    async fn url_invalida_no_reintenta() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let spec = file_spec("no es una url".to_string(), &dest_in(&dir), 10);
+        let sleeper = FakeSleeper::new();
+
+        let outcome = run(&spec, &sleeper).await;
+
+        assert_eq!(failure(outcome), FailureKind::Network);
+        assert!(sleeper.slept_secs().is_empty());
     }
 
     #[tokio::test]
@@ -427,6 +440,7 @@ mod tests {
         assert_eq!(requests.len(), 2);
         assert!(!requests[1].headers.contains_key("range"));
         assert_eq!(std::fs::read(part_path(&dest)).expect("leer"), body);
+        assert_eq!(sleeper.slept_secs(), [1]);
     }
 
     #[tokio::test]
@@ -442,6 +456,7 @@ mod tests {
 
         assert_eq!(failure(outcome), FailureKind::UnexpectedContentRange);
         assert_eq!(request_count(&server).await, 2);
+        assert_eq!(sleeper.slept_secs(), [1]);
     }
 
     #[tokio::test]

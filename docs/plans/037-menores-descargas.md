@@ -334,9 +334,9 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA12, CA13
 - **Issues:** Closes #70 (nota de duración descartada), Refs #69 (puntos 1–3)
 - **Subtareas:**
-  - [ ] T12.1 #69.3: `///` en `HttpFetcher::new`: el `Client` no debe tener timeout total (corta descargas largas); se usan `connect_timeout` y `read_timeout`, como en `src-tauri/src/commands/downloads.rs`. El cliente de `commands/hf.rs` (timeout total de 30 s) no sirve.
-  - [ ] T12.2 #69.1 y #69.2: tests.
-  - [ ] T12.3 #70: asertos de esperas.
+  - [x] T12.1 #69.3: `///` en `HttpFetcher::new`: el `Client` no debe tener timeout total (corta descargas largas); se usan `connect_timeout` y `read_timeout`, como en `src-tauri/src/commands/downloads.rs`. El cliente de `commands/hf.rs` (timeout total de 30 s) no sirve.
+  - [x] T12.2 #69.1 y #69.2: tests.
+  - [x] T12.3 #70: asertos de esperas.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
