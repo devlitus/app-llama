@@ -45,13 +45,17 @@ impl JsonQueueStore {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         Self { dir: dir.into() }
     }
-}
 
-impl JsonQueueStore {
     // La copia es un auxilio de diagnóstico: si falla, arrancar limpio sigue siendo lo correcto.
     fn back_up(&self, path: &Path) {
         let _ = fs::copy(path, self.dir.join(BACKUP_FILE));
     }
+}
+
+/// Un `next_id` guardado a mano o desfasado no puede reutilizar el id de una unidad existente.
+fn restore_next_id(queue: &mut QueueFile) {
+    let max_id = queue.units.iter().map(|unit| unit.id.0).max().unwrap_or(0);
+    queue.next_id = queue.next_id.max(max_id.saturating_add(1)).max(FIRST_ID);
 }
 
 /// Nada arranca solo tras un reinicio: lo que estaba en marcha o en espera queda en pausa.
@@ -80,6 +84,7 @@ impl QueuePersistence for JsonQueueStore {
         match serde_json::from_slice::<QueueFile>(&bytes) {
             Ok(mut queue) if queue.schema == SCHEMA_VERSION => {
                 restore_as_paused(&mut queue);
+                restore_next_id(&mut queue);
                 Ok(queue)
             }
             _ => {
@@ -184,10 +189,6 @@ mod tests {
         }
     }
 
-    fn states(queue: &QueueFile) -> Vec<UnitState> {
-        queue.units.iter().map(|u| u.state.clone()).collect()
-    }
-
     #[test]
     fn guardar_y_cargar_ida_vuelta() {
         let dir = tempfile::tempdir().unwrap();
@@ -219,14 +220,51 @@ mod tests {
             ))
             .unwrap();
         assert_eq!(
-            states(&store.load().unwrap()),
-            vec![
-                UnitState::Paused,
-                UnitState::Paused,
-                UnitState::Paused,
-                UnitState::Completed
-            ]
+            store.load().unwrap(),
+            queue(
+                5,
+                vec![
+                    UnitState::Paused,
+                    UnitState::Paused,
+                    UnitState::Paused,
+                    UnitState::Completed
+                ]
+            )
         );
+    }
+
+    fn load_with_ids(next_id: u64, ids: &[u64]) -> QueueFile {
+        let dir = tempfile::tempdir().unwrap();
+        let store = JsonQueueStore::new(dir.path());
+        let units = ids.iter().map(|id| unit(*id, UnitState::Paused)).collect();
+        store
+            .save(&QueueFile {
+                schema: 1,
+                next_id,
+                units,
+            })
+            .unwrap();
+        store.load().unwrap()
+    }
+
+    #[test]
+    fn carga_ajusta_next_id_al_mayor_id() {
+        assert_eq!(load_with_ids(2, &[1, 7]).next_id, 8);
+    }
+
+    #[test]
+    fn carga_conserva_next_id_mayor() {
+        assert_eq!(load_with_ids(10, &[1, 2]).next_id, 10);
+    }
+
+    #[test]
+    fn carga_next_id_cero_sin_unidades() {
+        assert_eq!(load_with_ids(0, &[]).next_id, 1);
+    }
+
+    #[test]
+    fn carga_next_id_satura() {
+        assert_eq!(load_with_ids(1, &[u64::MAX]).next_id, u64::MAX);
     }
 
     #[test]
@@ -303,5 +341,27 @@ mod tests {
         assert!(!json.contains(token.expose()));
         assert!(!json.contains("cas-bridge"));
         assert!(!json.contains("Authorization"));
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let file = parsed["units"][0]["files"][0].as_object().unwrap();
+        let keys: std::collections::BTreeSet<&str> = file.keys().map(String::as_str).collect();
+        assert_eq!(
+            keys,
+            [
+                "relative_path",
+                "url",
+                "dest",
+                "expected_size",
+                "sha256",
+                "status"
+            ]
+            .into_iter()
+            .collect()
+        );
+        assert!(
+            file["url"]
+                .as_str()
+                .unwrap()
+                .starts_with("https://huggingface.co/")
+        );
     }
 }

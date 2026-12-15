@@ -308,3 +308,26 @@ estado: abierto
 ### Errores
 
 - **limitacion-documentada** — fs4 en Windows resuelve el volumen con GetVolumePathNameW y available() devuelve Ok para una ruta relativa inexistente; el plan asume Err (C1)
+
+## T14
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a03df7e086dac2958 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T14 store.rs: next_id saturado en load, un solo impl, tests reforzados; mutaciones verificadas y gate verde
+- C1 · reviewer · T14 C1 aprobado; D12 en load con saturación, un solo impl JsonQueueStore y los dos tests reforzados como pide el plan; gate verde
+
+### Decisiones
+
+- **limitacion-documentada** — con un id u64::MAX persistido, next_id queda en u64::MAX (D12) y el siguiente alta desbordaría en manager.rs:350; caso absurdo, fuera de alcance (C1)
+- **refactor-equivalente** — mover back_up al único impl no cambia comportamiento; los únicos asertos cambiados son los refuerzos que el plan exige (C1)
+- **tdd-verificado-por-mutacion** — quitar restore_next_id rompe ajusta/cero/satura; max_id + 1 sin saturar entra en pánico en carga_next_id_satura (C1)
+
+### Errores
+
+- (ninguno)

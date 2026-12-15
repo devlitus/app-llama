@@ -379,9 +379,9 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA5, CA12, CA13
 - **Issues:** Refs #78 (puntos 1, 2, 4 y 5)
 - **Subtareas:**
-  - [ ] T14.1 D12 en `load` (dentro de la normalización, junto a `restore_as_paused`).
-  - [ ] T14.2 #78.5: un único bloque `impl JsonQueueStore` (refactor equivalente).
-  - [ ] T14.3 #78.2 y #78.4: tests reforzados.
+  - [x] T14.1 D12 en `load` (dentro de la normalización, junto a `restore_as_paused`).
+  - [x] T14.2 #78.5: un único bloque `impl JsonQueueStore` (refactor equivalente).
+  - [x] T14.3 #78.2 y #78.4: tests reforzados.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
