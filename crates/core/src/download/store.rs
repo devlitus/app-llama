@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::error::DownloadError;
 use super::model::{DownloadUnit, UnitState};
+use crate::persist::write_atomic;
 
 const QUEUE_FILE: &str = "downloads.json";
 const TEMP_FILE: &str = "downloads.json.tmp";
@@ -46,9 +47,8 @@ impl JsonQueueStore {
         Self { dir: dir.into() }
     }
 
-    // La copia es un auxilio de diagnóstico: si falla, arrancar limpio sigue siendo lo correcto.
-    fn back_up(&self, path: &Path) {
-        let _ = fs::copy(path, self.dir.join(BACKUP_FILE));
+    fn back_up(&self, path: &Path) -> std::io::Result<()> {
+        fs::copy(path, self.dir.join(BACKUP_FILE)).map(drop)
     }
 }
 
@@ -72,8 +72,9 @@ fn restore_as_paused(queue: &mut QueueFile) {
 
 impl QueuePersistence for JsonQueueStore {
     /// Un fichero ausente equivale a la cola vacía. Uno ilegible (no UTF-8, no parseable o de
-    /// otro `schema`) también, pero se conserva como `.bak`. Cualquier otro fallo de lectura se
-    /// devuelve sin tocar nada: tratarlo como cola vacía dejaría que un `save` posterior la destruya.
+    /// otro `schema`) también, pero solo si se logra conservar como `.bak`. Si la copia falla,
+    /// igual que ante cualquier otro fallo de lectura, se devuelve el error sin tocar nada:
+    /// arrancar con la cola vacía dejaría que un `save` posterior destruya el original sin copia.
     fn load(&self) -> Result<QueueFile, DownloadError> {
         let path = self.dir.join(QUEUE_FILE);
         let bytes = match fs::read(&path) {
@@ -88,18 +89,15 @@ impl QueuePersistence for JsonQueueStore {
                 Ok(queue)
             }
             _ => {
-                self.back_up(&path);
+                self.back_up(&path)?;
                 Ok(QueueFile::default())
             }
         }
     }
 
     fn save(&self, queue: &QueueFile) -> Result<(), DownloadError> {
-        fs::create_dir_all(&self.dir)?;
         let json = serde_json::to_string_pretty(queue).map_err(std::io::Error::from)?;
-        let temp = self.dir.join(TEMP_FILE);
-        fs::write(&temp, json)?;
-        fs::rename(&temp, self.dir.join(QUEUE_FILE))?;
+        write_atomic(&self.dir, TEMP_FILE, QUEUE_FILE, json.as_bytes())?;
         Ok(())
     }
 }
@@ -307,6 +305,19 @@ mod tests {
         let result = JsonQueueStore::new(dir.path()).load();
         assert!(matches!(result, Err(DownloadError::Io(_))));
         assert!(!dir.path().join("downloads.json.bak").exists());
+    }
+
+    #[test]
+    fn bak_fallido_es_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("downloads.json"), b"{no json").unwrap();
+        let backup = dir.path().join("downloads.json.bak");
+        std::fs::create_dir(&backup).unwrap();
+        std::fs::write(backup.join("resto"), "x").unwrap();
+        let result = JsonQueueStore::new(dir.path()).load();
+        assert!(matches!(result, Err(DownloadError::Io(_))));
+        let original = std::fs::read(dir.path().join("downloads.json")).unwrap();
+        assert_eq!(original, b"{no json");
     }
 
     #[test]

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::persist::write_atomic;
 use crate::runtime::{Backend, RuntimeError, RuntimeVersion};
 
 const STATE_FILE: &str = "runtime.json";
@@ -75,9 +76,10 @@ impl StateStore {
     }
 
     /// Un estado ausente equivale al estado inicial. Uno ilegible (no UTF-8, no parseable o de
-    /// otro `schema`) también, pero se conserva como `.bak` para poder inspeccionarlo.
-    /// Cualquier otro fallo de lectura (permisos, uso compartido) se devuelve como error sin
-    /// tocar nada: tratarlo como estado inicial dejaría que un `save` posterior lo destruya.
+    /// otro `schema`) también, pero solo si se logra conservar como `.bak` para inspeccionarlo.
+    /// Si la copia falla, igual que ante cualquier otro fallo de lectura (permisos, uso
+    /// compartido), se devuelve el error sin tocar nada: arrancar con el estado inicial dejaría
+    /// que un `save` posterior destruya el original sin copia.
     pub fn load(&self) -> Result<RuntimeState, RuntimeError> {
         let path = self.runtime_dir.join(STATE_FILE);
         let bytes = match fs::read(&path) {
@@ -88,24 +90,20 @@ impl StateStore {
         match serde_json::from_slice::<RuntimeState>(&bytes) {
             Ok(state) if state.schema == SCHEMA_VERSION => Ok(state),
             _ => {
-                self.back_up(&path);
+                self.back_up(&path)?;
                 Ok(RuntimeState::default())
             }
         }
     }
 
     pub fn save(&self, state: &RuntimeState) -> Result<(), RuntimeError> {
-        fs::create_dir_all(&self.runtime_dir)?;
         let json = serde_json::to_string_pretty(state).map_err(std::io::Error::from)?;
-        let temp = self.runtime_dir.join(TEMP_FILE);
-        fs::write(&temp, json)?;
-        fs::rename(&temp, self.runtime_dir.join(STATE_FILE))?;
+        write_atomic(&self.runtime_dir, TEMP_FILE, STATE_FILE, json.as_bytes())?;
         Ok(())
     }
 
-    // La copia es un auxilio de diagnóstico: si falla, arrancar limpio sigue siendo lo correcto.
-    fn back_up(&self, path: &Path) {
-        let _ = fs::copy(path, self.runtime_dir.join(BACKUP_FILE));
+    fn back_up(&self, path: &Path) -> std::io::Result<()> {
+        fs::copy(path, self.runtime_dir.join(BACKUP_FILE)).map(drop)
     }
 }
 
@@ -235,6 +233,19 @@ mod tests {
         let result = StateStore::new(dir.path()).load();
         assert!(matches!(result, Err(RuntimeError::Io(_))));
         assert!(!dir.path().join("runtime.json.bak").exists());
+    }
+
+    #[test]
+    fn bak_fallido_es_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("runtime.json"), "{").unwrap();
+        let backup = dir.path().join("runtime.json.bak");
+        std::fs::create_dir(&backup).unwrap();
+        std::fs::write(backup.join("resto"), "x").unwrap();
+        let result = StateStore::new(dir.path()).load();
+        assert!(matches!(result, Err(RuntimeError::Io(_))));
+        let original = std::fs::read_to_string(dir.path().join("runtime.json")).unwrap();
+        assert_eq!(original, "{");
     }
 
     #[test]

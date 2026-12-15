@@ -400,8 +400,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA6, CA13
 - **Issues:** Closes #78
 - **Subtareas:**
-  - [ ] T15.1 D13: `persist::write_atomic` y su uso en los dos `save`.
-  - [ ] T15.2 D13: los dos `load` propagan el error de la copia a `.bak`; se reescriben los comentarios «La copia es un auxilio de diagnóstico…» y la doc de `load`.
+  - [x] T15.1 D13: `persist::write_atomic` y su uso en los dos `save`.
+  - [x] T15.2 D13: los dos `load` propagan el error de la copia a `.bak`; se reescriben los comentarios «La copia es un auxilio de diagnóstico…» y la doc de `load`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

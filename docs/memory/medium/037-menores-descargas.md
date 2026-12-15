@@ -331,3 +331,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T15
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a76e9d2f52438e074 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T15 hecha: persist::write_atomic con sync_all en los dos save y load que propaga el fallo de la copia .bak.
+- C1 · reviewer · T15 ciclo 1 aprobado; write_atomic con sync_all antes de rename y .bak fallido propagado en los dos almacenes, gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — config/json_file.rs conserva el patron antiguo (sin sync_all, .bak silencioso); queda fuera de T15 y se propone issue aparte (C1)
+- **tdd-verificado-por-mutacion** — la mutacion let _ = back_up hace fallar los dos bak_fallido_es_error; sync_all se verifica en revision (CA6) (C1)
+
+### Errores
+
+- (ninguno)
