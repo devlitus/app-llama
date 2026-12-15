@@ -236,8 +236,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA10, CA13
 - **Issues:** Closes #83 (puntos 2 y 6 descartados; ver Contexto)
 - **Subtareas:**
-  - [ ] T7.1 D7 en `verify_candidates`.
-  - [ ] T7.2 #83.3: en `ProgressEmitter::new`, el filtro de `hashed` queda en `file.status == FileStatus::Pending` (toda candidata es `Pending`; `is_preexisting_candidate` lo exige) y se quita el parámetro `candidates` si deja de usarse. Refactor equivalente.
+  - [x] T7.1 D7 en `verify_candidates`.
+  - [x] T7.2 #83.3: en `ProgressEmitter::new`, el filtro de `hashed` queda en `file.status == FileStatus::Pending` (toda candidata es `Pending`; `is_preexisting_candidate` lo exige) y se quita el parámetro `candidates` si deja de usarse. Refactor equivalente.
 - **Tests unitarios** (en `runner.rs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

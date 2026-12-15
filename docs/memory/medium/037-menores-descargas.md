@@ -144,3 +144,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | ad08d7e48472f21d3 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 hecha: verify_candidates borra el .part huérfano de una Preexisting y ProgressEmitter::new sin parámetro candidates
+- C1 · reviewer · T7 aprobada en C1; D7 borra el .part de la candidata verificada y el filtro de hashed queda en Pending, gate verde
+
+### Decisiones
+
+- **refactor-equivalente** — quitar candidates de ProgressEmitter::new es equivalente porque is_preexisting_candidate exige Pending (C1)
+- **tdd-verificado-por-mutacion** — los dos tests de CA10 discriminan quitar el borrado y borrar antes de verificar (C1)
+
+### Errores
+
+- (ninguno)

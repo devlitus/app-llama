@@ -92,7 +92,7 @@ impl<'a> UnitRun<'a> {
         for (file, candidate) in files.iter().zip(&candidates) {
             initial.push(available_bytes(file, *candidate).await?);
         }
-        let progress = ProgressEmitter::new(manager, id, &files, &candidates, &initial);
+        let progress = ProgressEmitter::new(manager, id, &files, &initial);
         Ok(Self {
             manager,
             cancel,
@@ -217,7 +217,11 @@ impl<'a> UnitRun<'a> {
             }
             let spec = self.files[index].clone();
             match self.verify(&spec.dest, &spec).await {
-                Ok(()) => self.settle(index, FileStatus::Preexisting).await,
+                Ok(()) => {
+                    // El final ya es válido: un `.part` previo sería un huérfano.
+                    remove_if_exists(&part_path(&spec.dest)).await?;
+                    self.settle(index, FileStatus::Preexisting).await;
+                }
                 Err(DownloadError::Failed(
                     FailureKind::SizeMismatch { .. } | FailureKind::ChecksumMismatch,
                 )) => return Err(DownloadError::DestinationExists),
@@ -298,22 +302,14 @@ impl EmitterState {
 }
 
 impl ProgressEmitter {
-    fn new(
-        manager: &DownloadManager,
-        id: DownloadId,
-        files: &[FileSpec],
-        candidates: &[bool],
-        initial: &[u64],
-    ) -> Self {
+    fn new(manager: &DownloadManager, id: DownloadId, files: &[FileSpec], initial: &[u64]) -> Self {
         let deps = &manager.deps;
         let total: u64 = files.iter().map(|file| file.expected_size).sum();
+        // Toda candidata es `Pending` (lo exige `is_preexisting_candidate`).
         let hashed: u64 = files
             .iter()
-            .zip(candidates)
-            .filter(|(file, candidate)| {
-                file.sha256.is_some() && (file.status == FileStatus::Pending || **candidate)
-            })
-            .map(|(file, _)| file.expected_size)
+            .filter(|file| file.sha256.is_some() && file.status == FileStatus::Pending)
+            .map(|file| file.expected_size)
             .sum();
         let downloaded = initial.iter().sum();
         let state = EmitterState {
@@ -724,6 +720,42 @@ mod tests {
         );
         assert_eq!(fs::read(h.dest("m.gguf")).expect("final"), other);
         assert_eq!(request_count(&server).await, 0);
+    }
+
+    #[tokio::test]
+    async fn preexistente_con_part_huerfano_lo_borra() {
+        let body = pattern_bytes(MIB);
+        let server = MockServer::start().await;
+        let h = Harness::new(&server.uri());
+        h.write_final("m.gguf", &body);
+        h.write_part("m.gguf", &body[..100]);
+
+        let id = h.enqueue(vec![part("m.gguf", &body)]).await;
+
+        assert_eq!(h.finished(id).await, UnitState::Completed);
+        assert_eq!(h.file_status(id, 0).await, FileStatus::Preexisting);
+        assert!(!h.part_exists("m.gguf"));
+        assert_eq!(request_count(&server).await, 0);
+        assert_eq!(fs::read(h.dest("m.gguf")).expect("final"), body);
+    }
+
+    #[tokio::test]
+    async fn preexistente_distinto_no_toca_el_part() {
+        let body = pattern_bytes(MIB);
+        let other = vec![7u8; MIB];
+        let server = MockServer::start().await;
+        let h = Harness::new(&server.uri());
+        h.write_final("m.gguf", &other);
+        h.write_part("m.gguf", &body[..100]);
+
+        let id = h.enqueue(vec![part("m.gguf", &body)]).await;
+
+        assert_eq!(
+            h.finished(id).await,
+            UnitState::Failed(FailureKind::DestinationExists)
+        );
+        assert_eq!(h.part_len("m.gguf"), Some(100));
+        assert_eq!(fs::read(h.dest("m.gguf")).expect("final"), other);
     }
 
     #[tokio::test]
