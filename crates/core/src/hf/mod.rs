@@ -5,6 +5,7 @@ pub mod error;
 pub mod files;
 pub mod fit;
 pub mod hint;
+pub mod listing;
 pub mod memory;
 pub mod model;
 pub mod quant;
@@ -20,6 +21,10 @@ pub use error::HfError;
 pub use files::{DownloadRequest, GgufPart, GgufVariant, group_gguf_files};
 pub use fit::{Fit, MemoryBudget, SAFETY_MARGIN_PERCENT, fit, recommended};
 pub use hint::{FitHint, TYPICAL_QUANT_MILLIBYTES_PER_PARAM, fit_hint, typical_quant_bytes};
+pub use listing::{
+    HiddenCounts, TEXT_PIPELINE_TAGS, Visibility, fit_filter_active, is_text_model,
+    partition_visible, visibility,
+};
 pub use memory::{MemoryEstimate, estimate_memory, estimation_ctx};
 pub use model::{
     Gated, GgufInfo, LfsInfo, ModelInfo, ModelSummary, TreeEntry, TreeEntryKind, WhoAmI,

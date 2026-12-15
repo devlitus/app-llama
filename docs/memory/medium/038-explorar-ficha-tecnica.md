@@ -31,6 +31,29 @@ estado: abierto
 
 - **refactor-equivalente** — minor: raw_url duplica la condición de resolve_url (url.rs:130 y 137); conviene un helper común. (C1)
 
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | aa46a0bf18e5102db | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 listo: hf/listing.rs con HiddenCounts, fit_filter_active, is_text_model, visibility y partition_visible
+- C1 · reviewer · listing.rs implementa D1/D3/D4 con los 23 tests de la tabla; NotText se descarta sin contar en HiddenCounts; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — las particiones se comprueban por id y en orden, no solo por longitud (C1)
+- **condicion-sin-test** — cada rama de visibility e is_text_model tiene su test; NotText no suma en HiddenCounts (C1)
+- **tdd-verificado-por-mutacion** — rojo verificado forzando is_text_model a true; los tests de tarea y particion lo detectan (C1)
+
+### Errores
+
+- (ninguno)
+
 ## T4
 
 ### Ciclos

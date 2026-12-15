@@ -140,11 +140,11 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T4 (`GgufInfo.has_chat_template`)
 - **Cubre:** CA1 (filtro de tarea), CA3, CA5 (lógica)
 - **Subtareas:**
-  - [ ] T2.1 `HiddenCounts { no_fit: u32, unknown_size: u32 }` (`Serialize`, `Default`, `add(&mut self, other)` con suma saturada).
-  - [ ] T2.2 `fit_filter_active(budget: &MemoryBudget) -> bool` (falso solo si `gpu_bytes` y `ram_bytes` son `None`).
-  - [ ] T2.3 `TEXT_PIPELINE_TAGS = ["text-generation", "image-text-to-text"]` e `is_text_model(model: &ModelSummary) -> bool` según D1. La comparación es exacta, en minúsculas como las publica HF.
-  - [ ] T2.4 `enum Visibility { Visible, NotText, HiddenNoFit, HiddenUnknownSize }` y `visibility(model, hint: Option<&FitHint>, filter: bool) -> Visibility`. Primero se mira la tarea (D1) y después el encaje (D3/D4). `NotText` se descarta también con el filtro de encaje desactivado. En los tests de encaje de la tabla (`visible_*`, `oculto_*`, `sin_filtro_*`, `particion_*`), el ítem es `text-generation` salvo que se diga otra cosa.
-  - [ ] T2.5 `partition_visible(items: Vec<SearchItem>, filter: bool) -> (Vec<SearchItem>, HiddenCounts)`, conservando el orden. Los `NotText` no suman en `HiddenCounts`.
+  - [x] T2.1 `HiddenCounts { no_fit: u32, unknown_size: u32 }` (`Serialize`, `Default`, `add(&mut self, other)` con suma saturada).
+  - [x] T2.2 `fit_filter_active(budget: &MemoryBudget) -> bool` (falso solo si `gpu_bytes` y `ram_bytes` son `None`).
+  - [x] T2.3 `TEXT_PIPELINE_TAGS = ["text-generation", "image-text-to-text"]` e `is_text_model(model: &ModelSummary) -> bool` según D1. La comparación es exacta, en minúsculas como las publica HF.
+  - [x] T2.4 `enum Visibility { Visible, NotText, HiddenNoFit, HiddenUnknownSize }` y `visibility(model, hint: Option<&FitHint>, filter: bool) -> Visibility`. Primero se mira la tarea (D1) y después el encaje (D3/D4). `NotText` se descarta también con el filtro de encaje desactivado. En los tests de encaje de la tabla (`visible_*`, `oculto_*`, `sin_filtro_*`, `particion_*`), el ítem es `text-generation` salvo que se diga otra cosa.
+  - [x] T2.5 `partition_visible(items: Vec<SearchItem>, filter: bool) -> (Vec<SearchItem>, HiddenCounts)`, conservando el orden. Los `NotText` no suman en `HiddenCounts`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
