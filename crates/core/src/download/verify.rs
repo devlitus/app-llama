@@ -133,8 +133,13 @@ pub(super) fn is_lost(file: &FileSpec) -> bool {
 /// Renombra los `.part` verificados a su nombre final, en orden. Una parte
 /// `Pending` se rechaza antes de tocar nada. Los destinos se comprueban antes
 /// de renombrar y, si un renombrado falla, los ya hechos se revierten: nunca
-/// queda a la vista un conjunto incompleto de `.gguf`. En Windows `rename`
-/// sobreescribiría un destino existente, por eso la comprobación es explícita.
+/// queda a la vista un conjunto incompleto de `.gguf`. `rename` sobreescribe un
+/// destino existente en todas las plataformas (POSIX y Windows), por eso la
+/// comprobación es explícita.
+///
+/// Limitación conocida: entre `try_exists` y `rename` otro proceso puede crear
+/// el destino y quedaría sobreescrito. `hard_link` + borrado no sirve como
+/// alternativa porque FAT/exFAT no admiten enlaces duros.
 ///
 /// Es idempotente: las partes que ya están renombradas se saltan, así que una
 /// unidad que se quedó a medias tras una caída se puede finalizar de nuevo.

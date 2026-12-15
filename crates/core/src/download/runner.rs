@@ -116,14 +116,13 @@ impl<'a> UnitRun<'a> {
     /// Solo se pide espacio para lo que se va a escribir: las candidatas nunca
     /// se descargan y, sin nada que escribir, no se exige ni el margen.
     fn ensure_space(&self) -> Result<(), DownloadError> {
-        let to_download: Vec<(FileSpec, u64)> = (0..self.files.len())
+        let to_download: Vec<(&FileSpec, u64)> = (0..self.files.len())
             .filter(|index| self.needs_download(*index))
-            .map(|index| (self.files[index].clone(), self.initial[index]))
+            .map(|index| (&self.files[index], self.initial[index]))
             .collect();
-        let (files, on_disk): (Vec<FileSpec>, Vec<u64>) = to_download.into_iter().unzip();
-        let required = required_bytes(&files, &on_disk);
-        match files.first() {
-            Some(first) if required > 0 => {
+        let required = required_bytes(&to_download);
+        match to_download.first() {
+            Some((first, _)) if required > 0 => {
                 check_space(self.manager.deps.disk.as_ref(), &first.dest, required)
             }
             _ => Ok(()),

@@ -78,11 +78,11 @@ El orchestrator copia el motivo en un comentario de la issue al cerrarla.
 - **aserto-debil:** se compara el valor completo (`assert_eq!` del estado, del error o de la lista entera), no `is_some`, `is_err` ni fragmentos, salvo cuando la tabla de tests diga otra cosa.
 - **condicion-sin-test:** cada rama nueva tiene su test: cada familia de D1, el filtro de D2 en las tres exclusiones, `None` de D4 por revisión y por segmento, pánico de D5, token cancelado y sin cancelar en D6, candidata buena y mala en D7, cambio y no cambio de fase y final duplicado y distinto en D8, sustitución y adición de muestra en D9, fallo de `.bak` en D13 en los dos almacenes, y cada condición de D14.
 - **tdd-verificado-por-mutacion:** el developer comprueba las mutaciones que indica cada tarea y las anota en su sesión.
-- **refactor-equivalente:** T8, la parte de `impl` de T14 y el cambio de `|| **candidate` de T7 no cambian comportamiento. Los tests existentes siguen en verde sin tocar sus asertos.
+- **refactor-equivalente:** T8, la parte de `impl` de T14, la extracción de `probe_path` de T13.2 y el cambio de `|| **candidate` de T7 no cambian comportamiento. Los tests existentes siguen en verde sin tocar sus asertos.
 - **fuera-de-alcance-respetado:** cada tarea toca solo los ficheros que lista.
 - **renombrado-final-atomico:** D7 no cambia el orden persistir → memoria del gestor. `finalize_unit` no se toca salvo el comentario de T13.
 - **analizador-null-ante-duda / origen-estricto-link:** D14 no borra ante la duda: si `dest` no encaja, el fichero se queda.
-- **R3:** tests sin red externa (wiremock y servidores locales de `test_support`), con `FakeClock`/`SteppingClock`, sin aleatoriedad y con ficheros solo en `tempfile`. Excepción ya existente y documentada en #83.2: el tope `WAIT_LIMIT` del banco de pruebas. El test de T13 sobre una ruta relativa inexistente solo **lee** (no crea nada fuera de `tempfile`).
+- **R3:** tests sin red externa (wiremock y servidores locales de `test_support`), con `FakeClock`/`SteppingClock`, sin aleatoriedad y con ficheros solo en `tempfile`. Excepción ya existente y documentada en #83.2: el tope `WAIT_LIMIT` del banco de pruebas. El test `sonda_relativa_sin_ancestro_es_la_ruta` de T13.2 usa una ruta relativa inexistente y solo **lee** (no crea nada fuera de `tempfile`); no consulta `fs4`, así que su resultado es el mismo en Windows y en POSIX.
 - **R7:** sin `unwrap()`/`expect()` fuera de tests; errores tipados; sin código muerto.
 
 ## Criterios de aceptación
@@ -355,18 +355,23 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA12, CA13
 - **Issues:** Closes #71, Closes #74
 - **Subtareas:**
-  - [ ] T13.1 D11: `required_bytes(&[(&FileSpec, u64)])` y `ensure_space` con pares.
-  - [ ] T13.2 #74.2: test de la rama `unwrap_or(path)`.
-  - [ ] T13.3 #71: el comentario de `finalize_unit` dice que la comprobación explícita existe porque `rename` sobreescribe un destino existente **en todas las plataformas** (POSIX y Windows), y documenta como limitación la carrera entre `try_exists` y `rename` (otro proceso puede crear el destino en medio); `hard_link` + borrado no sirve como alternativa porque FAT/exFAT no admiten enlaces duros.
+  - [x] T13.1 D11: `required_bytes(&[(&FileSpec, u64)])` y `ensure_space` con pares.
+  - [x] T13.2 #74.2: extraer la elección de ruta de `Fs4DiskSpace::available` a una función pura `fn probe_path(path: &Path) -> &Path` (privada del módulo), que devuelve el primer ancestro existente de `path` o, si no hay ninguno, la propia `path`. `available` pasa a ser `fs4::available_space(probe_path(path))`. Es un refactor equivalente: el comportamiento no cambia. La rama `unwrap_or(path)` se prueba sobre `probe_path` y no sobre `Fs4DiskSpace`, porque en Windows `fs4` resuelve el volumen con `GetVolumePathNameW`, que acepta rutas relativas inexistentes (usa el volumen del directorio actual) y devuelve `Ok`; un test de `Err` sobre `available` o `check_space` no es portable. El último ancestro de una ruta relativa es `Path::new("")`, y `Path::new("").exists()` es `false` en Windows y en POSIX (`metadata("")` falla), así que nunca se elige como ancestro existente; un test lo fija.
+  - [x] T13.3 #71: el comentario de `finalize_unit` dice que la comprobación explícita existe porque `rename` sobreescribe un destino existente **en todas las plataformas** (POSIX y Windows), y documenta como limitación la carrera entre `try_exists` y `rename` (otro proceso puede crear el destino en medio); `hard_link` + borrado no sirve como alternativa porque FAT/exFAT no admiten enlaces duros.
 - **Tests unitarios** (en `disk.rs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
   | `required_sin_parciales`, `required_descuenta_part`, `required_ignora_verificados_y_preexistentes`, `required_part_mayor_que_esperado_satura` (adaptados a pares) | los mismos datos como `(&file, bytes)` | los mismos valores de hoy |
   | `required_pares_con_estado_mixto` | `(Pending 10 GiB, 4 GiB)`, `(Verified 20 GiB, 0)`, `(Pending 5 GiB, 0)` | `11 811 160 064` |
-  | `fs4_ruta_relativa_sin_ancestro_falla` | `Fs4DiskSpace.available(Path::new("app-llama-037-no-existe").join("x"))` | `Err(_)` (se comprueba `is_err()`: el tipo de error depende del sistema) |
-  | `check_space_sin_ancestro_es_io` | `check_space(&Fs4DiskSpace, la misma ruta, 0)` | `Err(Failed(Io { message: "no se pudo consultar el espacio libre en disco" }))` |
+  | `sonda_directorio_existente_es_el_mismo` | `probe_path(dir.path())`, con `dir` un `tempfile::tempdir()` | `== dir.path()` |
+  | `sonda_ruta_inexistente_usa_el_ancestro` | `probe_path(&dir.path().join("a").join("b.gguf"))`, sin crear `a` | `== dir.path()` |
+  | `sonda_relativa_sin_ancestro_es_la_ruta` | `probe_path(&Path::new("app-llama-037-no-existe").join("x"))`; precondición: `assert!(!Path::new("app-llama-037-no-existe").exists())` y `assert!(!Path::new("").exists())`. Solo lee, no crea nada | `== Path::new("app-llama-037-no-existe").join("x")` (la propia ruta, no `""`) |
   | Tests existentes de `runner.rs` (`sin_espacio_*`, `candidata_*`, `verificada_sin_fichero_*`) | — | siguen en verde sin cambios |
-- **TDD por mutación:** desalinear los pares (sumar `expected_size` sin descontar) hace fallar `required_pares_con_estado_mixto`.
+- **TDD por mutación:**
+  - Desalinear los pares (sumar `expected_size` sin descontar) hace fallar `required_pares_con_estado_mixto`.
+  - `probe_path` que devuelva siempre `path` hace fallar `sonda_ruta_inexistente_usa_el_ancestro`.
+  - `probe_path` que tome el último ancestro (`ancestors().last()`, que es `""` en una ruta relativa) o que sustituya `unwrap_or(path)` por `unwrap_or(Path::new("."))` hace fallar `sonda_relativa_sin_ancestro_es_la_ruta`.
+  - `probe_path` que devuelva el padre en lugar del primer ancestro existente (`path.parent()`) hace fallar `sonda_directorio_existente_es_el_mismo`.
 
 ### T14 — `store.rs`: `next_id`, tests reforzados y un solo `impl`
 - **Ficheros/módulos:** `crates/core/src/download/store.rs`.

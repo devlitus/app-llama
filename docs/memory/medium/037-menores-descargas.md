@@ -284,3 +284,27 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T13
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 2 | ad397019f0dacfa25 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T13 parcial: required_bytes/ensure_space en pares y comentario de finalize_unit; omitidos 2 tests de Fs4 por premisa falsa en Windows
+- C1 · developer · T13.2 hecha: probe_path extraída de Fs4DiskSpace::available con tres tests sonda_*; mutaciones verificadas.
+- C1 · reviewer · T13 conforme al plan reescrito: required_bytes en pares, probe_path pura con tres tests sonda_*, comentario de finalize_unit; gate verde.
+
+### Decisiones
+
+- **refactor-equivalente** — probe_path extraída sin cambiar comportamiento; tests fs4 existentes intactos. (C1)
+- **renombrado-final-atomico** — en finalize_unit solo cambia el comentario (rename sobreescribe en todas las plataformas y carrera try_exists/rename documentada). (C1)
+- **tdd-verificado-por-mutacion** — las mutaciones del plan (pares, siempre path, last(), parent()) rompen el test esperado según el análisis de los asertos. (C1)
+
+### Errores
+
+- **limitacion-documentada** — fs4 en Windows resuelve el volumen con GetVolumePathNameW y available() devuelve Ok para una ruta relativa inexistente; el plan asume Err (C1)
