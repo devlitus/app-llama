@@ -213,3 +213,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — la rama penúltima-vs-última de push_sample no tiene test que la distinga; muestras_espaciadas a 100 ms exactos no puede detectarla (C1)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a8cf884b14bd35b76 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 emisor con fase: enter_phase vacia velocidad al cambiar de fase y finales idénticos al último no se emiten
+- C1 · reviewer · T10 emisor con fase y final sin duplicar conforme a D8; 6 tests de la tabla, mutaciones M1-M3 coinciden con el plan; gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — cambio y no cambio de fase, final duplicado y distinto cubiertos uno a uno (C1)
+- **tdd-verificado-por-mutacion** — M2 (comparar solo Progress) razonada a mano: finales de descarga y verificacion son identicos salvo la fase, el test la detecta (C1)
+
+### Errores
+
+- (ninguno)

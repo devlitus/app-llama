@@ -293,8 +293,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA11, CA13
 - **Issues:** Closes #66, Closes #84
 - **Subtareas:**
-  - [ ] T10.1 D8: `phase` en `EmitterState` y `enter_phase`, que llama a `reporter.reset_speed()` al cambiar de fase.
-  - [ ] T10.2 D8: `last_emitted: Option<(Progress, ProgressPhase)>`; `finish_download` y `finish_verify` no emiten si su evento es idéntico al último.
+  - [x] T10.1 D8: `phase` en `EmitterState` y `enter_phase`, que llama a `reporter.reset_speed()` al cambiar de fase.
+  - [x] T10.2 D8: `last_emitted: Option<(Progress, ProgressPhase)>`; `finish_download` y `finish_verify` no emiten si su evento es idéntico al último.
 - **Tests unitarios** (en `progress_emitter.rs`; `FakeClock` que avanza 100 ms antes de cada bloque salvo que se diga otra cosa; una parte `Pending` de 10 MiB con `sha256`, `initial = [0]`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
