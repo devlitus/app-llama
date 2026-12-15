@@ -353,3 +353,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T16
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | acd98a1bf60669b24 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T16 hecha: is_trusted_dest en cleanup.rs acota doomed_paths a destinos coherentes; 8 tests nuevos y aserto del bloqueante en orders.rs.
+- C1 · reviewer · T16 C1 aprobada; is_trusted_dest cumple D14, 9 tests de la tabla presentes y gate verde
+
+### Decisiones
+
+- **analizador-null-ante-duda** — is_trusted_dest no borra si dest no es base/owner/name/relative absoluta; .. en base solo cambia la base, no la cola estructural (C1)
+- **limitacion-documentada** — la coherencia estructural acepta cualquier base absoluta y unidades legadas con nombres que D1 ya rechaza no se limpian; aceptado en D14 y Preguntas abiertas (C1)
+- **tdd-verificado-por-mutacion** — mutaciones de absoluta, gguf, repo y filtro razonadas contra los tests: cada una rompe su caso (C1)
+
+### Errores
+
+- (ninguno)

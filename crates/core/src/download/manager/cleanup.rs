@@ -5,10 +5,12 @@ use std::path::PathBuf;
 
 use super::dest_key;
 use crate::download::error::DownloadError;
-use crate::download::model::{DownloadId, DownloadUnit, FileStatus, UnitState};
-use crate::download::paths::part_path;
+use crate::download::model::{DownloadId, DownloadUnit, FileSpec, FileStatus, UnitState};
+use crate::download::paths::{part_path, safe_join};
 use crate::download::transfer::remove_if_exists;
 use crate::download::verify::is_already_renamed;
+use crate::hf::RepoId;
+use crate::hf::quant::strip_gguf_extension;
 
 /// Destinos (como `dest_key`) que protegen las demás unidades.
 #[derive(Debug, Default)]
@@ -49,13 +51,35 @@ pub(super) enum Scope {
     PartsOnly,
 }
 
-/// Rutas que borra la unidad según `scope`, salvo lo protegido. Se decide todo
-/// antes de borrar nada porque borrar un `.part` cambia el resultado de
-/// `is_already_renamed`.
+/// Si `file.dest` es la que `build_files` habría calculado para la unidad:
+/// `<base>/<owner>/<name>/<relative_path>` absoluta. `downloads.json` es editable,
+/// así que ante la duda no se borra nada.
+fn is_trusted_dest(unit: &DownloadUnit, file: &FileSpec) -> bool {
+    let Ok(repo) = RepoId::parse(&unit.repo_id) else {
+        return false;
+    };
+    if !file.dest.is_absolute() || strip_gguf_extension(&file.relative_path).is_none() {
+        return false;
+    }
+    let depth = 2 + file.relative_path.split('/').count();
+    let Some(base) = file.dest.ancestors().nth(depth) else {
+        return false;
+    };
+    let repo_dir = repo
+        .as_str()
+        .split('/')
+        .fold(base.to_path_buf(), |dir, segment| dir.join(segment));
+    safe_join(&repo_dir, &file.relative_path).is_ok_and(|expected| expected == file.dest)
+}
+
+/// Rutas que borra la unidad según `scope`, salvo lo protegido y los ficheros
+/// con destino no coherente. Se decide todo antes de borrar nada porque borrar
+/// un `.part` cambia el resultado de `is_already_renamed`.
 fn doomed_paths(unit: &DownloadUnit, units: &[DownloadUnit], scope: Scope) -> Vec<PathBuf> {
     let protected = protected_keys(units, unit.id);
     unit.files
         .iter()
+        .filter(|file| is_trusted_dest(unit, file))
         .flat_map(|file| {
             let key = dest_key(&file.dest);
             let part = (!protected.parts.contains(&key)).then(|| part_path(&file.dest));
@@ -115,6 +139,89 @@ mod tests {
 
     fn keys(dir: &Path, names: &[&str]) -> HashSet<String> {
         names.iter().map(|name| dest_key(&dir.join(name))).collect()
+    }
+
+    /// Unidad `Failed` de `repo_id` con un único fichero `relative` en `dest`,
+    /// con su `.part` escrito (hay que crear el directorio antes).
+    fn failed_unit(repo_id: &str, relative: &str, dest: &Path) -> DownloadUnit {
+        fs::create_dir_all(dest.parent().expect("padre")).expect("directorio");
+        fs::write(crate::download::part_path(dest), [1u8; SIZE]).expect(".part");
+        let spec = FileSpec {
+            relative_path: relative.to_string(),
+            ..file_spec(String::new(), dest, SIZE)
+        };
+        let mut unit = unit_of(1, UnitState::Failed(FailureKind::Network), vec![spec]);
+        unit.repo_id = repo_id.to_string();
+        unit
+    }
+
+    fn doomed(unit: &DownloadUnit) -> Vec<PathBuf> {
+        doomed_paths(unit, std::slice::from_ref(unit), Scope::Everything)
+    }
+
+    #[test]
+    fn destino_coherente_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let dest = dir
+            .path()
+            .join("org")
+            .join("model")
+            .join("Q4")
+            .join("m.gguf");
+        let unit = failed_unit("org/model", "Q4/m.gguf", &dest);
+
+        assert_eq!(doomed(&unit), [crate::download::part_path(&dest)]);
+    }
+
+    #[test]
+    fn destino_en_otra_carpeta_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let dest = dir.path().join("otra").join("Q4").join("m.gguf");
+        let unit = failed_unit("org/model", "Q4/m.gguf", &dest);
+
+        assert!(doomed(&unit).is_empty());
+    }
+
+    #[test]
+    fn destino_relativo_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let dest = dir.path().join("org").join("model").join("m.gguf");
+        let mut unit = failed_unit("org/model", "m.gguf", &dest);
+        unit.files[0].dest = Path::new("org").join("model").join("m.gguf");
+
+        assert!(doomed(&unit).is_empty());
+    }
+
+    #[test]
+    fn relativa_insegura_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let dest = dir
+            .path()
+            .join("org")
+            .join("model")
+            .join("..")
+            .join("m.gguf");
+        let unit = failed_unit("org/model", "../m.gguf", &dest);
+
+        assert!(doomed(&unit).is_empty());
+    }
+
+    #[test]
+    fn relativa_no_gguf_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let dest = dir.path().join("org").join("model").join("notas.txt");
+        let unit = failed_unit("org/model", "notas.txt", &dest);
+
+        assert!(doomed(&unit).is_empty());
+    }
+
+    #[test]
+    fn repo_invalido_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let dest = dir.path().join("org").join("..").join("m.gguf");
+        let unit = failed_unit("org/..", "m.gguf", &dest);
+
+        assert!(doomed(&unit).is_empty());
     }
 
     #[test]

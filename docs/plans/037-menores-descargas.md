@@ -420,8 +420,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA4, CA12, CA13
 - **Issues:** Closes #86, Closes #88
 - **Subtareas:**
-  - [ ] T16.1 D14: `is_trusted_dest` y su uso en `doomed_paths`.
-  - [ ] T16.2 #88: aserto del directorio bloqueante.
+  - [x] T16.1 D14: `is_trusted_dest` y su uso en `doomed_paths`.
+  - [x] T16.2 #88: aserto del directorio bloqueante.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

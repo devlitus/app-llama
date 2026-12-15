@@ -158,7 +158,7 @@ mod tests {
     };
     use crate::download::test_support::{cutting_server, pattern_bytes, stalling_server};
     use crate::download::{
-        DownloadError, DownloadId, DownloadUnit, FailureKind, FileStatus, UnitState,
+        DownloadError, DownloadId, DownloadUnit, FailureKind, FileSpec, FileStatus, UnitState,
     };
 
     const SPLIT: [&str; 2] = ["m-00001-of-00002.gguf", "m-00002-of-00002.gguf"];
@@ -804,6 +804,58 @@ mod tests {
         let units = h.manager.list().await;
         assert_eq!(units.len(), 1);
         assert_eq!(units[0].state, UnitState::Cancelled);
+        assert!(blocker.is_dir());
+        assert_eq!(fs::read(blocker.join("resto")).expect("resto"), b"x");
+    }
+
+    /// Fichero de `org/model` cuyo `dest` está en otra carpeta del directorio de modelos.
+    fn file_outside(env: &QueueEnv<'_>, body: &[u8], status: FileStatus) -> FileSpec {
+        FileSpec {
+            dest: env.models_dir.join("otra").join("m.gguf"),
+            ..env.file("m.gguf", body, status)
+        }
+    }
+
+    #[tokio::test]
+    async fn quitar_fallida_con_destino_fuera_no_borra() {
+        let body = pattern_bytes(KIB);
+        let b = body.clone();
+        let h = with_units(NO_SERVER, move |env| {
+            vec![unit_of(
+                1,
+                UnitState::Failed(FailureKind::Network),
+                vec![file_outside(env, &b, FileStatus::Verified)],
+            )]
+        });
+        let outside = h.dir.path().join("otra").join("m.gguf");
+        fs::create_dir_all(outside.parent().expect("padre")).expect("directorio");
+        fs::write(&outside, &body).expect("final");
+
+        h.manager.remove(DownloadId(1)).await.expect("quitar");
+
+        assert!(h.manager.list().await.is_empty());
+        assert_eq!(fs::read(outside).expect("final"), body);
+    }
+
+    #[tokio::test]
+    async fn cancelar_con_destino_fuera_no_borra() {
+        let body = pattern_bytes(KIB);
+        let b = body.clone();
+        let h = with_units(NO_SERVER, move |env| {
+            vec![unit_of(
+                1,
+                UnitState::Paused,
+                vec![file_outside(env, &b, FileStatus::Pending)],
+            )]
+        });
+        let part = part_path(&h.dir.path().join("otra").join("m.gguf"));
+        fs::create_dir_all(part.parent().expect("padre")).expect("directorio");
+        fs::write(&part, &body[..100]).expect(".part");
+
+        h.manager.cancel(DownloadId(1)).await.expect("cancelar");
+
+        assert_eq!(state(&h, 1).await, UnitState::Cancelled);
+        assert_eq!(fs::metadata(part).expect(".part").len(), 100);
     }
 
     #[tokio::test]
