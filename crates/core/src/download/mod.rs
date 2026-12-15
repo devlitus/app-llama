@@ -10,6 +10,7 @@ mod manager;
 mod model;
 mod paths;
 mod progress;
+mod progress_emitter;
 mod request;
 mod retry;
 mod runner;

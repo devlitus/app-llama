@@ -77,6 +77,7 @@ pub fn run() -> Result<(), tauri::Error> {
             let downloads = commands::downloads::production_state(
                 &local_data_dir,
                 settings.models_dir(),
+                settings.previous_models_dirs().to_vec(),
                 service,
                 app.handle().clone(),
             )?;

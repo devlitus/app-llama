@@ -60,6 +60,7 @@ impl DownloadsAppState {
 pub fn production_state<R: Runtime>(
     data_dir: &Path,
     models_dir: PathBuf,
+    previous_models_dirs: Vec<PathBuf>,
     hf: Arc<HfService>,
     app: AppHandle<R>,
 ) -> Result<DownloadsAppState, Box<dyn Error>> {
@@ -78,6 +79,7 @@ pub fn production_state<R: Runtime>(
         store: Arc::new(JsonQueueStore::new(data_dir)),
         sink: Arc::new(TauriEventSink::new(app)),
         models_dir,
+        previous_models_dirs,
         hf_base_url,
         max_active: MAX_ACTIVE,
     })?;

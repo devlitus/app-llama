@@ -35,7 +35,7 @@ impl super::DownloadManager {
         // La tarea pudo acabar en `Completed` o `Failed` mientras se la esperaba (#76):
         // se vuelve a validar antes de borrar nada.
         let unit = self.unit_for(id, &UnitState::Cancelled).await?;
-        let cleaned = delete_unit_files(&unit, &self.all_units().await, Scope::Everything).await;
+        let cleaned = self.delete_files(&unit, Scope::Everything).await;
         self.transition(id, UnitState::Cancelled).await?;
         cleaned
     }
@@ -52,10 +52,10 @@ impl super::DownloadManager {
         }
         match unit.state {
             UnitState::Failed(_) => {
-                delete_unit_files(&unit, &self.all_units().await, Scope::Everything).await?;
+                self.delete_files(&unit, Scope::Everything).await?;
             }
             UnitState::Cancelled => {
-                delete_unit_files(&unit, &self.all_units().await, Scope::PartsOnly).await?;
+                self.delete_files(&unit, Scope::PartsOnly).await?;
             }
             _ => {}
         }
@@ -70,7 +70,7 @@ impl super::DownloadManager {
     ) -> Result<(), DownloadError> {
         let _order = self.orders.lock().await;
         let mut queue = self.queue.lock().await;
-        if !from(&queue.unit_mut(id)?.state) {
+        if !from(&queue.unit(id)?.state) {
             return Err(DownloadError::InvalidTransition);
         }
         let queued = self.transition_locked(&mut queue, id, UnitState::Queued);
@@ -94,6 +94,13 @@ impl super::DownloadManager {
 
     async fn all_units(&self) -> Vec<DownloadUnit> {
         self.queue.lock().await.units.clone()
+    }
+
+    /// Borra los ficheros de `unit` que cuelgan de las carpetas de modelos
+    /// conocidas en este momento.
+    async fn delete_files(&self, unit: &DownloadUnit, scope: Scope) -> Result<(), DownloadError> {
+        let allowed = self.cleanup_dirs();
+        delete_unit_files(unit, &self.all_units().await, scope, &allowed).await
     }
 
     /// Cancela la ejecución de `id`, si la tiene, y espera a que su tarea termine.
@@ -158,7 +165,7 @@ mod tests {
     };
     use crate::download::test_support::{cutting_server, pattern_bytes, stalling_server};
     use crate::download::{
-        DownloadError, DownloadId, DownloadUnit, FailureKind, FileStatus, UnitState,
+        DownloadError, DownloadId, DownloadUnit, FailureKind, FileSpec, FileStatus, UnitState,
     };
 
     const SPLIT: [&str; 2] = ["m-00001-of-00002.gguf", "m-00002-of-00002.gguf"];
@@ -261,6 +268,7 @@ mod tests {
         h.manager.pause(id).await.expect("pausar");
 
         assert_eq!(h.state_of(id).await, UnitState::Paused);
+        assert_eq!(h.states(id), vec![UnitState::Queued, UnitState::Paused]);
         assert_eq!(request_count(&server).await, 0);
         assert!(!h.part_exists("m.gguf"));
     }
@@ -803,6 +811,135 @@ mod tests {
         let units = h.manager.list().await;
         assert_eq!(units.len(), 1);
         assert_eq!(units[0].state, UnitState::Cancelled);
+        assert!(blocker.is_dir());
+        assert_eq!(fs::read(blocker.join("resto")).expect("resto"), b"x");
+    }
+
+    /// Fichero de `org/model` cuyo `dest` está en otra carpeta del directorio de modelos.
+    fn file_outside(env: &QueueEnv<'_>, body: &[u8], status: FileStatus) -> FileSpec {
+        FileSpec {
+            dest: env.models_dir.join("otra").join("m.gguf"),
+            ..env.file("m.gguf", body, status)
+        }
+    }
+
+    #[tokio::test]
+    async fn quitar_fallida_con_destino_fuera_no_borra() {
+        let body = pattern_bytes(KIB);
+        let b = body.clone();
+        let h = with_units(NO_SERVER, move |env| {
+            vec![unit_of(
+                1,
+                UnitState::Failed(FailureKind::Network),
+                vec![file_outside(env, &b, FileStatus::Verified)],
+            )]
+        });
+        let outside = h.dir.path().join("otra").join("m.gguf");
+        fs::create_dir_all(outside.parent().expect("padre")).expect("directorio");
+        fs::write(&outside, &body).expect("final");
+
+        h.manager.remove(DownloadId(1)).await.expect("quitar");
+
+        assert!(h.manager.list().await.is_empty());
+        assert_eq!(fs::read(outside).expect("final"), body);
+    }
+
+    /// Unidad `Paused` de `m.gguf` encolada en la carpeta inicial, con su base
+    /// guardada y un `.part` de 100 bytes.
+    fn paused_with_saved_base() -> Harness {
+        let body = pattern_bytes(KIB);
+        let b = body.clone();
+        let h = with_units(NO_SERVER, move |env| {
+            let mut unit = unit_of(
+                1,
+                UnitState::Paused,
+                vec![env.file("m.gguf", &b, FileStatus::Pending)],
+            );
+            unit.models_dir = Some(env.models_dir.to_path_buf());
+            vec![unit]
+        });
+        h.write_part("m.gguf", &body[..100]);
+        h
+    }
+
+    #[tokio::test]
+    async fn cancelar_tras_cambiar_de_carpeta_borra_en_la_anterior() {
+        let h = paused_with_saved_base();
+        let other = tempfile::tempdir().expect("tmp");
+        h.manager
+            .set_models_dir(other.path().to_path_buf(), vec![h.dir.path().to_path_buf()]);
+
+        h.manager.cancel(DownloadId(1)).await.expect("cancelar");
+
+        assert_eq!(state(&h, 1).await, UnitState::Cancelled);
+        assert!(!h.part_exists("m.gguf"));
+    }
+
+    #[tokio::test]
+    async fn cancelar_con_carpeta_no_registrada_no_borra() {
+        let h = paused_with_saved_base();
+        let other = tempfile::tempdir().expect("tmp");
+        h.manager
+            .set_models_dir(other.path().to_path_buf(), Vec::new());
+
+        h.manager.cancel(DownloadId(1)).await.expect("cancelar");
+
+        assert_eq!(state(&h, 1).await, UnitState::Cancelled);
+        assert_eq!(h.part_len("m.gguf"), Some(100));
+    }
+
+    /// Unidad `Failed` guardada antes de las reglas de nombres, con `a?b.gguf`.
+    fn failed_with_question_mark() -> Harness {
+        with_units(NO_SERVER, |env| {
+            vec![unit_of(
+                1,
+                UnitState::Failed(FailureKind::Network),
+                vec![env.file("a?b.gguf", &pattern_bytes(KIB), FileStatus::Pending)],
+            )]
+        })
+    }
+
+    #[cfg(not(windows))]
+    #[tokio::test]
+    async fn quitar_fallida_antigua_con_interrogacion_borra_el_part() {
+        let h = failed_with_question_mark();
+        h.write_part("a?b.gguf", &pattern_bytes(KIB)[..100]);
+
+        h.manager.remove(DownloadId(1)).await.expect("quitar");
+
+        assert!(h.manager.list().await.is_empty());
+        assert!(!h.part_exists("a?b.gguf"));
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn quitar_fallida_antigua_con_interrogacion_en_windows() {
+        let h = failed_with_question_mark();
+
+        h.manager.remove(DownloadId(1)).await.expect("quitar");
+
+        assert!(h.manager.list().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn cancelar_con_destino_fuera_no_borra() {
+        let body = pattern_bytes(KIB);
+        let b = body.clone();
+        let h = with_units(NO_SERVER, move |env| {
+            vec![unit_of(
+                1,
+                UnitState::Paused,
+                vec![file_outside(env, &b, FileStatus::Pending)],
+            )]
+        });
+        let part = part_path(&h.dir.path().join("otra").join("m.gguf"));
+        fs::create_dir_all(part.parent().expect("padre")).expect("directorio");
+        fs::write(&part, &body[..100]).expect(".part");
+
+        h.manager.cancel(DownloadId(1)).await.expect("cancelar");
+
+        assert_eq!(state(&h, 1).await, UnitState::Cancelled);
+        assert_eq!(fs::metadata(part).expect(".part").len(), 100);
     }
 
     #[tokio::test]

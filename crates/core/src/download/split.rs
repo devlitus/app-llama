@@ -1,5 +1,6 @@
 //! Validación de las partes que forman una unidad de descarga.
 use super::error::DownloadError;
+use crate::hf::files::is_model_path;
 use crate::hf::quant::{SplitSuffix, parse_valid_split_suffix, strip_gguf_extension};
 
 /// Un fichero único vale solo; las partes de un split deben compartir carpeta,
@@ -26,6 +27,11 @@ type SplitPart<'a> = Option<(&'a str, SplitSuffix)>;
 fn split_part(path: &str) -> Result<SplitPart<'_>, DownloadError> {
     let stem = strip_gguf_extension(path)
         .ok_or(DownloadError::InvalidRequest("el fichero no es un .gguf"))?;
+    if !is_model_path(path) {
+        return Err(DownloadError::InvalidRequest(
+            "el fichero no es un modelo de texto",
+        ));
+    }
     Ok(parse_valid_split_suffix(stem).map(|split| (&stem[..split.prefix_len], split)))
 }
 
@@ -152,8 +158,48 @@ mod tests {
     fn rechaza_no_gguf() {
         assert!(matches!(
             validate_parts(&["README.md"]),
-            Err(DownloadError::InvalidRequest(_))
+            Err(DownloadError::InvalidRequest("el fichero no es un .gguf"))
         ));
+    }
+
+    fn assert_not_a_text_model(paths: &[&str]) {
+        assert!(
+            matches!(
+                validate_parts(paths),
+                Err(DownloadError::InvalidRequest(
+                    "el fichero no es un modelo de texto"
+                ))
+            ),
+            "{paths:?}"
+        );
+    }
+
+    #[test]
+    fn rechaza_proyector_multimodal() {
+        assert_not_a_text_model(&["mmproj-F16.gguf"]);
+        assert_not_a_text_model(&["sub/MMPROJ-x.gguf"]);
+    }
+
+    #[test]
+    fn rechaza_imatrix() {
+        assert_not_a_text_model(&["imatrix.gguf"]);
+        assert_not_a_text_model(&["Model-IMatrix-Q4_0.gguf"]);
+    }
+
+    #[test]
+    fn rechaza_borrador_mtp() {
+        assert_not_a_text_model(&["mtp-x.gguf"]);
+        assert_not_a_text_model(&["MTP/mtp-Qwen-Q4_0.gguf"]);
+    }
+
+    #[test]
+    fn rechaza_split_con_parte_excluida() {
+        assert_not_a_text_model(&["mmproj-00001-of-00002.gguf", "mmproj-00002-of-00002.gguf"]);
+    }
+
+    #[test]
+    fn acepta_mtp_fuera_del_inicio() {
+        assert!(validate_parts(&["Qwen3-MTP-Q4_0.gguf"]).is_ok());
     }
 
     #[test]

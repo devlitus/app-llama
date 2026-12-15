@@ -18,6 +18,10 @@ pub struct HttpFetcher {
 }
 
 impl HttpFetcher {
+    /// El `Client` no debe tener timeout total, que cortaría las descargas
+    /// largas: hay que configurarlo con `connect_timeout` y `read_timeout`,
+    /// como en `commands/downloads.rs` (el cliente de `commands/hf.rs`, con
+    /// 30 s en total, no sirve).
     pub fn new(client: reqwest::Client, hf_origin: Option<Url>) -> Self {
         Self { client, hf_origin }
     }
@@ -616,6 +620,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn url_invalida_falla_sin_reintento() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let spec = file_spec("no es una url".to_string(), &dest_in(&dir), 10);
+
+        let outcome = run(&fetcher(), &spec, &CancellationToken::new()).await;
+
+        assert_eq!(failure(outcome), FailureKind::Network);
+    }
+
+    #[tokio::test]
     async fn error_reqwest_no_filtra_url_firmada() {
         let port = closed_port();
         let url = format!("http://127.0.0.1:{port}/x?X-Amz-Signature=secreto123");
@@ -624,6 +638,8 @@ mod tests {
             .send()
             .await
             .expect_err("sin red");
+        // Sin esto el test pasaría aunque `reqwest` dejara de incluir la URL.
+        assert!(error.to_string().contains("secreto123"), "{error}");
 
         let converted = network_failure(error);
 

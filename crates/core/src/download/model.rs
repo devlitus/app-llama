@@ -99,6 +99,10 @@ pub struct DownloadUnit {
     pub display_name: String,
     pub files: Vec<FileSpec>,
     pub state: UnitState,
+    /// Carpeta de modelos con la que se calcularon los destinos al encolar. Falta
+    /// en las unidades guardadas antes de registrarla.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub models_dir: Option<PathBuf>,
 }
 
 #[cfg(test)]
@@ -137,6 +141,48 @@ mod tests {
             available: 1,
         };
         assert!(UnitState::Queued.can_transition(&UnitState::Failed(failure)));
+    }
+
+    #[test]
+    fn matriz_de_transiciones_completa() {
+        let states = [
+            ("Queued", UnitState::Queued),
+            ("Downloading", UnitState::Downloading),
+            ("Verifying", UnitState::Verifying),
+            ("Paused", UnitState::Paused),
+            ("Completed", UnitState::Completed),
+            ("Failed", UnitState::Failed(FailureKind::Network)),
+            ("Cancelled", UnitState::Cancelled),
+        ];
+        let mut allowed: Vec<(&str, &str)> = Vec::new();
+        for (from_name, from) in &states {
+            for (to_name, to) in &states {
+                if from.can_transition(to) {
+                    allowed.push((from_name, to_name));
+                }
+            }
+        }
+        allowed.sort_unstable();
+
+        let mut expected = vec![
+            ("Queued", "Downloading"),
+            ("Queued", "Paused"),
+            ("Queued", "Cancelled"),
+            ("Queued", "Failed"),
+            ("Downloading", "Verifying"),
+            ("Downloading", "Paused"),
+            ("Downloading", "Cancelled"),
+            ("Downloading", "Failed"),
+            ("Downloading", "Queued"),
+            ("Verifying", "Completed"),
+            ("Verifying", "Cancelled"),
+            ("Verifying", "Failed"),
+            ("Paused", "Queued"),
+            ("Paused", "Cancelled"),
+            ("Failed", "Queued"),
+        ];
+        expected.sort_unstable();
+        assert_eq!(allowed, expected);
     }
 
     #[test]

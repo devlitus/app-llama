@@ -1,16 +1,17 @@
 //! Ejecución de una unidad de descarga: espacio, partes, verificación y cierre.
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::panic::AssertUnwindSafe;
+use std::sync::Arc;
 
+use futures_util::FutureExt;
 use tokio_util::sync::CancellationToken;
 
 use super::auth::auth_source;
 use super::disk::{check_space, required_bytes};
 use super::error::DownloadError;
-use super::events::{DownloadProgress, EventSink, ProgressPhase};
 use super::manager::DownloadManager;
 use super::model::{DownloadId, DownloadUnit, FailureKind, FileSpec, FileStatus, UnitState};
 use super::paths::part_path;
-use super::progress::{Progress, ProgressReporter};
+use super::progress_emitter::ProgressEmitter;
 use super::retry::{RetryPolicy, TransferObserver, transfer_with_retry};
 use super::transfer::{TransferOutcome, part_len, remove_if_exists};
 use super::verify::{UNVERIFIED_PART, finalize_unit, is_lost, verify_file};
@@ -22,7 +23,11 @@ pub(super) async fn run_unit(
     id: DownloadId,
     cancel: CancellationToken,
 ) {
-    match execute(&manager, id, &cancel).await {
+    let outcome = AssertUnwindSafe(execute(&manager, id, &cancel))
+        .catch_unwind()
+        .await
+        .unwrap_or_else(|_| Err(DownloadError::Failed(io_failure(INTERNAL_ERROR))));
+    match outcome {
         Ok(()) | Err(DownloadError::Cancelled) => {}
         Err(error) => {
             // Si ni siquiera se puede registrar el fallo, la cola ya lo tiene en memoria.
@@ -46,7 +51,7 @@ async fn execute(
     let unit = manager.unit(id).await?;
     let mut run = UnitRun::new(manager, unit, cancel).await?;
     run.ensure_space()?;
-    manager.transition(id, UnitState::Downloading).await?;
+    manager.start_downloading(id, cancel).await?;
     run.download_pending().await?;
     manager.transition(id, UnitState::Verifying).await?;
     run.verify_candidates().await?;
@@ -86,7 +91,13 @@ impl<'a> UnitRun<'a> {
         for (file, candidate) in files.iter().zip(&candidates) {
             initial.push(available_bytes(file, *candidate).await?);
         }
-        let progress = ProgressEmitter::new(manager, id, &files, &candidates, &initial);
+        let progress = ProgressEmitter::new(
+            Arc::clone(&manager.deps.sink),
+            manager.deps.clock.clone(),
+            id,
+            &files,
+            &initial,
+        );
         Ok(Self {
             manager,
             cancel,
@@ -105,14 +116,13 @@ impl<'a> UnitRun<'a> {
     /// Solo se pide espacio para lo que se va a escribir: las candidatas nunca
     /// se descargan y, sin nada que escribir, no se exige ni el margen.
     fn ensure_space(&self) -> Result<(), DownloadError> {
-        let to_download: Vec<(FileSpec, u64)> = (0..self.files.len())
+        let to_download: Vec<(&FileSpec, u64)> = (0..self.files.len())
             .filter(|index| self.needs_download(*index))
-            .map(|index| (self.files[index].clone(), self.initial[index]))
+            .map(|index| (&self.files[index], self.initial[index]))
             .collect();
-        let (files, on_disk): (Vec<FileSpec>, Vec<u64>) = to_download.into_iter().unzip();
-        let required = required_bytes(&files, &on_disk);
-        match files.first() {
-            Some(first) if required > 0 => {
+        let required = required_bytes(&to_download);
+        match to_download.first() {
+            Some((first, _)) if required > 0 => {
                 check_space(self.manager.deps.disk.as_ref(), &first.dest, required)
             }
             _ => Ok(()),
@@ -211,7 +221,11 @@ impl<'a> UnitRun<'a> {
             }
             let spec = self.files[index].clone();
             match self.verify(&spec.dest, &spec).await {
-                Ok(()) => self.settle(index, FileStatus::Preexisting).await,
+                Ok(()) => {
+                    // El final ya es válido: un `.part` previo sería un huérfano.
+                    remove_if_exists(&part_path(&spec.dest)).await?;
+                    self.settle(index, FileStatus::Preexisting).await;
+                }
                 Err(DownloadError::Failed(
                     FailureKind::SizeMismatch { .. } | FailureKind::ChecksumMismatch,
                 )) => return Err(DownloadError::DestinationExists),
@@ -262,130 +276,6 @@ async fn available_bytes(file: &FileSpec, candidate: bool) -> Result<u64, Downlo
     Ok(part_len(&part_path(&file.dest))
         .await?
         .min(file.expected_size))
-}
-
-/// Progreso de una ejecución. Se comparte (`Arc`) porque el hash corre en un
-/// hilo de bloqueo y su callback no puede tomar nada prestado.
-///
-/// Contrato: un solo reporter (un solo limitador) con el `total` de la unidad,
-/// constante en las dos fases. En `Download`, `downloaded_bytes` son los bytes
-/// recibidos. En `Verify`, son los bytes que no requieren hash (sin SHA256 o ya
-/// verificados), contados como hechos desde el principio, más los hasheados.
-#[derive(Clone)]
-struct ProgressEmitter {
-    id: DownloadId,
-    sink: Arc<dyn EventSink>,
-    state: Arc<Mutex<EmitterState>>,
-}
-
-struct EmitterState {
-    reporter: ProgressReporter,
-    downloaded: u64,
-    unhashed: u64,
-    verified: u64,
-}
-
-impl EmitterState {
-    fn verify_position(&self) -> u64 {
-        self.unhashed + self.verified
-    }
-}
-
-impl ProgressEmitter {
-    fn new(
-        manager: &DownloadManager,
-        id: DownloadId,
-        files: &[FileSpec],
-        candidates: &[bool],
-        initial: &[u64],
-    ) -> Self {
-        let deps = &manager.deps;
-        let total: u64 = files.iter().map(|file| file.expected_size).sum();
-        let hashed: u64 = files
-            .iter()
-            .zip(candidates)
-            .filter(|(file, candidate)| {
-                file.sha256.is_some() && (file.status == FileStatus::Pending || **candidate)
-            })
-            .map(|(file, _)| file.expected_size)
-            .sum();
-        let downloaded = initial.iter().sum();
-        let state = EmitterState {
-            reporter: ProgressReporter::new(total, downloaded, deps.clock.clone()),
-            downloaded,
-            unhashed: total - hashed,
-            verified: 0,
-        };
-        Self {
-            id,
-            sink: Arc::clone(&deps.sink),
-            state: Arc::new(Mutex::new(state)),
-        }
-    }
-
-    fn downloaded(&self, bytes: u64) {
-        let progress = {
-            let mut state = lock(&self.state);
-            state.downloaded = state.downloaded.saturating_add(bytes);
-            let downloaded = state.downloaded;
-            state.reporter.record_at(bytes, downloaded)
-        };
-        if let Some(progress) = progress {
-            self.emit(&progress, ProgressPhase::Download);
-        }
-    }
-
-    /// La parte vuelve a empezar de cero: la barra baja al momento a `base`.
-    fn rewind(&self, base: u64) {
-        let progress = {
-            let mut state = lock(&self.state);
-            state.downloaded = base;
-            state.reporter.rewind(base)
-        };
-        self.emit(&progress, ProgressPhase::Download);
-    }
-
-    fn finish_download(&self) {
-        let progress = {
-            let mut state = lock(&self.state);
-            let downloaded = state.downloaded;
-            state.reporter.finish_at(downloaded)
-        };
-        self.emit(&progress, ProgressPhase::Download);
-    }
-
-    fn verified(&self, bytes: u64) {
-        let progress = {
-            let mut state = lock(&self.state);
-            state.verified = state.verified.saturating_add(bytes);
-            let position = state.verify_position();
-            state.reporter.record_at(bytes, position)
-        };
-        if let Some(progress) = progress {
-            self.emit(&progress, ProgressPhase::Verify);
-        }
-    }
-
-    fn finish_verify(&self) {
-        let progress = {
-            let mut state = lock(&self.state);
-            let position = state.verify_position();
-            state.reporter.finish_at(position)
-        };
-        if progress.total > 0 {
-            self.emit(&progress, ProgressPhase::Verify);
-        }
-    }
-
-    fn emit(&self, progress: &Progress, phase: ProgressPhase) {
-        self.sink
-            .progress(&DownloadProgress::new(self.id, progress, phase));
-    }
-}
-
-/// Un hilo que entró en pánico con el cerrojo no invalida los contadores.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 const INTERNAL_ERROR: &str = "error interno inesperado de la descarga";
@@ -718,6 +608,42 @@ mod tests {
         );
         assert_eq!(fs::read(h.dest("m.gguf")).expect("final"), other);
         assert_eq!(request_count(&server).await, 0);
+    }
+
+    #[tokio::test]
+    async fn preexistente_con_part_huerfano_lo_borra() {
+        let body = pattern_bytes(MIB);
+        let server = MockServer::start().await;
+        let h = Harness::new(&server.uri());
+        h.write_final("m.gguf", &body);
+        h.write_part("m.gguf", &body[..100]);
+
+        let id = h.enqueue(vec![part("m.gguf", &body)]).await;
+
+        assert_eq!(h.finished(id).await, UnitState::Completed);
+        assert_eq!(h.file_status(id, 0).await, FileStatus::Preexisting);
+        assert!(!h.part_exists("m.gguf"));
+        assert_eq!(request_count(&server).await, 0);
+        assert_eq!(fs::read(h.dest("m.gguf")).expect("final"), body);
+    }
+
+    #[tokio::test]
+    async fn preexistente_distinto_no_toca_el_part() {
+        let body = pattern_bytes(MIB);
+        let other = vec![7u8; MIB];
+        let server = MockServer::start().await;
+        let h = Harness::new(&server.uri());
+        h.write_final("m.gguf", &other);
+        h.write_part("m.gguf", &body[..100]);
+
+        let id = h.enqueue(vec![part("m.gguf", &body)]).await;
+
+        assert_eq!(
+            h.finished(id).await,
+            UnitState::Failed(FailureKind::DestinationExists)
+        );
+        assert_eq!(h.part_len("m.gguf"), Some(100));
+        assert_eq!(fs::read(h.dest("m.gguf")).expect("final"), other);
     }
 
     #[tokio::test]
@@ -1072,5 +998,46 @@ mod tests {
             let gap = times[index].saturating_sub(times[index - 1]);
             assert!(gap >= Duration::from_millis(250), "evento {index}: {gap:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn panico_en_ejecucion_no_bloquea_la_cola() {
+        let body = pattern_bytes(MIB);
+        let server = MockServer::start().await;
+        serve(&server, "a.gguf", &body).await;
+        serve(&server, "b.gguf", &body).await;
+        let panicked = Arc::new(AtomicBool::new(false));
+        let hook: HookFactory = Box::new(move |_| {
+            Arc::new(move |event| {
+                let first_download = matches!(
+                    event,
+                    SinkEvent::Progress(progress)
+                        if progress.id == DownloadId(1)
+                            && progress.phase == ProgressPhase::Download
+                );
+                if first_download && !panicked.swap(true, Ordering::SeqCst) {
+                    panic!("pánico de prueba en la ejecución");
+                }
+            })
+        });
+        let h = Harness::configured(
+            &server.uri(),
+            Options {
+                hook: Some(hook),
+                ..Options::default()
+            },
+        );
+
+        let a = h.enqueue(vec![part("a.gguf", &body)]).await;
+        let b = h.enqueue(vec![part("b.gguf", &body)]).await;
+
+        assert_eq!(
+            h.finished(a).await,
+            UnitState::Failed(FailureKind::Io {
+                message: "error interno inesperado de la descarga".to_string()
+            })
+        );
+        assert_eq!(h.finished(b).await, UnitState::Completed);
+        assert!(h.states(b).contains(&UnitState::Downloading));
     }
 }

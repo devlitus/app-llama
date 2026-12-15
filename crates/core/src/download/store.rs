@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::error::DownloadError;
 use super::model::{DownloadUnit, UnitState};
+use crate::persist::write_atomic;
 
 const QUEUE_FILE: &str = "downloads.json";
 const TEMP_FILE: &str = "downloads.json.tmp";
@@ -45,13 +46,16 @@ impl JsonQueueStore {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         Self { dir: dir.into() }
     }
+
+    fn back_up(&self, path: &Path) -> std::io::Result<()> {
+        fs::copy(path, self.dir.join(BACKUP_FILE)).map(drop)
+    }
 }
 
-impl JsonQueueStore {
-    // La copia es un auxilio de diagnóstico: si falla, arrancar limpio sigue siendo lo correcto.
-    fn back_up(&self, path: &Path) {
-        let _ = fs::copy(path, self.dir.join(BACKUP_FILE));
-    }
+/// Un `next_id` guardado a mano o desfasado no puede reutilizar el id de una unidad existente.
+fn restore_next_id(queue: &mut QueueFile) {
+    let max_id = queue.units.iter().map(|unit| unit.id.0).max().unwrap_or(0);
+    queue.next_id = queue.next_id.max(max_id.saturating_add(1)).max(FIRST_ID);
 }
 
 /// Nada arranca solo tras un reinicio: lo que estaba en marcha o en espera queda en pausa.
@@ -68,8 +72,9 @@ fn restore_as_paused(queue: &mut QueueFile) {
 
 impl QueuePersistence for JsonQueueStore {
     /// Un fichero ausente equivale a la cola vacía. Uno ilegible (no UTF-8, no parseable o de
-    /// otro `schema`) también, pero se conserva como `.bak`. Cualquier otro fallo de lectura se
-    /// devuelve sin tocar nada: tratarlo como cola vacía dejaría que un `save` posterior la destruya.
+    /// otro `schema`) también, pero solo si se logra conservar como `.bak`. Si la copia falla,
+    /// igual que ante cualquier otro fallo de lectura, se devuelve el error sin tocar nada:
+    /// arrancar con la cola vacía dejaría que un `save` posterior destruya el original sin copia.
     fn load(&self) -> Result<QueueFile, DownloadError> {
         let path = self.dir.join(QUEUE_FILE);
         let bytes = match fs::read(&path) {
@@ -80,21 +85,19 @@ impl QueuePersistence for JsonQueueStore {
         match serde_json::from_slice::<QueueFile>(&bytes) {
             Ok(mut queue) if queue.schema == SCHEMA_VERSION => {
                 restore_as_paused(&mut queue);
+                restore_next_id(&mut queue);
                 Ok(queue)
             }
             _ => {
-                self.back_up(&path);
+                self.back_up(&path)?;
                 Ok(QueueFile::default())
             }
         }
     }
 
     fn save(&self, queue: &QueueFile) -> Result<(), DownloadError> {
-        fs::create_dir_all(&self.dir)?;
         let json = serde_json::to_string_pretty(queue).map_err(std::io::Error::from)?;
-        let temp = self.dir.join(TEMP_FILE);
-        fs::write(&temp, json)?;
-        fs::rename(&temp, self.dir.join(QUEUE_FILE))?;
+        write_atomic(&self.dir, TEMP_FILE, QUEUE_FILE, json.as_bytes())?;
         Ok(())
     }
 }
@@ -168,6 +171,7 @@ mod tests {
                 status: FileStatus::Pending,
             }],
             state,
+            models_dir: None,
         }
     }
 
@@ -182,10 +186,6 @@ mod tests {
             next_id,
             units,
         }
-    }
-
-    fn states(queue: &QueueFile) -> Vec<UnitState> {
-        queue.units.iter().map(|u| u.state.clone()).collect()
     }
 
     #[test]
@@ -204,6 +204,53 @@ mod tests {
     }
 
     #[test]
+    fn carga_unidad_sin_carpeta_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let json = serde_json::json!({
+            "schema": 1,
+            "next_id": 2,
+            "units": [{
+                "id": 1,
+                "repo_id": "owner/name",
+                "revision": "main",
+                "display_name": "m-Q4",
+                "files": [],
+                "state": "Completed",
+            }],
+        });
+        std::fs::write(dir.path().join("downloads.json"), json.to_string()).unwrap();
+
+        let loaded = JsonQueueStore::new(dir.path()).load().unwrap();
+
+        assert_eq!(loaded.units[0].models_dir, None);
+        assert!(!dir.path().join("downloads.json.bak").exists());
+    }
+
+    #[test]
+    fn guarda_y_carga_la_carpeta_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = JsonQueueStore::new(dir.path());
+        let mut saved = queue(2, vec![UnitState::Completed]);
+        saved.units[0].models_dir = Some(dir.path().join("m"));
+
+        store.save(&saved).unwrap();
+
+        assert_eq!(store.load().unwrap(), saved);
+    }
+
+    #[test]
+    fn unidad_sin_base_no_escribe_la_clave() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = JsonQueueStore::new(dir.path());
+
+        store.save(&queue(2, vec![UnitState::Completed])).unwrap();
+
+        let json = std::fs::read_to_string(dir.path().join("downloads.json")).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert!(parsed["units"][0].get("models_dir").is_none());
+    }
+
+    #[test]
     fn carga_normaliza_activos_a_paused() {
         let dir = tempfile::tempdir().unwrap();
         let store = JsonQueueStore::new(dir.path());
@@ -219,14 +266,51 @@ mod tests {
             ))
             .unwrap();
         assert_eq!(
-            states(&store.load().unwrap()),
-            vec![
-                UnitState::Paused,
-                UnitState::Paused,
-                UnitState::Paused,
-                UnitState::Completed
-            ]
+            store.load().unwrap(),
+            queue(
+                5,
+                vec![
+                    UnitState::Paused,
+                    UnitState::Paused,
+                    UnitState::Paused,
+                    UnitState::Completed
+                ]
+            )
         );
+    }
+
+    fn load_with_ids(next_id: u64, ids: &[u64]) -> QueueFile {
+        let dir = tempfile::tempdir().unwrap();
+        let store = JsonQueueStore::new(dir.path());
+        let units = ids.iter().map(|id| unit(*id, UnitState::Paused)).collect();
+        store
+            .save(&QueueFile {
+                schema: 1,
+                next_id,
+                units,
+            })
+            .unwrap();
+        store.load().unwrap()
+    }
+
+    #[test]
+    fn carga_ajusta_next_id_al_mayor_id() {
+        assert_eq!(load_with_ids(2, &[1, 7]).next_id, 8);
+    }
+
+    #[test]
+    fn carga_conserva_next_id_mayor() {
+        assert_eq!(load_with_ids(10, &[1, 2]).next_id, 10);
+    }
+
+    #[test]
+    fn carga_next_id_cero_sin_unidades() {
+        assert_eq!(load_with_ids(0, &[]).next_id, 1);
+    }
+
+    #[test]
+    fn carga_next_id_satura() {
+        assert_eq!(load_with_ids(1, &[u64::MAX]).next_id, u64::MAX);
     }
 
     #[test]
@@ -272,6 +356,19 @@ mod tests {
     }
 
     #[test]
+    fn bak_fallido_es_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("downloads.json"), b"{no json").unwrap();
+        let backup = dir.path().join("downloads.json.bak");
+        std::fs::create_dir(&backup).unwrap();
+        std::fs::write(backup.join("resto"), "x").unwrap();
+        let result = JsonQueueStore::new(dir.path()).load();
+        assert!(matches!(result, Err(DownloadError::Io(_))));
+        let original = std::fs::read(dir.path().join("downloads.json")).unwrap();
+        assert_eq!(original, b"{no json");
+    }
+
+    #[test]
     fn guardado_atomico_no_deja_tmp() {
         let dir = tempfile::tempdir().unwrap();
         let store = JsonQueueStore::new(dir.path().join("a").join("b"));
@@ -303,5 +400,27 @@ mod tests {
         assert!(!json.contains(token.expose()));
         assert!(!json.contains("cas-bridge"));
         assert!(!json.contains("Authorization"));
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let file = parsed["units"][0]["files"][0].as_object().unwrap();
+        let keys: std::collections::BTreeSet<&str> = file.keys().map(String::as_str).collect();
+        assert_eq!(
+            keys,
+            [
+                "relative_path",
+                "url",
+                "dest",
+                "expected_size",
+                "sha256",
+                "status"
+            ]
+            .into_iter()
+            .collect()
+        );
+        assert!(
+            file["url"]
+                .as_str()
+                .unwrap()
+                .starts_with("https://huggingface.co/")
+        );
     }
 }
