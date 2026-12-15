@@ -6,6 +6,8 @@ use super::clock::Clock;
 
 const SPEED_WINDOW: Duration = Duration::from_secs(5);
 const EVENT_INTERVAL: Duration = Duration::from_millis(250);
+/// Las muestras más juntas que esto se agrupan: acota el coste de `speed`.
+const SAMPLE_INTERVAL: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Progress {
@@ -38,7 +40,7 @@ impl ProgressTracker {
     pub fn record(&mut self, now: Duration, bytes: u64) {
         self.downloaded = self.downloaded.saturating_add(bytes);
         self.received = self.received.saturating_add(bytes);
-        self.samples.push_back((now, self.received));
+        self.push_sample(now);
         self.drop_samples_outside_window(now);
     }
 
@@ -54,6 +56,11 @@ impl ProgressTracker {
     /// reinicio no cuenta como velocidad nueva hasta que lleguen muestras.
     pub fn rewind(&mut self, _now: Duration, downloaded: u64) {
         self.downloaded = downloaded.min(self.total);
+        self.reset_speed();
+    }
+
+    /// Olvida las muestras de velocidad sin tocar los bytes hechos.
+    fn reset_speed(&mut self) {
         self.samples.clear();
         self.received = 0;
     }
@@ -65,6 +72,22 @@ impl ProgressTracker {
             total: self.total,
             bytes_per_sec,
             eta_secs: self.eta(bytes_per_sec),
+        }
+    }
+
+    /// Si la penúltima muestra está a menos de `SAMPLE_INTERVAL`, la última
+    /// se sustituye en vez de añadir otra; los extremos siguen siendo reales.
+    fn push_sample(&mut self, now: Duration) {
+        let sample = (now, self.received);
+        let len = self.samples.len();
+        let grouped = len >= 2
+            && self
+                .samples
+                .get(len - 2)
+                .is_some_and(|(at, _)| now.saturating_sub(*at) < SAMPLE_INTERVAL);
+        match self.samples.back_mut() {
+            Some(last) if grouped => *last = sample,
+            _ => self.samples.push_back(sample),
         }
     }
 
@@ -128,10 +151,10 @@ impl Throttle {
         due
     }
 
-    /// Emisión obligatoria (evento final): siempre `true`, y reinicia el intervalo.
-    pub fn force(&mut self, now: Duration) -> bool {
+    /// Anota una emisión hecha fuera del limitador (evento forzado) para que
+    /// el intervalo cuente desde ella.
+    pub fn mark_emitted(&mut self, now: Duration) {
         self.last_emit = Some(now);
-        true
     }
 }
 
@@ -174,13 +197,19 @@ impl ProgressReporter {
     pub fn rewind(&mut self, downloaded: u64) -> Progress {
         let now = self.clock.now();
         self.tracker.rewind(now, downloaded);
-        self.throttle.force(now);
+        self.throttle.mark_emitted(now);
         self.tracker.snapshot(now)
+    }
+
+    /// Olvida la velocidad medida (p. ej. al cambiar de fase) sin tocar los
+    /// bytes hechos ni el limitador.
+    pub fn reset_speed(&mut self) {
+        self.tracker.reset_speed();
     }
 
     pub fn finish(&mut self) -> Progress {
         let now = self.clock.now();
-        self.throttle.force(now);
+        self.throttle.mark_emitted(now);
         self.tracker.snapshot(now)
     }
 
@@ -188,7 +217,7 @@ impl ProgressReporter {
     pub fn finish_at(&mut self, downloaded: u64) -> Progress {
         let now = self.clock.now();
         self.tracker.record_at(now, 0, downloaded);
-        self.throttle.force(now);
+        self.throttle.mark_emitted(now);
         self.tracker.snapshot(now)
     }
 }
@@ -317,19 +346,86 @@ mod tests {
     }
 
     #[test]
-    fn throttle_force_siempre() {
+    fn throttle_mark_emitted_reinicia_el_intervalo() {
         let mut throttle = Throttle::new(ms(250));
         assert!(throttle.should_emit(ms(0)));
         assert!(!throttle.should_emit(ms(10)));
-        assert!(throttle.force(ms(10)));
+        throttle.mark_emitted(ms(10));
+        assert!(!throttle.should_emit(ms(200)));
+        assert!(throttle.should_emit(ms(260)));
     }
 
     #[test]
-    fn throttle_tras_force_respeta_el_intervalo() {
+    fn throttle_tras_mark_emitted_respeta_el_intervalo() {
         let mut throttle = Throttle::new(ms(250));
-        throttle.force(ms(100));
+        throttle.mark_emitted(ms(100));
         assert!(!throttle.should_emit(ms(200)));
         assert!(throttle.should_emit(ms(350)));
+    }
+
+    #[test]
+    fn muestras_agrupadas_en_tramos_de_100ms() {
+        let mut tracker = ProgressTracker::new(u64::MAX, 0);
+        let end = feed(&mut tracker, 0, 10_000, 1, 1024);
+        assert!(
+            tracker.samples.len() <= 52,
+            "muestras {}",
+            tracker.samples.len()
+        );
+        assert_eq!(tracker.snapshot(ms(end)).bytes_per_sec, 1_024_000);
+    }
+
+    #[test]
+    fn muestras_espaciadas_no_se_agrupan() {
+        let mut tracker = ProgressTracker::new(u64::MAX, 0);
+        feed(&mut tracker, 0, 20, 100, 1024);
+        assert_eq!(tracker.samples.len(), 20);
+    }
+
+    #[test]
+    fn muestras_a_60ms_no_se_agrupan() {
+        let mut tracker = ProgressTracker::new(u64::MAX, 0);
+        feed(&mut tracker, 0, 20, 60, 1024);
+        assert_eq!(tracker.samples.len(), 20);
+    }
+
+    #[test]
+    fn velocidad_tras_salir_la_primera_muestra() {
+        let mut tracker = ProgressTracker::new(u64::MAX, 0);
+        let end = feed(&mut tracker, 0, 5002, 1, 1024);
+        assert_eq!(tracker.snapshot(ms(end)).bytes_per_sec, 1_024_000);
+    }
+
+    #[test]
+    fn muestra_dentro_del_tramo_sustituye_la_ultima() {
+        let mut tracker = ProgressTracker::new(u64::MAX, 0);
+        tracker.record(ms(0), 1);
+        tracker.record(ms(10), 1);
+        tracker.record(ms(50), 1);
+        assert_eq!(tracker.samples, VecDeque::from([(ms(0), 1), (ms(50), 3)]));
+    }
+
+    #[test]
+    fn reset_speed_conserva_los_bytes_hechos() {
+        let clock = Arc::new(FakeClock::new());
+        let mut reporter = ProgressReporter::new(100 * MIB, 0, clock.clone());
+        for _ in 0..20 {
+            clock.advance(ms(100));
+            reporter.record(MIB);
+        }
+
+        reporter.reset_speed();
+        clock.advance(ms(300));
+
+        assert_eq!(
+            reporter.record_at(MIB, 21 * MIB),
+            Some(Progress {
+                downloaded: 22_020_096,
+                total: 104_857_600,
+                bytes_per_sec: 0,
+                eta_secs: None,
+            })
+        );
     }
 
     #[test]

@@ -270,9 +270,9 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA11, CA13
 - **Issues:** Refs #66 (puntos 1 y 2; el 4 se descarta)
 - **Subtareas:**
-  - [ ] T9.1 D9: `Throttle::mark_emitted(now)` sin retorno; `ProgressReporter` lo usa en `rewind`, `finish` y `finish_at`.
-  - [ ] T9.2 D9: agrupación en tramos de 100 ms en `ProgressTracker::record` (`SAMPLE_INTERVAL`).
-  - [ ] T9.3 `ProgressReporter::reset_speed(&mut self)`: vacía las muestras y `received` del tracker sin tocar `downloaded` ni el limitador (lo usa T10).
+  - [x] T9.1 D9: `Throttle::mark_emitted(now)` sin retorno; `ProgressReporter` lo usa en `rewind`, `finish` y `finish_at`.
+  - [x] T9.2 D9: agrupación en tramos de 100 ms en `ProgressTracker::record` (`SAMPLE_INTERVAL`).
+  - [x] T9.3 `ProgressReporter::reset_speed(&mut self)`: vacía las muestras y `received` del tracker sin tocar `downloaded` ni el limitador (lo usa T10).
 - **Tests unitarios** (en `progress.rs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -280,10 +280,12 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
   | `throttle_tras_force_respeta_el_intervalo` (se renombra a `throttle_tras_mark_emitted_respeta_el_intervalo`) | igual que hoy con `mark_emitted(100)` | `should_emit(200) == false`, `should_emit(350) == true` |
   | `muestras_agrupadas_en_tramos_de_100ms` | `ProgressTracker::new(u64::MAX, 0)`; 10 000 bloques de 1 024 bytes, uno cada 1 ms | `samples.len() <= 52`; `snapshot(10 000 ms).bytes_per_sec == 1 024 000` |
   | `muestras_espaciadas_no_se_agrupan` | 20 bloques, uno cada 100 ms | `samples.len() == 20` |
+  | `muestras_a_60ms_no_se_agrupan` | `ProgressTracker::new(u64::MAX, 0)`; 20 bloques de 1 024 bytes, uno cada 60 ms | `samples.len() == 20` |
+  | `velocidad_tras_salir_la_primera_muestra` | 5 002 bloques de 1 024 bytes, uno cada 1 ms | `bytes_per_sec == 1_024_000` |
   | `muestra_dentro_del_tramo_sustituye_la_ultima` | `record(0 ms, 1)`, `record(10 ms, 1)`, `record(50 ms, 1)` | `samples` es exactamente `[(0 ms, 1), (50 ms, 3)]` |
   | `reset_speed_conserva_los_bytes_hechos` | `ProgressReporter::new(100 MiB, 0, FakeClock)`; 20 × `record(MIB)` avanzando 100 ms antes de cada uno (t = 100…2 000 ms); `reset_speed()`; avanza 300 ms y `record_at(MIB, 21 MiB)` | devuelve `Some(Progress { downloaded: 22 020 096, total: 104 857 600, bytes_per_sec: 0, eta_secs: None })` |
   | Tests existentes (`velocidad_*`, `eta_*`, `reporter_*`, `tracker_rewind_*`) | — | siguen en verde sin cambiar sus asertos |
-- **TDD por mutación:** añadir siempre la muestra hace fallar `muestras_agrupadas_en_tramos_de_100ms`; sustituir sin mirar la penúltima (anclar en la última) hace fallar `muestras_espaciadas_no_se_agrupan`.
+- **TDD por mutación:** añadir siempre la muestra hace fallar `muestras_agrupadas_en_tramos_de_100ms`; sustituir sin mirar la penúltima (anclar en la última: `.get(len - 1)` en vez de `.get(len - 2)` en `push_sample`) hace fallar `muestras_a_60ms_no_se_agrupan` y `velocidad_tras_salir_la_primera_muestra`.
 
 ### T10 — Emisor con fase: velocidad por fase y final sin duplicar
 - **Ficheros/módulos:** `crates/core/src/download/progress_emitter.rs`.

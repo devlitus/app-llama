@@ -188,3 +188,28 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | aefdf8a2b356acba1 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-15 | 1 | ab3cbf04560be0b76 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 progress.rs: Throttle::mark_emitted, muestras agrupadas en tramos de 100 ms y ProgressReporter::reset_speed
+- C1 · reviewer · T9 correcto y gate verde, pero la mutación "anclar en la última" (get(len-1)) sobrevive a los 27 tests de progress.rs
+- C2 · developer · T9 ciclo 2: añadidos muestras_a_60ms_no_se_agrupan y velocidad_tras_salir_la_primera_muestra que matan el mutante len-2 -> len-1
+- C2 · reviewer · Ciclo 2 de T9: los tests muestras_a_60ms_no_se_agrupan y velocidad_tras_salir_la_primera_muestra cubren la penúltima frente a la última; gate verde
+
+### Decisiones
+
+- **refactor-equivalente** — force->mark_emitted y reset_speed compartido sin cambio de comportamiento; reset_speed público reexportado, lo consume T10, no es código muerto (C1)
+- **tdd-verificado-por-mutacion** — La mutación .get(len - 2) -> .get(len - 1) hace fallar los dos tests nuevos (20 frente a 2 muestras; velocidad 0 cuando la muestra de 1 ms sale de la ventana) (C1, C2)
+
+### Errores
+
+- **condicion-sin-test** — la rama penúltima-vs-última de push_sample no tiene test que la distinga; muestras_espaciadas a 100 ms exactos no puede detectarla (C1)
