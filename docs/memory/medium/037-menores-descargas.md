@@ -376,3 +376,28 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T17
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a867c23fda0a3139f | verde | APPROVED |
+| 2 | 2026-12-15 | 1 | a25efb5131e73b732 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T17 plan 037: texto del plan 006 alineado con network_failure, is_builder y nota NFC/NFD de dest_key
+- C1 · reviewer · T17 ciclo 1, texto de T5.4, tabla de T5, T6.2 y Riesgos del plan 006 cuadra con transfer.rs y manager.rs; gate verde
+- C2 · developer · T17 ciclo 2: la referencia de dest_key en Riesgos del plan 006 apunta a T11.5.
+- C2 · reviewer · Ciclo 2 de T17: la fila de Riesgos ya cita T11.5; T17.1 y T17.2 coinciden con transfer.rs y manager.rs; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — Solo se cambió T5 por T11.5, que es donde el plan 006 define dest_key. (C1, C2)
+- **limitacion-documentada** — La limitación NFC/NFD de dest_key queda descrita en Riesgos del plan 006 con un ejemplo correcto y referencia a T11.5 (C1, C2)
+
+### Errores
+
+- **referencia-tarea-ajena** — la fila de Riesgos remite a dest_key con «(T5)», que en el plan 006 es la transferencia; dest_key está en T11.5 (minor) (C1)
