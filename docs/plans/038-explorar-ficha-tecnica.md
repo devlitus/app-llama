@@ -203,11 +203,11 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** —
 - **Cubre:** CA6 (cabecera), CA9, CA11 (datos)
 - **Subtareas:**
-  - [ ] T4.1 `MODEL_INFO_EXPANDS` añade `baseModels`, `author`, `pipeline_tag`, `tags`, `safetensors`.
-  - [ ] T4.2 `GgufInfo` se deserializa desde un `RawGgufInfo` y gana `has_chat_template: bool` y `eos_token: Option<String>`; **nunca** serializa el texto de la plantilla.
-  - [ ] T4.3 `ModelInfo` gana `author: Option<String>`, `base_model: Option<String>` (D9), `pipeline_tag`, `license_name`, `datasets: Vec<String>`, `languages: Vec<String>`, `tags: Vec<String>`, `params_total: Option<u64>` (`safetensors.total`). `cardData.base_model`, `datasets` y `language` aceptan texto o lista.
-  - [ ] T4.4 Fixtures: `model_info_gguf.json` añade `baseModels`, `author`, `tags` y `gguf.chat_template` (corto); `model_info_base.json` con la forma verificada de `Qwen/Qwen3.8-27B` (valores ficticios pero con la misma estructura).
-  - [ ] T4.5 Actualizar `json_model_detail_para_la_ui` y `json_search_page_para_la_ui` con los campos nuevos.
+  - [x] T4.1 `MODEL_INFO_EXPANDS` añade `baseModels`, `author`, `pipeline_tag`, `tags`, `safetensors`.
+  - [x] T4.2 `GgufInfo` se deserializa desde un `RawGgufInfo` y gana `has_chat_template: bool` y `eos_token: Option<String>`; **nunca** serializa el texto de la plantilla.
+  - [x] T4.3 `ModelInfo` gana `author: Option<String>`, `base_model: Option<String>` (D9), `pipeline_tag`, `license_name`, `datasets: Vec<String>`, `languages: Vec<String>`, `tags: Vec<String>`, `params_total: Option<u64>` (`safetensors.total`). `cardData.base_model`, `datasets` y `language` aceptan texto o lista.
+  - [x] T4.4 Fixtures: `model_info_gguf.json` añade `baseModels`, `author`, `tags` y `gguf.chat_template` (corto); `model_info_base.json` con la forma verificada de `Qwen/Qwen3.8-27B` (valores ficticios pero con la misma estructura).
+  - [x] T4.5 Actualizar `json_model_detail_para_la_ui` y `json_search_page_para_la_ui` con los campos nuevos.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

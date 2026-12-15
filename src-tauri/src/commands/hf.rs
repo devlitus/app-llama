@@ -303,6 +303,8 @@ mod tests {
                 total: Some(8_030_261_312),
                 architecture: Some("llama".to_owned()),
                 context_length: Some(131_072),
+                has_chat_template: true,
+                eos_token: Some("<|eot_id|>".to_owned()),
             }),
         }
     }
@@ -329,7 +331,8 @@ mod tests {
                 r#"{"items":[{"model":{"id":"bartowski/Meta-Llama-3.1-8B-Instruct-GGUF","#,
                 r#""downloads":1000,"likes":50,"gated":"Manual","#,
                 r#""last_modified":"2024-08-01T00:00:00.000Z","pipeline_tag":null,"#,
-                r#""gguf":{"total":8030261312,"architecture":"llama","context_length":131072}},"#,
+                r#""gguf":{"total":8030261312,"architecture":"llama","context_length":131072,"#,
+                r#""has_chat_template":true,"eos_token":"<|eot_id|>"}},"#,
                 r#""hint":{"estimate":{"bytes":6481006131,"kv_included":true},"fit":"Gpu"}}],"#,
                 r#""next":"https://huggingface.co/api/models?cursor=abc"}"#
             )
@@ -385,9 +388,19 @@ mod tests {
                     total: Some(70_000_000_000),
                     architecture: Some("llama".to_owned()),
                     context_length: Some(8192),
+                    has_chat_template: false,
+                    eos_token: None,
                 }),
                 license: Some("mit".to_owned()),
+                license_name: None,
                 sha: Some("9217f5db79a29953eb74d5343926648285ec7e67".to_owned()),
+                author: Some("ana".to_owned()),
+                base_model: Some("org/modelo".to_owned()),
+                pipeline_tag: Some("text-generation".to_owned()),
+                datasets: vec!["ds".to_owned()],
+                languages: vec!["es".to_owned()],
+                tags: vec!["code".to_owned()],
+                params_total: Some(70_000_000_000),
             },
             ctx: 8192,
             budget: rtx_4090_32gib(),
@@ -414,8 +427,15 @@ mod tests {
             json!({
                 "info": {
                     "id": "ana/modelo-GGUF", "gated": "Open", "downloads": 10, "likes": 2,
-                    "gguf": {"total": 70_000_000_000_u64, "architecture": "llama", "context_length": 8192},
-                    "license": "mit", "sha": "9217f5db79a29953eb74d5343926648285ec7e67"
+                    "gguf": {
+                        "total": 70_000_000_000_u64, "architecture": "llama",
+                        "context_length": 8192, "has_chat_template": false, "eos_token": null
+                    },
+                    "license": "mit", "license_name": null,
+                    "sha": "9217f5db79a29953eb74d5343926648285ec7e67",
+                    "author": "ana", "base_model": "org/modelo", "pipeline_tag": "text-generation",
+                    "datasets": ["ds"], "languages": ["es"], "tags": ["code"],
+                    "params_total": 70_000_000_000_u64
                 },
                 "ctx": 8192,
                 "budget": {

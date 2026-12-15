@@ -8,7 +8,8 @@
     "quantize_imatrix_file": "Qwen3.8-27B-GGUF/imatrix_unsloth.gguf",
     "bos_token": "<|endoftext|>",
     "eos_token": "<|im_end|>",
-    "totalFileSize": 16056478688
+    "totalFileSize": 16056478688,
+    "chat_template": "{% for m in messages %}{{ m.content }}{% endfor %}"
   },
   "gated": false,
   "downloads": 8450803,
@@ -23,5 +24,23 @@
       "unsloth",
       "qwen"
     ]
-  }
+  },
+  "author": "unsloth",
+  "baseModels": {
+    "relation": "quantized",
+    "models": [
+      {
+        "id": "Qwen/Qwen3.8-27B"
+      }
+    ]
+  },
+  "tags": [
+    "gguf",
+    "qwen3_5",
+    "base_model:Qwen/Qwen3.8-27B",
+    "base_model:quantized:Qwen/Qwen3.8-27B",
+    "license:apache-2.0",
+    "region:us",
+    "conversational"
+  ]
 }

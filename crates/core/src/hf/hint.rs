@@ -47,6 +47,8 @@ mod tests {
             total,
             architecture: None,
             context_length,
+            has_chat_template: false,
+            eos_token: None,
         }
     }
 

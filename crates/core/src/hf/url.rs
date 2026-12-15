@@ -16,7 +16,7 @@ const SEARCH_EXPANDS: [&str; 6] = [
     "pipeline_tag",
     "gguf",
 ];
-const MODEL_INFO_EXPANDS: [&str; 7] = [
+const MODEL_INFO_EXPANDS: [&str; 12] = [
     "gguf",
     "sha",
     "gated",
@@ -24,6 +24,11 @@ const MODEL_INFO_EXPANDS: [&str; 7] = [
     "likes",
     "lastModified",
     "cardData",
+    "baseModels",
+    "author",
+    "pipeline_tag",
+    "tags",
+    "safetensors",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -404,6 +409,23 @@ mod tests {
             "main/x",
         ] {
             assert!(!is_valid_revision(revision), "{revision:?}");
+        }
+    }
+
+    #[test]
+    fn model_info_url_expands_ficha() {
+        let url = model_info_url(&base(), &repo("a/b"));
+        for expand in [
+            "baseModels",
+            "author",
+            "pipeline_tag",
+            "tags",
+            "safetensors",
+        ] {
+            assert!(
+                url.as_str().contains(&format!("expand[]={expand}")),
+                "{expand}"
+            );
         }
     }
 
