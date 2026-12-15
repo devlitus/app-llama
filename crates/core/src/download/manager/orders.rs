@@ -70,7 +70,7 @@ impl super::DownloadManager {
     ) -> Result<(), DownloadError> {
         let _order = self.orders.lock().await;
         let mut queue = self.queue.lock().await;
-        if !from(&queue.unit_mut(id)?.state) {
+        if !from(&queue.unit(id)?.state) {
             return Err(DownloadError::InvalidTransition);
         }
         let queued = self.transition_locked(&mut queue, id, UnitState::Queued);

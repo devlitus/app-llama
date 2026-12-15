@@ -196,10 +196,10 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA12, CA13
 - **Issues:** Closes #80 (punto 1 documentado, punto 5 descartado), Closes #101, Refs #81 (punto 1), Refs #83 (punto 5)
 - **Subtareas:**
-  - [ ] T5.1 #101: `///` en `ManagerDeps::models_dir`: es el directorio inicial; el vigente lo fija `DownloadManager::set_models_dir` y solo afecta a las altas posteriores.
-  - [ ] T5.2 #80.1: el comentario de `dest_key` añade que no normaliza NFC/NFD (limitación aceptada en el plan 006: nombres de HF en ASCII, sin dependencia nueva).
-  - [ ] T5.3 #80.2: comentario en `reject_repeated_destinations`: es una defensa; con `validate_parts` y `safe_join` hoy no se alcanza (las partes de un split comparten prefijo exacto y difieren en el índice).
-  - [ ] T5.4 #83.5: `QueueState::unit(&self, id) -> Result<&DownloadUnit, DownloadError>`; `DownloadManager::unit` y la comprobación de `requeue` la usan en lugar de `unit_mut`.
+  - [x] T5.1 #101: `///` en `ManagerDeps::models_dir`: es el directorio inicial; el vigente lo fija `DownloadManager::set_models_dir` y solo afecta a las altas posteriores.
+  - [x] T5.2 #80.1: el comentario de `dest_key` añade que no normaliza NFC/NFD (limitación aceptada en el plan 006: nombres de HF en ASCII, sin dependencia nueva).
+  - [x] T5.3 #80.2: comentario en `reject_repeated_destinations`: es una defensa; con `validate_parts` y `safe_join` hoy no se alcanza (las partes de un split comparten prefijo exacto y difieren en el índice).
+  - [x] T5.4 #83.5: `QueueState::unit(&self, id) -> Result<&DownloadUnit, DownloadError>`; `DownloadManager::unit` y la comprobación de `requeue` la usan en lugar de `unit_mut`.
 - **Tests unitarios** (en `manager.rs`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -37,6 +37,8 @@ pub struct ManagerDeps {
     pub tokens: Arc<dyn TokenProvider>,
     pub store: Arc<dyn QueuePersistence>,
     pub sink: Arc<dyn EventSink>,
+    /// Directorio inicial de modelos. El vigente lo fija
+    /// `DownloadManager::set_models_dir` y solo afecta a las altas posteriores.
     pub models_dir: PathBuf,
     pub hf_base_url: Url,
     pub max_active: usize,
@@ -80,6 +82,13 @@ impl QueueState {
             units: self.units.clone(),
             ..QueueFile::default()
         }
+    }
+
+    fn unit(&self, id: DownloadId) -> Result<&DownloadUnit, DownloadError> {
+        self.units
+            .iter()
+            .find(|unit| unit.id == id)
+            .ok_or(DownloadError::UnknownDownload)
     }
 
     fn unit_mut(&mut self, id: DownloadId) -> Result<&mut DownloadUnit, DownloadError> {
@@ -230,8 +239,8 @@ impl DownloadManager {
     }
 
     pub(super) async fn unit(&self, id: DownloadId) -> Result<DownloadUnit, DownloadError> {
-        let mut queue = self.queue.lock().await;
-        queue.unit_mut(id).map(|unit| unit.clone())
+        let queue = self.queue.lock().await;
+        queue.unit(id).cloned()
     }
 
     /// Cambia el estado de una unidad si la tabla de transiciones lo permite.
@@ -344,6 +353,8 @@ impl DownloadManager {
 /// mayúsculas y Windows ignora los puntos y espacios finales de cada nombre.
 /// Se pasa a mayúsculas carácter a carácter, como NTFS, porque `to_lowercase`
 /// distingue `ς` de `σ` según la posición y NTFS los trata como el mismo.
+/// No normaliza NFC/NFD: limitación aceptada en el plan 006 (los nombres de HF
+/// son ASCII) para no añadir una dependencia.
 pub(super) fn dest_key(path: &Path) -> String {
     path.components()
         .map(|component| {
@@ -360,6 +371,8 @@ pub(super) fn dest_key(path: &Path) -> String {
         .join("/")
 }
 
+/// Defensa en profundidad: con `validate_parts` y `safe_join` hoy no se alcanza,
+/// porque las partes de un split comparten prefijo exacto y difieren en el índice.
 fn reject_repeated_destinations(files: &[FileSpec]) -> Result<(), DownloadError> {
     let mut seen = HashSet::new();
     if files.iter().all(|file| seen.insert(dest_key(&file.dest))) {
@@ -648,20 +661,65 @@ mod tests {
             .iter()
             .map(|path| dest_key(Path::new(path)))
             .collect();
-        assert_eq!(keys[0], keys[1]);
-        assert_eq!(keys[1], keys[2]);
+        assert_eq!(keys[0], "A/B.GGUF");
+        assert_eq!(keys[1], keys[0]);
+        assert_eq!(keys[2], keys[0]);
     }
 
     #[test]
     fn dest_key_sigma_final() {
-        assert_eq!(
-            dest_key(Path::new("QΣ/m.gguf")),
-            dest_key(Path::new("qσ/m.gguf"))
-        );
+        for path in ["QΣ/m.gguf", "qσ/m.gguf", "qς/m.gguf"] {
+            assert_eq!(dest_key(Path::new(path)), "QΣ/M.GGUF");
+        }
         assert_eq!(
             dest_key(Path::new("mΣ-1.gguf")),
             dest_key(Path::new("mσ-1.gguf"))
         );
+    }
+
+    #[test]
+    fn rechaza_destinos_repetidos_en_la_misma_unidad() {
+        let unit = unit_with(
+            1,
+            &[PathBuf::from("x/Q4/m.gguf"), PathBuf::from("x/q4/M.GGUF")],
+            UnitState::Queued,
+        );
+        let result = reject_repeated_destinations(&unit.files);
+        assert!(matches!(result, Err(DownloadError::AlreadyQueued)));
+    }
+
+    #[test]
+    fn acepta_destinos_distintos_en_la_misma_unidad() {
+        let unit = unit_with(
+            1,
+            &[
+                PathBuf::from("x/m-00001-of-00002.gguf"),
+                PathBuf::from("x/m-00002-of-00002.gguf"),
+            ],
+            UnitState::Queued,
+        );
+        assert!(reject_repeated_destinations(&unit.files).is_ok());
+    }
+
+    #[test]
+    fn unit_de_solo_lectura() {
+        let queue = QueueState {
+            units: vec![
+                unit_with(1, &[PathBuf::from("a.gguf")], UnitState::Queued),
+                unit_with(2, &[PathBuf::from("b.gguf")], UnitState::Paused),
+            ],
+            next_id: 3,
+            version: 0,
+            active: HashMap::new(),
+        };
+        let found = queue.unit(DownloadId(2)).unwrap();
+        assert_eq!(found.id, DownloadId(2));
+        assert_eq!(found.state, UnitState::Paused);
+        assert_eq!(found.files[0].dest, PathBuf::from("b.gguf"));
+        assert!(matches!(
+            queue.unit(DownloadId(9)),
+            Err(DownloadError::UnknownDownload)
+        ));
     }
 
     #[tokio::test]

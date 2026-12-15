@@ -98,3 +98,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a6741e8909d167eea | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 plan 037: comentarios de models_dir, dest_key y reject_repeated_destinations, QueueState::unit de solo lectura y tests con claves literales
+- C1 · reviewer · T5 ciclo 1 aprobado: docs de models_dir, nota NFC/NFD, comentario de defensa, QueueState::unit de solo lectura y tests con claves literales
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — #80.5 descartado: el cerrojo de la cola sigue siendo tokio Mutex (C1)
+- **limitacion-documentada** — #80.1 NFC/NFD documentado en dest_key y #80.5 descartado; #80.3 y #80.4 cubiertos por T2/T4 commiteadas, #80 queda cerrable (C1)
+- **refactor-equivalente** — unit() de solo lectura sustituye unit_mut en DownloadManager::unit y requeue sin cambiar comportamiento (C1)
+
+### Errores
+
+- (ninguno)
