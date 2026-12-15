@@ -19,9 +19,42 @@ pub fn safe_join(base: &Path, relative: &str) -> Result<PathBuf, DownloadError> 
         })
 }
 
-// Los dos puntos cubren los prefijos de unidad y los flujos alternativos de NTFS.
+// Se rechaza en todas las plataformas lo que Windows no admite: así el resultado
+// es el mismo en Windows y macOS, no fallan tarde al crear el fichero y no hay
+// colisiones con `dest_key`, que recorta puntos y espacios finales.
 fn is_safe_component(component: &str) -> bool {
-    !matches!(component, "" | "." | "..") && !component.contains(':')
+    !matches!(component, "" | "." | "..")
+        && !ends_with_dot_or_space(component)
+        && !has_forbidden_char(component)
+        && !is_reserved_windows_name(component)
+}
+
+fn ends_with_dot_or_space(component: &str) -> bool {
+    component.ends_with(['.', ' '])
+}
+
+// Los dos puntos cubren los prefijos de unidad y los flujos alternativos de NTFS.
+fn has_forbidden_char(component: &str) -> bool {
+    component
+        .chars()
+        .any(|c| c.is_ascii_control() || matches!(c, ':' | '<' | '>' | '"' | '|' | '?' | '*'))
+}
+
+fn is_reserved_windows_name(component: &str) -> bool {
+    let stem = component.split('.').next().unwrap_or_default().trim_end();
+    let upper = stem.to_uppercase();
+    matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL") || is_numbered_device(&upper)
+}
+
+fn is_numbered_device(upper: &str) -> bool {
+    ["COM", "LPT"].iter().any(|prefix| {
+        upper.strip_prefix(prefix).is_some_and(|n| {
+            matches!(
+                n,
+                "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+            )
+        })
+    })
 }
 
 /// Ruta del fichero parcial: añade `.part` al nombre completo.
@@ -81,6 +114,89 @@ mod tests {
     fn safe_join_rechaza_vacia() {
         assert!(unsafe_path(""));
         assert!(unsafe_path("a//b"));
+    }
+
+    fn accepted(relative: &str) -> bool {
+        let base = Path::new("base");
+        safe_join(base, relative).is_ok_and(|joined| {
+            joined
+                == relative
+                    .split('/')
+                    .fold(base.to_path_buf(), |p, c| p.join(c))
+        })
+    }
+
+    #[test]
+    fn safe_join_rechaza_reservados_windows() {
+        for name in [
+            "CON.gguf",
+            "con.gguf",
+            "nul",
+            "Q8/COM1.gguf",
+            "LPT9.x.gguf",
+            "COM0.gguf",
+            "COM¹.gguf",
+            "lpt³.gguf",
+            "aux .gguf",
+            "PRN",
+        ] {
+            assert!(unsafe_path(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn safe_join_acepta_nombres_parecidos_a_reservados() {
+        for name in [
+            "CONSOLE.gguf",
+            "COM10.gguf",
+            "xcon.gguf",
+            "con-x.gguf",
+            "LPT.gguf",
+            "nul_q4.gguf",
+        ] {
+            assert!(accepted(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn safe_join_rechaza_punto_o_espacio_final() {
+        for name in ["x.gguf.", "x.gguf ", "Q8_0./m.gguf", "Q8 /m.gguf"] {
+            assert!(unsafe_path(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn safe_join_rechaza_controles() {
+        for name in [
+            "a\tb.gguf",
+            "a\nb.gguf",
+            "a\rb.gguf",
+            "a\u{0}b.gguf",
+            "a\u{7f}b.gguf",
+        ] {
+            assert!(unsafe_path(name), "{name:?}");
+        }
+    }
+
+    #[test]
+    fn safe_join_rechaza_caracteres_prohibidos_en_windows() {
+        for name in [
+            "a<b.gguf",
+            "a>b.gguf",
+            "a\"b.gguf",
+            "a|b.gguf",
+            "a?b.gguf",
+            "a*b.gguf",
+        ] {
+            assert!(unsafe_path(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn safe_join_acepta_espacios_internos_y_no_ascii() {
+        for name in ["a b.gguf", "Ñ.gguf", "m#1.gguf", "Q4 K/m.gguf"] {
+            assert!(accepted(name), "{name}");
+        }
     }
 
     #[test]

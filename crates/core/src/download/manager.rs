@@ -628,13 +628,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn enqueue_duplicado_punto_final_rechazado() {
+    async fn enqueue_punto_o_espacio_final_es_ruta_insegura() {
         let h = Harness::new();
         h.enqueue(&["Q4/m.gguf"]).await.unwrap();
         let con_punto = h.enqueue(&["Q4./m.gguf"]).await;
-        assert!(matches!(con_punto, Err(DownloadError::AlreadyQueued)));
+        assert!(matches!(con_punto, Err(DownloadError::UnsafePath)));
         let con_espacio = h.enqueue(&["Q4 /m.gguf"]).await;
-        assert!(matches!(con_espacio, Err(DownloadError::AlreadyQueued)));
+        assert!(matches!(con_espacio, Err(DownloadError::UnsafePath)));
+        assert_eq!(h.store.save_count(), 1);
     }
 
     #[test]

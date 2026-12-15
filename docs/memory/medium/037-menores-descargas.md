@@ -31,3 +31,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — redireccion_a_localhost_no_filtra_token cambia host y puerto a la vez; si reqwest dejara de comparar host_str seguiria en verde (minor, sin issue) (C1)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | ab54bd0880de41382 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 safe_join rechaza finales punto/espacio, controles, caracteres de Windows y nombres reservados (D1)
+- C1 · reviewer · D1 en is_safe_component con tres funciones con nombre; 6 tests de paths.rs cubren CA1 y el alta renombrada exige UnsafePath y save_count 1; gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — cada familia de D1 (final, controles, prohibidos, reservados y numerados con superindices) tiene su test de rechazo y de aceptacion (C1)
+- **tdd-verificado-por-mutacion** — mutaciones no ejecutadas por el developer pero verificadas por lectura: sin trim_end, aux .gguf se acepta y su test falla; con nombre entero, CON.gguf falla (C1)
+
+### Errores
+
+- (ninguno)

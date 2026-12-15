@@ -129,8 +129,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA1, CA13
 - **Issues:** Closes #62, Refs #80 (punto 3, parte de ruta)
 - **Subtareas:**
-  - [ ] T2.1 `is_safe_component` aplica D1 con funciones pequeñas con nombre (`ends_with_dot_or_space`, `has_forbidden_char`, `is_reserved_windows_name`). El comentario explica por qué (errores tardíos de Windows y colisiones de `dest_key`).
-  - [ ] T2.2 `enqueue_duplicado_punto_final_rechazado` pasa a llamarse `enqueue_punto_o_espacio_final_es_ruta_insegura`: `Q4./m.gguf` y `Q4 /m.gguf` dan `Err(UnsafePath)` y `save_count() == 1` (solo el alta de `Q4/m.gguf`).
+  - [x] T2.1 `is_safe_component` aplica D1 con funciones pequeñas con nombre (`ends_with_dot_or_space`, `has_forbidden_char`, `is_reserved_windows_name`). El comentario explica por qué (errores tardíos de Windows y colisiones de `dest_key`).
+  - [x] T2.2 `enqueue_duplicado_punto_final_rechazado` pasa a llamarse `enqueue_punto_o_espacio_final_es_ruta_insegura`: `Q4./m.gguf` y `Q4 /m.gguf` dan `Err(UnsafePath)` y `save_count() == 1` (solo el alta de `Q4/m.gguf`).
 - **Tests unitarios** (en `paths.rs`; el helper `unsafe_path` ya existe):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
