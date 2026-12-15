@@ -217,8 +217,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA3, CA9, CA13
 - **Issues:** Refs #83 (punto 1), Refs #86 (punto 2)
 - **Subtareas:**
-  - [ ] T6.1 D5 en `run_unit`.
-  - [ ] T6.2 D6: `start_downloading` en `manager.rs` y su uso en `execute`.
+  - [x] T6.1 D5 en `run_unit`.
+  - [x] T6.2 D6: `start_downloading` en `manager.rs` y su uso en `execute`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

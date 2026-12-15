@@ -1,6 +1,8 @@
 //! Ejecución de una unidad de descarga: espacio, partes, verificación y cierre.
+use std::panic::AssertUnwindSafe;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use futures_util::FutureExt;
 use tokio_util::sync::CancellationToken;
 
 use super::auth::auth_source;
@@ -22,7 +24,11 @@ pub(super) async fn run_unit(
     id: DownloadId,
     cancel: CancellationToken,
 ) {
-    match execute(&manager, id, &cancel).await {
+    let outcome = AssertUnwindSafe(execute(&manager, id, &cancel))
+        .catch_unwind()
+        .await
+        .unwrap_or_else(|_| Err(DownloadError::Failed(io_failure(INTERNAL_ERROR))));
+    match outcome {
         Ok(()) | Err(DownloadError::Cancelled) => {}
         Err(error) => {
             // Si ni siquiera se puede registrar el fallo, la cola ya lo tiene en memoria.
@@ -46,7 +52,7 @@ async fn execute(
     let unit = manager.unit(id).await?;
     let mut run = UnitRun::new(manager, unit, cancel).await?;
     run.ensure_space()?;
-    manager.transition(id, UnitState::Downloading).await?;
+    manager.start_downloading(id, cancel).await?;
     run.download_pending().await?;
     manager.transition(id, UnitState::Verifying).await?;
     run.verify_candidates().await?;
@@ -1072,5 +1078,46 @@ mod tests {
             let gap = times[index].saturating_sub(times[index - 1]);
             assert!(gap >= Duration::from_millis(250), "evento {index}: {gap:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn panico_en_ejecucion_no_bloquea_la_cola() {
+        let body = pattern_bytes(MIB);
+        let server = MockServer::start().await;
+        serve(&server, "a.gguf", &body).await;
+        serve(&server, "b.gguf", &body).await;
+        let panicked = Arc::new(AtomicBool::new(false));
+        let hook: HookFactory = Box::new(move |_| {
+            Arc::new(move |event| {
+                let first_download = matches!(
+                    event,
+                    SinkEvent::Progress(progress)
+                        if progress.id == DownloadId(1)
+                            && progress.phase == ProgressPhase::Download
+                );
+                if first_download && !panicked.swap(true, Ordering::SeqCst) {
+                    panic!("pánico de prueba en la ejecución");
+                }
+            })
+        });
+        let h = Harness::configured(
+            &server.uri(),
+            Options {
+                hook: Some(hook),
+                ..Options::default()
+            },
+        );
+
+        let a = h.enqueue(vec![part("a.gguf", &body)]).await;
+        let b = h.enqueue(vec![part("b.gguf", &body)]).await;
+
+        assert_eq!(
+            h.finished(a).await,
+            UnitState::Failed(FailureKind::Io {
+                message: "error interno inesperado de la descarga".to_string()
+            })
+        );
+        assert_eq!(h.finished(b).await, UnitState::Completed);
+        assert!(h.states(b).contains(&UnitState::Downloading));
     }
 }

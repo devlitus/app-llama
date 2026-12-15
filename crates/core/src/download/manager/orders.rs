@@ -261,6 +261,7 @@ mod tests {
         h.manager.pause(id).await.expect("pausar");
 
         assert_eq!(h.state_of(id).await, UnitState::Paused);
+        assert_eq!(h.states(id), vec![UnitState::Queued, UnitState::Paused]);
         assert_eq!(request_count(&server).await, 0);
         assert!(!h.part_exists("m.gguf"));
     }

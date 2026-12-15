@@ -121,3 +121,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a194b85ffe79c5364 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 hecha: catch_unwind en run_unit (D5) y start_downloading atomico con el token (D6); gate verde.
+- C1 · reviewer · T6 aprobada; catch_unwind en run_unit y start_downloading atómico con el token; gate verde y mutaciones del plan verificadas por el reviewer en copia aislada
+
+### Decisiones
+
+- **condicion-sin-test** — token cancelado y sin cancelar de start_downloading y rama de pánico con test propio, 5 ejecuciones seguidas en verde (C1)
+- **refactor-equivalente** — El pánico se traduce a Failed(Io INTERNAL_ERROR) reutilizando unit_failure y finish_run sin ramas nuevas. (C1)
+- **tdd-verificado-por-mutacion** — el reviewer ejecutó las dos mutaciones de T6 (sin catch_unwind: A no termina; con transition(Downloading): [Queued, Downloading, Paused]) porque el developer no las vio en rojo (C1)
+
+### Errores
+
+- (ninguno)

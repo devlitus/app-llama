@@ -255,6 +255,21 @@ impl DownloadManager {
         self.transition_locked(&mut queue, id, to)
     }
 
+    /// Pasa a `Downloading` salvo que la orden de parar la ejecución ya haya
+    /// llegado. `stop_run` cancela el token con este mismo cerrojo tomado, así
+    /// que la comprobación y el cambio de estado son atómicos.
+    pub(super) async fn start_downloading(
+        &self,
+        id: DownloadId,
+        cancel: &CancellationToken,
+    ) -> Result<(), DownloadError> {
+        let mut queue = self.queue.lock().await;
+        if cancel.is_cancelled() {
+            return Err(DownloadError::Cancelled);
+        }
+        self.transition_locked(&mut queue, id, UnitState::Downloading)
+    }
+
     fn transition_locked(
         &self,
         queue: &mut QueueState,
@@ -891,5 +906,35 @@ mod tests {
         let h = Harness::new();
         h.enqueue(&["m.gguf"]).await.unwrap();
         assert_eq!(saved_dest(&h, 0), h.dest("m.gguf"));
+    }
+
+    #[tokio::test]
+    async fn start_downloading_con_token_cancelado() {
+        let h = Harness::with_unit(&["m.gguf"], UnitState::Queued);
+        let cancel = CancellationToken::new();
+        cancel.cancel();
+
+        let result = h.manager.start_downloading(DownloadId(1), &cancel).await;
+
+        assert!(matches!(result, Err(DownloadError::Cancelled)));
+        assert_eq!(h.manager.list().await[0].state, UnitState::Queued);
+        assert_eq!(h.sink.states(), Vec::new());
+        assert_eq!(h.store.save_count(), 0);
+    }
+
+    #[tokio::test]
+    async fn start_downloading_sin_cancelar() {
+        let h = Harness::with_unit(&["m.gguf"], UnitState::Queued);
+        let cancel = CancellationToken::new();
+
+        h.manager
+            .start_downloading(DownloadId(1), &cancel)
+            .await
+            .unwrap();
+
+        assert_eq!(h.manager.list().await[0].state, UnitState::Downloading);
+        let emitted: Vec<UnitState> = h.sink.states().into_iter().map(|s| s.state).collect();
+        assert_eq!(emitted, vec![UnitState::Downloading]);
+        assert_eq!(h.store.save_count(), 1);
     }
 }
