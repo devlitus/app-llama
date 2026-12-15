@@ -25,6 +25,8 @@ pub enum SettingsError {
 pub struct Settings {
     pub schema: u32,
     pub models_dir: Option<PathBuf>,
+    #[serde(default)]
+    pub previous_models_dirs: Vec<PathBuf>,
 }
 
 impl Default for Settings {
@@ -32,6 +34,7 @@ impl Default for Settings {
         Self {
             schema: SCHEMA_VERSION,
             models_dir: None,
+            previous_models_dirs: Vec::new(),
         }
     }
 }
@@ -64,15 +67,36 @@ impl SettingsStore {
         }
     }
 
+    /// Carpetas que fueron la efectiva antes de un cambio; sirven para limpiar descargas antiguas.
+    pub fn previous_models_dirs(&self) -> &[PathBuf] {
+        &self.settings.previous_models_dirs
+    }
+
     pub fn set_models_dir(&mut self, path: &Path) -> Result<(), SettingsError> {
         validate_models_dir(path)?;
         let updated = Settings {
             models_dir: Some(path.to_path_buf()),
+            previous_models_dirs: self.previous_dirs_after_change(path),
             ..self.settings.clone()
         };
         json_file::save(&self.local_data_dir, SETTINGS_FILE, &updated)?;
         self.settings = updated;
         Ok(())
+    }
+
+    fn previous_dirs_after_change(&self, new_dir: &Path) -> Vec<PathBuf> {
+        let mut previous: Vec<PathBuf> = self
+            .settings
+            .previous_models_dirs
+            .iter()
+            .filter(|dir| dir.as_path() != new_dir)
+            .cloned()
+            .collect();
+        let old = self.models_dir();
+        if old != new_dir && !previous.contains(&old) {
+            previous.push(old);
+        }
+        previous
     }
 }
 
@@ -253,6 +277,116 @@ mod tests {
         fs::create_dir(&chosen).unwrap();
         store_in(base.path()).set_models_dir(&chosen).unwrap();
         assert_eq!(fs::read_dir(&chosen).unwrap().count(), 0);
+    }
+
+    fn make_dir(base: &Path, name: &str) -> PathBuf {
+        let dir = base.join(name);
+        fs::create_dir(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn cambiar_carpeta_registra_la_anterior() {
+        let base = tempfile::tempdir().unwrap();
+        let x = make_dir(base.path(), "x");
+        let mut store = store_in(base.path());
+        store.set_models_dir(&x).unwrap();
+        let default = base.path().join("models");
+        assert_eq!(store.models_dir(), x);
+        assert_eq!(store.previous_models_dirs(), std::slice::from_ref(&default));
+        let reloaded = store_in(base.path());
+        assert_eq!(reloaded.models_dir(), x);
+        assert_eq!(reloaded.previous_models_dirs(), [default]);
+    }
+
+    #[test]
+    fn dos_cambios_registran_las_dos() {
+        let base = tempfile::tempdir().unwrap();
+        let x = make_dir(base.path(), "x");
+        let y = make_dir(base.path(), "y");
+        let mut store = store_in(base.path());
+        store.set_models_dir(&x).unwrap();
+        store.set_models_dir(&y).unwrap();
+        assert_eq!(
+            store.previous_models_dirs(),
+            [base.path().join("models"), x]
+        );
+    }
+
+    #[test]
+    fn volver_a_una_anterior_la_quita_de_anteriores() {
+        let base = tempfile::tempdir().unwrap();
+        let x = make_dir(base.path(), "x");
+        let m = make_dir(base.path(), "models");
+        let mut store = store_in(base.path());
+        store.set_models_dir(&x).unwrap();
+        store.set_models_dir(&m).unwrap();
+        assert_eq!(store.models_dir(), m);
+        assert_eq!(store.previous_models_dirs(), [x]);
+    }
+
+    #[test]
+    fn misma_carpeta_no_se_registra() {
+        let base = tempfile::tempdir().unwrap();
+        let x = make_dir(base.path(), "x");
+        let mut store = store_in(base.path());
+        store.set_models_dir(&x).unwrap();
+        store.set_models_dir(&x).unwrap();
+        assert_eq!(store.previous_models_dirs(), [base.path().join("models")]);
+    }
+
+    #[test]
+    fn anterior_repetida_no_se_duplica() {
+        let base = tempfile::tempdir().unwrap();
+        let x = make_dir(base.path(), "x");
+        let y = make_dir(base.path(), "y");
+        let mut store = store_in(base.path());
+        for dir in [&x, &y, &x, &y] {
+            store.set_models_dir(dir).unwrap();
+        }
+        assert_eq!(
+            store.previous_models_dirs(),
+            [base.path().join("models"), x]
+        );
+    }
+
+    #[test]
+    fn anteriores_editadas_a_mano_no_se_duplican() {
+        let base = tempfile::tempdir().unwrap();
+        let x = make_dir(base.path(), "x");
+        let y = make_dir(base.path(), "y");
+        let m = base.path().join("models");
+        let content = serde_json::json!({
+            "schema": 1,
+            "models_dir": x,
+            "previous_models_dirs": [m, x],
+        });
+        fs::write(base.path().join("settings.json"), content.to_string()).unwrap();
+        let mut store = store_in(base.path());
+        store.set_models_dir(&y).unwrap();
+        assert_eq!(store.previous_models_dirs(), [m, x]);
+    }
+
+    #[test]
+    fn cambio_rechazado_no_registra() {
+        let base = tempfile::tempdir().unwrap();
+        let mut store = store_in(base.path());
+        let result = store.set_models_dir(&base.path().join("no-existe"));
+        assert_invalid(result, "no existe");
+        assert!(store.previous_models_dirs().is_empty());
+        assert!(!base.path().join("settings.json").exists());
+    }
+
+    #[test]
+    fn ajustes_antiguos_sin_anteriores() {
+        let base = tempfile::tempdir().unwrap();
+        let x = make_dir(base.path(), "x");
+        let content = serde_json::json!({ "schema": 1, "models_dir": x });
+        fs::write(base.path().join("settings.json"), content.to_string()).unwrap();
+        let store = store_in(base.path());
+        assert_eq!(store.models_dir(), x);
+        assert!(store.previous_models_dirs().is_empty());
+        assert!(!base.path().join("settings.json.bak").exists());
     }
 
     #[test]

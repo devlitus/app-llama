@@ -409,19 +409,25 @@ estado: abierto
 | Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
 |---|---|---|---|---|---|
 | 1 | 2026-12-15 | 1 | a5a4e2af4b0419150 | verde | APPROVED |
+| 2 | 2026-12-15 | 1 | ae13f774a07397f2c | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-15 | 1 | a3d6894c49c782be1 | verde | APPROVED |
 
 ### Resúmenes
 
 - C1 · developer · T18.1 hecha: join_without_traversal, is_safe_component sobre is_traversal_free, remove_stale en cleanup.rs.
 - C1 · reviewer · T18.1 aprobada: join_without_traversal, is_safe_component sobre is_traversal_free y remove_stale en cleanup.rs, gate verde
+- C2 · developer · T18.2 hecha: previous_models_dirs en Settings (serde default), registro en set_models_dir y accesor; 7 tests nuevos.
+- C2 · reviewer · T18.2 previous_models_dirs conforme a D15.1; gate verde; falta test de la rama !previous.contains(&old)
+- C3 · developer · T18.2 ciclo 2: test anteriores_editadas_a_mano_no_se_duplican; mutacion verificada
+- C3 · reviewer · T18.2 aprobada en C3: anteriores_editadas_a_mano_no_se_duplican cubre !previous.contains(&old); gate verde
 
 ### Decisiones
 
-- **condicion-sin-test** — cada rama nueva tiene test: ':' y recorrido en paths.rs, '..' en cleanup, InvalidFilename y error real en remove_stale (C1)
-- **fuera-de-alcance-respetado** — solo paths.rs y cleanup.rs; allowed y base guardada quedan para T18.3 (C1)
+- **condicion-sin-test** — la rama de duplicados queda cubierta con settings.json editado a mano ([M, X] con efectiva X) (C1, C2, C3)
+- **fuera-de-alcance-respetado** — solo settings.rs; allowed y base guardada siguen para T18.3 (C1, C2, C3)
 - **refactor-equivalente** — mover ':' de has_forbidden_char a is_traversal_free deja safe_join igual; sus tests siguen sin tocar (C1)
-- **tdd-verificado-por-mutacion** — quitar el chequeo de ':' en is_traversal_free hace fallar sin_recorrido_rechaza_recorrido; quitar InvalidFilename de remove_stale hace fallar borrado_de_nombre_no_admitido_es_ok. (C1)
+- **tdd-verificado-por-mutacion** — traza manual: sin !contains(&old) el test nuevo da [M, X, X] y falla (C1, C2, C3)
 
 ### Errores
 
-- (ninguno)
+- **condicion-sin-test** — settings.rs:96 quitar !previous.contains(&old) no rompe ningun test (minor, sin issue) (C2)

@@ -485,7 +485,7 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Tamaño:** unas 400 líneas, la mayoría tests. Cada subtarea deja el gate en verde por sí sola, en el orden T18.1 → T18.2 → T18.3. Si el diff supera ~300 líneas, el orchestrator hace un commit por subtarea.
 - **Subtareas:**
   - [x] T18.1 D15.6 y D15.7: `join_without_traversal` en `paths.rs` y `is_safe_component` reescrita sobre `is_traversal_free` (refactor equivalente). En `cleanup.rs`, `is_trusted_dest` usa `join_without_traversal` en lugar de `safe_join`, y `delete_unit_files` borra con `remove_stale`.
-  - [ ] T18.2 D15.1: `previous_models_dirs` en `Settings`, registro en `SettingsStore::set_models_dir` y accesor `previous_models_dirs()`.
+  - [x] T18.2 D15.1: `previous_models_dirs` en `Settings`, registro en `SettingsStore::set_models_dir` y accesor `previous_models_dirs()`.
   - [ ] T18.3 D15.2 a D15.5: `DownloadUnit::models_dir`; `enqueue` con una sola lectura de la carpeta; `ModelsDirs`, `set_models_dir(current, previous)` y `cleanup_dirs`; `allowed` en `delete_unit_files`, `doomed_paths` e `is_trusted_dest`, con la base guardada o inferida. `unit_of` y los demás constructores de tests ponen `models_dir: None`, que es el caso de unidad antigua. Cableado en `src-tauri`. Los tests existentes que llaman a `set_models_dir(dir)` pasan a `set_models_dir(dir, vec![<carpeta inicial>])` sin cambiar sus asertos.
 - **Tests unitarios.** Notación: `T = tempfile::tempdir()`; `A = T.join("A")` y `B = T.join("B")` (no hace falta crearlas salvo que se diga); `R(base, rel) = base.join("org").join("model")` más cada segmento de `rel` con `Path::join`; `P(x) = part_path(x)`. Los tests de `doomed_paths` no crean ficheros. Unidad `Failed(Network)` de `org/model` con un solo fichero `Pending` salvo que se diga otra cosa; `doomed` llama a `doomed_paths(unit, &[unit], Scope::Everything, allowed)`.
 
@@ -508,7 +508,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
   | `dos_cambios_registran_las_dos` | `set_models_dir(X)`, `set_models_dir(Y)` | `previous_models_dirs() == [M, X]` |
   | `volver_a_una_anterior_la_quita_de_anteriores` | crea `M`; `set_models_dir(X)`, `set_models_dir(M)` | `models_dir() == M`; `previous_models_dirs() == [X]` |
   | `misma_carpeta_no_se_registra` | `set_models_dir(X)` dos veces | `previous_models_dirs() == [M]` |
-  | `anterior_repetida_no_se_duplica` | `set_models_dir(X)`, `set_models_dir(Y)`, `set_models_dir(X)`, `set_models_dir(Y)` | `previous_models_dirs() == [M, X]` |
+  | `anterior_repetida_no_se_duplica` | `set_models_dir(X)`, `set_models_dir(Y)`, `set_models_dir(X)`, `set_models_dir(Y)` | `previous_models_dirs() == [M, X]` (no cubre la comprobación de duplicados: con la lógica normal la lista nunca contiene la carpeta efectiva) |
+  | `anteriores_editadas_a_mano_no_se_duplican` | `settings.json` = `{"schema": 1, "models_dir": X, "previous_models_dirs": [M, X]}` (escrito con `serde_json::json!`); `set_models_dir(Y)` | `previous_models_dirs() == [M, X]` (sin la comprobación saldría `[M, X, X]`) |
   | `cambio_rechazado_no_registra` | `set_models_dir(T.join("no-existe"))` | `Err(InvalidModelsDir("no existe"))`; `previous_models_dirs()` vacío; no existe `settings.json` |
   | `ajustes_antiguos_sin_anteriores` | `settings.json` = `{"schema": 1, "models_dir": X}` (escrito con `serde_json::json!`) | `models_dir() == X`; `previous_models_dirs()` vacío; no existe `settings.json.bak` |
   | Tests existentes de `settings.rs` | — | siguen en verde sin cambios |
@@ -547,7 +548,7 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
   - Tratar una unidad sin base como no borrable hace fallar `unidad_sin_base_dentro_de_las_permitidas_se_borra` y los tests existentes de `orders.rs` que borran.
   - Comparar rutas como cadenas (`as_os_str()`) hace fallar `base_con_separador_final_equivale`; compararlas sin distinguir mayúsculas hace fallar `base_con_otras_mayusculas_no_se_borra`.
   - Que `cleanup_dirs` devuelva solo `current` hace fallar `cancelar_tras_cambiar_de_carpeta_borra_en_la_anterior`; que `set_models_dir` del gestor ignore `previous` hace fallar el mismo test.
-  - No registrar la anterior en `set_models_dir` de los ajustes hace fallar `cambiar_carpeta_registra_la_anterior`; no quitar la nueva de la lista hace fallar `volver_a_una_anterior_la_quita_de_anteriores`; no comprobar duplicados hace fallar `anterior_repetida_no_se_duplica`; registrar aunque sea la misma carpeta hace fallar `misma_carpeta_no_se_registra`.
+  - No registrar la anterior en `set_models_dir` de los ajustes hace fallar `cambiar_carpeta_registra_la_anterior`; no quitar la nueva de la lista hace fallar `volver_a_una_anterior_la_quita_de_anteriores`; no comprobar duplicados hace fallar `anteriores_editadas_a_mano_no_se_duplican`; registrar aunque sea la misma carpeta hace fallar `misma_carpeta_no_se_registra`.
   - Que `apply_models_dir` pase una lista vacía hace fallar el refuerzo de `set_models_dir_valido_guarda_y_actualiza_el_gestor`.
   - Tratar `InvalidFilename` como error en `remove_stale` hace fallar `borrado_de_nombre_no_admitido_es_ok` en macOS y `quitar_fallida_antigua_con_interrogacion_en_windows` en Windows. Tratar todo error como éxito hace fallar `borrado_de_directorio_no_vacio_es_error`.
 - **Notas:**
