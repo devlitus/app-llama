@@ -54,6 +54,33 @@ estado: abierto
 
 - (ninguno)
 
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a084ca62a47f44545 | verde | APPROVED |
+| 2 | 2026-12-15 | 1 | a6f3d0203cf897f77 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 búsqueda que recorre el cursor hasta llenar la lista (SearchPolicy, ocultos, fit_filter, páginas de 50)
+- C1 · reviewer · T3 aprobada: collect_visible recorre el cursor segun D5 con tope de paginas, dedup por id y ocultos acumulados; 13 tests de la tabla presentes y gate verde
+- C2 · developer · Ciclo 2 T3: test directo de estimacion 70B y 4.a pagina montada en search_para_en_max_pages
+- C2 · reviewer · Ciclo 2 de T3 aprobado; restaurado el aserto del 70B con presupuesto desconocido y montada la 4.a pagina en search_para_en_max_pages.
+
+### Decisiones
+
+- **aserto-por-identidad** — la estimacion del 70B se comprueba con MemoryBudget::unknown porque con presupuesto conocido queda oculto; el NoFit lo cubre hidden.no_fit (C1, C2)
+- **condicion-sin-test** — search_para_en_max_pages monta la 4.a pagina y verifica que no se pide, cubriendo el corte por max_pages (C2)
+- **limitacion-documentada** — un fallo en una pagina intermedia propaga el error a toda la llamada y descarta lo ya reunido; el plan no define otra cosa, queda como menor (C1)
+- **refactor-equivalente** — with_hints pasa a devolver Vec<SearchItem>; collect_visible compartido por search y search_next (C1)
+
+### Errores
+
+- **condicion-sin-test** — al adaptar search_hints_without_extra_requests se pierde el aserto de la estimacion del 70B (menor, cubierto en parte por hidden no_fit 1) (C1)
+
 ## T4
 
 ### Ciclos

@@ -1,4 +1,5 @@
 //! Casos de uso del explorador: ficha del modelo y búsqueda, ambas con encaje.
+use std::collections::HashSet;
 use std::sync::{Arc, PoisonError, RwLock};
 
 use reqwest::Url;
@@ -6,11 +7,12 @@ use serde::{Serialize, Serializer};
 
 use crate::download::TokenProvider;
 
-use super::client::HfClient;
+use super::client::{HfClient, SearchPage};
 use super::error::HfError;
 use super::files::{GgufVariant, group_gguf_files};
 use super::fit::{Fit, MemoryBudget, fit, recommended};
 use super::hint::{FitHint, fit_hint};
+use super::listing::{HiddenCounts, fit_filter_active, partition_visible};
 use super::memory::{MemoryEstimate, estimate_memory, estimation_ctx};
 use super::model::{ModelInfo, ModelSummary, WhoAmI};
 use super::token::{HfToken, SecretStore};
@@ -45,6 +47,24 @@ pub struct SearchResults {
     pub items: Vec<SearchItem>,
     #[serde(serialize_with = "serialize_url")]
     pub next: Option<Url>,
+    pub hidden: HiddenCounts,
+    pub fit_filter: bool,
+}
+
+/// Cuánto recorre una búsqueda el cursor de HF para llenar la lista de visibles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SearchPolicy {
+    pub target_visible: usize,
+    pub max_pages: usize,
+}
+
+impl Default for SearchPolicy {
+    fn default() -> Self {
+        Self {
+            target_visible: 20,
+            max_pages: 4,
+        }
+    }
 }
 
 /// `reqwest::Url` no es `Serialize` sin activar el feature `serde` de `url`.
@@ -70,6 +90,7 @@ pub struct HfService {
     client: RwLock<HfClient>,
     /// Serializa «persistir + actualizar memoria» para que guardar y borrar no se crucen.
     token_write: tokio::sync::Mutex<()>,
+    search_policy: SearchPolicy,
 }
 
 impl HfService {
@@ -88,7 +109,13 @@ impl HfService {
             store: Arc::from(store),
             client,
             token_write: tokio::sync::Mutex::new(()),
+            search_policy: SearchPolicy::default(),
         }
+    }
+
+    pub fn with_search_policy(mut self, search_policy: SearchPolicy) -> Self {
+        self.search_policy = search_policy;
+        self
     }
 
     /// Valida el token con whoami y solo entonces lo guarda.
@@ -196,8 +223,8 @@ impl HfService {
         budget: &MemoryBudget,
     ) -> Result<SearchResults, HfError> {
         let client = self.current_client();
-        let page = client.search(params).await?;
-        Ok(with_hints(page.items, page.next, budget))
+        let first = client.search(params).await?;
+        self.collect_visible(&client, first, budget).await
     }
 
     pub async fn search_next(
@@ -206,8 +233,51 @@ impl HfService {
         budget: &MemoryBudget,
     ) -> Result<SearchResults, HfError> {
         let client = self.current_client();
-        let page = client.search_next(next).await?;
-        Ok(with_hints(page.items, page.next, budget))
+        let first = client.search_next(next).await?;
+        self.collect_visible(&client, first, budget).await
+    }
+
+    /// Sigue el cursor dentro de la misma llamada hasta reunir el objetivo de
+    /// visibles o agotar el tope de páginas; no parte una página porque el
+    /// cursor es por página.
+    async fn collect_visible(
+        &self,
+        client: &HfClient,
+        first: SearchPage,
+        budget: &MemoryBudget,
+    ) -> Result<SearchResults, HfError> {
+        let policy = self.search_policy;
+        let fit_filter = fit_filter_active(budget);
+        let mut items = Vec::new();
+        let mut hidden = HiddenCounts::default();
+        let mut seen = HashSet::new();
+        let mut page = first;
+        let mut pages_read = 1;
+        loop {
+            let fresh = page
+                .items
+                .into_iter()
+                .filter(|model| seen.insert(model.id.clone()))
+                .collect();
+            let (visible, page_hidden) = partition_visible(with_hints(fresh, budget), fit_filter);
+            items.extend(visible);
+            hidden.add(page_hidden);
+            let full = items.len() >= policy.target_visible || pages_read >= policy.max_pages;
+            match page.next {
+                Some(cursor) if !full => {
+                    page = client.search_next(&cursor).await?;
+                    pages_read += 1;
+                }
+                next => {
+                    return Ok(SearchResults {
+                        items,
+                        next,
+                        hidden,
+                        fit_filter,
+                    });
+                }
+            }
+        }
     }
 }
 
@@ -226,15 +296,14 @@ fn pinned_revision(info: &ModelInfo) -> String {
         .to_owned()
 }
 
-fn with_hints(items: Vec<ModelSummary>, next: Option<Url>, budget: &MemoryBudget) -> SearchResults {
-    let items = items
+fn with_hints(items: Vec<ModelSummary>, budget: &MemoryBudget) -> Vec<SearchItem> {
+    items
         .into_iter()
         .map(|model| SearchItem {
             hint: fit_hint(model.gguf.as_ref(), budget),
             model,
         })
-        .collect();
-    SearchResults { items, next }
+        .collect()
 }
 
 fn variant_views(
@@ -286,7 +355,7 @@ mod tests {
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::thread::ThreadId;
-    use wiremock::matchers::{method, path, query_param};
+    use wiremock::matchers::{method, path, query_param, query_param_is_missing};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     const INFO_GGUF: &str = include_str!("../../fixtures/hf/model_info_gguf.json");
@@ -636,7 +705,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(server.received_requests().await.unwrap().len(), 1);
-        assert_eq!(results.items.len(), 3);
+        assert_eq!(results.items.len(), 2);
         let hint_8b = results.items[0].hint.unwrap();
         assert_eq!(
             hint_8b.estimate,
@@ -649,9 +718,16 @@ mod tests {
         let hint_1b = results.items[1].hint.unwrap();
         assert_eq!(hint_1b.estimate.bytes, 1_451_637_881);
         assert_eq!(hint_1b.fit, Some(Fit::Gpu));
+    }
+
+    #[tokio::test]
+    async fn search_hint_estimates_70b_when_not_filtering() {
+        let items = serde_json::from_str(SEARCH_PAGE).unwrap();
+        let (results, requests) = search_page_with(items, &MemoryBudget::unknown()).await;
+        assert_eq!(requests, 1);
         let hint_70b = results.items[2].hint.unwrap();
         assert_eq!(hint_70b.estimate.bytes, 52_761_967_679);
-        assert_eq!(hint_70b.fit, Some(Fit::NoFit));
+        assert_eq!(hint_70b.fit, None);
     }
 
     #[tokio::test]
@@ -667,7 +743,7 @@ mod tests {
         )
         .await;
         let results = service_for(&server)
-            .search(&search_params(), &rtx_4070())
+            .search(&search_params(), &MemoryBudget::unknown())
             .await
             .unwrap();
         assert_eq!(results.items.len(), 1);
@@ -697,6 +773,305 @@ mod tests {
         let requests = server.received_requests().await.unwrap();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].url.query(), Some("cursor=abc"));
+    }
+
+    fn page_item(template: usize, id: &str) -> serde_json::Value {
+        let items: Vec<serde_json::Value> = serde_json::from_str(SEARCH_PAGE).unwrap();
+        let mut item = items[template].clone();
+        item["id"] = serde_json::json!(id);
+        item
+    }
+
+    const FITS_8B: usize = 0;
+    const FITS_1B: usize = 1;
+    const NO_FIT_70B: usize = 2;
+
+    async fn mount_page(
+        server: &MockServer,
+        cursor: Option<&str>,
+        items: Vec<serde_json::Value>,
+        next_cursor: Option<&str>,
+    ) {
+        let mut response =
+            ResponseTemplate::new(200).set_body_string(serde_json::to_string(&items).unwrap());
+        if let Some(next) = next_cursor {
+            let link = format!("<{}/api/models?cursor={next}>; rel=\"next\"", server.uri());
+            response = response.insert_header("link", link.as_str());
+        }
+        let mock = Mock::given(method("GET")).and(path("/api/models"));
+        match cursor {
+            Some(cursor) => mock.and(query_param("cursor", cursor)),
+            None => mock.and(query_param_is_missing("cursor")),
+        }
+        .respond_with(response)
+        .mount(server)
+        .await;
+    }
+
+    fn policy(target_visible: usize, max_pages: usize) -> SearchPolicy {
+        SearchPolicy {
+            target_visible,
+            max_pages,
+        }
+    }
+
+    fn ids_of(results: &SearchResults) -> Vec<&str> {
+        results
+            .items
+            .iter()
+            .map(|item| item.model.id.as_str())
+            .collect()
+    }
+
+    fn hidden(no_fit: u32, unknown_size: u32) -> HiddenCounts {
+        HiddenCounts {
+            no_fit,
+            unknown_size,
+        }
+    }
+
+    async fn search_page_with(
+        items: Vec<serde_json::Value>,
+        budget: &MemoryBudget,
+    ) -> (SearchResults, usize) {
+        let server = MockServer::start().await;
+        mount_page(&server, None, items, None).await;
+        let results = service_for(&server)
+            .search(&search_params(), budget)
+            .await
+            .unwrap();
+        (results, server.received_requests().await.unwrap().len())
+    }
+
+    #[tokio::test]
+    async fn search_oculta_lo_que_no_cabe() {
+        let items = serde_json::from_str(SEARCH_PAGE).unwrap();
+        let (results, requests) = search_page_with(items, &rtx_4070()).await;
+        assert_eq!(results.items.len(), 2);
+        assert_eq!(results.hidden, hidden(1, 0));
+        assert!(results.fit_filter);
+        assert_eq!(requests, 1);
+    }
+
+    #[tokio::test]
+    async fn search_sin_presupuesto_no_filtra() {
+        let items = serde_json::from_str(SEARCH_PAGE).unwrap();
+        let (results, _) = search_page_with(items, &MemoryBudget::unknown()).await;
+        assert_eq!(results.items.len(), 3);
+        assert_eq!(results.hidden, hidden(0, 0));
+        assert!(!results.fit_filter);
+    }
+
+    #[tokio::test]
+    async fn search_cuenta_sin_tamano() {
+        let mut item = page_item(FITS_8B, "a/sin-tamano");
+        item["gguf"].as_object_mut().unwrap().remove("total");
+        let (results, _) = search_page_with(vec![item], &rtx_4070()).await;
+        assert!(results.items.is_empty());
+        assert_eq!(results.hidden, hidden(0, 1));
+    }
+
+    #[tokio::test]
+    async fn search_incluye_multimodal() {
+        let mut item = page_item(FITS_8B, "a/multimodal");
+        item["pipeline_tag"] = serde_json::json!("image-text-to-text");
+        let (results, _) = search_page_with(vec![item], &rtx_4070()).await;
+        assert_eq!(ids_of(&results), ["a/multimodal"]);
+    }
+
+    #[tokio::test]
+    async fn search_descarta_no_texto_sin_contar() {
+        let mut speech = page_item(FITS_1B, "a/voz");
+        speech["pipeline_tag"] = serde_json::json!("text-to-speech");
+        let mut untagged = page_item(FITS_1B, "a/sin-tarea");
+        untagged.as_object_mut().unwrap().remove("pipeline_tag");
+        let (results, _) = search_page_with(vec![speech, untagged], &rtx_4070()).await;
+        assert!(results.items.is_empty());
+        assert_eq!(results.hidden, hidden(0, 0));
+    }
+
+    #[tokio::test]
+    async fn search_sin_tarea_con_plantilla() {
+        let mut item = page_item(FITS_1B, "a/chat");
+        item.as_object_mut().unwrap().remove("pipeline_tag");
+        item["gguf"]["chat_template"] = serde_json::json!("{{ messages }}");
+        let (results, _) = search_page_with(vec![item], &rtx_4070()).await;
+        assert_eq!(ids_of(&results), ["a/chat"]);
+    }
+
+    #[tokio::test]
+    async fn search_no_texto_no_cuenta_para_objetivo() {
+        let speech: Vec<_> = ["a/v1", "a/v2", "a/v3"]
+            .iter()
+            .map(|id| {
+                let mut item = page_item(FITS_1B, id);
+                item["pipeline_tag"] = serde_json::json!("text-to-speech");
+                item
+            })
+            .collect();
+        let server = MockServer::start().await;
+        mount_page(&server, None, speech, Some("p2")).await;
+        mount_page(
+            &server,
+            Some("p2"),
+            vec![page_item(FITS_8B, "a/8b"), page_item(FITS_1B, "a/1b")],
+            None,
+        )
+        .await;
+        let results = service_for(&server)
+            .with_search_policy(policy(2, 3))
+            .search(&search_params(), &rtx_4070())
+            .await
+            .unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 2);
+        assert_eq!(ids_of(&results), ["a/8b", "a/1b"]);
+    }
+
+    #[tokio::test]
+    async fn search_sigue_cursor_hasta_objetivo() {
+        let server = MockServer::start().await;
+        mount_page(
+            &server,
+            None,
+            vec![page_item(NO_FIT_70B, "a/70b")],
+            Some("p2"),
+        )
+        .await;
+        mount_page(
+            &server,
+            Some("p2"),
+            vec![
+                page_item(FITS_8B, "a/8b"),
+                page_item(FITS_1B, "a/1b"),
+                page_item(FITS_8B, "a/8b-bis"),
+            ],
+            Some("p3"),
+        )
+        .await;
+        let results = service_for(&server)
+            .with_search_policy(policy(2, 3))
+            .search(&search_params(), &rtx_4070())
+            .await
+            .unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 2);
+        assert_eq!(ids_of(&results), ["a/8b", "a/1b", "a/8b-bis"]);
+        assert_eq!(results.hidden, hidden(1, 0));
+        let expected = format!("{}/api/models?cursor=p3", server.uri());
+        assert_eq!(results.next.map(String::from), Some(expected));
+    }
+
+    #[tokio::test]
+    async fn search_para_en_max_pages() {
+        let server = MockServer::start().await;
+        for (cursor, next) in [(None, "p2"), (Some("p2"), "p3"), (Some("p3"), "p4")] {
+            mount_page(
+                &server,
+                cursor,
+                vec![page_item(NO_FIT_70B, &format!("a/70b-{next}"))],
+                Some(next),
+            )
+            .await;
+        }
+        mount_page(
+            &server,
+            Some("p4"),
+            vec![page_item(NO_FIT_70B, "a/70b-p4")],
+            None,
+        )
+        .await;
+        let results = service_for(&server)
+            .with_search_policy(policy(2, 3))
+            .search(&search_params(), &rtx_4070())
+            .await
+            .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 3);
+        assert!(
+            requests
+                .iter()
+                .all(|request| request.url.query() != Some("cursor=p4"))
+        );
+        assert!(results.items.is_empty());
+        assert_eq!(results.hidden, hidden(3, 0));
+        let expected = format!("{}/api/models?cursor=p4", server.uri());
+        assert_eq!(results.next.map(String::from), Some(expected));
+    }
+
+    #[tokio::test]
+    async fn search_para_sin_cursor() {
+        let server = MockServer::start().await;
+        mount_page(&server, None, vec![page_item(NO_FIT_70B, "a/70b")], None).await;
+        let results = service_for(&server)
+            .with_search_policy(policy(20, 4))
+            .search(&search_params(), &rtx_4070())
+            .await
+            .unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        assert_eq!(results.next, None);
+    }
+
+    #[tokio::test]
+    async fn search_deduplica_en_la_llamada() {
+        let server = MockServer::start().await;
+        mount_page(
+            &server,
+            None,
+            vec![page_item(FITS_8B, "a/8b"), page_item(FITS_1B, "a/1b")],
+            Some("p2"),
+        )
+        .await;
+        mount_page(
+            &server,
+            Some("p2"),
+            vec![page_item(FITS_8B, "a/8b"), page_item(NO_FIT_70B, "a/70b")],
+            None,
+        )
+        .await;
+        let results = service_for(&server)
+            .with_search_policy(policy(3, 3))
+            .search(&search_params(), &rtx_4070())
+            .await
+            .unwrap();
+        assert_eq!(ids_of(&results), ["a/8b", "a/1b"]);
+        assert_eq!(results.hidden, hidden(1, 0));
+    }
+
+    #[tokio::test]
+    async fn search_next_tambien_filtra() {
+        let server = MockServer::start().await;
+        let items: Vec<serde_json::Value> = serde_json::from_str(SEARCH_PAGE).unwrap();
+        mount_page(&server, Some("abc"), items, None).await;
+        let next = Url::parse(&format!("{}/api/models?cursor=abc", server.uri())).unwrap();
+        let results = service_for(&server)
+            .search_next(&next, &rtx_4070())
+            .await
+            .unwrap();
+        assert_eq!(results.items.len(), 2);
+        assert_eq!(results.hidden, hidden(1, 0));
+        assert!(results.fit_filter);
+    }
+
+    #[tokio::test]
+    async fn search_cursor_ajeno_se_rechaza() {
+        let server = MockServer::start().await;
+        let response = ResponseTemplate::new(200)
+            .set_body_string(serde_json::to_string(&[page_item(NO_FIT_70B, "a/70b")]).unwrap())
+            .insert_header(
+                "link",
+                "<https://evil.example/api/models?cursor=x>; rel=\"next\"",
+            );
+        Mock::given(method("GET"))
+            .and(path("/api/models"))
+            .respond_with(response)
+            .mount(&server)
+            .await;
+        let results = service_for(&server)
+            .with_search_policy(policy(2, 3))
+            .search(&search_params(), &rtx_4070())
+            .await
+            .unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        assert_eq!(results.next, None);
     }
 
     #[tokio::test]

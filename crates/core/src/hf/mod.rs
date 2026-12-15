@@ -30,7 +30,9 @@ pub use model::{
     Gated, GgufInfo, LfsInfo, ModelInfo, ModelSummary, TreeEntry, TreeEntryKind, WhoAmI,
 };
 pub use quant::extract_quant;
-pub use service::{HfService, ModelDetail, SearchItem, SearchResults, TokenStatus, VariantView};
+pub use service::{
+    HfService, ModelDetail, SearchItem, SearchPolicy, SearchResults, TokenStatus, VariantView,
+};
 pub use token::HfToken;
 pub use url::{
     RepoId, SearchParams, SortBy, is_valid_revision, model_info_url, model_page_url,

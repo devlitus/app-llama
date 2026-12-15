@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use app_llama_core::hf::token::KeyringStore;
 use app_llama_core::hf::{
-    BudgetCache, HfError, HfService, MemoryBudget, ModelDetail, SearchItem, SearchParams,
-    SearchResults, SortBy, TokenStatus, WhoAmI,
+    BudgetCache, HfError, HfService, HiddenCounts, MemoryBudget, ModelDetail, SearchItem,
+    SearchParams, SearchResults, SortBy, TokenStatus, WhoAmI,
 };
 use reqwest::Url;
 use serde::Serialize;
@@ -19,13 +19,15 @@ pub(super) const HF_BASE_URL: &str = "https://huggingface.co";
 const USER_AGENT: &str = concat!("app-llama/", env!("CARGO_PKG_VERSION"));
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-const SEARCH_PAGE_SIZE: u32 = 20;
+const SEARCH_PAGE_SIZE: u32 = 50;
 
 /// `reqwest::Url` no serializa, así que la página lleva el enlace siguiente como texto.
 #[derive(Debug, Serialize)]
 pub struct SearchPageDto {
     pub items: Vec<SearchItem>,
     pub next: Option<String>,
+    pub hidden: HiddenCounts,
+    pub fit_filter: bool,
 }
 
 impl From<SearchResults> for SearchPageDto {
@@ -33,6 +35,8 @@ impl From<SearchResults> for SearchPageDto {
         Self {
             items: results.items,
             next: results.next.map(String::from),
+            hidden: results.hidden,
+            fit_filter: results.fit_filter,
         }
     }
 }
@@ -324,6 +328,11 @@ mod tests {
                 }),
             }],
             next: Some("https://huggingface.co/api/models?cursor=abc".to_owned()),
+            hidden: HiddenCounts {
+                no_fit: 1,
+                unknown_size: 2,
+            },
+            fit_filter: true,
         };
         assert_eq!(
             serde_json::to_string(&page).expect("serializa"),
@@ -334,7 +343,8 @@ mod tests {
                 r#""gguf":{"total":8030261312,"architecture":"llama","context_length":131072,"#,
                 r#""has_chat_template":true,"eos_token":"<|eot_id|>"}},"#,
                 r#""hint":{"estimate":{"bytes":6481006131,"kv_included":true},"fit":"Gpu"}}],"#,
-                r#""next":"https://huggingface.co/api/models?cursor=abc"}"#
+                r#""next":"https://huggingface.co/api/models?cursor=abc","#,
+                r#""hidden":{"no_fit":1,"unknown_size":2},"fit_filter":true}"#
             )
         );
     }
@@ -345,6 +355,8 @@ mod tests {
         let dto = SearchPageDto::from(SearchResults {
             items: Vec::new(),
             next: Some(next),
+            hidden: HiddenCounts::default(),
+            fit_filter: false,
         });
         assert_eq!(
             dto.next.as_deref(),

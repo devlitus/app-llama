@@ -177,9 +177,9 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T1, T2 (y, a través de T2, T4)
 - **Cubre:** CA1, CA3, CA4, CA5
 - **Subtareas:**
-  - [ ] T3.1 `SearchPolicy { target_visible: usize, max_pages: usize }` con `Default` = `{20, 4}`; `HfService::with_search_policy` (solo para tests y composición).
-  - [ ] T3.2 `SearchResults` gana `hidden: HiddenCounts` y `fit_filter: bool`. `search` y `search_next` recorren el cursor según D5, deduplican por `id` dentro de la llamada y acumulan los ocultos.
-  - [ ] T3.3 `SEARCH_PAGE_SIZE = 50`; `SearchPageDto` gana `hidden` y `fit_filter`; actualizar `json_search_page_para_la_ui`.
+  - [x] T3.1 `SearchPolicy { target_visible: usize, max_pages: usize }` con `Default` = `{20, 4}`; `HfService::with_search_policy` (solo para tests y composición).
+  - [x] T3.2 `SearchResults` gana `hidden: HiddenCounts` y `fit_filter: bool`. `search` y `search_next` recorren el cursor según D5, deduplican por `id` dentro de la llamada y acumulan los ocultos.
+  - [x] T3.3 `SEARCH_PAGE_SIZE = 50`; `SearchPageDto` gana `hidden` y `fit_filter`; actualizar `json_search_page_para_la_ui`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
