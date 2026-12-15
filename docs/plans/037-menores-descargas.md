@@ -111,13 +111,13 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA12, CA13
 - **Issues:** Closes #61, Closes #77
 - **Subtareas:**
-  - [ ] T1.1 Test tabular de `can_transition` con los 7 estados como origen y como destino (`Failed(FailureKind::Network)` como representante de `Failed`): 49 pares.
-  - [ ] T1.2 Variante de redirección a `localhost` y tests de normalización del origen.
+  - [x] T1.1 Test tabular de `can_transition` con los 7 estados como origen y como destino (`Failed(FailureKind::Network)` como representante de `Failed`): 49 pares.
+  - [x] T1.2 Variante de redirección a `localhost` y tests de normalización del origen.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
   | `matriz_de_transiciones_completa` | los 49 pares `(from, to)` | el conjunto de pares con `can_transition == true` es exactamente: `Queued→{Downloading, Paused, Cancelled, Failed}`, `Downloading→{Verifying, Paused, Cancelled, Failed, Queued}`, `Verifying→{Completed, Cancelled, Failed}`, `Paused→{Queued, Cancelled}`, `Failed→{Queued}` (15 pares); los 34 restantes, `false`. Se comparan listas ordenadas completas |
-  | `redireccion_a_localhost_no_filtra_token` | `hf` responde `302` con `Location: http://localhost:{puerto de other}/f`; `other` sirve 1 KiB | `Completed`; la petición a `hf` lleva `authorization`; `other` recibe 1 petición sin `authorization` |
+  | `redireccion_a_localhost_no_filtra_token` | Un solo `MockServer` en `127.0.0.1:P`, que es el origen HF: `GET /hf` responde `302` con `Location: http://localhost:P/f` (mismo puerto, solo cambia el host); `GET /f` sirve 1 KiB | `Completed`; la petición a `/hf` lleva `authorization`; hay exactamente 1 petición a `/f` y no lleva `authorization` |
   | `cabecera_host_en_mayusculas` | `header_for("HTTPS://HuggingFace.CO/x")` | `Some` con `Bearer <token A>` |
   | `cabecera_puerto_443_explicito` | `header_for("https://huggingface.co:443/x")` | `Some` con `Bearer <token A>` |
   | `sin_cabecera_host_con_punto_final` | `header_for("https://huggingface.co./x")` | `None` |

@@ -140,6 +140,48 @@ mod tests {
     }
 
     #[test]
+    fn matriz_de_transiciones_completa() {
+        let states = [
+            ("Queued", UnitState::Queued),
+            ("Downloading", UnitState::Downloading),
+            ("Verifying", UnitState::Verifying),
+            ("Paused", UnitState::Paused),
+            ("Completed", UnitState::Completed),
+            ("Failed", UnitState::Failed(FailureKind::Network)),
+            ("Cancelled", UnitState::Cancelled),
+        ];
+        let mut allowed: Vec<(&str, &str)> = Vec::new();
+        for (from_name, from) in &states {
+            for (to_name, to) in &states {
+                if from.can_transition(to) {
+                    allowed.push((from_name, to_name));
+                }
+            }
+        }
+        allowed.sort_unstable();
+
+        let mut expected = vec![
+            ("Queued", "Downloading"),
+            ("Queued", "Paused"),
+            ("Queued", "Cancelled"),
+            ("Queued", "Failed"),
+            ("Downloading", "Verifying"),
+            ("Downloading", "Paused"),
+            ("Downloading", "Cancelled"),
+            ("Downloading", "Failed"),
+            ("Downloading", "Queued"),
+            ("Verifying", "Completed"),
+            ("Verifying", "Cancelled"),
+            ("Verifying", "Failed"),
+            ("Paused", "Queued"),
+            ("Paused", "Cancelled"),
+            ("Failed", "Queued"),
+        ];
+        expected.sort_unstable();
+        assert_eq!(allowed, expected);
+    }
+
+    #[test]
     fn blocks_destination_salvo_completed_y_cancelled() {
         assert!(UnitState::Queued.blocks_destination());
         assert!(UnitState::Downloading.blocks_destination());

@@ -47,7 +47,7 @@ pub fn auth_source<'a>(
 mod tests {
     use reqwest::Url;
     use tokio_util::sync::CancellationToken;
-    use wiremock::matchers::{header, method};
+    use wiremock::matchers::{header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     use super::*;
@@ -98,6 +98,31 @@ mod tests {
 
         assert!(header_for("http://huggingface.co/x", &tokens).is_none());
         assert!(header_for("https://huggingface.co:8443/x", &tokens).is_none());
+    }
+
+    #[test]
+    fn cabecera_host_en_mayusculas() {
+        let value = header_for("HTTPS://HuggingFace.CO/x", &with_token()).expect("cabecera");
+
+        assert_eq!(
+            value.to_str().expect("ascii"),
+            format!("Bearer {}", hf_token('A').expose())
+        );
+    }
+
+    #[test]
+    fn cabecera_puerto_443_explicito() {
+        let value = header_for("https://huggingface.co:443/x", &with_token()).expect("cabecera");
+
+        assert_eq!(
+            value.to_str().expect("ascii"),
+            format!("Bearer {}", hf_token('A').expose())
+        );
+    }
+
+    #[test]
+    fn sin_cabecera_host_con_punto_final() {
+        assert!(header_for("https://huggingface.co./x", &with_token()).is_none());
     }
 
     #[test]
@@ -210,6 +235,35 @@ mod tests {
         assert!(at_hf[0].headers.contains_key("authorization"));
         assert_eq!(at_other.len(), 1);
         assert!(!at_other[0].headers.contains_key("authorization"));
+    }
+
+    #[tokio::test]
+    async fn redireccion_a_localhost_no_filtra_token() {
+        let hf = MockServer::start().await;
+        let port = Url::parse(&hf.uri()).expect("url").port().expect("puerto");
+        Mock::given(method("GET"))
+            .and(path("/hf"))
+            .respond_with(
+                ResponseTemplate::new(302)
+                    .insert_header("location", format!("http://localhost:{port}/f")),
+            )
+            .mount(&hf)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/f"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(pattern_bytes(KIB)))
+            .mount(&hf)
+            .await;
+
+        let (outcome, _dir) = download_from(&hf, format!("{}/hf", hf.uri())).await;
+
+        assert!(matches!(outcome, Ok(TransferOutcome::Completed)));
+        let requests = hf.received_requests().await.expect("peticiones");
+        let at_hf: Vec<_> = requests.iter().filter(|r| r.url.path() == "/hf").collect();
+        let at_file: Vec<_> = requests.iter().filter(|r| r.url.path() == "/f").collect();
+        assert!(at_hf[0].headers.contains_key("authorization"));
+        assert_eq!(at_file.len(), 1);
+        assert!(!at_file[0].headers.contains_key("authorization"));
     }
 
     #[tokio::test]

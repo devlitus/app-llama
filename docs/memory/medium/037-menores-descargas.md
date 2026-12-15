@@ -1,0 +1,33 @@
+---
+schema: memoria-plan/2
+plan: 037-menores-descargas
+estado: abierto
+---
+
+# Memoria del plan 037-menores-descargas
+
+## T1
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | ad67802018f673610 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-15 | 1 | ab3f7e0055d4588ec | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T1 plan 037: tests de cobertura de la matriz de transiciones (49 pares) y del origen del token (localhost, host en mayusculas, puerto 443, punto final).
+- C1 · reviewer · T1 solo tests; matriz 49 pares y normalizacion de origen correctas; la redireccion a localhost tambien cambia de puerto y no aisla el cambio de host (#77.1)
+- C2 · developer · ciclo 2 T1, test de redireccion a localhost con un solo MockServer y rutas /hf y /f
+- C2 · reviewer · T1 ciclo 2 aprobado; matriz de transiciones completa y redireccion a localhost con mismo puerto que fija la comparacion de host
+
+### Decisiones
+
+- **aserto-por-identidad** — la matriz compara la lista ordenada completa de 15 pares permitidos, no pares sueltos (C2)
+- **condicion-sin-test** — Tests de cobertura sobre comportamiento ya correcto: pasan al primer intento, sin fase roja posible; no se hicieron mutaciones. (C1)
+- **tdd-verificado-por-mutacion** — el filtrado de Authorization en redireccion es de reqwest (sin politica propia); el test con un solo MockServer y solo cambio de host fija host_str, sin codigo propio que mutar (C1, C2)
+
+### Errores
+
+- **condicion-sin-test** — redireccion_a_localhost_no_filtra_token cambia host y puerto a la vez; si reqwest dejara de comparar host_str seguiria en verde (minor, sin issue) (C1)
