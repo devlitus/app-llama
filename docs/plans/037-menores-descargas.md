@@ -72,17 +72,38 @@ El orchestrator copia el motivo en un comentario de la issue al cerrarla.
   - Nuevo módulo `crates/core/src/persist.rs` (`pub(crate)`) con `write_atomic(dir: &Path, temp_name: &str, final_name: &str, bytes: &[u8]) -> io::Result<()>`: `create_dir_all`, crea el temporal, `write_all`, `sync_all` y `rename`. Lo usan `JsonQueueStore::save` y `runtime::state::StateStore::save`.
   - En los dos `load`, si el fichero es ilegible y **falla la copia a `.bak`**, se devuelve el error de E/S sin tocar nada, en lugar de arrancar con la cola o el estado vacíos. Es la misma regla que ya aplican a cualquier otro fallo de lectura: un `save` posterior destruiría el original sin copia. Se reescriben los comentarios que decían lo contrario. Ver Preguntas abiertas.
 - **D14 — #86.1: solo se borran destinos coherentes con la unidad.** `cleanup.rs` añade `fn is_trusted_dest(unit: &DownloadUnit, file: &FileSpec) -> bool`, que exige: `dest` absoluta; `RepoId::parse(&unit.repo_id)` válido; `relative_path` con extensión `.gguf` (`strip_gguf_extension`); y que `dest` sea exactamente `safe_join(base/<owner>/<name>, relative_path)` para la `base` que resulta de quitar a `dest` sus `2 + nº de segmentos de relative_path` últimos componentes. `doomed_paths` omite (no borra, sin error) el `.part` y el final de los ficheros que no lo cumplan. No se compara con el `models_dir` vigente porque `set_models_dir` puede cambiarlo con unidades ya encoladas en el directorio anterior (ver Preguntas abiertas).
+- **D15 — Observaciones de la revisión de T16: limpieza anclada a carpetas de modelos conocidas y regla mínima al borrar.** Amplía D14. El alta no cambia: sigue usando `safe_join` completo.
+  1. **Carpetas anteriores en los ajustes.** `Settings` añade `previous_models_dirs: Vec<PathBuf>` con `#[serde(default)]`. `schema` sigue en 1: un `settings.json` antiguo carga con la lista vacía y no va a `.bak`, y una versión anterior de la app ignora el campo. `SettingsStore::set_models_dir(path)`, después de validar:
+     - toma `old = self.models_dir()`, el efectivo (incluido el por defecto, `default_models_dir`);
+     - la lista nueva es la actual sin las entradas `== path`; si `old != path` y `old` no está ya, se añade `old` al final;
+     - guarda y solo después actualiza la memoria (como hoy).
+     Accesor `previous_models_dirs(&self) -> &[PathBuf]`. La lista no se poda: crece como mucho una entrada por cambio de carpeta.
+  2. **Base por unidad.** `DownloadUnit` añade `models_dir: Option<PathBuf>` con `#[serde(default, skip_serializing_if = "Option::is_none")]`. `enqueue` lee `self.models_dir()` **una sola vez**, se lo pasa a `build_files` (nuevo parámetro `models_dir: &Path`) y lo guarda como `Some(..)` en la unidad. Así `dest` y base salen de la misma lectura aunque `set_models_dir` corra a la vez. No se expone en `DownloadSnapshot` (la UI no cambia).
+  3. **Gestor.** `ManagerDeps` añade `previous_models_dirs: Vec<PathBuf>`. El campo `models_dir: RwLock<PathBuf>` pasa a `models_dirs: RwLock<ModelsDirs>`, con `struct ModelsDirs { current: PathBuf, previous: Vec<PathBuf> }` privada de `manager.rs`. `set_models_dir(&self, current: PathBuf, previous: Vec<PathBuf>)` sustituye las dos: **los ajustes son la única fuente de la lista** y el gestor no la recalcula. `fn cleanup_dirs(&self) -> Vec<PathBuf>` devuelve `current` seguido de `previous`; cada orden que borra (`cancel`, `remove`) la lee una vez antes de llamar a `delete_unit_files`. En `src-tauri`: `lib.rs` pasa `settings.previous_models_dirs().to_vec()` a `downloads::production_state` (parámetro nuevo tras `models_dir`), y `apply_models_dir` llama a `apply(store.models_dir(), store.previous_models_dirs().to_vec())` después de guardar.
+  4. **Regla de borrado.** `delete_unit_files`, `doomed_paths` e `is_trusted_dest` reciben `allowed: &[PathBuf]`. `is_trusted_dest` exige lo de D14 (`dest` absoluta, `RepoId` válido, `.gguf`) y además:
+     - `base` = `unit.models_dir` si existe; si no (unidad de un `downloads.json` anterior a T18), la base inferida de D14: `dest.ancestors().nth(2 + nº de segmentos de relative_path)`;
+     - `allowed.iter().any(|dir| dir == base)`;
+     - `join_without_traversal(base/<owner>/<name>, relative_path) == Some(dest)`.
+     **Por qué es seguro inferir la base de una unidad antigua:** la igualdad estructural fija una única base posible para cada `dest`. Si una base guardada cumple la igualdad, coincide componente a componente con la inferida. Inferir no abre nada que la base guardada no abra: la protección está en exigir que la base sea una carpeta de `allowed`. Una unidad antigua que vive en una carpeta abandonada antes de T18 (que no está registrada) no se limpia: ante la duda, no se borra.
+  5. **Comparación de rutas.** Se usa `Path ==` (por componentes), sin `canonicalize` y sin pasar a minúsculas. En la práctica:
+     - en Windows, `/` y `\` equivalen y la letra de unidad no distingue mayúsculas (std normaliza `Prefix::Disk`);
+     - un separador final no cuenta;
+     - el resto de componentes distingue mayúsculas en todas las plataformas;
+     - `\\?\C:\x` y `C:\x` son distintas (prefijo `VerbatimDisk` frente a `Disk`).
+     En el flujo normal no hay discrepancias: `build_files` construye `dest` con `Path::join` a partir del mismo `PathBuf` que se guarda como base, ese `PathBuf` viene de los ajustes, y ni `set_models_dir` ni `default_models_dir` canonicalizan ni producen `\\?\`. Una discrepancia solo deja el fichero sin borrar. No se usa `canonicalize` porque exige que la carpeta exista, sigue enlaces y en Windows devuelve rutas `\\?\`.
+  6. **Regla mínima al borrar.** `paths.rs` añade `pub(crate) fn join_without_traversal(base: &Path, relative: &str) -> Option<PathBuf>`. Devuelve `None` si `relative` está vacía o contiene `\`, o si algún segmento (partido por `/`) es `""`, `.` o `..`, o contiene `:`. Se incluye `:` porque en Windows marca un prefijo de unidad (`Path::join("C:x")` sustituye la base) y ninguna alta anterior a D1 pudo guardarlo: ya se rechazaba. No aplica las reglas de D1 sobre finales en `.` o espacio, caracteres prohibidos o nombres reservados. `safe_join` no cambia de comportamiento: `is_safe_component` pasa a ser `is_traversal_free(component) && !ends_with_dot_or_space(..) && !has_forbidden_char(..) && !is_reserved_windows_name(..)` (refactor equivalente).
+  7. **Nombres que el sistema no admite.** `cleanup.rs` borra con su propia `async fn remove_stale(path: &Path) -> Result<(), DownloadError>`, que trata `ErrorKind::NotFound` y `ErrorKind::InvalidFilename` como «no hay nada que borrar»: un fichero con un nombre que el sistema rechaza no puede existir. Sin esto, en Windows una unidad `Failed` antigua con `a?b.gguf` fallaría al borrar su `.part` (`ERROR_INVALID_NAME`) y `remove` no podría quitarla nunca, cuando T16 simplemente la saltaba. `transfer::remove_if_exists` no cambia.
 
 ### Restricciones heredadas (memoria larga)
 
 - **aserto-debil:** se compara el valor completo (`assert_eq!` del estado, del error o de la lista entera), no `is_some`, `is_err` ni fragmentos, salvo cuando la tabla de tests diga otra cosa.
-- **condicion-sin-test:** cada rama nueva tiene su test: cada familia de D1, el filtro de D2 en las tres exclusiones, `None` de D4 por revisión y por segmento, pánico de D5, token cancelado y sin cancelar en D6, candidata buena y mala en D7, cambio y no cambio de fase y final duplicado y distinto en D8, sustitución y adición de muestra en D9, fallo de `.bak` en D13 en los dos almacenes, y cada condición de D14.
+- **condicion-sin-test:** cada rama nueva tiene su test: cada familia de D1, el filtro de D2 en las tres exclusiones, `None` de D4 por revisión y por segmento, pánico de D5, token cancelado y sin cancelar en D6, candidata buena y mala en D7, cambio y no cambio de fase y final duplicado y distinto en D8, sustitución y adición de muestra en D9, fallo de `.bak` en D13 en los dos almacenes, y cada condición de D14. En D15: base guardada vigente, anterior, no permitida y distinta del `dest`; unidad sin base dentro y fuera de las permitidas; nombre que D1 rechaza y recorrido; registro, repetición y vuelta atrás de carpetas en los ajustes; `InvalidFilename` al borrar.
 - **tdd-verificado-por-mutacion:** el developer comprueba las mutaciones que indica cada tarea y las anota en su sesión.
-- **refactor-equivalente:** T8, la parte de `impl` de T14, la extracción de `probe_path` de T13.2 y el cambio de `|| **candidate` de T7 no cambian comportamiento. Los tests existentes siguen en verde sin tocar sus asertos.
+- **refactor-equivalente:** T8, la parte de `impl` de T14, la extracción de `probe_path` de T13.2 y el cambio de `|| **candidate` de T7 no cambian comportamiento. Tampoco la reescritura de `is_safe_component` de T18.1: los tests de `safe_join` siguen en verde sin tocarlos. Los tests existentes siguen en verde sin tocar sus asertos.
 - **fuera-de-alcance-respetado:** cada tarea toca solo los ficheros que lista.
-- **renombrado-final-atomico:** D7 no cambia el orden persistir → memoria del gestor. `finalize_unit` no se toca salvo el comentario de T13.
-- **analizador-null-ante-duda / origen-estricto-link:** D14 no borra ante la duda: si `dest` no encaja, el fichero se queda.
-- **R3:** tests sin red externa (wiremock y servidores locales de `test_support`), con `FakeClock`/`SteppingClock`, sin aleatoriedad y con ficheros solo en `tempfile`. Excepción ya existente y documentada en #83.2: el tope `WAIT_LIMIT` del banco de pruebas. El test `sonda_relativa_sin_ancestro_es_la_ruta` de T13.2 usa una ruta relativa inexistente y solo **lee** (no crea nada fuera de `tempfile`); no consulta `fs4`, así que su resultado es el mismo en Windows y en POSIX.
+- **renombrado-final-atomico:** D7 no cambia el orden persistir → memoria del gestor. `finalize_unit` no se toca salvo el comentario de T13. En D15, `SettingsStore::set_models_dir` guarda antes de actualizar su memoria, `apply_models_dir` solo avisa al gestor si el guardado fue bien (como hoy), y la base de la unidad se persiste en el mismo `append_and_persist` que el alta.
+- **analizador-null-ante-duda / origen-estricto-link:** D14 no borra ante la duda: si `dest` no encaja, el fichero se queda. D15 tampoco: una base que no está en las carpetas conocidas, una comparación de rutas que no coincide o una unidad antigua en una carpeta no registrada dejan el fichero en disco.
+- **R3:** tests sin red externa (wiremock y servidores locales de `test_support`), con `FakeClock`/`SteppingClock`, sin aleatoriedad y con ficheros solo en `tempfile`. Excepción ya existente y documentada en #83.2: el tope `WAIT_LIMIT` del banco de pruebas. El test `sonda_relativa_sin_ancestro_es_la_ruta` de T13.2 usa una ruta relativa inexistente y solo **lee** (no crea nada fuera de `tempfile`); no consulta `fs4`, así que su resultado es el mismo en Windows y en POSIX. En T18, los tests de `doomed_paths` construyen rutas con `Path::join` sin crear ficheros (un nombre con `?` no se puede crear en Windows). Los dos tests con `#[cfg(windows)]` y `#[cfg(not(windows))]` fijan el resultado en disco de cada plataforma, que es distinto por naturaleza: en Windows no puede existir un fichero con `?`.
 - **R7:** sin `unwrap()`/`expect()` fuera de tests; errores tipados; sin código muerto.
 
 ## Criterios de aceptación
@@ -100,6 +121,12 @@ El orchestrator copia el motivo en un comentario de la issue al cerrarla.
 - **CA11 — Progreso (#66, #84).** Dado el emisor con `FakeClock`, cuando pasa de `Download` a `Verify`, entonces el primer evento de `Verify` tiene `bytes_per_sec == 0`. Un `finish_download` en el mismo instante que un evento idéntico no emite nada. Con bloques cada 1 ms durante 10 s, el tracker guarda como mucho 52 muestras y la velocidad es exacta.
 - **CA12 — Tests y comentarios (#61, #69, #70, #71, #74, #77, #78.2, #78.4, #80.1, #80.2, #81, #88, #101).** Existen los tests y los comentarios listados en T1, T5, T12, T13, T14, T16 y T17, con los asertos indicados.
 - **CA13 — Gate en verde.** Al final de cada tarea, `node scripts/quality-gate.mjs` termina con código 0.
+- **CA14 — Limpieza anclada a carpetas conocidas (D15).**
+  - Dada una unidad con base guardada `B` y `dest` coherente bajo `B`, cuando se cancela o se quita: si `B` es la carpeta de modelos vigente o una anterior registrada en los ajustes, sus ficheros se borran. Si no lo es, siguen en disco y la orden termina en `Ok`.
+  - Dada una unidad sin base guardada (de un `downloads.json` anterior a T18), se aplica la misma regla con la base inferida de D14.
+  - Dado `set_models_dir` de `A` a `B`, entonces `settings.json` guarda `previous_models_dirs == [A]`. Una unidad encolada en `A` y cancelada después del cambio borra su `.part`.
+  - Dado un `relative_path` con un nombre que D1 rechaza (`a?b.gguf`, `CON.gguf`) bajo una base permitida, entonces `doomed_paths` lo incluye. Con `..`, `.`, un segmento vacío o `:` no lo incluye.
+  - Dada en Windows una unidad `Failed` con `a?b.gguf`, cuando se quita, entonces `remove` es `Ok` y la lista queda vacía.
 
 ## Tareas
 
@@ -443,9 +470,89 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA12, CA13
 - **Issues:** Closes #69, Closes #81
 - **Subtareas:**
-  - [ ] T17.1 #69.4: T5.4 describe lo implementado (`network_failure` descarta el `reqwest::Error` sin formatearlo); la tabla de T5 añade `url_invalida_falla_sin_reintento`; T6.2 precisa que los fallos de transporte se reintentan como `Interrupted` salvo los de construcción de la petición (`is_builder()`), que fallan con `Failed(Network)` por la conversión de T5.4.
-  - [ ] T17.2 #81.2: en Riesgos, el ejemplo `ſ`/`s` se sustituye por formas NFC/NFD (p. ej. `é` precompuesta frente a `e` + acento combinante) y se añade que ya hay nota en `dest_key` (T5).
+  - [x] T17.1 #69.4: T5.4 describe lo implementado (`network_failure` descarta el `reqwest::Error` sin formatearlo); la tabla de T5 añade `url_invalida_falla_sin_reintento`; T6.2 precisa que los fallos de transporte se reintentan como `Interrupted` salvo los de construcción de la petición (`is_builder()`), que fallan con `Failed(Network)` por la conversión de T5.4.
+  - [x] T17.2 #81.2: en Riesgos, el ejemplo `ſ`/`s` se sustituye por formas NFC/NFD (p. ej. `é` precompuesta frente a `e` + acento combinante) y se añade que ya hay nota en `dest_key` (T5).
 - **Tests unitarios:** no aplica (solo documentación). El gate debe seguir en verde.
+
+### T18 — Limpieza anclada a carpetas de modelos conocidas y regla mínima al borrar
+- **Ficheros/módulos:**
+  - T18.1: `crates/core/src/download/paths.rs`, `crates/core/src/download/manager/cleanup.rs`.
+  - T18.2: `crates/core/src/config/settings.rs`.
+  - T18.3: `crates/core/src/download/model.rs` (`DownloadUnit`), `crates/core/src/download/manager.rs`, `crates/core/src/download/manager/cleanup.rs`, `crates/core/src/download/manager/orders.rs`, `crates/core/src/download/store.rs` (tests), `crates/core/src/download/test_harness.rs` (`unit_of` y `ManagerDeps`), `src-tauri/src/lib.rs`, `src-tauri/src/commands/downloads.rs` (`production_state`), `src-tauri/src/commands/library.rs` (`apply_models_dir`, `library_set_models_dir` y su test), `src-tauri/src/commands/server.rs` (solo el test que llama a `downloads::production_state`).
+- **Depende de:** T16
+- **Cubre:** CA14, CA4, CA13
+- **Issues:** ninguna (observaciones de la revisión de T16). El orchestrator puede citarlas en el comentario de cierre de #86.
+- **Tamaño:** unas 400 líneas, la mayoría tests. Cada subtarea deja el gate en verde por sí sola, en el orden T18.1 → T18.2 → T18.3. Si el diff supera ~300 líneas, el orchestrator hace un commit por subtarea.
+- **Subtareas:**
+  - [ ] T18.1 D15.6 y D15.7: `join_without_traversal` en `paths.rs` y `is_safe_component` reescrita sobre `is_traversal_free` (refactor equivalente). En `cleanup.rs`, `is_trusted_dest` usa `join_without_traversal` en lugar de `safe_join`, y `delete_unit_files` borra con `remove_stale`.
+  - [ ] T18.2 D15.1: `previous_models_dirs` en `Settings`, registro en `SettingsStore::set_models_dir` y accesor `previous_models_dirs()`.
+  - [ ] T18.3 D15.2 a D15.5: `DownloadUnit::models_dir`; `enqueue` con una sola lectura de la carpeta; `ModelsDirs`, `set_models_dir(current, previous)` y `cleanup_dirs`; `allowed` en `delete_unit_files`, `doomed_paths` e `is_trusted_dest`, con la base guardada o inferida. `unit_of` y los demás constructores de tests ponen `models_dir: None`, que es el caso de unidad antigua. Cableado en `src-tauri`. Los tests existentes que llaman a `set_models_dir(dir)` pasan a `set_models_dir(dir, vec![<carpeta inicial>])` sin cambiar sus asertos.
+- **Tests unitarios.** Notación: `T = tempfile::tempdir()`; `A = T.join("A")` y `B = T.join("B")` (no hace falta crearlas salvo que se diga); `R(base, rel) = base.join("org").join("model")` más cada segmento de `rel` con `Path::join`; `P(x) = part_path(x)`. Los tests de `doomed_paths` no crean ficheros. Unidad `Failed(Network)` de `org/model` con un solo fichero `Pending` salvo que se diga otra cosa; `doomed` llama a `doomed_paths(unit, &[unit], Scope::Everything, allowed)`.
+
+  **T18.1** (`paths.rs`, `cleanup.rs`):
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `sin_recorrido_acepta_nombres_que_d1_rechaza` (`paths.rs`) | `join_without_traversal(Path::new("base"), rel)` con `rel` ∈ {`a?b.gguf`, `a*b.gguf`, `CON.gguf`, `x.gguf.`, `Q8 /m.gguf`, `a\tb.gguf`, `Q4/a<b.gguf`} | cada uno `Some(base` + segmentos de `rel` con `Path::join)` |
+  | `sin_recorrido_rechaza_recorrido` (`paths.rs`) | `rel` ∈ {`../m.gguf`, `a/../m.gguf`, `./m.gguf`, `a/./m.gguf`, `a//m.gguf`, `m.gguf/`, `/m.gguf`, `""`, `a\\m.gguf`, `C:m.gguf`, `x/C:/m.gguf`} | todos `None` |
+  | Tests existentes de `safe_join` | — | siguen en verde sin cambios (`a?b.gguf` sigue dando `Err(UnsafePath)`) |
+  | `nombre_que_d1_rechaza_en_la_base_se_borra` (`cleanup.rs`) | dos casos, `rel = "Q4/a?b.gguf"` y `rel = "CON.gguf"`, con `dest = R(T, rel)`, sin base guardada y `allowed = [T]` | `doomed == [P(dest)]` en los dos |
+  | `recorrido_en_la_base_no_se_borra` (`cleanup.rs`) | `rel = "Q4/../m.gguf"`, `dest = R(T, rel)`; `allowed = [T]` | `doomed` vacío |
+  | `borrado_de_nombre_no_admitido_es_ok` (`cleanup.rs`) | `remove_stale(&T.join(format!("{}.gguf.part", "a".repeat(300))))` | `Ok(())`. En macOS el sistema responde `InvalidFilename` (nombre de más de 255 bytes); en Windows puede ser `NotFound` o `InvalidFilename`, y las dos dan `Ok` |
+  | `borrado_de_directorio_no_vacio_es_error` (`cleanup.rs`) | `T/x.part` es un directorio con un fichero dentro; `remove_stale(&T.join("x.part"))` | `Err(DownloadError::Io(_))` y el directorio sigue con su fichero |
+  | Tests existentes de `cleanup.rs` y `orders.rs` | — | siguen en verde sin cambiar sus asertos |
+
+  **T18.2** (`settings.rs`; `M = T.join("models")`, el por defecto con `local_data_dir = T`; `X = T.join("x")` e `Y = T.join("y")`, creadas):
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `cambiar_carpeta_registra_la_anterior` | ajustes nuevos; `set_models_dir(X)`; recarga | `models_dir() == X`; `previous_models_dirs() == [M]`, en memoria y tras recargar |
+  | `dos_cambios_registran_las_dos` | `set_models_dir(X)`, `set_models_dir(Y)` | `previous_models_dirs() == [M, X]` |
+  | `volver_a_una_anterior_la_quita_de_anteriores` | crea `M`; `set_models_dir(X)`, `set_models_dir(M)` | `models_dir() == M`; `previous_models_dirs() == [X]` |
+  | `misma_carpeta_no_se_registra` | `set_models_dir(X)` dos veces | `previous_models_dirs() == [M]` |
+  | `anterior_repetida_no_se_duplica` | `set_models_dir(X)`, `set_models_dir(Y)`, `set_models_dir(X)`, `set_models_dir(Y)` | `previous_models_dirs() == [M, X]` |
+  | `cambio_rechazado_no_registra` | `set_models_dir(T.join("no-existe"))` | `Err(InvalidModelsDir("no existe"))`; `previous_models_dirs()` vacío; no existe `settings.json` |
+  | `ajustes_antiguos_sin_anteriores` | `settings.json` = `{"schema": 1, "models_dir": X}` (escrito con `serde_json::json!`) | `models_dir() == X`; `previous_models_dirs()` vacío; no existe `settings.json.bak` |
+  | Tests existentes de `settings.rs` | — | siguen en verde sin cambios |
+
+  **T18.3** (`cleanup.rs`, `manager.rs`, `store.rs`, `orders.rs`, `library.rs`):
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `base_guardada_vigente_se_borra` (`cleanup.rs`) | base `Some(A)`; `rel = "Q4/m.gguf"`, `dest = R(A, rel)`; `allowed = [A]` | `doomed == [P(dest)]` |
+  | `base_guardada_anterior_se_borra` (`cleanup.rs`) | igual, con `allowed = [B, A]` | `doomed == [P(dest)]` |
+  | `base_guardada_no_permitida_no_se_borra` (`cleanup.rs`) | base `Some(A)`, `dest = R(A, "m.gguf")`; `allowed = [B]` | `doomed` vacío |
+  | `base_guardada_distinta_del_destino_no_se_borra` (`cleanup.rs`) | base `Some(A)`, `dest = R(B, "m.gguf")`; `allowed = [A, B]` | `doomed` vacío (la base inferida, `B`, está permitida, pero manda la guardada) |
+  | `unidad_sin_base_dentro_de_las_permitidas_se_borra` (`cleanup.rs`) | base `None`, `dest = R(A, "Q4/m.gguf")`; `allowed = [A]` | `doomed == [P(dest)]` |
+  | `unidad_sin_base_fuera_de_las_permitidas_no_se_borra` (`cleanup.rs`) | base `None`, `dest = R(A, "m.gguf")`; `allowed = [B]` | `doomed` vacío |
+  | `sin_carpetas_permitidas_no_se_borra` (`cleanup.rs`) | base `Some(A)`, `dest = R(A, "m.gguf")`; `allowed = []` | `doomed` vacío |
+  | `base_con_otras_mayusculas_no_se_borra` (`cleanup.rs`) | base `Some(T.join("Modelos"))`, `dest = R(T.join("Modelos"), "m.gguf")`; `allowed = [T.join("modelos")]` | `doomed` vacío |
+  | `base_con_separador_final_equivale` (`cleanup.rs`) | base `Some(A)`, `dest = R(A, "m.gguf")`; `allowed = [A.join("")]` (con separador final) | `doomed == [P(dest)]` |
+  | `base_verbatim_no_equivale` (`cleanup.rs`, `#[cfg(windows)]`) | `V` = `\\?\` seguido de `A` (`OsString` con `push`); base `Some(V)`, `dest = R(V, "m.gguf")`; `allowed = [A]` | `doomed` vacío |
+  | Tests existentes de `cleanup.rs` (`destino_*`, `relativa_*`, `repo_invalido_*`) | `allowed = [T]` | los mismos asertos de hoy |
+  | `enqueue_guarda_la_carpeta_base` (`manager.rs`) | `Harness::new()`; `enqueue(["m.gguf"])` | `last_saved().units[0].models_dir == Some(dir)` |
+  | `enqueue_tras_cambio_guarda_la_nueva_base` (`manager.rs`) | `set_models_dir(other, vec![dir])`; `enqueue(["m.gguf"])` | `units[0].models_dir == Some(other)` y `units[0].files[0].dest == R(other, "m.gguf")` |
+  | `carga_unidad_sin_carpeta_base` (`store.rs`) | `downloads.json` con una unidad sin la clave `models_dir` | `load()` es `Ok`; `units[0].models_dir == None`; no existe `downloads.json.bak` |
+  | `guarda_y_carga_la_carpeta_base` (`store.rs`) | `save` de una cola con una unidad con `models_dir: Some(T.join("m"))`; `load` | la cola cargada es igual, entera, a la guardada (salvo la normalización a `Paused` si la unidad es activa: se usa una unidad `Completed`) |
+  | `unidad_sin_base_no_escribe_la_clave` (`store.rs`) | `save` de una unidad con `models_dir: None` | en el JSON parseado, `units[0]` no tiene la clave `models_dir` |
+  | `cancelar_tras_cambiar_de_carpeta_borra_en_la_anterior` (`orders.rs`) | unidad `Paused` con `env.file("m.gguf", ..)`, `models_dir: Some(dir)` y `.part` de 100 bytes; `other` es otro `tempdir`; `set_models_dir(other, vec![dir])`; `cancel` | `Ok`; estado `Cancelled`; el `.part` no existe |
+  | `cancelar_con_carpeta_no_registrada_no_borra` (`orders.rs`) | igual, con `set_models_dir(other, vec![])` | `Ok`; estado `Cancelled`; el `.part` sigue con 100 bytes |
+  | `quitar_fallida_antigua_con_interrogacion_borra_el_part` (`orders.rs`, `#[cfg(not(windows))]`) | unidad `Failed` sin base, `relative_path = "a?b.gguf"`, `dest = R(dir, "a?b.gguf")`, con su `.part` escrito | `remove` es `Ok`; lista vacía; el `.part` no existe |
+  | `quitar_fallida_antigua_con_interrogacion_en_windows` (`orders.rs`, `#[cfg(windows)]`) | la misma unidad, sin ficheros en disco (Windows no puede crearlos) | `remove` es `Ok`; lista vacía |
+  | `set_models_dir_valido_guarda_y_actualiza_el_gestor` (`library.rs`, reforzado) | igual que hoy; el cierre registra `(dir, previous)` | `applied == vec![(chosen, vec![base.join("models")])]` y los demás asertos de hoy |
+  | `set_models_dir_invalido_no_cambia_el_gestor` (`library.rs`) | igual que hoy, con el cierre de dos argumentos | los asertos de hoy |
+  | Tests existentes de `manager.rs` (`enqueue_usa_el_directorio_nuevo`, `cambiar_directorio_no_toca_unidades_existentes`), `orders.rs`, `runner.rs` y `store.rs` | — | siguen en verde sin cambiar sus asertos (todas sus unidades son antiguas, sin base, y su `dest` cuelga de la carpeta inicial) |
+- **TDD por mutación:**
+  - En `is_trusted_dest`, usar `safe_join` en lugar de `join_without_traversal` hace fallar `nombre_que_d1_rechaza_en_la_base_se_borra` y `quitar_fallida_antigua_con_interrogacion_borra_el_part`.
+  - Que `join_without_traversal` acepte `..` o `.` hace fallar `sin_recorrido_rechaza_recorrido` y `recorrido_en_la_base_no_se_borra`; que acepte `:` hace fallar `sin_recorrido_rechaza_recorrido` (`C:m.gguf`).
+  - Quitar la comprobación de `allowed` hace fallar `base_guardada_no_permitida_no_se_borra`, `unidad_sin_base_fuera_de_las_permitidas_no_se_borra`, `sin_carpetas_permitidas_no_se_borra` y `cancelar_con_carpeta_no_registrada_no_borra`.
+  - Usar siempre la base inferida, sin mirar la guardada, hace fallar `base_guardada_distinta_del_destino_no_se_borra`.
+  - Tratar una unidad sin base como no borrable hace fallar `unidad_sin_base_dentro_de_las_permitidas_se_borra` y los tests existentes de `orders.rs` que borran.
+  - Comparar rutas como cadenas (`as_os_str()`) hace fallar `base_con_separador_final_equivale`; compararlas sin distinguir mayúsculas hace fallar `base_con_otras_mayusculas_no_se_borra`.
+  - Que `cleanup_dirs` devuelva solo `current` hace fallar `cancelar_tras_cambiar_de_carpeta_borra_en_la_anterior`; que `set_models_dir` del gestor ignore `previous` hace fallar el mismo test.
+  - No registrar la anterior en `set_models_dir` de los ajustes hace fallar `cambiar_carpeta_registra_la_anterior`; no quitar la nueva de la lista hace fallar `volver_a_una_anterior_la_quita_de_anteriores`; no comprobar duplicados hace fallar `anterior_repetida_no_se_duplica`; registrar aunque sea la misma carpeta hace fallar `misma_carpeta_no_se_registra`.
+  - Que `apply_models_dir` pase una lista vacía hace fallar el refuerzo de `set_models_dir_valido_guarda_y_actualiza_el_gestor`.
+  - Tratar `InvalidFilename` como error en `remove_stale` hace fallar `borrado_de_nombre_no_admitido_es_ok` en macOS y `quitar_fallida_antigua_con_interrogacion_en_windows` en Windows. Tratar todo error como éxito hace fallar `borrado_de_directorio_no_vacio_es_error`.
+- **Notas:**
+  - La lectura única de la carpeta en `enqueue` (D15.2) no se puede provocar de forma determinista en un test; se comprueba en revisión.
+  - Si en Windows `quitar_fallida_antigua_con_interrogacion_en_windows` da un error distinto de `InvalidFilename` o `NotFound`, es un defecto del diseño: el developer se detiene y lo informa sin cambiar el aserto.
 
 ## Fuera de alcance
 
@@ -455,10 +562,12 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - Cambiar el cerrojo de la cola a `std::sync::Mutex` (#80.5).
 - Quitar el reloj real del tope de seguridad de `Harness::finished`/`wait_until` (#83.2).
 - Evitar el doble hash de una parte descargada y no persistida (#83.6).
-- Guardar por unidad el `models_dir` con que se encoló, o restringir el borrado al `models_dir` vigente (D14).
+- Resolver enlaces simbólicos o *junctions* dentro de la carpeta de modelos, o canonicalizar rutas, al decidir qué se borra (D15.5 compara las rutas tal cual).
+- Registrar como anteriores las carpetas de modelos que se dejaron antes de T18: no constan en ningún sitio fiable (ver Preguntas abiertas).
+- Podar o limitar la lista `previous_models_dirs`, o mostrarla en la UI.
 - Revalidar `downloads.json` entero al cargar (solo se ajusta `next_id` y se acota el borrado).
 - Aplicar `write_atomic` a otros almacenes (`config/settings.rs`, índice de la biblioteca, perfiles).
-- Cambios en la UI o en `src-tauri`.
+- Cambios en la UI. En `src-tauri`, solo el cableado de T18.3 (`lib.rs`, `commands/downloads.rs`, `commands/library.rs` y el test de `commands/server.rs`).
 
 ## Riesgos
 
@@ -471,6 +580,11 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 | D9 cambia la velocidad mostrada respecto a hoy. | La primera y la última muestra de la ventana siguen siendo instantes reales; `reporter_ca1_10mib` (±1 %) y `velocidad_*` siguen en verde sin tocar sus asertos. |
 | El test de `localhost` de T1 depende de cómo resuelva el sistema (`::1` antes que `127.0.0.1`). | `reqwest` prueba las direcciones en orden y wiremock escucha en `127.0.0.1`. Si fallara en CI, el developer lo anota y se valora usar `Location` con `127.0.0.1` y otro puerto, que es lo que ya cubre el test actual. |
 | El pánico provocado en T6 contamina un `Mutex` del banco de pruebas. | `HookedSink` registra el evento y suelta el cerrojo antes de llamar al hook, y `ProgressEmitter::emit` corre fuera del cerrojo de su estado. |
+| D15 deja sin limpiar las unidades antiguas que viven en una carpeta abandonada antes de T18. | Es el comportamiento conservador pedido: esa carpeta no consta en los ajustes. Afecta solo a quien cambió de carpeta antes de esta versión y cancela o quita después una unidad de la carpeta vieja. Alternativa en Preguntas abiertas (P7). |
+| Un `settings.json` editado a mano añade carpetas arbitrarias a `previous_models_dirs`. | `settings.json` ya es el ancla de confianza: quien lo edita puede apuntar `models_dir` a cualquier carpeta. Además se sigue exigiendo `<carpeta>/<owner>/<name>/<relative_path>.gguf` sin recorrido. |
+| La regla mínima de D15.6 borra en Windows un nombre que Win32 normaliza (punto o espacio final en una carpeta) o trata como dispositivo (`CON.gguf`). | Solo puede venir de una unidad guardada antes de D1. `dest_key` recorta puntos y espacios finales, así que el destino normalizado de otra unidad viva sigue protegido. Para nombres reservados, alternativa en Preguntas abiertas (P8). |
+| El sistema devuelve al borrar un error distinto de `NotFound`/`InvalidFilename` para un nombre inválido y la unidad no se puede quitar. | `quitar_fallida_antigua_con_interrogacion_en_windows` lo detecta en Windows (CI con `windows-latest`). El developer se detiene si aparece otro error. |
+| Las rutas guardadas y las de los ajustes difieren solo en forma (mayúsculas, prefijo `\\?\`). | En el flujo normal salen del mismo `PathBuf` (D15.5). Una diferencia solo deja el fichero sin borrar; nunca borra de más. |
 
 ## Preguntas abiertas
 
@@ -481,3 +595,10 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 3. **#62 (D1): ¿se rechazan también `< > " | ? *`?** La issue solo pide reservados y finales; D1 añade los caracteres que Windows prohíbe y los de control (estos los exige #80.3). Propuesta por defecto: sí, por la misma razón de errores tardíos. Alternativa: solo reservados, finales y controles.
 4. **Descartes (c):** ¿se aceptan #80.5 (cerrojo `std`), #83.2 (reloj real como tope de seguridad del banco de pruebas) y #68.3 (documentar en lugar de una variante nueva) como descartes justificados para cerrar #80, #83 y #68? Propuesta por defecto: sí. Si no, cada punto pasa a una issue nueva y la tarea correspondiente usa `Refs` en lugar de `Closes`.
 5. **#80.4 (D3):** ¿se acepta que `PartRequest` conserve campos públicos (la validación pasa a `UnitRequest::new`) para no reescribir los constructores de tests de `test_harness.rs`? Propuesta por defecto: sí.
+
+> **Nuevas por T18 (D15), pendientes del usuario.** La P2 queda superada por D15: el borrado ya no acepta cualquier base coherente, solo las carpetas conocidas.
+
+6. **¿Se mantiene la base guardada por unidad?** Con la inferencia de D15.4 es redundante para la seguridad: la base guardada y la inferida coinciden siempre que el borrado está permitido, y lo que protege es exigir que la base sea una carpeta conocida. La base guardada aporta trazabilidad en `downloads.json` y deja de depender de la profundidad de `relative_path` para las unidades nuevas. Propuesta por defecto: mantenerla, como decidió el usuario. Alternativa: solo inferir; T18.3 no tocaría `DownloadUnit`, `enqueue` ni los tests de `store.rs` (unas 60 líneas menos).
+7. **¿La carpeta por defecto cuenta siempre como conocida?** `default_models_dir` es una carpeta propia de la app, no una ruta arbitraria. Propuesta por defecto: no; solo cuentan la vigente y las registradas. Alternativa: `cleanup_dirs` incluye siempre `default_models_dir(local_data_dir)`, y así se limpian también las unidades antiguas de quien dejó la carpeta por defecto antes de T18. Exige pasar `local_data_dir` o esa ruta al gestor.
+8. **Windows y la regla mínima.** En Windows, un fichero cuyo nombre rechaza D1 no puede existir, así que no limpiarlo no pierde nada. Propuesta por defecto: la regla mínima en todas las plataformas, como decidió el usuario, más `remove_stale` (D15.7). Alternativa: en Windows (`cfg!(windows)`), la limpieza aplica además las reglas de D1. Evita tocar rutas que Win32 normaliza o trata como dispositivo, pero hace que `doomed_paths` dé un resultado distinto según la plataforma.
+9. **`:` en la regla mínima (D15.6).** No está en la lista del usuario. Se añade porque en Windows es un prefijo de unidad, y no hay unidades antiguas que lo tengan: antes de D1 ya se rechazaba. Propuesta por defecto: rechazarlo. Alternativa: lista literal (`..`, `.`, separadores y segmentos vacíos).
