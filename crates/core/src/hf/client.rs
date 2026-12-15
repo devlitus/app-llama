@@ -149,7 +149,7 @@ mod tests {
     use super::*;
     use crate::hf::test_support::closed_port_base;
     use crate::hf::url::SortBy;
-    use wiremock::matchers::{method, path, query_param};
+    use wiremock::matchers::{method, path, query_param, query_param_is_missing};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     const INFO_GGUF: &str = include_str!("../../fixtures/hf/model_info_gguf.json");
@@ -244,6 +244,7 @@ mod tests {
             .and(query_param("limit", "20"))
             .and(query_param("expand[]", "gguf"))
             .and(query_param("expand[]", "pipeline_tag"))
+            .and(query_param_is_missing("pipeline_tag"))
             .respond_with(ResponseTemplate::new(200).set_body_string(SEARCH_PAGE))
             .mount(&server)
             .await;

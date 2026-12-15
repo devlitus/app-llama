@@ -1,7 +1,7 @@
 # 038 — Explorar: modelos de texto que caben en tu equipo y ficha técnica
 
 - **Tipo:** feature
-- **Estado:** borrador
+- **Estado:** en curso
 - **Rama:** feat/038-explorar-ficha-tecnica
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidad B «Explorador de Hugging Face»). Rediseño de la variante A aprobada por el usuario (lienzo `https://claude.ai/artifact/W99DJoGKrrKs6Nij9UkVoF`, artboard «A · Lista + ficha con pestañas»).
 
@@ -119,9 +119,9 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** —
 - **Cubre:** CA1 (URL), CA11 (parte core)
 - **Subtareas:**
-  - [ ] T1.1 `search_url` **no** añade `pipeline_tag`, porque el filtro de tarea va en el core (D1). Se fija con tests para que nadie lo añada después: con él desaparecerían los multimodales.
-  - [ ] T1.2 `model_page_url(base: &Url, repo: &RepoId) -> Url` (`{base}/{owner}/{name}`, sin query).
-  - [ ] T1.3 `raw_url(base, repo, revision, path) -> Option<Url>` (`/{repo}/raw/{rev}/{path}`), con la misma validación de revisión y segmentos que `resolve_url` (reutiliza `is_plain_segment`).
+  - [x] T1.1 `search_url` **no** añade `pipeline_tag`, porque el filtro de tarea va en el core (D1). Se fija con tests para que nadie lo añada después: con él desaparecerían los multimodales.
+  - [x] T1.2 `model_page_url(base: &Url, repo: &RepoId) -> Url` (`{base}/{owner}/{name}`, sin query).
+  - [x] T1.3 `raw_url(base, repo, revision, path) -> Option<Url>` (`/{repo}/raw/{rev}/{path}`), con la misma validación de revisión y segmentos que `resolve_url` (reutiliza `is_plain_segment`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

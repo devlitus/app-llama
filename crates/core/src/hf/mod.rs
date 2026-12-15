@@ -28,6 +28,6 @@ pub use quant::extract_quant;
 pub use service::{HfService, ModelDetail, SearchItem, SearchResults, TokenStatus, VariantView};
 pub use token::HfToken;
 pub use url::{
-    RepoId, SearchParams, SortBy, is_valid_revision, model_info_url, parse_next_link, search_url,
-    tree_url, whoami_url,
+    RepoId, SearchParams, SortBy, is_valid_revision, model_info_url, model_page_url,
+    parse_next_link, raw_url, search_url, tree_url, whoami_url,
 };
