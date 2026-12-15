@@ -19,11 +19,31 @@ pub fn safe_join(base: &Path, relative: &str) -> Result<PathBuf, DownloadError> 
         })
 }
 
+/// Regla mínima para ubicar en disco una ruta ya guardada: solo rechaza lo que
+/// puede escapar de `base`. A diferencia de `safe_join`, admite nombres que
+/// Windows no admite, para poder limpiar unidades creadas antes de esas reglas.
+pub(crate) fn join_without_traversal(base: &Path, relative: &str) -> Option<PathBuf> {
+    if relative.is_empty() || relative.contains('\\') {
+        return None;
+    }
+    relative
+        .split('/')
+        .try_fold(base.to_path_buf(), |path, component| {
+            is_traversal_free(component).then(|| path.join(component))
+        })
+}
+
+// Los dos puntos cubren los prefijos de unidad (`Path::join("C:x")` sustituye la
+// base en Windows) y los flujos alternativos de NTFS.
+fn is_traversal_free(component: &str) -> bool {
+    !matches!(component, "" | "." | "..") && !component.contains(':')
+}
+
 // Se rechaza en todas las plataformas lo que Windows no admite: así el resultado
 // es el mismo en Windows y macOS, no fallan tarde al crear el fichero y no hay
 // colisiones con `dest_key`, que recorta puntos y espacios finales.
 fn is_safe_component(component: &str) -> bool {
-    !matches!(component, "" | "." | "..")
+    is_traversal_free(component)
         && !ends_with_dot_or_space(component)
         && !has_forbidden_char(component)
         && !is_reserved_windows_name(component)
@@ -33,11 +53,10 @@ fn ends_with_dot_or_space(component: &str) -> bool {
     component.ends_with(['.', ' '])
 }
 
-// Los dos puntos cubren los prefijos de unidad y los flujos alternativos de NTFS.
 fn has_forbidden_char(component: &str) -> bool {
     component
         .chars()
-        .any(|c| c.is_ascii_control() || matches!(c, ':' | '<' | '>' | '"' | '|' | '?' | '*'))
+        .any(|c| c.is_ascii_control() || matches!(c, '<' | '>' | '"' | '|' | '?' | '*'))
 }
 
 fn is_reserved_windows_name(component: &str) -> bool {
@@ -196,6 +215,55 @@ mod tests {
     fn safe_join_acepta_espacios_internos_y_no_ascii() {
         for name in ["a b.gguf", "Ñ.gguf", "m#1.gguf", "Q4 K/m.gguf"] {
             assert!(accepted(name), "{name}");
+        }
+    }
+
+    fn joined(base: &Path, relative: &str) -> PathBuf {
+        relative
+            .split('/')
+            .fold(base.to_path_buf(), |p, c| p.join(c))
+    }
+
+    #[test]
+    fn sin_recorrido_acepta_nombres_que_d1_rechaza() {
+        let base = Path::new("base");
+        for name in [
+            "a?b.gguf",
+            "a*b.gguf",
+            "CON.gguf",
+            "x.gguf.",
+            "Q8 /m.gguf",
+            "a\tb.gguf",
+            "Q4/a<b.gguf",
+        ] {
+            assert_eq!(
+                join_without_traversal(base, name),
+                Some(joined(base, name)),
+                "{name:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn sin_recorrido_rechaza_recorrido() {
+        for name in [
+            "../m.gguf",
+            "a/../m.gguf",
+            "./m.gguf",
+            "a/./m.gguf",
+            "a//m.gguf",
+            "m.gguf/",
+            "/m.gguf",
+            "",
+            "a\\m.gguf",
+            "C:m.gguf",
+            "x/C:/m.gguf",
+        ] {
+            assert_eq!(
+                join_without_traversal(Path::new("base"), name),
+                None,
+                "{name:?}"
+            );
         }
     }
 

@@ -401,3 +401,27 @@ estado: abierto
 ### Errores
 
 - **referencia-tarea-ajena** — la fila de Riesgos remite a dest_key con «(T5)», que en el plan 006 es la transferencia; dest_key está en T11.5 (minor) (C1)
+
+## T18
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a5a4e2af4b0419150 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T18.1 hecha: join_without_traversal, is_safe_component sobre is_traversal_free, remove_stale en cleanup.rs.
+- C1 · reviewer · T18.1 aprobada: join_without_traversal, is_safe_component sobre is_traversal_free y remove_stale en cleanup.rs, gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — cada rama nueva tiene test: ':' y recorrido en paths.rs, '..' en cleanup, InvalidFilename y error real en remove_stale (C1)
+- **fuera-de-alcance-respetado** — solo paths.rs y cleanup.rs; allowed y base guardada quedan para T18.3 (C1)
+- **refactor-equivalente** — mover ':' de has_forbidden_char a is_traversal_free deja safe_join igual; sus tests siguen sin tocar (C1)
+- **tdd-verificado-por-mutacion** — quitar el chequeo de ':' en is_traversal_free hace fallar sin_recorrido_rechaza_recorrido; quitar InvalidFilename de remove_stale hace fallar borrado_de_nombre_no_admitido_es_ok. (C1)
+
+### Errores
+
+- (ninguno)

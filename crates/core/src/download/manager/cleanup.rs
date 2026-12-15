@@ -1,13 +1,13 @@
 //! Borrado de los ficheros de una unidad al cancelarla o quitarla, sin tocar los
 //! que otra unidad de la cola sigue necesitando (Diseño §8, #72).
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
 use super::dest_key;
 use crate::download::error::DownloadError;
 use crate::download::model::{DownloadId, DownloadUnit, FileSpec, FileStatus, UnitState};
-use crate::download::paths::{part_path, safe_join};
-use crate::download::transfer::remove_if_exists;
+use crate::download::paths::{join_without_traversal, part_path};
 use crate::download::verify::is_already_renamed;
 use crate::hf::RepoId;
 use crate::hf::quant::strip_gguf_extension;
@@ -69,7 +69,8 @@ fn is_trusted_dest(unit: &DownloadUnit, file: &FileSpec) -> bool {
         .as_str()
         .split('/')
         .fold(base.to_path_buf(), |dir, segment| dir.join(segment));
-    safe_join(&repo_dir, &file.relative_path).is_ok_and(|expected| expected == file.dest)
+    join_without_traversal(&repo_dir, &file.relative_path)
+        .is_some_and(|expected| expected == file.dest)
 }
 
 /// Rutas que borra la unidad según `scope`, salvo lo protegido y los ficheros
@@ -92,6 +93,23 @@ fn doomed_paths(unit: &DownloadUnit, units: &[DownloadUnit], scope: Scope) -> Ve
         .collect()
 }
 
+/// Borra `path`. Que no exista o que el sistema rechace su nombre cuenta como
+/// borrado: un fichero con un nombre inválido no puede existir, y fallar aquí
+/// impediría quitar unidades guardadas antes de las reglas de nombres.
+async fn remove_stale(path: &Path) -> Result<(), DownloadError> {
+    match tokio::fs::remove_file(path).await {
+        Err(error)
+            if !matches!(
+                error.kind(),
+                ErrorKind::NotFound | ErrorKind::InvalidFilename
+            ) =>
+        {
+            Err(error.into())
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Borra lo que es de `unit` según `scope` y no protege otra unidad de `units`.
 /// Intenta borrarlo todo aunque algo falle y devuelve el primer error.
 pub(super) async fn delete_unit_files(
@@ -101,7 +119,7 @@ pub(super) async fn delete_unit_files(
 ) -> Result<(), DownloadError> {
     let mut first_error = None;
     for path in doomed_paths(unit, units, scope) {
-        if let Err(error) = remove_if_exists(&path).await {
+        if let Err(error) = remove_stale(&path).await {
             first_error.get_or_insert(error);
         }
     }
@@ -146,6 +164,12 @@ mod tests {
     fn failed_unit(repo_id: &str, relative: &str, dest: &Path) -> DownloadUnit {
         fs::create_dir_all(dest.parent().expect("padre")).expect("directorio");
         fs::write(crate::download::part_path(dest), [1u8; SIZE]).expect(".part");
+        unwritten_unit(repo_id, relative, dest)
+    }
+
+    /// Como `failed_unit`, sin tocar el disco: sirve para nombres que el sistema
+    /// no deja crear.
+    fn unwritten_unit(repo_id: &str, relative: &str, dest: &Path) -> DownloadUnit {
         let spec = FileSpec {
             relative_path: relative.to_string(),
             ..file_spec(String::new(), dest, SIZE)
@@ -171,6 +195,60 @@ mod tests {
         let unit = failed_unit("org/model", "Q4/m.gguf", &dest);
 
         assert_eq!(doomed(&unit), [crate::download::part_path(&dest)]);
+    }
+
+    #[test]
+    fn nombre_que_d1_rechaza_en_la_base_se_borra() {
+        for relative in ["Q4/a?b.gguf", "CON.gguf"] {
+            let dir = tempfile::tempdir().expect("tmp");
+            let dest = relative
+                .split('/')
+                .fold(dir.path().join("org").join("model"), |p, c| p.join(c));
+            let unit = unwritten_unit("org/model", relative, &dest);
+
+            assert_eq!(
+                doomed(&unit),
+                [crate::download::part_path(&dest)],
+                "{relative}"
+            );
+        }
+    }
+
+    #[test]
+    fn recorrido_en_la_base_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let dest = dir
+            .path()
+            .join("org")
+            .join("model")
+            .join("Q4")
+            .join("..")
+            .join("m.gguf");
+        let unit = failed_unit("org/model", "Q4/../m.gguf", &dest);
+
+        assert!(doomed(&unit).is_empty());
+    }
+
+    #[tokio::test]
+    async fn borrado_de_nombre_no_admitido_es_ok() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let name = format!("{}.gguf.part", "a".repeat(300));
+
+        assert!(remove_stale(&dir.path().join(name)).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn borrado_de_directorio_no_vacio_es_error() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let stale = dir.path().join("x.part");
+        fs::create_dir(&stale).expect("directorio");
+        fs::write(stale.join("f"), [1u8]).expect("fichero");
+
+        assert!(matches!(
+            remove_stale(&stale).await,
+            Err(DownloadError::Io(_))
+        ));
+        assert!(stale.join("f").exists());
     }
 
     #[test]
