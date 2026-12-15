@@ -252,8 +252,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA11, CA13
 - **Issues:** Refs #84 (punto 2)
 - **Subtareas:**
-  - [ ] T8.1 Mover `ProgressEmitter`, `EmitterState` y `lock` a `progress_emitter.rs`. Constructor `ProgressEmitter::new(sink: Arc<dyn EventSink>, clock: Arc<dyn Clock>, id, files, initial)` (y `candidates` solo si T7.2 lo mantuvo). Métodos `pub(super)`. Refactor equivalente: el comportamiento no cambia.
-  - [ ] T8.2 `UnitRun::new` lo construye con `deps.sink` y `deps.clock`.
+  - [x] T8.1 Mover `ProgressEmitter`, `EmitterState` y `lock` a `progress_emitter.rs`. Constructor `ProgressEmitter::new(sink: Arc<dyn EventSink>, clock: Arc<dyn Clock>, id, files, initial)` (y `candidates` solo si T7.2 lo mantuvo). Métodos `pub(super)`. Refactor equivalente: el comportamiento no cambia.
+  - [x] T8.2 `UnitRun::new` lo construye con `deps.sink` y `deps.clock`.
 - **Tests unitarios** (en `progress_emitter.rs`, con `RecordingSink` y `FakeClock`; `MIB = 1 048 576`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|

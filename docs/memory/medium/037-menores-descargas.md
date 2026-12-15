@@ -166,3 +166,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a1617fa82a0e90d4a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 ProgressEmitter movido a progress_emitter.rs con sink y clock inyectados y 4 tests propios; gate verde
+- C1 · reviewer · T8 aprobada; ProgressEmitter movido a progress_emitter.rs sin cambios de lógica, cuatro tests del plan presentes y gate verde
+
+### Decisiones
+
+- **refactor-equivalente** — El cuerpo movido es idéntico salvo el constructor (sink y clock en lugar de &DownloadManager); los tests de runner.rs no se tocan (C1)
+- **tdd-verificado-por-mutacion** — Con un segundo ProgressReporter para verified, un_solo_limitador_entre_fases ve dos eventos y falla, como exige el plan (C1)
+
+### Errores
+
+- (ninguno)

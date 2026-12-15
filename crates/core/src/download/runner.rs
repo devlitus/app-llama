@@ -1,6 +1,6 @@
 //! Ejecución de una unidad de descarga: espacio, partes, verificación y cierre.
 use std::panic::AssertUnwindSafe;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 
 use futures_util::FutureExt;
 use tokio_util::sync::CancellationToken;
@@ -8,11 +8,10 @@ use tokio_util::sync::CancellationToken;
 use super::auth::auth_source;
 use super::disk::{check_space, required_bytes};
 use super::error::DownloadError;
-use super::events::{DownloadProgress, EventSink, ProgressPhase};
 use super::manager::DownloadManager;
 use super::model::{DownloadId, DownloadUnit, FailureKind, FileSpec, FileStatus, UnitState};
 use super::paths::part_path;
-use super::progress::{Progress, ProgressReporter};
+use super::progress_emitter::ProgressEmitter;
 use super::retry::{RetryPolicy, TransferObserver, transfer_with_retry};
 use super::transfer::{TransferOutcome, part_len, remove_if_exists};
 use super::verify::{UNVERIFIED_PART, finalize_unit, is_lost, verify_file};
@@ -92,7 +91,13 @@ impl<'a> UnitRun<'a> {
         for (file, candidate) in files.iter().zip(&candidates) {
             initial.push(available_bytes(file, *candidate).await?);
         }
-        let progress = ProgressEmitter::new(manager, id, &files, &initial);
+        let progress = ProgressEmitter::new(
+            Arc::clone(&manager.deps.sink),
+            manager.deps.clock.clone(),
+            id,
+            &files,
+            &initial,
+        );
         Ok(Self {
             manager,
             cancel,
@@ -272,122 +277,6 @@ async fn available_bytes(file: &FileSpec, candidate: bool) -> Result<u64, Downlo
     Ok(part_len(&part_path(&file.dest))
         .await?
         .min(file.expected_size))
-}
-
-/// Progreso de una ejecución. Se comparte (`Arc`) porque el hash corre en un
-/// hilo de bloqueo y su callback no puede tomar nada prestado.
-///
-/// Contrato: un solo reporter (un solo limitador) con el `total` de la unidad,
-/// constante en las dos fases. En `Download`, `downloaded_bytes` son los bytes
-/// recibidos. En `Verify`, son los bytes que no requieren hash (sin SHA256 o ya
-/// verificados), contados como hechos desde el principio, más los hasheados.
-#[derive(Clone)]
-struct ProgressEmitter {
-    id: DownloadId,
-    sink: Arc<dyn EventSink>,
-    state: Arc<Mutex<EmitterState>>,
-}
-
-struct EmitterState {
-    reporter: ProgressReporter,
-    downloaded: u64,
-    unhashed: u64,
-    verified: u64,
-}
-
-impl EmitterState {
-    fn verify_position(&self) -> u64 {
-        self.unhashed + self.verified
-    }
-}
-
-impl ProgressEmitter {
-    fn new(manager: &DownloadManager, id: DownloadId, files: &[FileSpec], initial: &[u64]) -> Self {
-        let deps = &manager.deps;
-        let total: u64 = files.iter().map(|file| file.expected_size).sum();
-        // Toda candidata es `Pending` (lo exige `is_preexisting_candidate`).
-        let hashed: u64 = files
-            .iter()
-            .filter(|file| file.sha256.is_some() && file.status == FileStatus::Pending)
-            .map(|file| file.expected_size)
-            .sum();
-        let downloaded = initial.iter().sum();
-        let state = EmitterState {
-            reporter: ProgressReporter::new(total, downloaded, deps.clock.clone()),
-            downloaded,
-            unhashed: total - hashed,
-            verified: 0,
-        };
-        Self {
-            id,
-            sink: Arc::clone(&deps.sink),
-            state: Arc::new(Mutex::new(state)),
-        }
-    }
-
-    fn downloaded(&self, bytes: u64) {
-        let progress = {
-            let mut state = lock(&self.state);
-            state.downloaded = state.downloaded.saturating_add(bytes);
-            let downloaded = state.downloaded;
-            state.reporter.record_at(bytes, downloaded)
-        };
-        if let Some(progress) = progress {
-            self.emit(&progress, ProgressPhase::Download);
-        }
-    }
-
-    /// La parte vuelve a empezar de cero: la barra baja al momento a `base`.
-    fn rewind(&self, base: u64) {
-        let progress = {
-            let mut state = lock(&self.state);
-            state.downloaded = base;
-            state.reporter.rewind(base)
-        };
-        self.emit(&progress, ProgressPhase::Download);
-    }
-
-    fn finish_download(&self) {
-        let progress = {
-            let mut state = lock(&self.state);
-            let downloaded = state.downloaded;
-            state.reporter.finish_at(downloaded)
-        };
-        self.emit(&progress, ProgressPhase::Download);
-    }
-
-    fn verified(&self, bytes: u64) {
-        let progress = {
-            let mut state = lock(&self.state);
-            state.verified = state.verified.saturating_add(bytes);
-            let position = state.verify_position();
-            state.reporter.record_at(bytes, position)
-        };
-        if let Some(progress) = progress {
-            self.emit(&progress, ProgressPhase::Verify);
-        }
-    }
-
-    fn finish_verify(&self) {
-        let progress = {
-            let mut state = lock(&self.state);
-            let position = state.verify_position();
-            state.reporter.finish_at(position)
-        };
-        if progress.total > 0 {
-            self.emit(&progress, ProgressPhase::Verify);
-        }
-    }
-
-    fn emit(&self, progress: &Progress, phase: ProgressPhase) {
-        self.sink
-            .progress(&DownloadProgress::new(self.id, progress, phase));
-    }
-}
-
-/// Un hilo que entró en pánico con el cerrojo no invalida los contadores.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 const INTERNAL_ERROR: &str = "error interno inesperado de la descarga";
