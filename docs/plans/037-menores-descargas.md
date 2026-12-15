@@ -313,9 +313,9 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA8, CA13
 - **Issues:** Closes #68
 - **Subtareas:**
-  - [ ] T11.1 D10: `408` en el brazo de `Retry`.
-  - [ ] T11.2 D10: prefijo `bytes ` sin distinguir mayúsculas en `parse_content_range` y `parse_unsatisfied_range`, con una función compartida `strip_bytes_unit(value, rest_prefix)` o equivalente.
-  - [ ] T11.3 #68.3: comentario en el brazo `_` de `classify`: los estados no previstos (400, 410, 3xx sin redirección…) no se reintentan y se notifican como `Network` («error de red»), porque `FailureKind` no tiene variante para un estado HTTP y añadirla cambia la UI.
+  - [x] T11.1 D10: `408` en el brazo de `Retry`.
+  - [x] T11.2 D10: prefijo `bytes ` sin distinguir mayúsculas en `parse_content_range` y `parse_unsatisfied_range`, con una función compartida `strip_bytes_unit(value, rest_prefix)` o equivalente.
+  - [x] T11.3 #68.3: comentario en el brazo `_` de `classify`: los estados no previstos (400, 410, 3xx sin redirección…) no se reintentan y se notifican como `Network` («error de red»), porque `FailureKind` no tiene variante para un estado HTTP y añadirla cambia la UI.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -324,9 +324,9 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
   | `classify_estado_inesperado_falla_sin_reintento` (existente) | 204, 301, 400, 410 | `Fail(Network)` sin cambios |
   | `content_range_unidad_sin_distinguir_mayusculas` | `"BYTES 1-2/3"`, `"Bytes 100-199/*"` | `Ok(ContentRange { start: 1, end: 2, total: Some(3) })` y `Ok(ContentRange { start: 100, end: 199, total: None })` |
   | `unsatisfied_range_sin_distinguir_mayusculas` | `"BYTES */5"`, `"Bytes */1234"` | `Some(5)`, `Some(1234)` |
-  | `content_range_prefijo_no_ascii_no_paniquea` | `"ñytes 1-2/3"`, `"bytes"`, `"bytesX1-2/3"`, `"bÿtes */5"` (en `parse_unsatisfied_range`) | `Err(InvalidContentRange)` en los tres primeros; `None` en el último |
+  | `content_range_prefijo_no_ascii_no_paniquea` | `"ñytes 1-2/3"`, `"bytes"`, `"bytesX1-2/3"`, `"bytesñ1-2/3"` (la `ñ` ocupa los bytes 5-6); en `parse_unsatisfied_range`: `"bÿtes */5"`, `"bytesé*/5"` (la `é` ocupa los bytes 5-6) | `Err(InvalidContentRange)` en los cuatro de `parse_content_range`; `None` en los dos de `parse_unsatisfied_range` |
   | Tests existentes (`content_range_*`, `unsatisfied_range_*`, `classify_*`) | — | siguen en verde sin cambios |
-- **TDD por mutación:** quitar `408` del brazo hace fallar `classify_408_reintenta`; volver a `strip_prefix` hace fallar los dos tests de mayúsculas; indexar con `&value[..6]` hace entrar en pánico `content_range_prefijo_no_ascii_no_paniquea`.
+- **TDD por mutación:** quitar `408` del brazo hace fallar `classify_408_reintenta`; volver a `strip_prefix` hace fallar los dos tests de mayúsculas; indexar con `&value[..6]` hace entrar en pánico `content_range_prefijo_no_ascii_no_paniquea` con las entradas cortas (`"bytes"`) y con las que cortan un carácter multibyte en el byte 6 (`"bytesñ1-2/3"`, `"bytesé*/5"`); en `"ñytes 1-2/3"` y `"bÿtes */5"` el byte 6 cae en frontera de carácter y no hay pánico. La variante `if value.len() < 6 { return None }` + `&value[..6]` solo la detectan las entradas que cortan un carácter (`"bytesñ1-2/3"`, `"bytesé*/5"`).
 
 ### T12 — `transfer.rs` y `retry.rs`: precondición, rama de construcción y esperas
 - **Ficheros/módulos:** `crates/core/src/download/transfer.rs`, `crates/core/src/download/retry.rs` (tests).

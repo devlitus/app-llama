@@ -39,7 +39,7 @@ pub fn range_header(offset: u64) -> Option<String> {
 /// Acepta solo `bytes <inicio>-<fin>/<total|*>` con dígitos ASCII, sin
 /// espacios ni signos, `inicio <= fin` y, si hay total, `fin < total`.
 pub fn parse_content_range(value: &str) -> Result<ContentRange, InvalidContentRange> {
-    let spec = value.strip_prefix("bytes ").ok_or(InvalidContentRange)?;
+    let spec = strip_bytes_unit(value, "").ok_or(InvalidContentRange)?;
     let (span, total) = spec.split_once('/').ok_or(InvalidContentRange)?;
     let (start, end) = span.split_once('-').ok_or(InvalidContentRange)?;
     let start = parse_digits(start)?;
@@ -54,6 +54,17 @@ pub fn parse_content_range(value: &str) -> Result<ContentRange, InvalidContentRa
         .ok_or(InvalidContentRange)
 }
 
+/// Quita la unidad `bytes ` (sin distinguir mayúsculas, RFC 9110) y luego
+/// `rest_prefix`. `get` evita el pánico si el corte cae dentro de un carácter
+/// multibyte.
+fn strip_bytes_unit<'a>(value: &'a str, rest_prefix: &str) -> Option<&'a str> {
+    const UNIT: &str = "bytes ";
+    let unit = value.get(..UNIT.len())?;
+    unit.eq_ignore_ascii_case(UNIT)
+        .then(|| value[UNIT.len()..].strip_prefix(rest_prefix))
+        .flatten()
+}
+
 fn parse_digits(text: &str) -> Result<u64, InvalidContentRange> {
     if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(InvalidContentRange);
@@ -63,7 +74,7 @@ fn parse_digits(text: &str) -> Result<u64, InvalidContentRange> {
 
 /// Acepta solo `bytes */<total>` (cuerpo de un `416`), con dígitos ASCII.
 pub fn parse_unsatisfied_range(value: &str) -> Option<u64> {
-    parse_digits(value.strip_prefix("bytes */")?).ok()
+    parse_digits(strip_bytes_unit(value, "*/")?).ok()
 }
 
 fn size_mismatch(expected: u64, actual: u64) -> ResponseAction {
@@ -87,8 +98,11 @@ pub fn classify(info: ResponseInfo<'_>, offset: u64, expected: u64) -> ResponseA
         403 if info.from_hf_origin => ResponseAction::Fail(FailureKind::Gated),
         // Fuera del origen de HF es la firma caducada de la CDN: el siguiente
         // intento vuelve a pedir `/resolve/` y obtiene una URL nueva.
-        401 | 403 | 429 | 500..=599 => ResponseAction::Retry,
+        401 | 403 | 408 | 429 | 500..=599 => ResponseAction::Retry,
         404 => ResponseAction::Fail(FailureKind::NotFound),
+        // Estados no previstos (400, 410, 3xx sin redirección…): no se
+        // reintentan y se notifican como `Network`, porque `FailureKind` no
+        // tiene variante para un estado HTTP y añadirla cambia la UI.
         _ => ResponseAction::Fail(FailureKind::Network),
     }
 }
@@ -228,6 +242,46 @@ mod tests {
             "bytes */99999999999999999999",
             "",
         ] {
+            assert_eq!(parse_unsatisfied_range(value), None, "{value:?}");
+        }
+    }
+
+    #[test]
+    fn unsatisfied_range_sin_distinguir_mayusculas() {
+        assert_eq!(parse_unsatisfied_range("BYTES */5"), Some(5));
+        assert_eq!(parse_unsatisfied_range("Bytes */1234"), Some(1234));
+    }
+
+    #[test]
+    fn content_range_unidad_sin_distinguir_mayusculas() {
+        assert_eq!(
+            parse_content_range("BYTES 1-2/3"),
+            Ok(ContentRange {
+                start: 1,
+                end: 2,
+                total: Some(3)
+            })
+        );
+        assert_eq!(
+            parse_content_range("Bytes 100-199/*"),
+            Ok(ContentRange {
+                start: 100,
+                end: 199,
+                total: None
+            })
+        );
+    }
+
+    #[test]
+    fn content_range_prefijo_no_ascii_no_paniquea() {
+        for value in ["ñytes 1-2/3", "bytes", "bytesX1-2/3", "bytesñ1-2/3"] {
+            assert_eq!(
+                parse_content_range(value),
+                Err(InvalidContentRange),
+                "{value:?}"
+            );
+        }
+        for value in ["bÿtes */5", "bytesé*/5"] {
             assert_eq!(parse_unsatisfied_range(value), None, "{value:?}");
         }
     }
@@ -440,6 +494,20 @@ mod tests {
     fn classify_403_cdn_reintenta() {
         let action = classify(info(403, None, false), 0, 1000);
         assert_eq!(action, ResponseAction::Retry);
+    }
+
+    #[test]
+    fn classify_401_cdn_reintenta() {
+        let action = classify(info(401, None, false), 0, 1000);
+        assert_eq!(action, ResponseAction::Retry);
+    }
+
+    #[test]
+    fn classify_408_reintenta() {
+        for from_hf_origin in [true, false] {
+            let action = classify(info(408, None, from_hf_origin), 0, 1000);
+            assert_eq!(action, ResponseAction::Retry, "{from_hf_origin}");
+        }
     }
 
     #[test]

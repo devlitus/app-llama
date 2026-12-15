@@ -235,3 +235,30 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a03fd2aedfeb3b443 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-15 | 1 | ad95ee2f8bd8fbda5 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T11 http.rs: 408 reintenta, unidad bytes sin mayusculas via strip_bytes_unit, comentario del brazo _ de classify.
+- C1 · reviewer · T11 correcta y gate verde; falta una entrada con el byte 6 dentro de un caracter multibyte (p. ej. "bytesñ1-2/3"), el caso que justifica get(..6).
+- C2 · developer · Ciclo 2 T11: añadidas entradas "bytesñ1-2/3" y "bytesé*/5" al test de prefijo no ASCII en http.rs.
+- C2 · reviewer · T11 ciclo 2: entradas multibyte en el byte 6 añadidas; todos los CA cubiertos, gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — "bytesñ1-2/3" y "bytesé*/5" matan la variante len()<6 + &value[..6] (pánico por frontera de carácter) (C1, C2)
+- **limitacion-documentada** — classify_401_cdn_reintenta fija comportamiento ya existente (verde desde el inicio). (C1)
+- **refactor-equivalente** — get(..6) + eq_ignore_ascii_case equivale al split_at_checked(6) de D10; el plan admite "o equivalente". (C1)
+- **tdd-verificado-por-mutacion** — cada subtarea D10 tiene su test que falla con la mutación del plan (C1, C2)
+
+### Errores
+
+- **condicion-sin-test** — La mutacion "len()<6 => None; &value[..6]" sobrevive a todos los tests y paniquea con "bytesñ1-2/3" (minor: to_str() de reqwest no deja pasar no ASCII). (C1)
