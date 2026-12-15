@@ -59,7 +59,7 @@ pub fn group_gguf_files(entries: &[TreeEntry]) -> Vec<GgufVariant> {
 }
 
 fn candidate_from(entry: &TreeEntry) -> Option<Candidate> {
-    if entry.kind != TreeEntryKind::File || !is_model_file_name(base_name(&entry.path)) {
+    if entry.kind != TreeEntryKind::File || !is_model_path(&entry.path) {
         return None;
     }
     let stem = strip_gguf_extension(&entry.path)?;
@@ -95,6 +95,12 @@ fn candidate_from(entry: &TreeEntry) -> Option<Candidate> {
 
 fn base_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
+}
+
+/// Filtro único de ficheros de modelo: lo comparten la ficha y la validación
+/// del alta para que las dos reglas no se separen.
+pub(crate) fn is_model_path(path: &str) -> bool {
+    is_model_file_name(base_name(path))
 }
 
 /// Excluye lo que no es un modelo de texto: proyectores multimodales,
@@ -351,6 +357,24 @@ mod tests {
     #[test]
     fn group_empty_tree() {
         assert!(group_gguf_files(&[]).is_empty());
+    }
+
+    #[test]
+    fn is_model_path_coincide_con_la_agrupacion() {
+        let entries = tree();
+        let grouped: Vec<String> = group_gguf_files(&entries)
+            .into_iter()
+            .flat_map(|variant| variant.parts)
+            .map(|part| part.path)
+            .collect();
+        for entry in &entries {
+            assert_eq!(
+                is_model_path(&entry.path),
+                grouped.contains(&entry.path),
+                "{}",
+                entry.path
+            );
+        }
     }
 
     #[test]

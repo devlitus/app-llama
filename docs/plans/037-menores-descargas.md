@@ -149,8 +149,8 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA2, CA13
 - **Issues:** Closes #64
 - **Subtareas:**
-  - [ ] T3.1 `pub(crate) fn is_model_path(path: &str) -> bool` en `hf/files.rs`, que reutiliza `base_name` e `is_model_file_name`; `candidate_from` la usa (D2).
-  - [ ] T3.2 `split_part` rechaza con `InvalidRequest("el fichero no es un modelo de texto")` lo que `is_model_path` excluye, después de la comprobación de extensión.
+  - [x] T3.1 `pub(crate) fn is_model_path(path: &str) -> bool` en `hf/files.rs`, que reutiliza `base_name` e `is_model_file_name`; `candidate_from` la usa (D2).
+  - [x] T3.2 `split_part` rechaza con `InvalidRequest("el fichero no es un modelo de texto")` lo que `is_model_path` excluye, después de la comprobación de extensión.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

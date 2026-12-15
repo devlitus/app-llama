@@ -53,3 +53,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | ae987838c7cc02997 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 filtro único is_model_path en hf/files.rs reutilizado por split_part; 6 tests nuevos y rechaza_no_gguf reforzado
+- C1 · reviewer · is_model_path unifica el filtro de candidate_from y split_part; CA2 cubierto por tests de split.rs y files.rs; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — no se añade soporte de mmproj (feature #60), solo se rechaza en el alta (C1)
+- **refactor-equivalente** — candidate_from pasa a is_model_path, que es is_model_file_name(base_name(path)): mismo filtro que antes, group_gguf_files sin cambios (C1)
+
+### Errores
+
+- (ninguno)
