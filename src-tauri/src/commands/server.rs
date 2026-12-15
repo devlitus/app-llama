@@ -516,6 +516,7 @@ mod tests {
         let downloads = super::super::downloads::production_state(
             base,
             base.join("models"),
+            Vec::new(),
             hf.service(),
             app.handle().clone(),
         )

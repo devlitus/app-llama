@@ -1,7 +1,7 @@
 # 037 — Menores de descargas: rutas, filtro de modelos, runner, progreso, HTTP y persistencia
 
 - **Tipo:** chore
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** chore/037-menores-descargas
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidades A–E completas). Resuelve los hallazgos `minor` del dominio de descargas que dejaron las revisiones de los planes 006 y 007: #61, #62, #64, #66, #68, #69, #70, #71, #74, #77, #78, #80, #81, #83, #84, #86, #88 y #101.
 
@@ -486,7 +486,7 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Subtareas:**
   - [x] T18.1 D15.6 y D15.7: `join_without_traversal` en `paths.rs` y `is_safe_component` reescrita sobre `is_traversal_free` (refactor equivalente). En `cleanup.rs`, `is_trusted_dest` usa `join_without_traversal` en lugar de `safe_join`, y `delete_unit_files` borra con `remove_stale`.
   - [x] T18.2 D15.1: `previous_models_dirs` en `Settings`, registro en `SettingsStore::set_models_dir` y accesor `previous_models_dirs()`.
-  - [ ] T18.3 D15.2 a D15.5: `DownloadUnit::models_dir`; `enqueue` con una sola lectura de la carpeta; `ModelsDirs`, `set_models_dir(current, previous)` y `cleanup_dirs`; `allowed` en `delete_unit_files`, `doomed_paths` e `is_trusted_dest`, con la base guardada o inferida. `unit_of` y los demás constructores de tests ponen `models_dir: None`, que es el caso de unidad antigua. Cableado en `src-tauri`. Los tests existentes que llaman a `set_models_dir(dir)` pasan a `set_models_dir(dir, vec![<carpeta inicial>])` sin cambiar sus asertos.
+  - [x] T18.3 D15.2 a D15.5: `DownloadUnit::models_dir`; `enqueue` con una sola lectura de la carpeta; `ModelsDirs`, `set_models_dir(current, previous)` y `cleanup_dirs`; `allowed` en `delete_unit_files`, `doomed_paths` e `is_trusted_dest`, con la base guardada o inferida. `unit_of` y los demás constructores de tests ponen `models_dir: None`, que es el caso de unidad antigua. Cableado en `src-tauri`. Los tests existentes que llaman a `set_models_dir(dir)` pasan a `set_models_dir(dir, vec![<carpeta inicial>])` sin cambiar sus asertos.
 - **Tests unitarios.** Notación: `T = tempfile::tempdir()`; `A = T.join("A")` y `B = T.join("B")` (no hace falta crearlas salvo que se diga); `R(base, rel) = base.join("org").join("model")` más cada segmento de `rel` con `Path::join`; `P(x) = part_path(x)`. Los tests de `doomed_paths` no crean ficheros. Unidad `Failed(Network)` de `org/model` con un solo fichero `Pending` salvo que se diga otra cosa; `doomed` llama a `doomed_paths(unit, &[unit], Scope::Everything, allowed)`.
 
   **T18.1** (`paths.rs`, `cleanup.rs`):

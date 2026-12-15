@@ -40,6 +40,9 @@ pub struct ManagerDeps {
     /// Directorio inicial de modelos. El vigente lo fija
     /// `DownloadManager::set_models_dir` y solo afecta a las altas posteriores.
     pub models_dir: PathBuf,
+    /// Carpetas de modelos anteriores registradas en los ajustes: en ellas aún
+    /// puede haber unidades encoladas cuyos ficheros hay que poder borrar.
+    pub previous_models_dirs: Vec<PathBuf>,
     pub hf_base_url: Url,
     pub max_active: usize,
 }
@@ -122,9 +125,15 @@ pub struct DownloadManager {
     /// Unidades con una orden en curso. Cerrojo `std`: solo se toma un instante,
     /// nunca a través de un `await`, y siempre después del de la cola.
     reserved: StdMutex<HashSet<DownloadId>>,
-    /// Directorio de modelos vigente: parte de `ManagerDeps::models_dir` y solo
-    /// lo cambia `set_models_dir`. Cerrojo `std` tomado un instante, sin `await`.
-    models_dir: RwLock<PathBuf>,
+    /// Carpetas de modelos: parten de `ManagerDeps` y solo las cambia
+    /// `set_models_dir`. Cerrojo `std` tomado un instante, sin `await`.
+    models_dirs: RwLock<ModelsDirs>,
+}
+
+/// La carpeta de modelos vigente y las anteriores, tal como las dan los ajustes.
+struct ModelsDirs {
+    current: PathBuf,
+    previous: Vec<PathBuf>,
 }
 
 impl DownloadManager {
@@ -137,7 +146,10 @@ impl DownloadManager {
             active: HashMap::new(),
         };
         Ok(Arc::new(Self {
-            models_dir: RwLock::new(deps.models_dir.clone()),
+            models_dirs: RwLock::new(ModelsDirs {
+                current: deps.models_dir.clone(),
+                previous: deps.previous_models_dirs.clone(),
+            }),
             deps,
             queue: Mutex::new(queue),
             orders: Mutex::new(()),
@@ -145,20 +157,35 @@ impl DownloadManager {
         }))
     }
 
-    /// Las descargas que se encolen a partir de ahora van a `dir`. Las unidades
-    /// ya encoladas conservan su destino, que es absoluto y está persistido.
-    pub fn set_models_dir(&self, dir: PathBuf) {
+    /// Las descargas que se encolen a partir de ahora van a `current`. Las
+    /// unidades ya encoladas conservan su destino, que es absoluto y está
+    /// persistido. `previous` es la lista completa de los ajustes, su única
+    /// fuente: el gestor no la recalcula.
+    pub fn set_models_dir(&self, current: PathBuf, previous: Vec<PathBuf>) {
         *self
-            .models_dir
+            .models_dirs
             .write()
-            .unwrap_or_else(PoisonError::into_inner) = dir;
+            .unwrap_or_else(PoisonError::into_inner) = ModelsDirs { current, previous };
     }
 
     fn models_dir(&self) -> PathBuf {
-        self.models_dir
+        self.models_dirs
             .read()
             .unwrap_or_else(PoisonError::into_inner)
+            .current
             .clone()
+    }
+
+    /// Carpetas donde se pueden borrar ficheros de unidades: la vigente y las anteriores.
+    fn cleanup_dirs(&self) -> Vec<PathBuf> {
+        let dirs = self
+            .models_dirs
+            .read()
+            .unwrap_or_else(PoisonError::into_inner);
+        std::iter::once(&dirs.current)
+            .chain(&dirs.previous)
+            .cloned()
+            .collect()
     }
 
     pub async fn list(&self) -> Vec<DownloadSnapshot> {
@@ -174,7 +201,10 @@ impl DownloadManager {
         self: &Arc<Self>,
         request: UnitRequest,
     ) -> Result<DownloadId, DownloadError> {
-        let files = self.build_files(&request)?;
+        // Una sola lectura: destinos y base salen de la misma carpeta aunque
+        // `set_models_dir` corra a la vez.
+        let models_dir = self.models_dir();
+        let files = self.build_files(&request, &models_dir)?;
         reject_repeated_destinations(&files)?;
         reject_conflicting_finals(&files)?;
         let mut queue = self.queue.lock().await;
@@ -186,6 +216,7 @@ impl DownloadManager {
             display_name: display_name(&request.parts()[0].relative_path),
             files,
             state: UnitState::Queued,
+            models_dir: Some(models_dir),
         };
         let id = unit.id;
         self.append_and_persist(&mut queue, unit)?;
@@ -303,7 +334,11 @@ impl DownloadManager {
         }
     }
 
-    fn build_files(&self, request: &UnitRequest) -> Result<Vec<FileSpec>, DownloadError> {
+    fn build_files(
+        &self,
+        request: &UnitRequest,
+        models_dir: &Path,
+    ) -> Result<Vec<FileSpec>, DownloadError> {
         let paths: Vec<&str> = request
             .parts()
             .iter()
@@ -314,7 +349,7 @@ impl DownloadManager {
             .repo()
             .as_str()
             .split('/')
-            .fold(self.models_dir(), |dir, segment| dir.join(segment));
+            .fold(models_dir.to_path_buf(), |dir, segment| dir.join(segment));
         request
             .parts()
             .iter()
@@ -519,6 +554,7 @@ mod tests {
             store,
             sink,
             models_dir: models_dir.to_path_buf(),
+            previous_models_dirs: Vec::new(),
             hf_base_url: Url::parse("https://huggingface.co").unwrap(),
             // Sin planificador: estos tests solo miran el alta, no la ejecución.
             max_active: 0,
@@ -584,6 +620,7 @@ mod tests {
                 })
                 .collect(),
             state,
+            models_dir: None,
         }
     }
 
@@ -869,7 +906,8 @@ mod tests {
     async fn enqueue_usa_el_directorio_nuevo() {
         let h = Harness::new();
         let other = tempfile::tempdir().unwrap();
-        h.manager.set_models_dir(other.path().to_path_buf());
+        h.manager
+            .set_models_dir(other.path().to_path_buf(), vec![h.dir.path().to_path_buf()]);
         h.enqueue(&["Q8_0/m.gguf"]).await.unwrap();
         assert_eq!(
             saved_dest(&h, 0),
@@ -887,7 +925,8 @@ mod tests {
         let h = Harness::new();
         h.enqueue(&["antes.gguf"]).await.unwrap();
         let other = tempfile::tempdir().unwrap();
-        h.manager.set_models_dir(other.path().to_path_buf());
+        h.manager
+            .set_models_dir(other.path().to_path_buf(), vec![h.dir.path().to_path_buf()]);
         let kept = h.dest("antes.gguf");
 
         assert_eq!(saved_dest(&h, 0), kept);
@@ -899,6 +938,28 @@ mod tests {
             other.path().join("org").join("model").join("despues.gguf")
         );
         assert_eq!(h.manager.list().await.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn enqueue_guarda_la_carpeta_base() {
+        let h = Harness::new();
+        h.enqueue(&["m.gguf"]).await.unwrap();
+        assert_eq!(
+            h.store.last_saved().unwrap().units[0].models_dir,
+            Some(h.dir.path().to_path_buf())
+        );
+    }
+
+    #[tokio::test]
+    async fn enqueue_tras_cambio_guarda_la_nueva_base() {
+        let h = Harness::new();
+        let other = tempfile::tempdir().unwrap();
+        h.manager
+            .set_models_dir(other.path().to_path_buf(), vec![h.dir.path().to_path_buf()]);
+        h.enqueue(&["m.gguf"]).await.unwrap();
+        let unit = h.store.last_saved().unwrap().units.remove(0);
+        assert_eq!(unit.models_dir, Some(other.path().to_path_buf()));
+        assert_eq!(unit.files[0].dest, repo_dir(other.path()).join("m.gguf"));
     }
 
     #[tokio::test]

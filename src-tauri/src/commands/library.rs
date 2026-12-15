@@ -120,12 +120,12 @@ fn apply_models_dir(
     settings: &Mutex<SettingsStore>,
     local_data_dir: &Path,
     path: &Path,
-    apply: impl FnOnce(PathBuf),
+    apply: impl FnOnce(PathBuf, Vec<PathBuf>),
 ) -> Result<ModelsDirDto, LibraryError> {
     let mut store = lock(settings);
     store.set_models_dir(path)?;
     let models_dir = store.models_dir();
-    apply(models_dir.clone());
+    apply(models_dir.clone(), store.previous_models_dirs().to_vec());
     Ok(models_dir_dto(&models_dir, local_data_dir))
 }
 
@@ -279,7 +279,7 @@ pub async fn library_set_models_dir(
             &state.settings,
             &state.local_data_dir,
             Path::new(&path),
-            |dir| state.downloads.set_models_dir(dir),
+            |dir, previous| state.downloads.set_models_dir(dir, previous),
         )
     })
     .await
@@ -528,7 +528,7 @@ mod tests {
             &settings,
             base.path(),
             &base.path().join("no-existe"),
-            |dir| applied.borrow_mut().push(dir),
+            |dir, previous| applied.borrow_mut().push((dir, previous)),
         );
         let payload = ErrorPayload::from(result.expect_err("se rechaza"));
         assert_eq!(payload.code, "InvalidModelsDir");
@@ -544,11 +544,14 @@ mod tests {
         fs::create_dir(&chosen).expect("crea");
         let settings = settings_in(base.path());
         let applied = RefCell::new(Vec::new());
-        let dto = apply_models_dir(&settings, base.path(), &chosen, |dir| {
-            applied.borrow_mut().push(dir)
+        let dto = apply_models_dir(&settings, base.path(), &chosen, |dir, previous| {
+            applied.borrow_mut().push((dir, previous))
         })
         .expect("se acepta");
-        assert_eq!(*applied.borrow(), vec![chosen.clone()]);
+        assert_eq!(
+            *applied.borrow(),
+            vec![(chosen.clone(), vec![base.path().join("models")])]
+        );
         assert_eq!(dto.path, chosen.to_string_lossy());
         assert!(!dto.is_default);
         assert_eq!(

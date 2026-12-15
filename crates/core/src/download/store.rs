@@ -171,6 +171,7 @@ mod tests {
                 status: FileStatus::Pending,
             }],
             state,
+            models_dir: None,
         }
     }
 
@@ -200,6 +201,53 @@ mod tests {
         );
         store.save(&saved).unwrap();
         assert_eq!(store.load().unwrap(), saved);
+    }
+
+    #[test]
+    fn carga_unidad_sin_carpeta_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let json = serde_json::json!({
+            "schema": 1,
+            "next_id": 2,
+            "units": [{
+                "id": 1,
+                "repo_id": "owner/name",
+                "revision": "main",
+                "display_name": "m-Q4",
+                "files": [],
+                "state": "Completed",
+            }],
+        });
+        std::fs::write(dir.path().join("downloads.json"), json.to_string()).unwrap();
+
+        let loaded = JsonQueueStore::new(dir.path()).load().unwrap();
+
+        assert_eq!(loaded.units[0].models_dir, None);
+        assert!(!dir.path().join("downloads.json.bak").exists());
+    }
+
+    #[test]
+    fn guarda_y_carga_la_carpeta_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = JsonQueueStore::new(dir.path());
+        let mut saved = queue(2, vec![UnitState::Completed]);
+        saved.units[0].models_dir = Some(dir.path().join("m"));
+
+        store.save(&saved).unwrap();
+
+        assert_eq!(store.load().unwrap(), saved);
+    }
+
+    #[test]
+    fn unidad_sin_base_no_escribe_la_clave() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = JsonQueueStore::new(dir.path());
+
+        store.save(&queue(2, vec![UnitState::Completed])).unwrap();
+
+        let json = std::fs::read_to_string(dir.path().join("downloads.json")).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert!(parsed["units"][0].get("models_dir").is_none());
     }
 
     #[test]

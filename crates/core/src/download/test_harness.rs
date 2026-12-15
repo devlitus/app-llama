@@ -68,6 +68,7 @@ pub(super) fn unit_of(id: u64, state: UnitState, files: Vec<FileSpec>) -> Downlo
         display_name: "m".to_string(),
         files,
         state,
+        models_dir: None,
     }
 }
 
@@ -159,6 +160,7 @@ impl Harness {
                 hook,
             }),
             models_dir: dir.path().to_path_buf(),
+            previous_models_dirs: Vec::new(),
             hf_base_url: base_url,
             max_active: options.max_active,
         })

@@ -51,20 +51,37 @@ pub(super) enum Scope {
     PartsOnly,
 }
 
-/// Si `file.dest` es la que `build_files` habría calculado para la unidad:
-/// `<base>/<owner>/<name>/<relative_path>` absoluta. `downloads.json` es editable,
-/// así que ante la duda no se borra nada.
-fn is_trusted_dest(unit: &DownloadUnit, file: &FileSpec) -> bool {
+/// La carpeta de modelos de la unidad: la guardada al encolarla o, en las
+/// guardadas antes de registrarla, la que sale de quitar a `dest` el repo y la
+/// ruta relativa. La igualdad estructural de `is_trusted_dest` hace que ambas
+/// coincidan si la guardada es coherente.
+fn unit_base<'a>(unit: &'a DownloadUnit, file: &'a FileSpec) -> Option<&'a Path> {
+    match &unit.models_dir {
+        Some(dir) => Some(dir.as_path()),
+        None => {
+            let depth = 2 + file.relative_path.split('/').count();
+            file.dest.ancestors().nth(depth)
+        }
+    }
+}
+
+/// Si `file.dest` es la que `build_files` habría calculado para la unidad
+/// (`<base>/<owner>/<name>/<relative_path>` absoluta) y su base es una de las
+/// carpetas de modelos conocidas. `downloads.json` es editable, así que ante la
+/// duda no se borra nada.
+fn is_trusted_dest(unit: &DownloadUnit, file: &FileSpec, allowed: &[PathBuf]) -> bool {
     let Ok(repo) = RepoId::parse(&unit.repo_id) else {
         return false;
     };
     if !file.dest.is_absolute() || strip_gguf_extension(&file.relative_path).is_none() {
         return false;
     }
-    let depth = 2 + file.relative_path.split('/').count();
-    let Some(base) = file.dest.ancestors().nth(depth) else {
+    let Some(base) = unit_base(unit, file) else {
         return false;
     };
+    if !allowed.iter().any(|dir| dir.as_path() == base) {
+        return false;
+    }
     let repo_dir = repo
         .as_str()
         .split('/')
@@ -74,13 +91,18 @@ fn is_trusted_dest(unit: &DownloadUnit, file: &FileSpec) -> bool {
 }
 
 /// Rutas que borra la unidad según `scope`, salvo lo protegido y los ficheros
-/// con destino no coherente. Se decide todo antes de borrar nada porque borrar
-/// un `.part` cambia el resultado de `is_already_renamed`.
-fn doomed_paths(unit: &DownloadUnit, units: &[DownloadUnit], scope: Scope) -> Vec<PathBuf> {
+/// con destino no coherente o fuera de `allowed`. Se decide todo antes de borrar
+/// nada porque borrar un `.part` cambia el resultado de `is_already_renamed`.
+fn doomed_paths(
+    unit: &DownloadUnit,
+    units: &[DownloadUnit],
+    scope: Scope,
+    allowed: &[PathBuf],
+) -> Vec<PathBuf> {
     let protected = protected_keys(units, unit.id);
     unit.files
         .iter()
-        .filter(|file| is_trusted_dest(unit, file))
+        .filter(|file| is_trusted_dest(unit, file, allowed))
         .flat_map(|file| {
             let key = dest_key(&file.dest);
             let part = (!protected.parts.contains(&key)).then(|| part_path(&file.dest));
@@ -110,15 +132,17 @@ async fn remove_stale(path: &Path) -> Result<(), DownloadError> {
     }
 }
 
-/// Borra lo que es de `unit` según `scope` y no protege otra unidad de `units`.
+/// Borra lo que es de `unit` según `scope` y no protege otra unidad de `units`,
+/// siempre que cuelgue de una carpeta de `allowed`.
 /// Intenta borrarlo todo aunque algo falle y devuelve el primer error.
 pub(super) async fn delete_unit_files(
     unit: &DownloadUnit,
     units: &[DownloadUnit],
     scope: Scope,
+    allowed: &[PathBuf],
 ) -> Result<(), DownloadError> {
     let mut first_error = None;
-    for path in doomed_paths(unit, units, scope) {
+    for path in doomed_paths(unit, units, scope, allowed) {
         if let Err(error) = remove_stale(&path).await {
             first_error.get_or_insert(error);
         }
@@ -179,8 +203,120 @@ mod tests {
         unit
     }
 
-    fn doomed(unit: &DownloadUnit) -> Vec<PathBuf> {
-        doomed_paths(unit, std::slice::from_ref(unit), Scope::Everything)
+    fn doomed(unit: &DownloadUnit, allowed: &[PathBuf]) -> Vec<PathBuf> {
+        doomed_paths(unit, std::slice::from_ref(unit), Scope::Everything, allowed)
+    }
+
+    /// `base/org/model` más cada segmento de `relative`.
+    fn dest_in(base: &Path, relative: &str) -> PathBuf {
+        relative
+            .split('/')
+            .fold(base.join("org").join("model"), |path, segment| {
+                path.join(segment)
+            })
+    }
+
+    /// Unidad de `org/model` con un solo fichero `m.gguf` en `dest_base`, que
+    /// guardó `saved_base` como su carpeta de modelos.
+    fn unit_based(saved_base: Option<&Path>, dest_base: &Path, relative: &str) -> DownloadUnit {
+        let mut unit = unwritten_unit("org/model", relative, &dest_in(dest_base, relative));
+        unit.models_dir = saved_base.map(Path::to_path_buf);
+        unit
+    }
+
+    /// Lo que borra una unidad con base guardada `saved` y `dest` bajo `dest_base`.
+    fn doomed_based(
+        saved: Option<&Path>,
+        dest_base: &Path,
+        relative: &str,
+        allowed: &[&Path],
+    ) -> Vec<PathBuf> {
+        let allowed: Vec<PathBuf> = allowed.iter().map(|dir| dir.to_path_buf()).collect();
+        doomed(&unit_based(saved, dest_base, relative), &allowed)
+    }
+
+    fn part_of(base: &Path, relative: &str) -> PathBuf {
+        crate::download::part_path(&dest_in(base, relative))
+    }
+
+    #[test]
+    fn base_guardada_vigente_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let a = dir.path().join("A");
+        let doomed = doomed_based(Some(&a), &a, "Q4/m.gguf", &[&a]);
+        assert_eq!(doomed, [part_of(&a, "Q4/m.gguf")]);
+    }
+
+    #[test]
+    fn base_guardada_anterior_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let (a, b) = (dir.path().join("A"), dir.path().join("B"));
+        let doomed = doomed_based(Some(&a), &a, "Q4/m.gguf", &[&b, &a]);
+        assert_eq!(doomed, [part_of(&a, "Q4/m.gguf")]);
+    }
+
+    #[test]
+    fn base_guardada_no_permitida_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let (a, b) = (dir.path().join("A"), dir.path().join("B"));
+        assert!(doomed_based(Some(&a), &a, "m.gguf", &[&b]).is_empty());
+    }
+
+    #[test]
+    fn base_guardada_distinta_del_destino_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let (a, b) = (dir.path().join("A"), dir.path().join("B"));
+        assert!(doomed_based(Some(&a), &b, "m.gguf", &[&a, &b]).is_empty());
+    }
+
+    #[test]
+    fn unidad_sin_base_dentro_de_las_permitidas_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let a = dir.path().join("A");
+        let doomed = doomed_based(None, &a, "Q4/m.gguf", &[&a]);
+        assert_eq!(doomed, [part_of(&a, "Q4/m.gguf")]);
+    }
+
+    #[test]
+    fn unidad_sin_base_fuera_de_las_permitidas_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let (a, b) = (dir.path().join("A"), dir.path().join("B"));
+        assert!(doomed_based(None, &a, "m.gguf", &[&b]).is_empty());
+    }
+
+    #[test]
+    fn sin_carpetas_permitidas_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let a = dir.path().join("A");
+        assert!(doomed_based(Some(&a), &a, "m.gguf", &[]).is_empty());
+    }
+
+    #[test]
+    fn base_con_otras_mayusculas_no_se_borra() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let saved = dir.path().join("Modelos");
+        let allowed = dir.path().join("modelos");
+        assert!(doomed_based(Some(&saved), &saved, "m.gguf", &[&allowed]).is_empty());
+    }
+
+    #[test]
+    fn base_con_separador_final_equivale() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let a = dir.path().join("A");
+        let with_separator = a.join("");
+        let doomed = doomed_based(Some(&a), &a, "m.gguf", &[&with_separator]);
+        assert_eq!(doomed, [part_of(&a, "m.gguf")]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn base_verbatim_no_equivale() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let a = dir.path().join("A");
+        let mut verbatim = std::ffi::OsString::from(r"\\?\");
+        verbatim.push(&a);
+        let verbatim = PathBuf::from(verbatim);
+        assert!(doomed_based(Some(&verbatim), &verbatim, "m.gguf", &[&a]).is_empty());
     }
 
     #[test]
@@ -194,7 +330,10 @@ mod tests {
             .join("m.gguf");
         let unit = failed_unit("org/model", "Q4/m.gguf", &dest);
 
-        assert_eq!(doomed(&unit), [crate::download::part_path(&dest)]);
+        assert_eq!(
+            doomed(&unit, &[dir.path().to_path_buf()]),
+            [crate::download::part_path(&dest)]
+        );
     }
 
     #[test]
@@ -207,7 +346,7 @@ mod tests {
             let unit = unwritten_unit("org/model", relative, &dest);
 
             assert_eq!(
-                doomed(&unit),
+                doomed(&unit, &[dir.path().to_path_buf()]),
                 [crate::download::part_path(&dest)],
                 "{relative}"
             );
@@ -226,7 +365,7 @@ mod tests {
             .join("m.gguf");
         let unit = failed_unit("org/model", "Q4/../m.gguf", &dest);
 
-        assert!(doomed(&unit).is_empty());
+        assert!(doomed(&unit, &[dir.path().to_path_buf()]).is_empty());
     }
 
     #[tokio::test]
@@ -257,7 +396,7 @@ mod tests {
         let dest = dir.path().join("otra").join("Q4").join("m.gguf");
         let unit = failed_unit("org/model", "Q4/m.gguf", &dest);
 
-        assert!(doomed(&unit).is_empty());
+        assert!(doomed(&unit, &[dir.path().to_path_buf()]).is_empty());
     }
 
     #[test]
@@ -267,7 +406,7 @@ mod tests {
         let mut unit = failed_unit("org/model", "m.gguf", &dest);
         unit.files[0].dest = Path::new("org").join("model").join("m.gguf");
 
-        assert!(doomed(&unit).is_empty());
+        assert!(doomed(&unit, &[dir.path().to_path_buf()]).is_empty());
     }
 
     #[test]
@@ -281,7 +420,7 @@ mod tests {
             .join("m.gguf");
         let unit = failed_unit("org/model", "../m.gguf", &dest);
 
-        assert!(doomed(&unit).is_empty());
+        assert!(doomed(&unit, &[dir.path().to_path_buf()]).is_empty());
     }
 
     #[test]
@@ -290,7 +429,7 @@ mod tests {
         let dest = dir.path().join("org").join("model").join("notas.txt");
         let unit = failed_unit("org/model", "notas.txt", &dest);
 
-        assert!(doomed(&unit).is_empty());
+        assert!(doomed(&unit, &[dir.path().to_path_buf()]).is_empty());
     }
 
     #[test]
@@ -299,7 +438,7 @@ mod tests {
         let dest = dir.path().join("org").join("..").join("m.gguf");
         let unit = failed_unit("org/..", "m.gguf", &dest);
 
-        assert!(doomed(&unit).is_empty());
+        assert!(doomed(&unit, &[dir.path().to_path_buf()]).is_empty());
     }
 
     #[test]

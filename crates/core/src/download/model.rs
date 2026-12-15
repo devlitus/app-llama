@@ -99,6 +99,10 @@ pub struct DownloadUnit {
     pub display_name: String,
     pub files: Vec<FileSpec>,
     pub state: UnitState,
+    /// Carpeta de modelos con la que se calcularon los destinos al encolar. Falta
+    /// en las unidades guardadas antes de registrarla.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub models_dir: Option<PathBuf>,
 }
 
 #[cfg(test)]
