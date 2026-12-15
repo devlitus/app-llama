@@ -75,3 +75,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-15 | 1 | a56b16b6a347c59c7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 hecha: UnitRequest::new con campos privados y accesores, resolve_url devuelve Option y rechaza revisión, segmentos de punto/vacíos y controles.
+- C1 · reviewer · T4 aprobada: UnitRequest solo se construye validada (D3) y resolve_url devuelve Option y rechaza segmentos vacíos, de punto y controles (D4); gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — el None de resolve_url no se alcanza desde enqueue (safe_join lo rechaza antes); se prueba solo sobre resolve_url, como fija D4 (C1)
+- **refactor-equivalente** — TryFrom<DownloadRequest> delega en UnitRequest::new con los mismos mensajes; build_files calcula dest con safe_join antes de la URL y None se traduce a UnsafePath (C1)
+- **tdd-verificado-por-mutacion** — sin mutaciones ejecutadas por el developer; el reviewer comprueba por lectura que quitar cada validación hace fallar su test (new_revision_invalida, segmentos_de_punto, controles) (C1)
+
+### Errores
+
+- (ninguno)

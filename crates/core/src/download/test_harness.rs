@@ -199,11 +199,8 @@ impl Harness {
     }
 
     pub(super) async fn enqueue(&self, parts: Vec<PartRequest>) -> DownloadId {
-        let request = UnitRequest {
-            repo: RepoId::parse("org/model").expect("repo"),
-            revision: REVISION.to_string(),
-            parts,
-        };
+        let repo = RepoId::parse("org/model").expect("repo");
+        let request = UnitRequest::new(repo, REVISION.to_string(), parts).expect("petición válida");
         self.manager.enqueue(request).await.expect("alta")
     }
 

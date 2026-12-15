@@ -121,8 +121,16 @@ pub fn tree_url(base: &Url, repo: &RepoId, revision: &str) -> Url {
 
 /// URL de descarga de `path` en la `revision` del repositorio. Cada segmento
 /// de `path` se codifica por separado y la `/` entre ellos se conserva.
-pub fn resolve_url(base: &Url, repo: &RepoId, revision: &str, path: &str) -> Url {
-    endpoint(base, &[repo.as_str(), "resolve", revision, path], "")
+/// Devuelve `None` si la revisión no es válida o algún segmento de `path` es
+/// vacío, `.`, `..` o lleva caracteres de control: `Url` los descartaría o
+/// reinterpretaría en silencio.
+pub fn resolve_url(base: &Url, repo: &RepoId, revision: &str, path: &str) -> Option<Url> {
+    (is_valid_revision(revision) && path.split('/').all(is_plain_segment))
+        .then(|| endpoint(base, &[repo.as_str(), "resolve", revision, path], ""))
+}
+
+fn is_plain_segment(segment: &str) -> bool {
+    !matches!(segment, "" | "." | "..") && !segment.chars().any(|c| c.is_ascii_control())
 }
 
 /// Extrae la URL con `rel="next"` y la descarta si no comparte esquema, host y
@@ -450,18 +458,49 @@ mod tests {
 
     #[test]
     fn resolve_url_codifica() {
-        let url = resolve_url(&base(), &repo("a/b"), "abc123", "sub dir/m#1?.gguf");
-        assert_eq!(url.path(), "/a/b/resolve/abc123/sub%20dir/m%231%3F.gguf");
+        let url =
+            resolve_url(&base(), &repo("a/b"), "main", "sub dir/m#1?.gguf").expect("URL válida");
+        assert_eq!(url.path(), "/a/b/resolve/main/sub%20dir/m%231%3F.gguf");
         assert_eq!(url.query(), None);
     }
 
     #[test]
     fn resolve_url_conserva_puerto() {
         let base = Url::parse("http://127.0.0.1:8080/").unwrap();
-        let url = resolve_url(&base, &repo("a/b"), "main", "m.gguf");
+        let url = resolve_url(&base, &repo("a/b"), "main", "m.gguf").expect("URL válida");
         assert!(
             url.as_str()
                 .starts_with("http://127.0.0.1:8080/a/b/resolve/")
         );
+    }
+
+    fn resolves(revision: &str, path: &str) -> bool {
+        resolve_url(&base(), &repo("a/b"), revision, path).is_some()
+    }
+
+    #[test]
+    fn resolve_url_rechaza_revision_invalida() {
+        assert!(!resolves("../x", "m.gguf"));
+    }
+
+    #[test]
+    fn resolve_url_rechaza_segmentos_de_punto() {
+        for path in ["a/../m.gguf", "./m.gguf", "a/./m.gguf"] {
+            assert!(!resolves("main", path), "{path:?}");
+        }
+    }
+
+    #[test]
+    fn resolve_url_rechaza_segmento_vacio() {
+        for path in ["a//m.gguf", "m.gguf/"] {
+            assert!(!resolves("main", path), "{path:?}");
+        }
+    }
+
+    #[test]
+    fn resolve_url_rechaza_controles() {
+        for path in ["m\t.gguf", "m\n.gguf", "m\r.gguf"] {
+            assert!(!resolves("main", path), "{path:?}");
+        }
     }
 }

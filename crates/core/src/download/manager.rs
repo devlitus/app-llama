@@ -172,9 +172,9 @@ impl DownloadManager {
         reject_taken_destinations(&queue.units, &files)?;
         let unit = DownloadUnit {
             id: DownloadId(queue.next_id),
-            repo_id: request.repo.as_str().to_owned(),
-            revision: request.revision,
-            display_name: display_name(&request.parts[0].relative_path),
+            repo_id: request.repo().as_str().to_owned(),
+            revision: request.revision().to_owned(),
+            display_name: display_name(&request.parts()[0].relative_path),
             files,
             state: UnitState::Queued,
         };
@@ -281,30 +281,32 @@ impl DownloadManager {
 
     fn build_files(&self, request: &UnitRequest) -> Result<Vec<FileSpec>, DownloadError> {
         let paths: Vec<&str> = request
-            .parts
+            .parts()
             .iter()
             .map(|part| part.relative_path.as_str())
             .collect();
         validate_parts(&paths)?;
         let repo_dir = request
-            .repo
+            .repo()
             .as_str()
             .split('/')
             .fold(self.models_dir(), |dir, segment| dir.join(segment));
         request
-            .parts
+            .parts()
             .iter()
             .map(|part| {
+                let dest = safe_join(&repo_dir, &part.relative_path)?;
                 let url = resolve_url(
                     &self.deps.hf_base_url,
-                    &request.repo,
-                    &request.revision,
+                    request.repo(),
+                    request.revision(),
                     &part.relative_path,
-                );
+                )
+                .ok_or(DownloadError::UnsafePath)?;
                 Ok(FileSpec {
                     relative_path: part.relative_path.clone(),
                     url: url.into(),
-                    dest: safe_join(&repo_dir, &part.relative_path)?,
+                    dest,
                     expected_size: part.size,
                     sha256: part.sha256.clone(),
                     status: FileStatus::Pending,
@@ -520,18 +522,20 @@ mod tests {
     }
 
     fn request(paths: &[&str], size: u64) -> UnitRequest {
-        UnitRequest {
-            repo: RepoId::parse("org/model").unwrap(),
-            revision: REVISION.to_string(),
-            parts: paths
-                .iter()
-                .map(|path| PartRequest {
-                    relative_path: (*path).to_string(),
-                    size,
-                    sha256: None,
-                })
-                .collect(),
-        }
+        let parts = paths
+            .iter()
+            .map(|path| PartRequest {
+                relative_path: (*path).to_string(),
+                size,
+                sha256: None,
+            })
+            .collect();
+        UnitRequest::new(
+            RepoId::parse("org/model").unwrap(),
+            REVISION.to_string(),
+            parts,
+        )
+        .expect("petición válida")
     }
 
     fn unit_with(id: u64, dests: &[PathBuf], state: UnitState) -> DownloadUnit {

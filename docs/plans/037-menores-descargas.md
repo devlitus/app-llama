@@ -170,9 +170,9 @@ Agrupadas por fichero o módulo. Cada una indica qué issues cierra (`Closes #N`
 - **Cubre:** CA7, CA13
 - **Issues:** Refs #80 (puntos 3 y 4)
 - **Subtareas:**
-  - [ ] T4.1 D3 en `request.rs`: campos privados, accesores, `UnitRequest::new`, `TryFrom<DownloadRequest>` que delega, `From<GgufPart> for PartRequest`.
-  - [ ] T4.2 D4 en `url.rs`: `resolve_url -> Option<Url>`; los tests existentes `resolve_url_*` pasan a `.expect(...)`.
-  - [ ] T4.3 `build_files`: `dest` primero, URL después, `None → UnsafePath`. `enqueue` usa los accesores. El helper `request` de los tests de `manager.rs` y `Harness::enqueue` construyen con `UnitRequest::new(...).expect(...)`.
+  - [x] T4.1 D3 en `request.rs`: campos privados, accesores, `UnitRequest::new`, `TryFrom<DownloadRequest>` que delega, `From<GgufPart> for PartRequest`.
+  - [x] T4.2 D4 en `url.rs`: `resolve_url -> Option<Url>`; los tests existentes `resolve_url_*` pasan a `.expect(...)`.
+  - [x] T4.3 `build_files`: `dest` primero, URL después, `None → UnsafePath`. `enqueue` usa los accesores. El helper `request` de los tests de `manager.rs` y `Harness::enqueue` construyen con `UnitRequest::new(...).expect(...)`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
