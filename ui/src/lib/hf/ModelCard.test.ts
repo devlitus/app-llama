@@ -7,7 +7,12 @@ function hintOf(fit: Fit | null): FitHint {
   return { estimate: { bytes: 6_481_006_131, kv_included: true }, fit };
 }
 
-function item(hint: FitHint | null = null, gated: Gated = "Open"): SearchItem {
+function item(
+  hint: FitHint | null = null,
+  gated: Gated = "Open",
+  pipelineTag: string | null = null,
+  total: number | null = null,
+): SearchItem {
   return {
     model: {
       id: "acme/model-GGUF",
@@ -15,8 +20,8 @@ function item(hint: FitHint | null = null, gated: Gated = "Open"): SearchItem {
       likes: 7,
       gated,
       last_modified: null,
-      pipeline_tag: null,
-      gguf: { total: null, architecture: "llama", context_length: 32_768, has_chat_template: false, eos_token: null },
+      pipeline_tag: pipelineTag,
+      gguf: { total, architecture: "llama", context_length: 32_768, has_chat_template: false, eos_token: null },
     },
     hint,
   };
@@ -27,14 +32,38 @@ describe("ModelCard", () => {
     render(ModelCard, { item: item() });
 
     expect(screen.getByText("model-GGUF", { selector: "strong" })).toBeInTheDocument();
-    expect(screen.getByText("acme · llama")).toBeInTheDocument();
+    expect(screen.getByText("acme")).toBeInTheDocument();
   });
 
-  it("fila_muestra_contadores", () => {
+  it("model_card_autor_parametros", () => {
+    const base = item(null, "Open", null, 8_030_261_312);
+    render(ModelCard, { item: { ...base, model: { ...base.model, id: "bartowski/Llama-GGUF" } } });
+
+    expect(screen.getByText("bartowski · 8B")).toBeInTheDocument();
+  });
+
+  it("fila_muestra_descargas", () => {
     render(ModelCard, { item: item() });
 
     expect(screen.getByText("12,3 mil")).toBeInTheDocument();
-    expect(screen.getByText("7")).toBeInTheDocument();
+  });
+
+  it("model_card_sin_likes_visibles", () => {
+    const { container } = render(ModelCard, { item: item() });
+
+    expect(container.textContent).not.toContain("♥");
+    expect(screen.getByRole("button").getAttribute("aria-label")).toContain("7 likes");
+  });
+
+  it("model_card_insignia_multimodal", () => {
+    const multimodal = render(ModelCard, { item: item(null, "Open", "image-text-to-text") });
+    expect(multimodal.getByText("Multimodal")).toBeInTheDocument();
+    expect(multimodal.getByRole("button").getAttribute("aria-label")).toContain("Multimodal");
+    multimodal.unmount();
+
+    const text = render(ModelCard, { item: item(null, "Open", "text-generation") });
+    expect(text.queryByText("Multimodal")).toBeNull();
+    expect(text.getByRole("button").getAttribute("aria-label")).not.toContain("Multimodal");
   });
 
   it("fila_punto_gpu", () => {
@@ -50,13 +79,16 @@ describe("ModelCard", () => {
     );
   });
 
-  it("fila_punto_ram_y_nofit", () => {
-    const ram = render(ModelCard, { item: item(hintOf("Ram")) });
-    expect(ram.container.querySelector(".fit-dot")).toHaveClass("fit-ram");
-    ram.unmount();
+  it("fila_punto_ram", () => {
+    const { container } = render(ModelCard, { item: item(hintOf("Ram")) });
 
-    const nofit = render(ModelCard, { item: item(hintOf("NoFit")) });
-    expect(nofit.container.querySelector(".fit-dot")).toHaveClass("fit-nofit");
+    expect(container.querySelector(".fit-dot")).toHaveClass("fit-ram");
+  });
+
+  it("fila_sin_punto_si_no_cabe", () => {
+    const { container } = render(ModelCard, { item: item(hintOf("NoFit")) });
+
+    expect(container.querySelector(".fit-dot")).toBeNull();
   });
 
   it("fila_sin_pista_sin_punto", () => {

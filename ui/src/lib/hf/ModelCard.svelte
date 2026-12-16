@@ -4,6 +4,7 @@
     fitHintTitle,
     fitTone,
     formatCount,
+    isMultimodal,
     resultSubtitle,
     searchRowLabel,
     splitRepoId,
@@ -20,6 +21,8 @@
   const model = $derived(item.model);
   const tone = $derived(fitTone(item.hint?.fit ?? null));
   const subtitle = $derived(resultSubtitle(model));
+  // La lista solo muestra lo que cabe: «No cabe» no tiene punto.
+  const showDot = $derived(tone === "gpu" || tone === "ram");
 </script>
 
 <button
@@ -29,7 +32,7 @@
   aria-current={selected ? "true" : undefined}
   onclick={() => onSelect?.(model.id)}
 >
-  {#if tone !== null && item.hint !== null}
+  {#if showDot && item.hint !== null}
     <span class="fit-dot fit-{tone}" aria-hidden="true" title={fitHintTitle(item.hint)}></span>
   {/if}
   <span class="result-main">
@@ -43,11 +46,10 @@
       <span aria-hidden="true">↓</span>
       <span>{formatCount(model.downloads)}</span>
     </span>
-    <span class="result-count">
-      <span aria-hidden="true">♥</span>
-      <span>{formatCount(model.likes)}</span>
-    </span>
   </span>
+  {#if isMultimodal(model)}
+    <span class="badge">Multimodal</span>
+  {/if}
   {#if model.gated !== "Open"}
     <span class="badge">Restringido</span>
   {/if}

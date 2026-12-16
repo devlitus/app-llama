@@ -456,10 +456,10 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T14
 - **Cubre:** CA1, CA2, CA3, CA4, CA5, CA14
 - **Subtareas:**
-  - [ ] T15.1 `onMount`: `explore.start()` y `runtimeHardware()` una vez.
-  - [ ] T15.2 Placeholder «Buscar modelos de texto…»; chips «Texto (chat)» y «Caben en tu equipo» (este solo con `fitFilter`); contador y «por qué» (D6); franja de hardware (D7); avisos de D3/D5.
-  - [ ] T15.3 `ModelCard` según D8; leyenda solo Gpu/Ram.
-  - [ ] T15.4 CSS de chips y franja en `explore.css`, sin `style=`.
+  - [x] T15.1 `onMount`: `explore.start()` y `runtimeHardware()` una vez.
+  - [x] T15.2 Placeholder «Buscar modelos de texto…»; chips «Texto (chat)» y «Caben en tu equipo» (este solo con `fitFilter`); contador y «por qué» (D6); franja de hardware (D7); avisos de D3/D5.
+  - [x] T15.3 `ModelCard` según D8; leyenda solo Gpu/Ram.
+  - [x] T15.4 CSS de chips y franja en `explore.css`, sin `style=`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

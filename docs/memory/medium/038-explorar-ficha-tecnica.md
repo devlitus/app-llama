@@ -394,3 +394,30 @@ estado: abierto
 ### Errores
 
 - **reformateo-ajeno** — minor: reformateo a 80 columnas de withoutRepeated, FailedOperation y tests previos sin relación con T14 (C1)
+
+## T15
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a4adc42c721a18500 | verde | APPROVED |
+| 2 | 2026-12-16 | 1 | a864958bed2900e1d | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T15 columna de la lista de Explorar: carga inicial, chips, franja de hardware, contador de ocultos, vacíos y fila D8
+- C1 · reviewer · T15 columna de la lista: carga al abrir, chips, franja de hardware, contador y por qué, vacíos D5 y tarjeta D8; gate verde y tabla de tests completa
+- C2 · developer · T15 ciclo 2: contador de runtime_hardware, test sin_style con ocultos y aviso, por qué se pliega en búsqueda nueva, disclosure con hidden.
+- C2 · reviewer · T15 C2 aprobado: resueltos los 4 minor del C1 (contador runtime_hardware, sin_style con ocultos y aviso, por qué se pliega en búsqueda nueva, disclosure siempre en DOM); gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — T15.1 pide runtime_hardware una vez y ningún test cuenta las llamadas a runtime_hardware (C1)
+- **fuente-unica-por-bloque** — isMultimodal y resultSubtitle (autor · parámetros) viven en view-model y los usan ModelCard y searchRowLabel (C1)
+- **fuera-de-alcance-respetado** — minor 5 (Sin resultados + Cargar más) queda en la issue #307, no se reevalúa (C1, C2)
+- **refactor-equivalente** — newSearch() centraliza Enter, lupa y cambio de orden sin cambiar la llamada a explore.search() (C2)
+
+### Errores
+
+- **estado-ui-no-reiniciado** — whyOpen no se reinicia al buscar de nuevo y explorar_sin_style_en_linea no renderiza contador ni explicación (minor) (C1)

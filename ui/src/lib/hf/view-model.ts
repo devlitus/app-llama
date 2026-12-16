@@ -76,8 +76,12 @@ export function splitRepoId(id: string): { author: string | null; name: string }
 }
 
 export function resultSubtitle(model: ModelSummary): string {
-  const parts = [splitRepoId(model.id).author, model.gguf?.architecture];
+  const parts = [splitRepoId(model.id).author, formatParams(model.gguf?.total ?? null)];
   return parts.filter((part): part is string => !!part).join(" · ");
+}
+
+export function isMultimodal({ pipeline_tag }: ModelSummary): boolean {
+  return pipeline_tag === "image-text-to-text";
 }
 
 export function searchRowLabel({ model, hint }: SearchItem): string {
@@ -86,6 +90,7 @@ export function searchRowLabel({ model, hint }: SearchItem): string {
     `${formatCount(model.downloads)} descargas`,
     `${formatCount(model.likes)} likes`,
     fitHintBadge(hint),
+    isMultimodal(model) ? "Multimodal" : null,
     model.gated !== "Open" ? "Restringido" : null,
   ];
   return parts.filter((part) => part !== null).join(", ");

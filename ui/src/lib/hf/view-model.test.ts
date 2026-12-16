@@ -219,23 +219,23 @@ describe("splitRepoId", () => {
 
 describe("resultSubtitle", () => {
   const acme = { ...MODEL, id: "acme/x" };
-  const archOf = (architecture: string) => ({ total: null, architecture, context_length: null, has_chat_template: false, eos_token: null });
+  const paramsOf = (total: number | null) => ({ total, architecture: "llama", context_length: null, has_chat_template: false, eos_token: null });
 
-  it("result_subtitle_author_and_arch", () => {
-    expect(resultSubtitle({ ...acme, gguf: archOf("llama") })).toBe("acme · llama");
+  it("result_subtitle_author_and_params", () => {
+    expect(resultSubtitle({ ...acme, gguf: paramsOf(8_030_261_312) })).toBe("acme · 8B");
   });
 
-  it("result_subtitle_without_arch", () => {
+  it("result_subtitle_without_params", () => {
     expect(resultSubtitle({ ...acme, gguf: null })).toBe("acme");
+    expect(resultSubtitle({ ...acme, gguf: paramsOf(null) })).toBe("acme");
   });
 
-  it("result_subtitle_without_owner_with_arch", () => {
-    expect(resultSubtitle({ ...MODEL, id: "gpt2", gguf: archOf("gpt2") })).toBe("gpt2");
+  it("result_subtitle_without_owner_with_params", () => {
+    expect(resultSubtitle({ ...MODEL, id: "gpt2", gguf: paramsOf(124_000_000) })).toBe("124M");
   });
 
   it("result_subtitle_empty", () => {
     expect(resultSubtitle({ ...MODEL, id: "gpt2", gguf: null })).toBe("");
-    expect(resultSubtitle({ ...MODEL, id: "gpt2", gguf: archOf("") })).toBe("");
   });
 });
 
@@ -253,6 +253,14 @@ describe("searchRowLabel", () => {
     const model = { ...MODEL, id: "a/gpu", downloads: 12_345, likes: 7, gated: "Open" as const };
     expect(searchRowLabel({ model, hint: HINT_8B })).toBe(
       "a/gpu, 12,3 mil descargas, 7 likes, ≈ Cabe en GPU",
+    );
+  });
+
+  it("search_row_label_multimodal", () => {
+    const model = { ...MODEL, id: "a/vl", downloads: 999, likes: 0, pipeline_tag: "image-text-to-text" };
+    expect(searchRowLabel({ model, hint: null })).toBe("a/vl, 999 descargas, 0 likes, Multimodal");
+    expect(searchRowLabel({ model: { ...model, pipeline_tag: "text-generation" }, hint: null })).not.toContain(
+      "Multimodal",
     );
   });
 

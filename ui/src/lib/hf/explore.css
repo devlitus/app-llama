@@ -192,6 +192,39 @@ main:has(> .explore) {
   list-style: none;
 }
 
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filter-chip {
+  padding: var(--space-1) var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.hardware-strip,
+.hidden-summary,
+.hidden-explanation,
+.notice {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.hidden-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.notice {
+  color: var(--color-warning-text);
+}
+
 .fit-legend {
   display: flex;
   flex-wrap: wrap;

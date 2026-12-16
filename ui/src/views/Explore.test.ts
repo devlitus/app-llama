@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
-import type { FitHint, Gated, SearchItem, SearchPage } from "../lib/hf/types";
+import type { FitHint, Gated, HiddenCounts, SearchItem, SearchPage } from "../lib/hf/types";
+import type { HardwareInfo } from "../lib/runtime/types";
 import Explore from "./Explore.svelte";
 
 afterEach(clearMocks);
@@ -11,9 +12,25 @@ type Call = { cmd: string; args: unknown };
 const INITIAL_LIST_TEXT = "Busca modelos GGUF por nombre y pulsa Enter";
 const INITIAL_DETAIL_TEXT = "Selecciona un modelo de la lista para ver sus cuantizaciones y si caben en tu equipo";
 const REVISION = "9217a1b2c3d4e5f60718293a4b5c6d7e8f901234";
+const RTX_4070: HardwareInfo = {
+  os: "Windows",
+  arch: "X86_64",
+  avx2: true,
+  avx512: false,
+  gpus: [{ name: "RTX 4070", vram_mib: 12_282 }],
+  driver_cuda: null,
+  vulkan_available: false,
+  metal: false,
+  ram_bytes: 32 * 1024 ** 3,
+};
 const PART = { path: "m-Q4.gguf", size: 2_147_483_648, sha256: null };
 
-function item(id: string, gated: Gated = "Open", hint: FitHint | null = null): SearchItem {
+function item(
+  id: string,
+  gated: Gated = "Open",
+  hint: FitHint | null = null,
+  pipelineTag: string | null = null,
+): SearchItem {
   return {
     model: {
       id,
@@ -21,15 +38,20 @@ function item(id: string, gated: Gated = "Open", hint: FitHint | null = null): S
       likes: 7,
       gated,
       last_modified: "2026-11-12T02:15:52.000Z",
-      pipeline_tag: null,
+      pipeline_tag: pipelineTag,
       gguf: null,
     },
     hint,
   };
 }
 
-function page(items: SearchItem[], next: string | null = null): SearchPage {
-  return { items, next, hidden: { no_fit: 0, unknown_size: 0 }, fit_filter: true };
+function page(
+  items: SearchItem[],
+  next: string | null = null,
+  hidden: HiddenCounts = { no_fit: 0, unknown_size: 0 },
+  fitFilter = true,
+): SearchPage {
+  return { items, next, hidden, fit_filter: fitFilter };
 }
 
 function detailFor(id: string) {
@@ -72,11 +94,14 @@ function detailWithVariant(id: string) {
   };
 }
 
-function record(handler: (cmd: string, args: unknown) => unknown): Call[] {
+function record(
+  handler: (cmd: string, args: unknown) => unknown,
+  hardware: () => unknown = () => RTX_4070,
+): Call[] {
   const calls: Call[] = [];
   mockIPC((cmd, args) => {
     calls.push({ cmd, args });
-    return handler(cmd, args);
+    return cmd === "runtime_hardware" ? hardware() : handler(cmd, args);
   });
   return calls;
 }
@@ -99,14 +124,156 @@ async function search(text: string): Promise<void> {
 }
 
 describe("Explore", () => {
-  it("explorar_estado_inicial", () => {
-    const calls = record(() => page([]));
+  it("explorar_carga_al_abrir", async () => {
+    const calls = record(() => page([item("a/1"), item("a/2")]));
     render(Explore);
 
-    expect(screen.getByText(INITIAL_LIST_TEXT)).toBeInTheDocument();
+    await screen.findByRole("list", { name: "Resultados" });
+    expect(resultRows()).toHaveLength(2);
+    expect(callsTo(calls, "hf_search")).toHaveLength(1);
+    expect(callsTo(calls, "hf_search")[0].args).toEqual({ query: "", sort: "downloads" });
+    expect(callsTo(calls, "runtime_hardware")).toHaveLength(1);
+    expect(screen.queryByText(INITIAL_LIST_TEXT)).toBeNull();
     expect(screen.getByText(INITIAL_DETAIL_TEXT)).toBeInTheDocument();
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
-    expect(calls).toHaveLength(0);
+  });
+
+  it("chip_texto_informativo", () => {
+    record(() => page([]));
+    render(Explore);
+
+    expect(screen.getByText("Texto (chat)")).toHaveAttribute(
+      "title",
+      "Modelos de chat de texto, incluidos los multimodales usados solo con texto",
+    );
+    expect(screen.queryByRole("button", { name: /Texto \(chat\)/ })).toBeNull();
+  });
+
+  it("chip_caben_solo_con_filtro", async () => {
+    record(() => page([item("a/1")], null, { no_fit: 0, unknown_size: 0 }, true));
+    const withFilter = render(Explore);
+    await withFilter.findByRole("list", { name: "Resultados" });
+    expect(withFilter.getByText("Caben en tu equipo")).toBeInTheDocument();
+    withFilter.unmount();
+
+    record(() => page([item("a/1")], null, { no_fit: 0, unknown_size: 0 }, false));
+    const withoutFilter = render(Explore);
+    await withoutFilter.findByRole("list", { name: "Resultados" });
+    expect(withoutFilter.queryByText("Caben en tu equipo")).toBeNull();
+  });
+
+  it("aviso_sin_presupuesto", async () => {
+    record(() => page([item("a/1")], null, { no_fit: 0, unknown_size: 0 }, false));
+    render(Explore);
+
+    expect(
+      await screen.findByText(
+        "No se pudo detectar la memoria del equipo: se muestran todos los modelos sin filtrar",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("sin_aviso_con_filtro", async () => {
+    record(() => page([item("a/1")]));
+    render(Explore);
+
+    await screen.findByRole("list", { name: "Resultados" });
+    expect(screen.queryByText(/se muestran todos los modelos sin filtrar/)).toBeNull();
+  });
+
+  it("contador_y_por_que", async () => {
+    record(() => page([item("a/1")], null, { no_fit: 2, unknown_size: 1 }));
+    render(Explore);
+
+    expect(await screen.findByText("3 ocultos")).toBeInTheDocument();
+    const why = screen.getByRole("button", { name: "por qué" });
+    expect(why).toHaveAttribute("aria-expanded", "false");
+    const explanation = screen.getByText(/1 no publica su tamaño/);
+    expect(why.getAttribute("aria-controls")).toBe(explanation.id);
+    expect(explanation).not.toBeVisible();
+    await fireEvent.click(why);
+
+    expect(why).toHaveAttribute("aria-expanded", "true");
+    expect(explanation).toBeVisible();
+  });
+
+  it("por_que_se_pliega_en_busqueda_nueva", async () => {
+    record(() => page([item("a/1")], null, { no_fit: 2, unknown_size: 1 }));
+    render(Explore);
+
+    await fireEvent.click(await screen.findByRole("button", { name: "por qué" }));
+    expect(screen.getByRole("button", { name: "por qué" })).toHaveAttribute("aria-expanded", "true");
+    await search("llama");
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "por qué" })).toHaveAttribute("aria-expanded", "false"),
+    );
+    expect(screen.getByText(/1 no publica su tamaño/)).not.toBeVisible();
+  });
+
+  it("sin_contador_si_cero", async () => {
+    record(() => page([item("a/1")]));
+    render(Explore);
+
+    await screen.findByRole("list", { name: "Resultados" });
+    expect(screen.queryByText(/oculto/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "por qué" })).toBeNull();
+  });
+
+  it("cero_visibles_con_next", async () => {
+    record(() => page([], "https://huggingface.co/next", { no_fit: 3, unknown_size: 0 }));
+    render(Explore);
+
+    expect(await screen.findByText("Ninguno de los modelos revisados cabe en tu equipo")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cargar más" })).toBeInTheDocument();
+  });
+
+  it("cero_visibles_sin_next", async () => {
+    record(() => page([], null, { no_fit: 3, unknown_size: 0 }));
+    render(Explore);
+
+    expect(await screen.findByText("Ningún resultado cabe en tu equipo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cargar más" })).toBeNull();
+  });
+
+  it("franja_hardware", async () => {
+    record(() => page([]));
+    render(Explore);
+
+    expect(await screen.findByText("RTX 4070 · 12,0 GiB VRAM · RAM 32,0 GiB")).toBeInTheDocument();
+  });
+
+  it("franja_hardware_error", async () => {
+    record(
+      () => page([item("a/1")]),
+      () => {
+        throw { code: "Detection", message: "fallo" };
+      },
+    );
+    render(Explore);
+
+    expect(await screen.findByText("No se pudo detectar el hardware")).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Resultados" })).toBeInTheDocument();
+  });
+
+  it("leyenda_sin_no_cabe", async () => {
+    record(() => page([item("a/1")]));
+    render(Explore);
+
+    await screen.findByRole("list", { name: "Resultados" });
+    const legend = document.querySelector(".fit-legend") as HTMLElement;
+    expect(legend).toHaveTextContent("Cabe en GPU");
+    expect(legend).toHaveTextContent("Cabe en RAM");
+    expect(legend).not.toHaveTextContent("No cabe");
+  });
+
+  it("explorar_insignia_multimodal_en_lista", async () => {
+    record(() =>
+      page([item("a/vl", "Open", null, "image-text-to-text"), item("a/txt", "Open", null, "text-generation")]),
+    );
+    render(Explore);
+
+    await screen.findByRole("list", { name: "Resultados" });
+    expect(screen.getAllByText("Multimodal")).toHaveLength(1);
   });
 
   it("explorar_renders_results", async () => {
@@ -141,9 +308,9 @@ describe("Explore", () => {
       "title",
       "Orientativa: estimada para una cuantización Q4_K_M típica (≈ 6,0 GiB)",
     );
-    expect(cards[1].querySelector(".fit-dot.fit-nofit")).not.toBeNull();
+    expect(cards[1].querySelector(".fit-dot")).toBeNull();
     expect(cards[2].querySelector(".fit-dot")).toBeNull();
-    expect(callsTo(calls, "hf_search")).toHaveLength(1);
+    expect(callsTo(calls, "hf_search")).toHaveLength(2);
   });
 
   it("explorar_hint_without_fit_no_badge", async () => {
@@ -172,7 +339,7 @@ describe("Explore", () => {
 
     expect(await screen.findByRole("button", { name: /^likes\/only,/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^downloads\/only,/ })).toBeNull();
-    expect(callsTo(calls, "hf_search")[1].args).toEqual({ query: "llama", sort: "likes" });
+    expect(callsTo(calls, "hf_search")[2].args).toEqual({ query: "llama", sort: "likes" });
   });
 
   it("explorar_load_more_appends", async () => {
@@ -244,8 +411,8 @@ describe("Explore", () => {
     expect(await screen.findByRole("button", { name: /^a\/ok,/ })).toBeInTheDocument();
     expect(screen.queryByText("Sin conexión con Hugging Face")).toBeNull();
     const searches = callsTo(calls, "hf_search");
-    expect(searches).toHaveLength(2);
-    expect(searches[1].args).toEqual(searches[0].args);
+    expect(searches).toHaveLength(3);
+    expect(searches[2].args).toEqual(searches[1].args);
   });
 
   it("explorar_reintentar_tras_cargar_mas", async () => {
@@ -264,7 +431,7 @@ describe("Explore", () => {
     await fireEvent.click(retry);
 
     await waitFor(() => expect(resultRows()).toHaveLength(2));
-    expect(callsTo(calls, "hf_search")).toHaveLength(1);
+    expect(callsTo(calls, "hf_search")).toHaveLength(2);
     expect(callsTo(calls, "hf_search_next")).toHaveLength(2);
   });
 
@@ -284,7 +451,7 @@ describe("Explore", () => {
     expect(rowButton("b/other")).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("searchbox")).toHaveValue("llama");
     expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
-    expect(callsTo(calls, "hf_search")).toHaveLength(1);
+    expect(callsTo(calls, "hf_search")).toHaveLength(2);
   });
 
   it("explorar_cambiar_seleccion", async () => {
@@ -333,11 +500,9 @@ describe("Explore", () => {
   });
 
   it("explorar_detalle_se_conserva_tras_nueva_busqueda", async () => {
-    let searches = 0;
-    const calls = record((cmd) => {
+    const calls = record((cmd, args) => {
       if (cmd === "hf_model_detail") return detailFor("a/open");
-      searches += 1;
-      return page(searches === 1 ? [item("a/open")] : [item("c/new")]);
+      return page((args as { query: string }).query === "qwen" ? [item("c/new")] : [item("a/open")]);
     });
     render(Explore);
 
@@ -350,7 +515,7 @@ describe("Explore", () => {
     const panel = screen.getByRole("region", { name: "Detalle del modelo" });
     expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^open$/);
     expect(callsTo(calls, "hf_model_detail")).toHaveLength(1);
-    expect(callsTo(calls, "hf_search")).toHaveLength(2);
+    expect(callsTo(calls, "hf_search")).toHaveLength(3);
   });
 
   it("explorar_detalle_se_conserva_tras_cambiar_orden", async () => {
@@ -361,12 +526,12 @@ describe("Explore", () => {
     await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
     await screen.findByRole("heading", { level: 2 });
     await fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "likes" } });
-    await waitFor(() => expect(callsTo(calls, "hf_search")).toHaveLength(2));
+    await waitFor(() => expect(callsTo(calls, "hf_search")).toHaveLength(3));
 
     const panel = screen.getByRole("region", { name: "Detalle del modelo" });
     expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^open$/);
     expect(callsTo(calls, "hf_model_detail")).toHaveLength(1);
-    expect(callsTo(calls, "hf_search")[1].args).toEqual({ query: "llama", sort: "likes" });
+    expect(callsTo(calls, "hf_search")[2].args).toEqual({ query: "llama", sort: "likes" });
   });
 
   it("explorar_cambiar_seleccion_limpia_error", async () => {
@@ -397,10 +562,10 @@ describe("Explore", () => {
     expect(legend.tagName).toBe("P");
     expect(legend).toHaveTextContent("Cabe en GPU");
     expect(legend).toHaveTextContent("Cabe en RAM");
-    expect(legend).toHaveTextContent("No cabe");
+    expect(legend).not.toHaveTextContent("No cabe");
     expect(legend.querySelectorAll(".fit-dot.fit-gpu")).toHaveLength(1);
     expect(legend.querySelectorAll(".fit-dot.fit-ram")).toHaveLength(1);
-    expect(legend.querySelectorAll(".fit-dot.fit-nofit")).toHaveLength(1);
+    expect(legend.querySelectorAll(".fit-dot.fit-nofit")).toHaveLength(0);
   });
 
   it("explorar_sin_leyenda_sin_resultados", async () => {
@@ -420,14 +585,20 @@ describe("Explore", () => {
     await search("llama");
 
     await screen.findByRole("button", { name: /^a\/1,/ });
-    expect(callsTo(calls, "hf_search")[0].args).toEqual({ query: "llama", sort: "downloads" });
+    expect(callsTo(calls, "hf_search")[1].args).toEqual({ query: "llama", sort: "downloads" });
   });
 
   it("explorar_sin_style_en_linea", async () => {
-    record((cmd) => (cmd === "hf_model_detail" ? detailWithVariant("a/open") : page([item("a/open")])));
+    record((cmd) =>
+      cmd === "hf_model_detail"
+        ? detailWithVariant("a/open")
+        : page([item("a/open")], null, { no_fit: 2, unknown_size: 1 }, false),
+    );
     const { container } = render(Explore);
 
     await search("llama");
+    await fireEvent.click(await screen.findByRole("button", { name: "por qué" }));
+    await screen.findByText(/No se pudo detectar la memoria/);
     await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
     await screen.findByRole("button", { name: "Descargar" });
 
@@ -512,7 +683,7 @@ describe("Explore", () => {
     await fireEvent.keyDown(box, { key: "Enter" });
 
     await screen.findByRole("button", { name: /^a\/1,/ });
-    expect(callsTo(calls, "hf_search")).toHaveLength(1);
-    expect(callsTo(calls, "hf_search")[0].args).toEqual({ query: "qwen", sort: "downloads" });
+    expect(callsTo(calls, "hf_search")).toHaveLength(2);
+    expect(callsTo(calls, "hf_search")[1].args).toEqual({ query: "qwen", sort: "downloads" });
   });
 });

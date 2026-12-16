@@ -80,6 +80,8 @@ describe("App", () => {
         },
       ],
       next: null,
+      hidden: { no_fit: 0, unknown_size: 0 },
+      fit_filter: true,
     };
     const responses: Record<string, unknown> = {
       hf_search: found,
