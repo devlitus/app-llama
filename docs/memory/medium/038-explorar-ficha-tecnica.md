@@ -140,3 +140,38 @@ estado: abierto
 
 - **condicion-sin-test** — resumen_corta_a_600 pasa tambien con corte duro a 600 (75 x palabra+espacio cae justo en limite); falta caso donde el corte caiga a mitad de palabra (C1)
 - **parser-cuadratico** — link_at recorre el resto del texto por cada [; 262144 [ tardan 7 s release / 57 s debug (#302) (C1 · #302)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a7a6229e5de98811d | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a6806ea17504b1878 | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-16 | 1 | a4ef775dc4c47860d | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 card_sections con CardSectionKind/CardSection en hf/card.rs; recorrido por bloques con datos en Heading y Bullet
+- C1 · reviewer · card_sections correcto en lo básico y gate verde, pero falta el test titulo_dentro_de_codigo_no_cuenta del plan y una viñeta con continuación corta la sección
+- C2 · developer · T6 ciclo 2: test de título en código, viñetas con continuación y subviñetas ignoradas en BlockWalker
+- C2 · reviewer · T6 ciclo 2: #303 resuelto y cerrado; la detección de subviñetas descarta listas de primer nivel con sangría (#304)
+- C3 · developer · T6 ciclo 3: viñetas con sangría y continuación de subviñeta descartada, con enum ListState en BlockWalker
+- C3 · reviewer · T6 ciclo 3 aprobado; ListState Closed/Item/Nested resuelve sangría de primer nivel y continuaciones de subviñetas; #304 cerrada
+
+### Decisiones
+
+- **fixture-ampliado** — readme_base.md gana párrafo en Model Overview y sección Intended Uses para secciones_del_fixture (C1)
+- **limitacion-documentada** — sangría en bytes y tabulador=1: solo falla con mezcla tab/espacios ("  - a\n\t- sub"), aceptado como minor (C1, C2, C3)
+- **primera-coincidencia-estricta** — se toma el primer título por categoría; si queda vacío se omite la categoría (C1)
+- **refactor-equivalente** — bullet_open (bool) sustituido por enum ListState {Closed, Item{indent}, Nested{parent_indent}} (C3)
+- **tdd-verificado-por-mutacion** — transiciones Nested→viñeta de primer nivel, línea en blanco, título y sublistas de varios niveles revisadas; gate verde (C2, C3)
+
+### Errores
+
+- **continuacion-de-subvineta** — la continuación de una subviñeta descartada se pega a la viñeta padre #304 (C2 · #304)
+- **limitacion-documentada** — sangría comparada con 0 en vez de con la viñeta abierta; continuación de subviñeta pegada al padre (#304) (C3 · #304)
+- **subvineta-por-sangria-absoluta** — una sangría absoluta, en vez de relativa a la viñeta abierta, se come las viñetas 2..n de una lista con sangría #304 (C2 · #304)
+- **test-del-plan-ausente** — falta titulo_dentro_de_codigo_no_cuenta (## Training dentro de ``` -> []) de la tabla de T6 (C1)
+- **vineta-con-continuacion** — una viñeta partida en dos líneas se corta a media frase y se pierden las siguientes, #303 (C1 · #303)

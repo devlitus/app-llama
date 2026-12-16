@@ -20,6 +20,8 @@ trained on `3T` tokens of mixed web, code and math data, built for chat.
 
 ## Model Overview
 
+A 7B parameter decoder-only model for general chat.
+
 | Feature | Value |
 |---|---|
 | Parameters | 7B |
@@ -27,6 +29,10 @@ trained on `3T` tokens of mixed web, code and math data, built for chat.
 ```python
 print("not prose")
 ```
+
+## Intended Uses
+
+Designed for assistants, summarization and code help.
 
 ## Limitations
 

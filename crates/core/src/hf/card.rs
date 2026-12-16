@@ -1,16 +1,69 @@
 //! Lectura de la ficha (README) de un modelo: texto plano, sin Markdown ni HTML.
 
+use serde::Serialize;
+
 const SUMMARY_MIN_CHARS: usize = 40;
 const SUMMARY_MAX_CHARS: usize = 600;
+const SECTION_MAX_CHARS: usize = 400;
+const SECTION_MAX_BULLETS: usize = 5;
+const BULLET_SEPARATOR: &str = "; ";
 const BOM: char = '\u{feff}';
 const FRONT_MATTER_FENCE: &str = "---";
 
 /// Bloque de prosa o estructura que el recorrido reconoce; el resto se descarta.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Block {
-    Heading,
-    Bullet,
+    Heading { level: usize, text: String },
+    Bullet(String),
     Paragraph(String),
+}
+
+/// Categoría de una sección de la ficha, en el orden en que se muestran.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CardSectionKind {
+    Description,
+    IntendedUse,
+    Limitations,
+    Training,
+}
+
+impl CardSectionKind {
+    const ALL: [Self; 4] = [
+        Self::Description,
+        Self::IntendedUse,
+        Self::Limitations,
+        Self::Training,
+    ];
+
+    fn keywords(self) -> &'static [&'static str] {
+        match self {
+            Self::Description => &[
+                "overview",
+                "summary",
+                "description",
+                "highlights",
+                "introduction",
+            ],
+            Self::IntendedUse => &["intended use", "uses", "use case"],
+            Self::Limitations => &["limitation", "bias", "risk"],
+            Self::Training => &["training", "dataset"],
+        }
+    }
+
+    fn matches(self, title: &str) -> bool {
+        let title = title.to_lowercase();
+        self.keywords()
+            .iter()
+            .any(|keyword| title.contains(keyword))
+    }
+}
+
+/// Sección de la ficha del proveedor, en texto plano y en su idioma original.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CardSection {
+    pub kind: CardSectionKind,
+    pub text: String,
 }
 
 /// Quita el BOM y el front matter YAML del principio; sin cierre devuelve el texto entero.
@@ -151,6 +204,51 @@ pub fn card_summary(markdown: &str) -> Option<String> {
         .map(|text| truncate_at_word(&text, SUMMARY_MAX_CHARS))
 }
 
+/// Secciones de la ficha reconocidas por su título, una por categoría y en orden fijo.
+pub fn card_sections(markdown: &str) -> Vec<CardSection> {
+    let blocks = blocks(markdown);
+    CardSectionKind::ALL
+        .into_iter()
+        .filter_map(|kind| {
+            let heading = blocks.iter().position(|block| match block {
+                Block::Heading { level, text } => *level <= 4 && kind.matches(text),
+                _ => false,
+            })?;
+            let text = section_text(&blocks[heading..])?;
+            Some(CardSection {
+                kind,
+                text: truncate_at_word(&text, SECTION_MAX_CHARS),
+            })
+        })
+        .collect()
+}
+
+/// Contenido bajo el título que abre `from`: primer párrafo o hasta 5 viñetas seguidas.
+fn section_text(from: &[Block]) -> Option<String> {
+    let Some((Block::Heading { level, .. }, body)) = from.split_first() else {
+        return None;
+    };
+    let body: Vec<&Block> = body
+        .iter()
+        .take_while(|block| !matches!(block, Block::Heading { level: next, .. } if next <= level))
+        .filter(|block| !matches!(block, Block::Heading { .. }))
+        .collect();
+    match body.first()? {
+        Block::Paragraph(text) => Some(text.clone()),
+        _ => {
+            let bullets: Vec<&str> = body
+                .iter()
+                .map_while(|block| match block {
+                    Block::Bullet(text) => Some(text.as_str()),
+                    _ => None,
+                })
+                .take(SECTION_MAX_BULLETS)
+                .collect();
+            Some(bullets.join(BULLET_SEPARATOR))
+        }
+    }
+}
+
 fn truncate_at_word(text: &str, max_chars: usize) -> String {
     if text.chars().count() <= max_chars {
         return text.to_string();
@@ -167,7 +265,7 @@ fn truncate_at_word(text: &str, max_chars: usize) -> String {
 fn blocks(markdown: &str) -> Vec<Block> {
     let mut walker = BlockWalker::default();
     for line in strip_front_matter(markdown).lines() {
-        walker.feed(line.trim());
+        walker.feed(line);
     }
     walker.finish()
 }
@@ -177,10 +275,24 @@ struct BlockWalker {
     blocks: Vec<Block>,
     paragraph: Vec<String>,
     in_fence: bool,
+    list: ListState,
+}
+
+/// Estado de la lista en curso; la sangría se cuenta en caracteres de espacio.
+#[derive(Default, Clone, Copy)]
+enum ListState {
+    #[default]
+    Closed,
+    /// La última línea reconocida es una viñeta: la prosa que siga la continúa.
+    Item { indent: usize },
+    /// Dentro de una subviñeta descartada: sus líneas de continuación también se descartan.
+    Nested { parent_indent: usize },
 }
 
 impl BlockWalker {
-    fn feed(&mut self, line: &str) {
+    fn feed(&mut self, raw_line: &str) {
+        let line = raw_line.trim();
+        let indent = raw_line.len() - raw_line.trim_start().len();
         if line.starts_with("```") || line.starts_with("~~~") {
             self.flush();
             self.in_fence = !self.in_fence;
@@ -189,16 +301,56 @@ impl BlockWalker {
             self.flush();
         } else if line.starts_with('#') {
             self.flush();
-            self.blocks.push(Block::Heading);
+            self.blocks.push(heading_block(line));
         } else if is_bullet(line) {
-            self.flush();
-            self.blocks.push(Block::Bullet);
+            self.feed_bullet(line, indent);
         } else {
-            self.paragraph.push(line.to_string());
+            match self.list {
+                ListState::Closed => self.paragraph.push(line.to_string()),
+                ListState::Item { .. } => self.continue_bullet(line),
+                ListState::Nested { .. } => {}
+            }
+        }
+    }
+
+    fn feed_bullet(&mut self, line: &str, indent: usize) {
+        match self.list {
+            // Más sangría que la viñeta abierta: subviñeta, que se ignora.
+            ListState::Item { indent: open }
+            | ListState::Nested {
+                parent_indent: open,
+            } if indent > open => {
+                self.list = ListState::Nested {
+                    parent_indent: open,
+                };
+            }
+            _ => {
+                self.flush();
+                self.push_bullet(line, indent);
+            }
+        }
+    }
+
+    fn continue_bullet(&mut self, line: &str) {
+        if let Some(Block::Bullet(text)) = self.blocks.last_mut() {
+            text.push(' ');
+            text.push_str(&clean_inline(line));
+        }
+    }
+
+    fn push_bullet(&mut self, line: &str, indent: usize) {
+        let marker_free = line
+            .trim_start_matches(|c: char| c.is_ascii_digit())
+            .trim_start_matches(['.', '-', '*', '+']);
+        let text = clean_inline(marker_free);
+        if !text.is_empty() {
+            self.list = ListState::Item { indent };
+            self.blocks.push(Block::Bullet(text));
         }
     }
 
     fn flush(&mut self) {
+        self.list = ListState::Closed;
         let text = clean_inline(&self.paragraph.join(" "));
         self.paragraph.clear();
         if !text.is_empty() {
@@ -209,6 +361,14 @@ impl BlockWalker {
     fn finish(mut self) -> Vec<Block> {
         self.flush();
         self.blocks
+    }
+}
+
+fn heading_block(line: &str) -> Block {
+    let title = line.trim_start_matches('#');
+    Block::Heading {
+        level: line.len() - title.len(),
+        text: clean_inline(title),
     }
 }
 
@@ -376,5 +536,133 @@ mod tests {
         let summary = card_summary(text).expect("hay resumen");
         assert_eq!(summary, "Texto largo de más de cuarenta caracteres aquí.");
         assert!(!summary.contains("<script>"));
+    }
+
+    fn section_text(markdown: &str, kind: CardSectionKind) -> Option<String> {
+        card_sections(markdown)
+            .into_iter()
+            .find(|section| section.kind == kind)
+            .map(|section| section.text)
+    }
+
+    #[test]
+    fn secciones_del_fixture() {
+        let kinds: Vec<_> = card_sections(README).iter().map(|s| s.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                CardSectionKind::Description,
+                CardSectionKind::IntendedUse,
+                CardSectionKind::Limitations
+            ]
+        );
+    }
+
+    #[test]
+    fn seccion_toma_vinetas() {
+        let text = section_text(
+            "## Limitations\n- a\n- b\n* c",
+            CardSectionKind::Limitations,
+        );
+        assert_eq!(text.as_deref(), Some("a; b; c"));
+    }
+
+    #[test]
+    fn seccion_max_cinco_vinetas() {
+        let markdown = format!("## Limitations\n{}", "- item\n".repeat(7));
+        let text = section_text(&markdown, CardSectionKind::Limitations).expect("hay sección");
+        assert_eq!(text.split("; ").count(), 5);
+    }
+
+    #[test]
+    fn seccion_hasta_siguiente_titulo() {
+        let text = section_text("## Uses\nX\n## Other\nY", CardSectionKind::IntendedUse);
+        assert_eq!(text.as_deref(), Some("X"));
+    }
+
+    #[test]
+    fn subtitulo_no_corta() {
+        let text = section_text("## Training\n### Data\nTexto", CardSectionKind::Training);
+        assert_eq!(text.as_deref(), Some("Texto"));
+    }
+
+    #[test]
+    fn titulo_de_igual_nivel_corta() {
+        let text = section_text("### Uses\n## Other\nY", CardSectionKind::IntendedUse);
+        assert_eq!(text, None);
+    }
+
+    #[test]
+    fn primera_coincidencia_por_categoria() {
+        let markdown = "## Overview\nUno\n## Model Summary\nDos";
+        let sections = card_sections(markdown);
+        assert_eq!(sections.len(), 1);
+        assert_eq!(sections[0].text, "Uno");
+    }
+
+    #[test]
+    fn titulos_insensibles_a_mayusculas() {
+        let text = section_text("## INTENDED USE\nX", CardSectionKind::IntendedUse);
+        assert_eq!(text.as_deref(), Some("X"));
+    }
+
+    #[test]
+    fn seccion_corta_a_400() {
+        let markdown = format!("## Overview\n{}", "palabra ".repeat(120));
+        let text = section_text(&markdown, CardSectionKind::Description).expect("hay sección");
+        assert!(text.chars().count() <= 401);
+        assert!(text.ends_with('…'));
+    }
+
+    #[test]
+    fn seccion_vacia_se_omite() {
+        let text = section_text("## Limitations\n\n## Otro\nX", CardSectionKind::Limitations);
+        assert_eq!(text, None);
+    }
+
+    #[test]
+    fn titulo_dentro_de_codigo_no_cuenta() {
+        assert!(card_sections("```\n## Training\nTexto\n```").is_empty());
+    }
+
+    #[test]
+    fn vineta_con_continuacion() {
+        let markdown = "## Limitations\n- May produce incorrect\n  answers in some domains.\n- Second limitation.";
+        assert_eq!(
+            section_text(markdown, CardSectionKind::Limitations).as_deref(),
+            Some("May produce incorrect answers in some domains.; Second limitation.")
+        );
+    }
+
+    #[test]
+    fn resumen_no_toma_continuacion_de_vineta() {
+        let markdown = "- Una viñeta que se parte\n  en dos líneas de más de cuarenta caracteres.";
+        assert_eq!(card_summary(markdown), None);
+    }
+
+    #[test]
+    fn subvineta_no_cuenta_como_vineta() {
+        let markdown = format!("## Limitations\n- a\n  - sub\n{}", "- item\n".repeat(4));
+        let text = section_text(&markdown, CardSectionKind::Limitations).expect("hay sección");
+        assert_eq!(text, "a; item; item; item; item");
+    }
+
+    #[test]
+    fn lista_con_sangria_toma_todas() {
+        let markdown = "## Limitations\n  - a\n  - b\n  - c";
+        let text = section_text(markdown, CardSectionKind::Limitations).expect("hay sección");
+        assert_eq!(text, "a; b; c");
+    }
+
+    #[test]
+    fn continuacion_de_subvineta_se_descarta() {
+        let markdown = "## Limitations\n- Parent\n  - sub that is\n    wrapped here\n- Next";
+        let text = section_text(markdown, CardSectionKind::Limitations).expect("hay sección");
+        assert_eq!(text, "Parent; Next");
+    }
+
+    #[test]
+    fn sin_secciones() {
+        assert!(card_sections("# Título\n\nTexto\n\n## Otro\nY").is_empty());
     }
 }

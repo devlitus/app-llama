@@ -257,8 +257,8 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T5
 - **Cubre:** CA9
 - **Subtareas:**
-  - [ ] T6.1 `enum CardSectionKind { Description, IntendedUse, Limitations, Training }` y `CardSection { kind, text }` (`Serialize`).
-  - [ ] T6.2 `card_sections(markdown) -> Vec<CardSection>` según D12 (palabras clave, primera coincidencia por categoría, párrafo o ≤ 5 viñetas, 400 caracteres, orden fijo).
+  - [x] T6.1 `enum CardSectionKind { Description, IntendedUse, Limitations, Training }` y `CardSection { kind, text }` (`Serialize`).
+  - [x] T6.2 `card_sections(markdown) -> Vec<CardSection>` según D12 (palabras clave, primera coincidencia por categoría, párrafo o ≤ 5 viñetas, 400 caracteres, orden fijo).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
