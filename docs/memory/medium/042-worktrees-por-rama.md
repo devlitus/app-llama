@@ -41,3 +41,34 @@ estado: abierto
 - **entorno-git-heredado-en-tests** — ciclo 2: loadWorkDir heredaba GIT_DIR y GIT_INDEX_FILE absolutos y resolvía el repo ajeno #314 (C2 · #314)
 - **git-dir-heredado-regresion-previa** — ciclo 2: ejecutar hooks-regression.test.mjs con GIT_DIR del repo real movió su HEAD #316 (C2 · #316)
 - **git-index-file-heredado** — tests fallaban dentro del pre-commit por GIT_INDEX_FILE heredado (#314) (C2 · #314)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a3fdbbb4ee500b5d6 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a03c660507ab57bd7 | verde | APPROVED |
+| 3 | 2026-12-16 | 1 | a46374e335781ab96 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 completa: memoria de worktrees anidados protegida y tests de hooks aislados del entorno git heredado (#316)
+- C1 · reviewer · T3 C1 implementacion correcta y gate verde, pero el test del segundo caso de CA4 no usa un worktree real y no detecta la mutacion solo-workDir
+- C2 · developer · Ciclo 2 de T3: el test de memoria principal desde worktree usa un worktree git real y el test de entorno git heredado exige pass 1.
+- C2 · reviewer · ciclo 2 de T3; worktree real en el test de CA4 verificado por mutacion, #316 cubierto y cerrada; gate verde
+- C3 · developer · T3 ciclo 3: la aserción del test de entorno git heredado comprueba el nombre del test, no el contador
+- C3 · reviewer · Ciclo 3 de T3: la aserción de hook_entorno_git_heredado_no_afecta ahora exige la línea TAP ok del test esperado; gate verde
+
+### Decisiones
+
+- **aislamiento-entorno-git-en-tests** — aserción por nombre ok N - test, porque node --test cuenta el fichero como test y pass 1 no detecta un patrón vacío (C1, C2, C3)
+- **tdd-verificado-por-mutacion** — Con --test-name-pattern=no_existe_xyz en copia del scratchpad el test falla ("el patrón no seleccionó el test esperado"), pese a que el TAP interno da "# pass 1" (C1, C2, C3)
+
+### Errores
+
+- **condicion-sin-test** — hook_write_memoria_principal_desde_worktree_bloqueado usa una carpeta sin git como worktree, workDir cae en PROJECT_DIR y CA4 caso 2 queda sin cubrir (C1)
+- **entorno-git-heredado-en-tests** — el node --test interno heredaba NODE_TEST_CONTEXT y devolvía 0 siempre, ocultando el rojo (#316) (C1 · #316)
+- **guarda-de-test-vacua** — minor: la asercion pass 1 tambien se cumple si el patron no selecciona nada en Node 24, porque el fichero cuenta como un test; comprobar la linea ok N - hook_push_implicito_sin_repo (C2)
+- **test-vacuo-por-patron** — hook_entorno_git_heredado_no_afecta pasa con 0 tests si se renombra hook_push_implicito_sin_repo (C1)

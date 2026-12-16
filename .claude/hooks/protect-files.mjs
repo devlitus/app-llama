@@ -1,7 +1,7 @@
 // PreToolUse (Edit | Write | NotebookEdit | Bash | PowerShell):
 // impide escribir la memoria fuera de scripts/memory.mjs (R11).
 
-import { readHookInput, block, PROJECT_DIR } from "./lib.mjs";
+import { readHookInput, block, workDir, PROJECT_DIR } from "./lib.mjs";
 
 const MEMORY_MENTION = /docs[\\/]+memory/i;
 
@@ -23,8 +23,14 @@ function mentionsMemory(toolInput) {
 const input = readHookInput();
 const policy = await import("../../scripts/lib/memory-policy.mjs").catch(() => null);
 
+// Se comprueba contra el worktree activo y contra el principal: basta con que uno diga «memoria».
+function policyVerdict() {
+  const verdicts = [...new Set([workDir(input), PROJECT_DIR])].map((root) => policy.checkMemoryToolUse(input, { root }));
+  return verdicts.find((candidate) => !candidate.allow) ?? verdicts[0];
+}
+
 const verdict = policy
-  ? safely(() => policy.checkMemoryToolUse(input, { root: PROJECT_DIR }))
+  ? safely(policyVerdict)
   : { allow: !mentionsMemory(input.tool_input ?? {}), reason: "R11: la memoria solo se escribe con node scripts/memory.mjs" };
 
 if (!verdict.allow) block(verdict.reason);

@@ -5,33 +5,13 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { cleanEnv, REPO_ENV_VARS } from "./lib/git-test-env.mjs";
 
 const HOOKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".claude", "hooks");
 const GUARD_SHELL = join(HOOKS_DIR, "guard-shell.mjs");
 const STOP_GATE = join(HOOKS_DIR, "stop-gate.mjs");
 const MEMORY_GATE = join(HOOKS_DIR, "memory-gate.mjs");
 const LIB_URL = pathToFileURL(join(HOOKS_DIR, "lib.mjs"));
-
-// Git exporta GIT_INDEX_FILE, GIT_DIR... dentro de sus hooks; si los tests los heredan,
-// operan sobre el repositorio ajeno en lugar de sobre el temporal.
-const REPO_ENV_VARS = new Set([
-  "GIT_INDEX_FILE",
-  "GIT_DIR",
-  "GIT_WORK_TREE",
-  "GIT_PREFIX",
-  "GIT_COMMON_DIR",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_NAMESPACE",
-  "GIT_CEILING_DIRECTORIES",
-]);
-
-function cleanEnv(extra = {}) {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !REPO_ENV_VARS.has(name.toUpperCase())),
-  );
-  return { ...env, ...extra };
-}
 
 function git(cwd, ...args) {
   const res = spawnSync("git", args, { cwd, encoding: "utf8", env: cleanEnv() });

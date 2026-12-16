@@ -117,9 +117,9 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **Depende de:** T2
 - **Cubre:** CA4
 - **Subtareas:**
-  - [ ] T3.1 `isMemoryPath(root, path)` también es `true` si la ruta relativa cumple `^\.claude/worktrees/[^/]+/docs/memory(/|$)`, con la misma canonicalización que ya existe (barras, mayúsculas, puntos finales).
-  - [ ] T3.2 `protect-files` comprueba con `workDir(input)` y con `PROJECT_DIR`: si alguno dice que es memoria, se bloquea.
-  - [ ] T3.3 Issue #316: `scripts/hooks-regression.test.mjs` limpia del entorno las variables `GIT_*` de repositorio (como `cleanEnv` de `hooks-worktree.test.mjs`), para que `hook_push_implicito_sin_repo` pase con un `GIT_DIR` heredado (commit desde un worktree) y ningún test pueda tocar el repo real.
+  - [x] T3.1 `isMemoryPath(root, path)` también es `true` si la ruta relativa cumple `^\.claude/worktrees/[^/]+/docs/memory(/|$)`, con la misma canonicalización que ya existe (barras, mayúsculas, puntos finales).
+  - [x] T3.2 `protect-files` comprueba con `workDir(input)` y con `PROJECT_DIR`: si alguno dice que es memoria, se bloquea.
+  - [x] T3.3 Issue #316: `scripts/hooks-regression.test.mjs` limpia del entorno las variables `GIT_*` de repositorio (como `cleanEnv` de `hooks-worktree.test.mjs`), para que `hook_push_implicito_sin_repo` pase con un `GIT_DIR` heredado (commit desde un worktree) y ningún test pueda tocar el repo real.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
