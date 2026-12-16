@@ -101,10 +101,10 @@ La app se centra en lo que el usuario quiere usar: buscar y descargar modelos, g
 - **Depende de:** T1
 - **Cubre:** CA8 (parte UI) y parte de CA7
 - **Subtareas:**
-  - [ ] T2.1 Test primero: `app_css_sin_alineaciones_de_markdown` (en rojo con el `app.css` actual).
-  - [ ] T2.2 Quitar `.align-left`, `.align-center` y `.align-right` de `app.css`.
-  - [ ] T2.3 `npm uninstall markdown-it --prefix ui`, que actualiza `package.json` y `package-lock.json`.
-  - [ ] T2.4 Quitar de `eslint.config.js` el bloque de la excepción `svelte/no-at-html-tags` para `src/lib/chat/MessageBubble.svelte`, con su comentario. Así ningún fichero queda con permiso para `{@html}`.
+  - [x] T2.1 Test primero: `app_css_sin_alineaciones_de_markdown` (en rojo con el `app.css` actual).
+  - [x] T2.2 Quitar `.align-left`, `.align-center` y `.align-right` de `app.css`.
+  - [x] T2.3 `npm uninstall markdown-it --prefix ui`, que actualiza `package.json` y `package-lock.json`.
+  - [x] T2.4 Quitar de `eslint.config.js` el bloque de la excepción `svelte/no-at-html-tags` para `src/lib/chat/MessageBubble.svelte`, con su comentario. Así ningún fichero queda con permiso para `{@html}`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

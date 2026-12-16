@@ -390,6 +390,14 @@ describe("respiro visual y barras de scroll", () => {
     expect(ruleBody(explore.rest, ".error-text")).toBe("");
   });
 
+  it("app_css_sin_alineaciones_de_markdown", () => {
+    for (const selector of [".align-left", ".align-center", ".align-right"]) {
+      expect(ruleBody(appTopLevel, selector)).toBe("");
+    }
+    expect(ruleBody(appTopLevel, ".badge")).not.toBe("");
+    expect(ruleBody(appTopLevel, ".error-message")).not.toBe("");
+  });
+
   it("icon_button_tactil", () => {
     const body = ruleBody(appTopLevel, ".icon-button");
     expect(body).toContain("width: 44px");

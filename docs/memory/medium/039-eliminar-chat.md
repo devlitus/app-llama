@@ -27,3 +27,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | ae8fc1ce2912bf355 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 del plan 039: quitadas markdown-it, excepcion ESLint de MessageBubble y clases .align-* con su test; gate verde.
+- C1 · reviewer · T2 quita markdown-it (package.json y lock con sus 6 transitivas), la excepción ESLint de MessageBubble y .align-* de app.css; test nuevo cubre CA8 UI y gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — app_css_sin_alineaciones_de_markdown comprueba ausencia por selector exacto con ruleBody y protege .badge y .error-message, que siguen en uso (C1)
+- **fuera-de-alcance-respetado** — el diff solo toca los 5 ficheros de T2 más el plan; comandos Tauri, server_running y core quedan para T3-T5 (C1)
+
+### Errores
+
+- (ninguno)
