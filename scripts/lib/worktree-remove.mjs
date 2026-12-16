@@ -1,12 +1,13 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, relative, isAbsolute } from "node:path";
+import { comparablePath, realPath } from "./real-path.mjs";
 import { findRegistered, git, gitFetch, run, succeeds } from "./worktree-git.mjs";
 import { parseBranch, WorktreeError } from "./worktree-names.mjs";
 
 const SHORT_MEMORY = join("docs", "memory", "short");
 
 function isInside(dir, parent) {
-  const rel = relative(parent.toLowerCase(), dir.toLowerCase());
+  const rel = relative(comparablePath(parent), comparablePath(dir));
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
@@ -87,7 +88,9 @@ function worktreeDir(root, slug) {
 
 // `exec` solo se inyecta en las operaciones destructivas (unlock, remove, lock, update-ref, prune);
 // las consultas van directas a git.
-export async function removeWorktree({ root, slug, cwd = process.cwd(), fetch = gitFetch, exec = git }) {
+export async function removeWorktree({ root: givenRoot, slug, cwd: givenCwd = process.cwd(), fetch = gitFetch, exec = git }) {
+  const root = realPath(givenRoot);
+  const cwd = realPath(givenCwd);
   const wtDir = worktreeDir(root, slug);
   const registered = requireRegistered(root, wtDir, slug);
   const branch = registered.branch?.replace("refs/heads/", "");

@@ -3,14 +3,17 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { cleanEnv, REPO_ENV_VARS } from "./lib/git-env.mjs";
+import { NO_SHORT_NAMES, shortPathOf } from "./lib/path-fixtures.mjs";
+import { samePath } from "./lib/real-path.mjs";
 
 const HOOKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".claude", "hooks");
 const GUARD_SHELL = join(HOOKS_DIR, "guard-shell.mjs");
 const STOP_GATE = join(HOOKS_DIR, "stop-gate.mjs");
-const MEMORY_GATE = join(HOOKS_DIR, "memory-gate.mjs");
+const PROTECT_FILES = join(HOOKS_DIR, "protect-files.mjs");
+const MEMORY_GATE =join(HOOKS_DIR, "memory-gate.mjs");
 const LIB_URL = pathToFileURL(join(HOOKS_DIR, "lib.mjs"));
 
 function git(cwd, ...args) {
@@ -21,7 +24,7 @@ function git(cwd, ...args) {
 
 // Repo principal en `main` con un commit y un worktree enlazado en `branch`.
 async function withWorktree(branch, body) {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), "hooks-wt-")));
+  const base = realpathSync.native(mkdtempSync(join(tmpdir(), "hooks-wt-")));
   const main = join(base, "main");
   const wt = join(base, "wt");
   try {
@@ -99,7 +102,7 @@ async function withEnv(vars, fn) {
   }
 }
 
-const same = (a, b) => assert.equal(resolve(a), resolve(b));
+const same = (a, b) => assert.equal(samePath(a, b), true, `${a} != ${b}`);
 
 test("work_dir_usa_toplevel_del_cwd", () =>
   withWorktree("chore/001-x", async ({ main, wt }) => {
@@ -120,6 +123,46 @@ test("work_dir_cwd_fuera_de_repo_usa_project_dir", () =>
     mkdirSync(outside);
     const workDir = await loadWorkDir(main);
     same(workDir({ cwd: outside }), main);
+  }));
+
+test("work_dir_con_cwd_en_ruta_corta_devuelve_la_larga", (t) =>
+  withWorktree("chore/001-x", async ({ main, wt }) => {
+    mkdirSync(join(wt, "ui"));
+    const short = shortPathOf(join(wt, "ui"));
+    if (short === null) return t.skip(NO_SHORT_NAMES);
+    const workDir = await loadWorkDir(main);
+    assert.equal(workDir({ cwd: short }), realpathSync.native(wt));
+  }));
+
+const writeTo = (filePath) => ({ tool_name: "Write", tool_input: { file_path: filePath, content: "x" } });
+
+test("protect_files_memoria_en_ruta_corta_con_raiz_larga_bloqueada", (t) =>
+  withWorktree("chore/001-x", ({ main }) => {
+    const short = shortPathOf(main);
+    if (short === null) return t.skip(NO_SHORT_NAMES);
+    const file = `${short}\\docs\\memory\\short\\a.md`;
+    const result = runHook(PROTECT_FILES, { project: main, cwd: main, payload: writeTo(file) });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /R11/);
+  }));
+
+test("protect_files_memoria_en_ruta_larga_con_raiz_corta_bloqueada", (t) =>
+  withWorktree("chore/001-x", ({ main }) => {
+    const short = shortPathOf(main);
+    if (short === null) return t.skip(NO_SHORT_NAMES);
+    const file = join(main, "docs", "memory", "x.md");
+    const result = runHook(PROTECT_FILES, { project: short, payload: writeTo(file) });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /R11/);
+  }));
+
+test("protect_files_plan_en_ruta_corta_permitido", (t) =>
+  withWorktree("chore/001-x", ({ main }) => {
+    const short = shortPathOf(main);
+    if (short === null) return t.skip(NO_SHORT_NAMES);
+    const file = `${short}\\docs\\plans\\a.md`;
+    const result = runHook(PROTECT_FILES, { project: main, cwd: main, payload: writeTo(file) });
+    assert.equal(result.status, 0, result.stderr);
   }));
 
 const COMMIT = bash('git commit -m "chore: x"');

@@ -10,6 +10,8 @@ import { parseBranch, WorktreeError } from "./lib/worktree-names.mjs";
 import { createWorktree } from "./lib/worktree-create.mjs";
 import { git as realGit, mainRoot, run } from "./lib/worktree-git.mjs";
 import { removeWorktree } from "./lib/worktree-remove.mjs";
+import { NO_SHORT_NAMES, shortPathOf } from "./lib/path-fixtures.mjs";
+import { samePath } from "./lib/real-path.mjs";
 
 function git(cwd, ...args) {
   const res = spawnSync("git", args, { cwd, encoding: "utf8", env: cleanEnv() });
@@ -25,7 +27,7 @@ const commitFile = (repo, name, content, message) => {
 
 // Principal con un origin bare local. `origin/main` queda un commit por delante de `main`.
 async function withRepo(body) {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), "wt-create-")));
+  const base = realpathSync.native(mkdtempSync(join(tmpdir(), "wt-create-")));
   const origin = join(base, "origin.git");
   const root = join(base, "main");
   const pusher = join(base, "pusher");
@@ -153,7 +155,7 @@ test("worktree_existente_devuelve_ruta", async () => {
     const d = deps();
     const first = await createWorktree({ root, branch: "chore/042-x", ...d });
     const second = await createWorktree({ root, branch: "chore/042-x", ...d });
-    assert.equal(second.path, first.path);
+    assert.equal(samePath(second.path, first.path), true);
     assert.equal(d.calls.install.length, 1);
   });
 });
@@ -271,8 +273,48 @@ test("main_root_desde_un_worktree_devuelve_el_principal", async () => {
   await withRepo(async ({ root }) => {
     writePlan(root, "042-x");
     const { path } = await createWorktree({ root, branch: "chore/042-x", ...deps() });
-    assert.equal(mainRoot(root), root);
-    assert.equal(mainRoot(join(path, "docs")), root);
+    assert.equal(samePath(mainRoot(root), root), true);
+    assert.equal(samePath(mainRoot(join(path, "docs")), root), true);
+  });
+});
+
+// Ejecuta el cuerpo con la forma 8.3 de `dir`; sin nombres cortos en el volumen, se salta el test.
+async function withShort(t, dir, body) {
+  const short = shortPathOf(dir);
+  if (short === null) return t.skip(NO_SHORT_NAMES);
+  return body(short);
+}
+
+test("main_root_desde_worktree_corto_devuelve_la_larga", async (t) => {
+  await withRepo(async ({ root }) => {
+    writePlan(root, "042-x");
+    const { path } = await createWorktree({ root, branch: "chore/042-x", ...deps() });
+    await withShort(t, join(path, "docs"), (short) => {
+      assert.equal(mainRoot(short), realpathSync.native(root));
+    });
+  });
+});
+
+test("create_con_root_corto_devuelve_ruta_larga", async (t) => {
+  await withRepo(async ({ root }) => {
+    writePlan(root, "042-x");
+    await withShort(t, root, async (short) => {
+      const { path } = await createWorktree({ root: short, branch: "chore/042-x", ...deps() });
+      assert.equal(path, join(realpathSync.native(root), ".claude", "worktrees", "042-x"));
+    });
+  });
+});
+
+test("create_con_root_corto_reconoce_worktree_existente", async (t) => {
+  await withRepo(async ({ root }) => {
+    writePlan(root, "042-x");
+    await withShort(t, root, async (short) => {
+      const d = deps();
+      const first = await createWorktree({ root: short, branch: "chore/042-x", ...d });
+      const second = await createWorktree({ root: short, branch: "chore/042-x", ...d });
+      assert.equal(samePath(first.path, second.path), true);
+      assert.equal(d.calls.install.length, 1);
+    });
   });
 });
 
@@ -357,6 +399,28 @@ test("cwd_dentro_del_worktree_falla", async () => {
     const path = await openWorktree(root);
     await assert.rejects(removal(root, "042-x", { cwd: join(path, "docs") }), /ExitWorktree/);
     assert.equal(existsSync(path), true);
+  });
+});
+
+test("remove_cwd_corto_dentro_del_worktree_falla", async (t) => {
+  await withRepo(async ({ root }) => {
+    const path = await openWorktree(root);
+    await withShort(t, path, async (short) => {
+      await assert.rejects(removal(root, "042-x", { cwd: short }), /ExitWorktree/);
+      assert.equal(existsSync(path), true);
+    });
+  });
+});
+
+test("remove_con_root_corto_elimina_worktree_fusionado", async (t) => {
+  await withRepo(async (ctx) => {
+    const path = await mergedWorktree(ctx);
+    await withShort(t, ctx.root, async (short) => {
+      await removal(short, "042-x", { cwd: short });
+      assert.equal(existsSync(path), false);
+      assert.equal(git(ctx.root, "branch", "--list", "chore/042-x"), "");
+      assert.doesNotMatch(git(ctx.root, "worktree", "list", "--porcelain"), /042-x/);
+    });
   });
 });
 

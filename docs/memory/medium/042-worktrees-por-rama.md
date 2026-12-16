@@ -209,3 +209,26 @@ estado: abierto
 
 - **condicion-sin-test** — el test del gate ignoraba el status y pasaba vacío si el gate no llegaba a importar (#324) (C1, C2, C3 · #324)
 - **entorno-git-heredado-en-tests** — el helper git del test del gate heredaba GIT_DIR y ponía core.bare=true en el repo exterior (#323) (C2, C3 · #323)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | ae310b6476fae9ede | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 rutas cortas 8.3: realPath/samePath con realpathSync.native en scripts, hooks y protect-files; tests de regresion con shortPathOf
+- C1 · reviewer · T9 rutas 8.3 aprobada; gate verde, 65/65 tests sin skips en volumen con 8.3, 6 mutaciones matadas y protect-files sin huecos en 10 combinaciones reales
+
+### Decisiones
+
+- **fuente-unica-por-bloque** — real-path.mjs concentra realPath/comparablePath/samePath; lib.mjs de los hooks lleva una copia minima inline (canonicalPath) por no importar de scripts/lib (C1)
+- **refactor-equivalente** — protect-files solo añade raíces y variantes canónicas a las que ya había: lo que antes se bloqueaba se sigue bloqueando (C1)
+- **tdd-verificado-por-mutacion** — seis mutantes (canonicalPath, variante canónica, realPath, root de create, mainRoot, workDir) hacen fallar al menos un test cada uno (C1)
+
+### Errores
+
+- **formato-test** — espacio que falta en const MEMORY_GATE =join en hooks-worktree.test.mjs:16 (minor) (C1)

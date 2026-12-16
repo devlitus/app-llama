@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { findRegistered, gitFetch, git, run, samePath, succeeds } from "./worktree-git.mjs";
+import { realPath } from "./real-path.mjs";
 import { parseBranch, WorktreeError } from "./worktree-names.mjs";
 
 const SETTINGS_LOCAL = join(".claude", "settings.local.json");
@@ -89,7 +90,9 @@ function finishSetup(root, wtDir, slug, locked) {
   if (!locked) lockWorktree(root, wtDir, slug);
 }
 
-export async function createWorktree({ root, branch, fetch = gitFetch, installDeps }) {
+// `root` en forma canónica: la ruta devuelta es la que git y el resto de herramientas ven.
+export async function createWorktree({ root: givenRoot, branch, fetch = gitFetch, installDeps }) {
+  const root = realPath(givenRoot);
   const { slug, dir } = parseBranch(branch);
   const wtDir = join(root, ...dir.split("/"));
   const registered = findRegistered(root, wtDir);

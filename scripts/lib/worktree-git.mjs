@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
 import { cleanEnv } from "./git-env.mjs";
+import { realPath, samePath } from "./real-path.mjs";
 import { WorktreeError } from "./worktree-names.mjs";
 
 // Sin las variables GIT_* heredadas: si no, un git hook haría operar sobre otro repositorio.
@@ -19,7 +20,7 @@ export const succeeds = (cwd, args) => run(cwd, args).ok;
 
 // El principal es el padre del directorio común de git, se lance desde donde se lance.
 export function mainRoot(dir) {
-  return resolve(dirname(git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"])));
+  return realPath(dirname(git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"])));
 }
 
 export function gitFetch(root) {
@@ -41,8 +42,7 @@ function parseWorktrees(porcelain) {
     });
 }
 
-// git imprime rutas con "/" y, en Windows, la capitalización de la unidad puede variar.
-export const samePath = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+export { samePath };
 
 export function findRegistered(root, wtDir) {
   const list = parseWorktrees(git(root, ["worktree", "list", "--porcelain"]));
