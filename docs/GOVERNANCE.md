@@ -8,7 +8,7 @@ Reglas innegociables del proyecto. Se aplican **por máquina**, no por confianza
 |---|---|---|
 | Hooks de Claude Code | `.claude/settings.json` + `.claude/hooks/` | Commits con gate en rojo, `--no-verify`, push a `main`, push forzado, terminar el turno con código en rojo, commits con líneas de atribución y commits en ramas sin plan, escribir la memoria fuera de scripts/memory.mjs, que developer/reviewer terminen sin registrar o volcar su sesión |
 | Git hooks `pre-commit` y `commit-msg` | `.githooks/` | Cualquier commit (humano o agente) con gate en rojo o mensaje que incumpla R9 |
-| CI | `.github/workflows/ci.yml` | PRs con gate en rojo en Windows o macOS |
+| CI | `.github/workflows/ci.yml` | PRs con gate en rojo en Windows |
 | Protección de rama | GitHub → Settings → Branches | Merge a `main` sin CI verde ni revisión |
 
 La CI con protección de rama es la autoridad final: las capas locales se pueden desactivar en una máquina, la CI no.
