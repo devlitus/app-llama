@@ -6,3 +6,4 @@ dist/
 .claude/settings.local.json
 *.gguf
 docs/memory/short/
+.claude/worktrees/

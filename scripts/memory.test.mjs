@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { failedGateSteps, run } from "./memory.mjs";
+import { cleanEnv } from "./lib/git-env.mjs";
 import { renderSession } from "./lib/memory-entry.mjs";
 import { renderPlan } from "./lib/memory-plan.mjs";
 
@@ -237,7 +238,7 @@ test("cli_ayuda", () =>
 
 function makeRealRepo() {
   const root = mkdtempSync(join(tmpdir(), "mem-"));
-  const git = (...args) => assert.equal(spawnSync("git", args, { cwd: root }).status, 0);
+  const git = (...args) => assert.equal(spawnSync("git", args, { cwd: root, env: cleanEnv() }).status, 0);
   git("init", "-q");
   git("symbolic-ref", "HEAD", "refs/heads/chore/001-x");
   mkdirSync(join(root, "docs", "plans"), { recursive: true });
@@ -255,11 +256,37 @@ function makeRealRepo() {
   return root;
 }
 
+function gitOut(cwd, ...args) {
+  return spawnSync("git", args, { cwd, encoding: "utf8", env: cleanEnv() }).stdout.trim();
+}
+
+// Simula el pre-commit de un worktree: git exporta GIT_DIR y GIT_INDEX_FILE al hook.
+test("make_real_repo_no_toca_el_repo_del_entorno_git", () => {
+  const outer = mkdtempSync(join(tmpdir(), "mem-outer-"));
+  const saved = { GIT_DIR: process.env.GIT_DIR, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE };
+  let inner;
+  try {
+    assert.equal(spawnSync("git", ["init", "-q", "-b", "main"], { cwd: outer, env: cleanEnv() }).status, 0);
+    process.env.GIT_DIR = join(outer, ".git");
+    process.env.GIT_INDEX_FILE = join(outer, ".git", "index");
+    inner = makeRealRepo();
+    assert.equal(gitOut(outer, "symbolic-ref", "HEAD"), "refs/heads/main");
+    assert.equal(gitOut(outer, "config", "--get", "core.bare"), "false");
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    rmSync(outer, { recursive: true, force: true });
+    if (inner) rmSync(inner, { recursive: true, force: true });
+  }
+});
+
 function runSessionProcess(root, scriptPath) {
   return spawnSync(
     process.execPath,
     [scriptPath, "session", "--agent", "developer", "--agent-id", "a1", "--task", "T1"],
-    { cwd: root, input: "resumen: a", encoding: "utf8" },
+    { cwd: root, input: "resumen: a", encoding: "utf8", env: cleanEnv() },
   );
 }
 
@@ -307,7 +334,7 @@ function withRealRepo(body) {
 }
 
 const runCli = (root, ...args) =>
-  spawnSync(process.execPath, ["scripts/memory.mjs", ...args], { cwd: root, encoding: "utf8" });
+  spawnSync(process.execPath, ["scripts/memory.mjs", ...args], { cwd: root, encoding: "utf8", env: cleanEnv() });
 
 test("cli_proceso_real_help_sale_con_0", () =>
   withRealRepo((root) => {
@@ -394,7 +421,7 @@ test("cli_importado_con_argv_inexistente_no_falla", () => {
   const result = spawnSync(
     process.execPath,
     ["--input-type=module", "-e", `await import(${JSON.stringify(moduleUrl)})`, "ruta-inexistente"],
-    { encoding: "utf8" },
+    { encoding: "utf8", env: cleanEnv() },
   );
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, "");

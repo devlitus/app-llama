@@ -2,12 +2,13 @@
 
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { readHookInput, git, PROJECT_DIR } from "./lib.mjs";
+import { readHookInput, gitIn, workDir } from "./lib.mjs";
 
 const input = readHookInput();
 if (input.stop_hook_active) process.exit(0); // evita bucles: un solo reintento por turno
 
-const status = git(["status", "--porcelain"]);
+const root = workDir(input);
+const status = gitIn(root, ["status", "--porcelain"]);
 if (!status) process.exit(0);
 
 const SOURCE = /^(crates\/|src-tauri\/|ui\/|Cargo\.(toml|lock)$)/;
@@ -17,8 +18,8 @@ const changed = status
   .some((path) => SOURCE.test(path));
 if (!changed) process.exit(0);
 
-const res = spawnSync("node", [join(PROJECT_DIR, "scripts", "quality-gate.mjs")], {
-  cwd: PROJECT_DIR,
+const res = spawnSync("node", [join(root, "scripts", "quality-gate.mjs")], {
+  cwd: root,
   encoding: "utf8",
 });
 if (res.status === 0) process.exit(0);

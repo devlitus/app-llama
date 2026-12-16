@@ -2,12 +2,12 @@
 // Quality gate único del proyecto. Lo usan los hooks de Claude Code, el git hook
 // pre-commit y la CI. Sale con código 0 solo si todos los pasos pasan.
 
-import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findSecrets } from "./lib/secrets.mjs";
 import { planSteps } from "./lib/gate-steps.mjs";
+import { runStep } from "./lib/gate-exec.mjs";
 
 const ROOT = join(fileURLToPath(import.meta.url), "..", "..");
 
@@ -28,8 +28,7 @@ const FORBIDDEN = [
 
 function run(label, cmd) {
   process.stdout.write(`\n▶ ${label}\n  $ ${cmd}\n`);
-  const res = spawnSync(cmd, { cwd: ROOT, stdio: "inherit", shell: true });
-  return res.status === 0;
+  return runStep(cmd, ROOT);
 }
 
 function walk(dir, out, exts = SOURCE_EXTS) {

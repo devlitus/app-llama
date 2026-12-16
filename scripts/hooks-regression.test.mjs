@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cleanEnv } from "./lib/git-env.mjs";
 
 const HOOKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".claude", "hooks");
 const PROTECT_FILES = join(HOOKS_DIR, "protect-files.mjs");
@@ -23,7 +24,7 @@ function runHook(hook, root, payload) {
   return spawnSync(process.execPath, [hook], {
     input: JSON.stringify({ cwd: root, ...payload }),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: root, GIT_CEILING_DIRECTORIES: dirname(root) },
+    env: cleanEnv({ CLAUDE_PROJECT_DIR: root, GIT_CEILING_DIRECTORIES: dirname(root) }),
   });
 }
 
@@ -51,6 +52,48 @@ test("hook_caso_4_lectura", () =>
       const result = runHook(PROTECT_FILES, root, bashPayload(variant));
       assert.equal(result.status, 0, result.stderr);
     }
+  }));
+
+test("hook_write_memoria_de_worktree_desde_principal_bloqueado", () =>
+  withRoot((root) => {
+    const file = join(root, ".claude", "worktrees", "042-x", "docs", "memory", "short", "a.md");
+    const result = runHook(PROTECT_FILES, root, writePayload(file));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R11/);
+  }));
+
+function gitIn(cwd, ...args) {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", env: cleanEnv() });
+  assert.equal(result.status, 0, `git ${args.join(" ")}: ${result.stderr}`);
+}
+
+// Repo principal con un commit y un worktree enlazado en `.claude/worktrees/042-x`.
+function withLinkedWorktree(body) {
+  return withRoot((root) => {
+    gitIn(root, "init", "-q", "-b", "main");
+    gitIn(root, "config", "user.email", "t@example.com");
+    gitIn(root, "config", "user.name", "t");
+    writeFileSync(join(root, "README.md"), "x");
+    gitIn(root, "add", ".");
+    gitIn(root, "commit", "-q", "-m", "init");
+    const worktree = join(root, ".claude", "worktrees", "042-x");
+    gitIn(root, "worktree", "add", "-q", "-b", "chore/042-x", worktree);
+    return body(root, worktree);
+  });
+}
+
+test("hook_write_memoria_principal_desde_worktree_bloqueado", () =>
+  withLinkedWorktree((root, worktree) => {
+    const result = runHook(PROTECT_FILES, root, { cwd: worktree, ...writePayload(join(root, "docs", "memory", "x.md")) });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R11/);
+  }));
+
+test("hook_write_plan_de_worktree_permitido", () =>
+  withRoot((root) => {
+    const file = join(root, ".claude", "worktrees", "042-x", "docs", "plans", "a.md");
+    const result = runHook(PROTECT_FILES, root, writePayload(file));
+    assert.equal(result.status, 0, result.stderr);
   }));
 
 test("hook_write_memoria_sigue_bloqueado", () =>
@@ -199,6 +242,31 @@ test("hook_push_implicito_sin_repo", () =>
     assert.equal(result.status, 2);
   }));
 
+function withoutTestContext() {
+  const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
+  return env;
+}
+
+// Git exporta GIT_DIR/GIT_INDEX_FILE dentro de sus hooks: el hook probado no debe heredarlos.
+test("hook_entorno_git_heredado_no_afecta", () =>
+  withRoot((outer) => {
+    const foreign = join(outer, "foreign");
+    mkdirSync(foreign);
+    const init = spawnSync("git", ["init", "-q", "-b", "chore/001-x"], { cwd: foreign, encoding: "utf8", env: cleanEnv() });
+    assert.equal(init.status, 0, init.stderr);
+    const result = spawnSync(
+      process.execPath,
+      ["--test", "--test-reporter=tap", "--test-name-pattern=hook_push_implicito_sin_repo", fileURLToPath(import.meta.url)],
+      {
+        encoding: "utf8",
+        // NODE_TEST_CONTEXT haría que el node --test interno se comporte como hijo del ejecutor y devuelva siempre 0.
+        env: { ...withoutTestContext(), GIT_DIR: join(foreign, ".git"), GIT_INDEX_FILE: join(foreign, ".git", "index") },
+      },
+    );
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /^ok \d+ - hook_push_implicito_sin_repo$/m, "el patrón no seleccionó el test esperado");
+  }));
+
 test("hook_push_powershell", () =>
   withRoot((root) => {
     const result = runHook(GUARD_SHELL, root, powershellPayload("git log main; git push origin feat/x"));
@@ -209,7 +277,7 @@ const MEMORY_GATE = join(HOOKS_DIR, "memory-gate.mjs");
 
 function gitInBranch(root, branch) {
   for (const args of [["init", "-q"], ["symbolic-ref", "HEAD", `refs/heads/${branch}`]]) {
-    const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    const result = spawnSync("git", args, { cwd: root, encoding: "utf8", env: cleanEnv() });
     assert.equal(result.status, 0, result.stderr);
   }
 }
@@ -225,16 +293,34 @@ test("hook_parada_short_no_listable_bloquea", () =>
     assert.match(result.stderr, /R11/);
   }));
 
-// Réplica mínima del árbol con push-hook.mjs roto, para comprobar que el import dinámico no desprotege el hook.
-function withBrokenPushHook(body) {
+// Réplica mínima del árbol con un módulo de scripts/lib roto, para comprobar que su import dinámico no desprotege el hook.
+function withBrokenModule(module, body) {
   return withRoot((root) => {
     mkdirSync(join(root, ".claude", "hooks"), { recursive: true });
     mkdirSync(join(root, "scripts", "lib"), { recursive: true });
     for (const file of ["guard-shell.mjs", "lib.mjs"]) copyFileSync(join(HOOKS_DIR, file), join(root, ".claude", "hooks", file));
-    writeFileSync(join(root, "scripts", "lib", "push-hook.mjs"), "export const = ;\n");
+    writeFileSync(join(root, "scripts", "lib", module), "export const = ;\n");
     return body(root, join(root, ".claude", "hooks", "guard-shell.mjs"));
   });
 }
+
+const withBrokenPushHook = (body) => withBrokenModule("push-hook.mjs", body);
+const withBrokenNames = (body) => withBrokenModule("worktree-names.mjs", body);
+
+test("hook_names_modulo_roto_bloquea_el_commit", () =>
+  withBrokenNames((root, hook) => {
+    const result = runHook(hook, root, bashPayload('git commit -m "feat: x"'));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /worktree-names/);
+  }));
+
+test("hook_names_modulo_roto_mantiene_el_resto", () =>
+  withBrokenNames((root, hook) => {
+    assert.equal(runHook(hook, root, bashPayload("git log --oneline -1")).status, 0);
+    const result = runHook(hook, root, bashPayload("git commit --no-verify -m x"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R1/);
+  }));
 
 test("hook_push_modulo_roto_bloquea_el_push", () =>
   withBrokenPushHook((root, hook) => {
