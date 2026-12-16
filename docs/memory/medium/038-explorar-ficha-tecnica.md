@@ -421,3 +421,35 @@ estado: abierto
 ### Errores
 
 - **estado-ui-no-reiniciado** — whyOpen no se reinicia al buscar de nuevo y explorar_sin_style_en_linea no renderiza contador ni explicación (minor) (C1)
+
+## T16
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a6e01e4f15768d3f7 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a7d17a23530b57f8d | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T16 cabecera con base/vía, aviso multimodal, tarjeta recomendada y desplegable de otras cuantizaciones en ModelDetail
+- C1 · reviewer · T16 C1 cabecera D9, aviso multimodal D1, tarjeta D10 y desplegable con tests del plan completos y gate verde; 4 minor (codigo muerto en VariantRow, aria-controls sin destino plegado, sin_style sin tabla, singular)
+- C2 · developer · T16 C2 - eliminada rama recommended de VariantRow/CSS, tabla siempre renderizada con hidden, singular N=1, tests ajustados
+- C2 · reviewer · T16 ciclo 2: los 4 minor del ciclo 1 resueltos (código muerto, aria-controls con tabla siempre renderizada, singular, ficha_sin_style desplegada); gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — ficha_aria_controls_apunta_a_la_tabla resuelve el id de aria-controls y comprueba hidden antes y después del clic (C2)
+- **fixture-ampliado** — App.test amplia info con los campos nuevos de ModelInfo porque detailTitle necesita base_model null (C1)
+- **fuera-de-alcance-respetado** — VariantRow no se toca aunque ya no reciba recomendadas (C1)
+- **refactor-equivalente** — VariantRow pierde la rama recommended; la tarjeta RecommendedVariant asume el botón primario y recommended siempre es completa (fit.rs filtra complete) (C1, C2)
+- **tdd-verificado-por-mutacion** — los 11 tests de la tabla de T16 existen y cubren tarjeta, partes, plegado/desplegado, una variante y los dos avisos sin recomendada (C1)
+
+### Errores
+
+- **codigo-muerto** — minor: VariantRow conserva la rama recommended (clase, aria-label, badge, button-primary) y explore.css tr.recommended td, inalcanzables tras T16 (R7) (C1)
+- **condicion-sin-test** — minor: ficha_sin_style usa una sola variante y ya no renderiza la tabla ni VariantRow, pierde cobertura de style en las filas (C1)
+- **disclosure-sin-hidden** — minor: con la tabla plegada aria-controls apunta a un id inexistente; en T15 se exigio elemento siempre en el DOM con hidden (C1)
+- **fixture-ampliado** — el fixture de App.test.ts carecía de campos de ModelInfo (base_model undefined rompía detailTitle); se amplió (C1)
+- **texto-singular** — minor: con N=1 el boton dice Ver otras 1 cuantizaciones (C1)

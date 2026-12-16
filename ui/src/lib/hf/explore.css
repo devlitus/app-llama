@@ -249,6 +249,12 @@ main:has(> .explore) {
   color: var(--color-text-muted);
 }
 
+.detail-via {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -313,17 +319,6 @@ main:has(> .explore) {
 .explore-detail td:last-child {
   border-inline-end: 1px solid var(--color-border);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
-}
-
-.explore-detail tr.recommended td {
-  border-color: var(--color-accent);
-}
-
-.variant-quant {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
 }
 
 .quant {
@@ -402,4 +397,38 @@ main:has(> .explore) {
   min-width: 7.5rem;
   padding-inline: var(--space-4);
   white-space: nowrap;
+}
+
+.recommended-card {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+}
+
+.recommended-card h3 {
+  margin: 0 0 var(--space-2);
+}
+
+.recommended-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.recommended-info {
+  flex: 1;
+}
+
+.recommended-card .button-primary {
+  min-height: 44px;
+  min-width: 7.5rem;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+
+.explore-detail > .button-secondary {
+  min-height: 44px;
+  margin-bottom: var(--space-2);
 }

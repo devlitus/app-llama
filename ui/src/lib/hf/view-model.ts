@@ -80,7 +80,7 @@ export function resultSubtitle(model: ModelSummary): string {
   return parts.filter((part): part is string => !!part).join(" · ");
 }
 
-export function isMultimodal({ pipeline_tag }: ModelSummary): boolean {
+export function isMultimodal({ pipeline_tag }: Pick<ModelSummary, "pipeline_tag">): boolean {
   return pipeline_tag === "image-text-to-text";
 }
 

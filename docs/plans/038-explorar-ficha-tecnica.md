@@ -484,10 +484,10 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T13
 - **Cubre:** CA6, CA7, CA14
 - **Subtareas:**
-  - [ ] T16.1 Cabecera con `detailTitle` (autor, «vía …», nombre) y etiquetas nuevas. Si `info.pipeline_tag == "image-text-to-text"`, aviso «Modelo multimodal: en esta app se usa solo con texto» (D1).
-  - [ ] T16.2 `RecommendedVariant` (D10) con «Descargar» primario.
-  - [ ] T16.3 Desplegable «Ver otras N cuantizaciones» (`aria-expanded`, `aria-controls`) con la tabla de `VariantRow` sin la recomendada; sin recomendada, tabla completa visible y aviso.
-  - [ ] T16.4 CSS de la tarjeta sin cambiar el `display` de ninguna `td` (error #170 del plan 012).
+  - [x] T16.1 Cabecera con `detailTitle` (autor, «vía …», nombre) y etiquetas nuevas. Si `info.pipeline_tag == "image-text-to-text"`, aviso «Modelo multimodal: en esta app se usa solo con texto» (D1).
+  - [x] T16.2 `RecommendedVariant` (D10) con «Descargar» primario.
+  - [x] T16.3 Desplegable «Ver otras N cuantizaciones» (`aria-expanded`, `aria-controls`) con la tabla de `VariantRow` sin la recomendada; sin recomendada, tabla completa visible y aviso.
+  - [x] T16.4 CSS de la tarjeta sin cambiar el `display` de ninguna `td` (error #170 del plan 012).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

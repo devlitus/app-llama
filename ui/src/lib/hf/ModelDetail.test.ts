@@ -77,7 +77,7 @@ function respondWith(result: Detail): void {
 async function renderDetail(result: Detail): Promise<void> {
   respondWith(result);
   render(ModelDetail, { repoId: "acme/model-GGUF" });
-  await screen.findByRole("table");
+  await screen.findByRole("heading", { level: 2 });
 }
 
 function dataRows(): HTMLElement[] {
@@ -174,18 +174,38 @@ describe("ModelDetail", () => {
   it("ficha_boton_primario_en_recomendada", async () => {
     await renderDetail(detail([variant("Q2_K"), variant("Q4_0", { recommended: true })]));
 
-    const [first, second] = dataRows().map((row) => within(row).getByRole("button", { name: "Descargar" }));
-    expect(second).toHaveClass("button-primary");
-    expect(first).not.toHaveClass("button-primary");
-    expect(first).toHaveClass("button-secondary");
+    const card = within(screen.getByRole("region", { name: "Recomendado para tu equipo" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Ver otra cuantización" }));
+    const other = within(dataRows()[0]).getByRole("button", { name: "Descargar" });
+    expect(card.getByRole("button", { name: "Descargar" })).toHaveClass("button-primary");
+    expect(other).toHaveClass("button-secondary");
   });
 
   it("ficha_sin_style", async () => {
-    respondWith(detail([variant("Q4_K_M", { recommended: true })]));
+    respondWith(detail([variant("Q2_K"), variant("Q4_K_M", { recommended: true }), variant("Q8_0")]));
     const { container } = render(ModelDetail, { repoId: "acme/model-GGUF" });
-    await screen.findByRole("table");
+    await screen.findByRole("heading", { level: 2 });
+    await fireEvent.click(screen.getByRole("button", { name: "Ver otras 2 cuantizaciones" }));
 
     expect(container.querySelector("[style]")).toBeNull();
+  });
+
+  it("ficha_boton_singular_con_una_cuantizacion", async () => {
+    await renderDetail(detail([variant("Q2_K"), variant("Q4_0", { recommended: true })]));
+
+    expect(screen.getByRole("button", { name: "Ver otra cuantización" })).toBeInTheDocument();
+  });
+
+  it("ficha_aria_controls_apunta_a_la_tabla", async () => {
+    respondWith(detail([variant("Q2_K"), variant("Q4_0", { recommended: true })]));
+    const { container } = render(ModelDetail, { repoId: "acme/model-GGUF" });
+    const toggle = await screen.findByRole("button", { name: "Ver otra cuantización" });
+
+    const table = container.querySelector(`[id="${toggle.getAttribute("aria-controls")}"]`);
+    expect(table).not.toBeNull();
+    expect(table).toHaveAttribute("hidden");
+    await fireEvent.click(toggle);
+    expect(table).not.toHaveAttribute("hidden");
   });
 
   it("ficha_unknown_quant_label", async () => {
@@ -283,16 +303,14 @@ describe("ModelDetail", () => {
       ]),
     );
 
-    expect(screen.getAllByText("Recomendada")).toHaveLength(1);
-    const row = screen.getByLabelText("Recomendada para este equipo");
-    expect(within(row).getByText("Q4_0")).toBeInTheDocument();
-    expect(within(row).getByText("Recomendada")).toBeInTheDocument();
+    const card = within(screen.getByRole("region", { name: "Recomendado para tu equipo" }));
+    expect(card.getByText("Q4_0")).toBeInTheDocument();
+    expect(screen.queryByText("Recomendada")).toBeNull();
   });
 
-  it("ficha_no_recommended", async () => {
+  it("ficha_ninguna_cabe", async () => {
     await renderDetail(detail([variant("Q6_K", { fit: "NoFit" }), variant("Q8_0", { fit: "NoFit" })]));
 
-    expect(screen.queryByText("Recomendada")).toBeNull();
     expect(screen.getByText("Ninguna cuantización cabe en la memoria de este equipo")).toBeInTheDocument();
   });
 
@@ -302,7 +320,6 @@ describe("ModelDetail", () => {
     const row = dataRows()[0];
     expect(within(row).queryByText(/Cabe en/)).toBeNull();
     expect(within(row).queryByText("No cabe")).toBeNull();
-    expect(within(row).queryByText("Recomendada")).toBeNull();
   });
 
   it("ficha_budget_unknown", async () => {
@@ -341,5 +358,121 @@ describe("ModelDetail", () => {
     render(ModelDetail, { repoId: "acme/missing" });
 
     expect(await screen.findByText("Modelo no encontrado")).toBeInTheDocument();
+  });
+
+  describe("cabecera y tarjeta recomendada", () => {
+    const FOUR = [
+      variant("Q2_K"),
+      variant("Q4_0", { recommended: true }),
+      variant("Q6_K", { fit: "Ram" }),
+      variant("Q8_0", { fit: "NoFit" }),
+    ];
+
+    function withInfo(overrides: Partial<Detail["info"]>, variants = FOUR): Detail {
+      const base = detail(variants);
+      return { ...base, info: { ...base.info, ...overrides } };
+    }
+
+    it("cabecera_con_base", async () => {
+      await renderDetail(withInfo({ id: "unsloth/Qwen3.8-27B-GGUF", base_model: "Qwen/Qwen3.8-27B" }));
+
+      expect(screen.getByText("Qwen")).toBeInTheDocument();
+      expect(screen.getByText("vía unsloth/Qwen3.8-27B-GGUF")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^Qwen3\.8-27B$/);
+    });
+
+    it("cabecera_sin_base", async () => {
+      await renderDetail(withInfo({ base_model: null }));
+
+      expect(screen.queryByText(/^vía /)).toBeNull();
+    });
+
+    it.each([
+      ["image-text-to-text", true],
+      ["text-generation", false],
+    ])("aviso_multimodal %s", async (pipelineTag, shown) => {
+      await renderDetail(withInfo({ pipeline_tag: pipelineTag }));
+
+      const notice = screen.queryByText(/se usa solo con texto/);
+      expect(notice !== null).toBe(shown);
+    });
+
+    it("tarjeta_recomendada", async () => {
+      await renderDetail(detail(FOUR));
+
+      const card = within(screen.getByRole("region", { name: "Recomendado para tu equipo" }));
+      expect(card.getByText("Q4_0")).toBeInTheDocument();
+      expect(card.getByText("Cabe en GPU")).toBeInTheDocument();
+      expect(card.getByRole("meter")).toBeInTheDocument();
+      expect(card.getByRole("button", { name: "Descargar" })).toBeInTheDocument();
+    });
+
+    it("tarjeta_descarga_partes", async () => {
+      const requests: DownloadRequest[] = [];
+      respondWith(detail([variant("Q2_K"), variant("Q4_0", { recommended: true, partCount: 2 })]));
+      render(ModelDetail, { repoId: "acme/model-GGUF", onDownload: (request) => requests.push(request) });
+      const card = within(await screen.findByRole("region", { name: "Recomendado para tu equipo" }));
+
+      await fireEvent.click(card.getByRole("button", { name: "Descargar" }));
+
+      expect(requests).toEqual([
+        {
+          repo_id: "acme/model-GGUF",
+          revision: REVISION,
+          parts: [
+            { path: "Q4_0-0.gguf", size: 2_147_483_648, sha256: null },
+            { path: "Q4_0-1.gguf", size: 2_147_483_648, sha256: null },
+          ],
+        },
+      ]);
+    });
+
+    it("otras_cuantizaciones_plegadas", async () => {
+      await renderDetail(detail(FOUR));
+
+      const toggle = screen.getByRole("button", { name: "Ver otras 3 cuantizaciones" });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryAllByRole("row")).toHaveLength(0);
+    });
+
+    it("otras_cuantizaciones_desplegadas", async () => {
+      await renderDetail(detail(FOUR));
+
+      const toggle = screen.getByRole("button", { name: "Ver otras 3 cuantizaciones" });
+      await fireEvent.click(toggle);
+
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(toggle.getAttribute("aria-controls")).toBe(screen.getByRole("table").id);
+      expect(dataRows()).toHaveLength(3);
+      expect(screen.queryByText("Q4_0", { selector: ".quant" })).toBeInTheDocument();
+      expect(dataRows().some((row) => within(row).queryByText("Q4_0") !== null)).toBe(false);
+    });
+
+    it("una_sola_variante", async () => {
+      await renderDetail(detail([variant("Q4_0", { recommended: true })]));
+
+      expect(screen.queryByRole("button", { name: /Ver otras/ })).toBeNull();
+    });
+
+    it("sin_recomendada_tabla_visible", async () => {
+      await renderDetail(
+        detail([variant("Q2_K", { fit: "NoFit" }), variant("Q4_0", { fit: "NoFit" }), variant("Q6_K", { fit: "NoFit" }), variant("Q8_0", { fit: "NoFit" })]),
+      );
+
+      expect(screen.queryByRole("region", { name: "Recomendado para tu equipo" })).toBeNull();
+      expect(screen.getByText(/Ninguna cuantización cabe/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Ver otras/ })).toBeNull();
+      expect(dataRows()).toHaveLength(4);
+    });
+
+    it("sin_presupuesto_tabla_visible", async () => {
+      await renderDetail(
+        detail([variant("Q2_K", { fit: null }), variant("Q4_0", { fit: null })], { budget: UNKNOWN_BUDGET }),
+      );
+
+      expect(screen.queryByRole("region", { name: "Recomendado para tu equipo" })).toBeNull();
+      expect(screen.getByText("No se pudo detectar la memoria del equipo")).toBeInTheDocument();
+      expect(dataRows()).toHaveLength(2);
+    });
   });
 });
