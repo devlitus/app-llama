@@ -181,6 +181,8 @@ export interface ProviderSheet {
   source: SheetSource;
   provider: string | null;
   license: string | null;
+  license_name: string | null;
+  eos_token: string | null;
   gated: Gated;
   tags: string[];
   chat_template_included: boolean;

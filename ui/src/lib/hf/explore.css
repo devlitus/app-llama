@@ -461,3 +461,40 @@ main:has(> .explore) {
 .tab-panel[hidden] {
   display: none;
 }
+
+.tech-sheet {
+  margin-top: var(--space-4);
+}
+
+.tech-sheet h4 {
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.tech-sheet .button-secondary {
+  min-height: 44px;
+  margin: var(--space-2) var(--space-2) 0 0;
+}
+
+.sheet-note {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.sheet-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+}
+
+.sheet-facts dt {
+  color: var(--color-text-muted);
+}
+
+.sheet-facts dd {
+  margin: 0;
+}
+
+.sheet-list {
+  margin: 0;
+  padding-left: var(--space-4);
+}

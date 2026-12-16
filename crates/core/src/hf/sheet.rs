@@ -132,6 +132,10 @@ pub struct ProviderSheet {
     pub source: SheetSource,
     pub provider: Option<String>,
     pub license: Option<String>,
+    /// Nombre de la licencia cuando `license` es `other`.
+    pub license_name: Option<String>,
+    /// Token de fin de secuencia declarado por el GGUF.
+    pub eos_token: Option<String>,
     pub gated: Gated,
     pub tags: Vec<String>,
     pub chat_template_included: bool,
@@ -363,6 +367,12 @@ fn provider_sheet(inputs: &SheetInputs) -> ProviderSheet {
         source,
         provider: first_some(&chain, |info| info.author.clone()),
         license: first_some(&chain, |info| info.license.clone()),
+        license_name: license_name(&chain),
+        eos_token: inputs
+            .gguf
+            .gguf
+            .as_ref()
+            .and_then(|gguf| gguf.eos_token.clone()),
         gated: primary_info(inputs).gated,
         tags: first_non_empty_tags(&chain),
         chat_template_included: inputs
@@ -371,6 +381,14 @@ fn provider_sheet(inputs: &SheetInputs) -> ProviderSheet {
             .as_ref()
             .is_some_and(|gguf| gguf.has_chat_template),
     }
+}
+
+/// El nombre solo describe a la licencia de su propia fuente, no a la de otra.
+fn license_name(chain: &[&ModelInfo]) -> Option<String> {
+    chain
+        .iter()
+        .find(|info| info.license.is_some())
+        .and_then(|info| info.license_name.clone())
 }
 
 /// Sin base (o con base 404), el propio repo GGUF es el proveedor y su estado es `Ok`.
@@ -689,6 +707,41 @@ mod tests {
             build_sheet(data).provider.license.as_deref(),
             Some("apache-2.0")
         );
+    }
+
+    #[test]
+    fn nombre_de_licencia_de_la_misma_fuente_que_la_licencia() {
+        let mut data = inputs();
+        data.gguf =
+            info(json!({"cardData": {"license": "other", "license_name": "qwen-research"}}));
+        data.base = Some(Fetched::Found(info(
+            json!({"id": "Qwen/Qwen3", "cardData": {"license": "other"}}),
+        )));
+        let provider = build_sheet(data).provider;
+        assert_eq!(provider.license.as_deref(), Some("other"));
+        assert_eq!(provider.license_name, None);
+    }
+
+    #[test]
+    fn nombre_de_licencia_presente() {
+        let mut data = inputs();
+        data.base = Some(Fetched::Found(info(json!({
+            "id": "Qwen/Qwen3",
+            "cardData": {"license": "other", "license_name": "qwen-research"}
+        }))));
+        let provider = build_sheet(data).provider;
+        assert_eq!(provider.license_name.as_deref(), Some("qwen-research"));
+    }
+
+    #[test]
+    fn token_de_fin_del_gguf() {
+        let mut data = inputs();
+        data.gguf = info(json!({"gguf": {"eos_token": "<|im_end|>"}}));
+        assert_eq!(
+            build_sheet(data).provider.eos_token.as_deref(),
+            Some("<|im_end|>")
+        );
+        assert_eq!(build_sheet(inputs()).provider.eos_token, None);
     }
 
     #[test]

@@ -71,7 +71,7 @@ function detail(variants: VariantView[], overrides: Partial<Detail> = {}, gated:
 }
 
 function respondWith(result: Detail): void {
-  mockIPC(() => result);
+  mockIPC((command) => (command === "hf_model_sheet" ? new Promise(() => undefined) : result));
 }
 
 async function renderDetail(result: Detail): Promise<void> {
@@ -115,6 +115,21 @@ describe("ModelDetail", () => {
 
     const tags = within(screen.getByRole("list", { name: "Etiquetas" }));
     expect(tags.getByText("10 descargas")).toBeInTheDocument();
+  });
+
+  it("ficha_monta_la_ficha_tecnica_del_repo", async () => {
+    const requests: unknown[] = [];
+    const result = detail([variant("Q4_K_M")]);
+    mockIPC((command, args) => {
+      if (command !== "hf_model_sheet") return result;
+      requests.push(args);
+      return new Promise(() => undefined);
+    });
+    render(ModelDetail, { repoId: "acme/model-GGUF" });
+
+    expect(await screen.findByRole("region", { name: "Ficha técnica" })).toBeInTheDocument();
+    expect(screen.getByText("Cargando ficha técnica…")).toBeInTheDocument();
+    expect(requests).toEqual([{ repoId: "acme/model-GGUF" }]);
   });
 
   it("ficha_sin_autor", async () => {

@@ -101,6 +101,7 @@ function record(
   const calls: Call[] = [];
   mockIPC((cmd, args) => {
     calls.push({ cmd, args });
+    if (cmd === "hf_model_sheet") return new Promise(() => undefined);
     return cmd === "runtime_hardware" ? hardware() : handler(cmd, args);
   });
   return calls;
@@ -473,6 +474,27 @@ describe("Explore", () => {
     expect(details[1].args).toEqual({ repoId: "b/other" });
     expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
     expect(rowButton("b/other")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("explorar_ficha_tecnica_se_recarga_al_cambiar_seleccion", async () => {
+    const calls = record((cmd, args) =>
+      cmd === "hf_model_detail"
+        ? detailFor((args as { repoId: string }).repoId)
+        : page([item("a/open"), item("b/other")]),
+    );
+    render(Explore);
+
+    await search("llama");
+    await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
+    await screen.findByRole("region", { name: "Ficha técnica" });
+    await fireEvent.click(rowButton("b/other"));
+
+    await waitFor(() =>
+      expect(callsTo(calls, "hf_model_sheet").map((call) => call.args)).toEqual([
+        { repoId: "a/open" },
+        { repoId: "b/other" },
+      ]),
+    );
   });
 
   it("explorar_respuesta_tardia_ignorada", async () => {

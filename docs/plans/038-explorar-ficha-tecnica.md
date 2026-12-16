@@ -529,11 +529,11 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T13, T16, T17
 - **Cubre:** CA9, CA10, CA11, CA13, CA14
 - **Subtareas:**
-  - [ ] T18.1 `TechSheet` recibe `repoId`, llama a `hfModelSheet` al montarse (se vuelve a montar por el `{#key}` existente), muestra «Cargando ficha técnica…», error con «Reintentar».
-  - [ ] T18.2 Pestaña «Entrenamiento»: resumen, secciones con su título en español, nota de idioma original, lista de datos (tarea, arquitectura, parámetros, capas, expertos, contexto, idiomas, datasets con «y N más» a partir de 10, etiquetas).
-  - [ ] T18.3 Pestaña «Ajustes recomendados»: tabla de ajustes con «Sin dato del proveedor», fuente, contexto, nota de ajustes por modo con enlace a la ficha del proveedor; textos de `Missing`/`Restricted`.
-  - [ ] T18.4 Pestaña «Proveedor»: proveedor, modelo base, cuantizado por, licencia (con `license_name`), acceso, plantilla de chat, token de fin; botones «Abrir en Hugging Face» y «Ficha del modelo base» (`hfOpenModelPage`).
-  - [ ] T18.5 Todo texto del README con interpolación normal de Svelte; nada de `{@html}`.
+  - [x] T18.1 `TechSheet` recibe `repoId`, llama a `hfModelSheet` al montarse (se vuelve a montar por el `{#key}` existente), muestra «Cargando ficha técnica…», error con «Reintentar».
+  - [x] T18.2 Pestaña «Entrenamiento»: resumen, secciones con su título en español, nota de idioma original, lista de datos (tarea, arquitectura, parámetros, capas, expertos, contexto, idiomas, datasets con «y N más» a partir de 10, etiquetas).
+  - [x] T18.3 Pestaña «Ajustes recomendados»: tabla de ajustes con «Sin dato del proveedor», fuente, contexto, nota de ajustes por modo con enlace a la ficha del proveedor; textos de `Missing`/`Restricted`.
+  - [x] T18.4 Pestaña «Proveedor»: proveedor, modelo base, cuantizado por, licencia (con `license_name`), acceso, plantilla de chat, token de fin; botones «Abrir en Hugging Face» y «Ficha del modelo base» (`hfOpenModelPage`).
+  - [x] T18.5 Todo texto del README con interpolación normal de Svelte; nada de `{@html}`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -4,6 +4,7 @@
   import { hfModelDetail } from "./api";
   import type { DownloadRequest, ModelDetail } from "./types";
   import RecommendedVariant from "./RecommendedVariant.svelte";
+  import TechSheet from "./TechSheet.svelte";
   import VariantRow from "./VariantRow.svelte";
   import { budgetLegend, detailTags, detailTitle, isMultimodal } from "./view-model";
 
@@ -106,4 +107,5 @@
     <p>{budgetLegend(detail.budget)}</p>
     <p>RAM o VRAM aprox. con contexto de {detail.ctx} tokens</p>
   </section>
+  <TechSheet {repoId} />
 {/if}

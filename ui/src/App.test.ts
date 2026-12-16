@@ -102,6 +102,7 @@ describe("App", () => {
     const responses: Record<string, unknown> = {
       hf_search: found,
       hf_model_detail: detail,
+      hf_model_sheet: new Promise(() => undefined),
       downloads_enqueue_hf: 7,
       downloads_list: [],
     };

@@ -476,3 +476,32 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T18
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a507e7e9998b32e08 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a4526d5838e39342b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · TechSheet con tres pestañas, carga única de hf_model_sheet y mocks de otros tests ajustados
+- C1 · reviewer · TechSheet correcta en carga, pestañas y texto plano; falla con claves duplicadas y faltan asertos de CA10
+- C2 · developer · T18 ciclo 2: claves de each por indice, license_name y eos_token en ProviderSheet, tests CA10 ampliados, CSS acotado
+- C2 · reviewer · T18 C2 aprobado; #308 resuelto con clave por índice y tests de repetidos, license_name y eos_token añadidos al core y la UI, gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — asertos de ausencia sobre container.textContent para incluir paneles ocultos (C1)
+- **condicion-sin-test** — los minor del C1 (aserción de Temperatura, Sin dato en Min P/penalización/máx. salida, restringido en el mismo p) quedan cubiertos (C2)
+- **fuente-unica-por-bloque** — license_name se toma de la misma fuente que license para no mezclar base y GGUF (C1, C2)
+- **fuera-de-alcance-respetado** — sin botón Aplicar ajustes ni {@html}; formatSetting da 262.144 para enteros, aceptado (C1)
+- **limitacion-documentada** — license_name y token de fin de T18.4 no llegan en ProviderSheet (T10); se pide registrar la desviación en el plan (C1)
+
+### Errores
+
+- **clave-each-duplicada** — each con texto como clave rompe con datos repetidos; corregido con indice (#308) (C1, C2 · #308)
+- **condicion-sin-test** — ajustes_valores_y_fuente no comprueba «1» ni el contexto máximo con su origen (CA10) (C1)

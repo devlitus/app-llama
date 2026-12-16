@@ -543,6 +543,8 @@ mod tests {
                 source: SheetSource::Gguf,
                 provider: Some("org".to_owned()),
                 license: Some("mit".to_owned()),
+                license_name: Some("mit-extendida".to_owned()),
+                eos_token: Some("</s>".to_owned()),
                 gated: Gated::Auto,
                 tags: vec!["code".to_owned()],
                 chat_template_included: true,
@@ -566,7 +568,7 @@ mod tests {
                 "settings": {"status": "restricted", "source": "base", "values": null},
                 "provider": {
                     "status": "ok", "source": "gguf", "provider": "org", "license": "mit",
-                    "gated": "Auto", "tags": ["code"], "chat_template_included": true
+                    "license_name": "mit-extendida", "eos_token": "</s>", "gated": "Auto", "tags": ["code"], "chat_template_included": true
                 }
             })
         );
