@@ -202,3 +202,26 @@ estado: abierto
 ### Errores
 
 - **config-vacio-no-missing** — parse_model_config devuelve Some(default) con un objeto sin campos; D11 llama Missing a "fichero sin los campos", conviene None como parse_generation_config (minor) (C1)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a939ba6bf5e194a16 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 raw_file con límite por trozos en HfClient, 10 tests, gate verde
+- C1 · reviewer · raw_file con get_with (origen y token compartidos), 404 a None explícito, lectura por chunk que corta al superar max_bytes; 10 tests de la tabla, gate verde
+
+### Decisiones
+
+- **limitacion-documentada** — sin feature gzip no hay descompresión; chunk() limita bytes leídos con cualquier Content-Length y al soltar la Response tras truncar la conexión se descarta, no se sigue leyendo (C1)
+- **limite-incluye-elipsis** — truncated solo si se supera max_bytes; cuerpo igual al límite lee hasta el fin y da false (C1)
+- **origen-estricto-link** — raw_file pasa por get_with; reqwest 0.13.5 quita Authorization en redirección a otro host, así que el token no sale del origen (C1)
+
+### Errores
+
+- (ninguno)

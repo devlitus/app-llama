@@ -301,8 +301,8 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T1
 - **Cubre:** CA10, CA12 (red)
 - **Subtareas:**
-  - [ ] T8.1 `RawFile { bytes: Vec<u8>, truncated: bool }` y `HfClient::raw_file(repo, revision, path, max_bytes) -> Result<Option<RawFile>, HfError>` (D13), por `get_with` (mismo control de origen y token). Si `raw_url` devuelve `None` (revisión o ruta no válidas) → `Ok(None)` sin petición: la ruta la fija el core, nunca el usuario.
-  - [ ] T8.2 Lectura por trozos (`Response::chunk`) que para en `max_bytes`.
+  - [x] T8.1 `RawFile { bytes: Vec<u8>, truncated: bool }` y `HfClient::raw_file(repo, revision, path, max_bytes) -> Result<Option<RawFile>, HfError>` (D13), por `get_with` (mismo control de origen y token). Si `raw_url` devuelve `None` (revisión o ruta no válidas) → `Ok(None)` sin petición: la ruta la fija el core, nunca el usuario.
+  - [x] T8.2 Lectura por trozos (`Response::chunk`) que para en `max_bytes`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
