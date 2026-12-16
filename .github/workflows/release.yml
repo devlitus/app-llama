@@ -127,7 +127,7 @@ jobs:
             cat "$RUNNER_TEMP/notas/release-notes.md"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: notas-release
           path: ${{ runner.temp }}/notas
@@ -292,11 +292,61 @@ jobs:
           grep -q "source=Notarized Developer ID" <<<"$assessment" \
             || { echo "el .dmg no está notarizado"; exit 1; }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: instaladores-${{ matrix.platform }}
           path: ${{ runner.temp }}/dist
           if-no-files-found: error
+
+  # Solo en PR: ensaya la descarga de artefactos de publish-release y publish-assets, sin token de escritura ni gh
+  rehearse-publish:
+    name: Ensayo de publicación
+    needs: [plan-release, build]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.plan-release.result == 'success' && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: instaladores-windows
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: notas-release
+          path: notas
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: instaladores-*
+          merge-multiple: true
+          path: dist-patron
+
+      - name: Unir sumas de verificación
+        run: node scripts/release-artifacts.mjs merge dist
+
+      - name: Comprobar los ficheros descargados
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for dir in dist dist-patron; do
+            for pattern in "*.msi" "*-setup.exe"; do
+              files=($dir/$pattern)
+              [ "${#files[@]}" -eq 1 ] || { echo "se esperaba un $pattern en $dir, hay ${#files[@]}"; exit 1; }
+            done
+          done
+          [ -f dist/SHA256SUMS.txt ] || { echo "falta dist/SHA256SUMS.txt"; exit 1; }
+          [ -f notas/release-notes.md ] || { echo "falta notas/release-notes.md"; exit 1; }
 
   publish-release:
     name: Publicar release
@@ -317,12 +367,12 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: instaladores-windows
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: notas-release
           path: notas
@@ -389,7 +439,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: instaladores-*
           merge-multiple: true

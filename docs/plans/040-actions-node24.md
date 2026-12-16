@@ -145,6 +145,7 @@ Documentación con versiones: `docs/empaquetado.md` solo nombra `Swatinem/rust-c
   | `gate_verde_t1` | `node scripts/quality-gate.mjs` | código 0 |
 
 ### T2 — Subir los artefactos (upload v7, download v8) y añadir el ensayo de publicación
+- **Estado:** hecha
 - **Ficheros/módulos:** `.github/workflows/release.yml`
 - **Depende de:** T1
 - **Cubre:** CA1, CA2, CA3, CA4, CA6, CA7, CA10
