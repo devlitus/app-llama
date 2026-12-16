@@ -14,7 +14,7 @@ serde_json = "1"
 thiserror = "2"
 tauri = "2"
 tauri-build = "2"
-reqwest = { version = "0.13", features = ["json", "stream"] }
+reqwest = "0.13"
 tokio = { version = "1", features = ["fs", "io-util", "sync", "process", "time", "rt"] }
 futures-util = "0.3"
 async-trait = "0.1"
@@ -31,5 +31,4 @@ sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 keyring = { version = "3", default-features = false, features = ["windows-native", "apple-native"] }
 tokio-util = "0.7"
 fs4 = "1"
-rusqlite = { version = "0.44", default-features = false, features = ["bundled", "cache"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }

@@ -1,8 +1,6 @@
-pub mod chat;
 pub mod downloads;
 pub mod error;
 pub mod hf;
-pub mod history;
 pub mod library;
 pub mod profiles;
 pub mod runtime;

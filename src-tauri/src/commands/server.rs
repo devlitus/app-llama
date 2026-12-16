@@ -8,8 +8,8 @@ use app_llama_core::download::TokioSleeper;
 use app_llama_core::library::{LibraryEntry, LibraryError, ModelStatus};
 use app_llama_core::runtime::RuntimeManager;
 use app_llama_core::server::{
-    HttpHealthProbe, LogLine, RunningServer, ServerDeps, ServerSink, ServerState, ServerSupervisor,
-    StartError, StopError, TcpPortChecker, TokioSpawner, endpoint_url,
+    HttpHealthProbe, LogLine, ServerDeps, ServerSink, ServerState, ServerSupervisor, StartError,
+    StopError, TcpPortChecker, TokioSpawner, endpoint_url,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Runtime, State};
@@ -98,40 +98,6 @@ pub struct LogsDto {
     dropped: u64,
 }
 
-/// Lo que la UI necesita saber del servidor en marcha.
-#[derive(Debug, Serialize)]
-pub struct RunningServerDto {
-    model_file: String,
-    ready: bool,
-    ctx_size: u32,
-    #[serde(serialize_with = "serialize_shortest_f32")]
-    temperature: f32,
-}
-
-/// Serializa el `f32` con su decimal más corto (`0.8`), no ensanchado a `f64`
-/// (`0.800000011920929`), para que la UI reciba lo que el usuario escribió.
-fn serialize_shortest_f32<S: serde::Serializer>(
-    value: &f32,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    let shortest: f64 = value
-        .to_string()
-        .parse()
-        .map_err(serde::ser::Error::custom)?;
-    serializer.serialize_f64(shortest)
-}
-
-impl From<RunningServer> for RunningServerDto {
-    fn from(running: RunningServer) -> Self {
-        Self {
-            model_file: running.model_file,
-            ready: running.ready,
-            ctx_size: running.profile.ctx_size,
-            temperature: running.profile.temperature,
-        }
-    }
-}
-
 /// Solo se ejecutan modelos completos y válidos, con su primer fragmento.
 fn launchable_model(entry: &LibraryEntry) -> Result<&Path, ServerCommandError> {
     match (&entry.status, entry.files.first()) {
@@ -175,10 +141,6 @@ pub struct ServerAppState {
 }
 
 impl ServerAppState {
-    pub async fn running(&self) -> Option<RunningServer> {
-        self.supervisor.running().await
-    }
-
     /// Para el servidor al salir de la app, esperando como mucho `SHUTDOWN_TIMEOUT`.
     /// Debe llamarse fuera de una tarea async (el bucle de eventos de la app).
     pub fn shutdown_blocking(&self) {
@@ -276,17 +238,9 @@ pub async fn server_endpoint(
     Ok(endpoint_of(&state.supervisor.state().await))
 }
 
-#[tauri::command]
-pub async fn server_running(
-    state: State<'_, ServerAppState>,
-) -> Result<Option<RunningServerDto>, ErrorPayload> {
-    Ok(state.running().await.map(RunningServerDto::from))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use app_llama_core::config::ModelProfile;
     use app_llama_core::library::Origin;
     use app_llama_core::server::{ErrorKind, Stream};
     use serde_json::json;
@@ -421,41 +375,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn json_running_server_para_la_ui() {
-        let dto = RunningServerDto {
-            model_file: "qwen.gguf".to_owned(),
-            ready: true,
-            ctx_size: 8192,
-            temperature: 0.8,
-        };
-        let text = serde_json::to_string(&dto).expect("serializa");
-        assert!(text.contains("\"temperature\":0.8"), "{text}");
-        assert_eq!(
-            serde_json::to_value(dto).expect("serializa"),
-            json!({"model_file": "qwen.gguf", "ready": true, "ctx_size": 8192, "temperature": 0.8})
-        );
-    }
-
-    #[test]
-    fn dto_desde_running_server() {
-        let running = RunningServer {
-            port: 8080,
-            ready: false,
-            profile: ModelProfile {
-                ctx_size: 4096,
-                temperature: 0.3,
-                ..ModelProfile::default()
-            },
-            model_file: "a.gguf".to_owned(),
-        };
-        let dto = RunningServerDto::from(running);
-        assert_eq!(dto.model_file, "a.gguf");
-        assert!(!dto.ready);
-        assert_eq!(dto.ctx_size, 4096);
-        assert_eq!(dto.temperature, 0.3);
-    }
-
     fn entry(status: ModelStatus) -> LibraryEntry {
         LibraryEntry {
             id: "a.gguf".to_owned(),
@@ -526,21 +445,6 @@ mod tests {
             .expect("biblioteca");
         let profiles = super::super::profiles::production_state(base, library).expect("perfiles");
         production_state(runtime.manager(), profiles, app.handle().clone()).expect("servidor")
-    }
-
-    #[test]
-    fn running_sin_servidor_es_none() {
-        let base = tempfile::tempdir().expect("tempdir");
-        let state = server_state_in(base.path());
-        assert_eq!(tauri::async_runtime::block_on(state.running()), None);
-    }
-
-    #[test]
-    fn server_running_sin_servidor_es_none() {
-        let base = tempfile::tempdir().expect("tempdir");
-        let state = server_state_in(base.path());
-        let dto = tauri::async_runtime::block_on(state.running()).map(RunningServerDto::from);
-        assert!(dto.is_none());
     }
 
     fn start_error(base: &Path) -> ErrorPayload {

@@ -14,10 +14,10 @@ Aplicación de escritorio multiplataforma (Windows y macOS), escrita en Rust, pa
 | Hugging Face | API REST directa (`/api/models`, `/api/models/{id}/tree/main`) | Más control que el crate `hf-hub` para filtrar GGUF y reanudar descargas |
 | Lectura de GGUF | Parser propio mínimo (cabecera + metadatos) | Mostrar arquitectura, contexto, parámetros y cuantización sin cargar el modelo |
 | Procesos | `tokio::process` | Lanzar `llama-server` y capturar stdout/stderr en vivo |
-| Persistencia | TOML/JSON para ajustes, perfiles, biblioteca y descargas; SQLite (`rusqlite` con `bundled`) para el historial del chat ([plan 027, Decisión de motor](plans/027-historial-conversaciones.md#decisión-de-motor)) | Suficiente para el MVP; el historial del chat necesita consultas e índices |
+| Persistencia | TOML/JSON para ajustes, perfiles, biblioteca y descargas | Suficiente para el MVP |
 | Secretos | Crate `keyring` | Token de HF en el llavero del sistema (Credential Manager / Keychain) |
 
-> **Alternativa nativa pura:** `egui` o `Slint`. Más fácil de empaquetar, pero UI menos pulida y más trabajo para tablas, búsqueda y chat. Se recomienda Tauri.
+> **Alternativa nativa pura:** `egui` o `Slint`. Más fácil de empaquetar, pero UI menos pulida y más trabajo para tablas y búsqueda. Se recomienda Tauri.
 
 ---
 
@@ -50,8 +50,8 @@ Aplicación de escritorio multiplataforma (Windows y macOS), escrita en Rust, pa
 - Consola de logs en tiempo real.
 - URL del endpoint compatible con OpenAI (`http://127.0.0.1:8080/v1`) para usarlo desde otras apps.
 
-### E. Chat mínimo (opcional, recomendado)
-- Chat sencillo con streaming contra el servidor local, para validar que el modelo funciona sin salir de la app.
+### E. Chat mínimo — retirado ([plan 039](plans/039-eliminar-chat.md))
+La app no incluye chat. Para probar un modelo se usa el endpoint compatible con OpenAI desde cualquier cliente externo (ver D). Las versiones anteriores guardaban el historial en `history.db` (con `-wal`, `-shm` y copias `.bak`) en el directorio local de datos. La app ya no lo lee ni lo borra, y se puede eliminar a mano.
 
 ---
 
@@ -68,7 +68,7 @@ app-llama/
 │     ├─ server/            # ciclo de vida de llama-server
 │     └─ config/            # perfiles, ajustes, rutas
 ├─ src-tauri/               # comandos Tauri + eventos (progreso, logs)
-├─ ui/                      # Svelte: Explorar · Biblioteca · Ejecutar · Chat · Ajustes
+├─ ui/                      # Svelte: Explorar · Descargas · Biblioteca · Ejecutar · Ajustes
 └─ docs/
 ```
 
@@ -90,7 +90,7 @@ Diagrama interactivo: [architect/arquitectura.html](architect/arquitectura.html)
 | **3. Descargas** | Cola, progreso, reanudación, archivos divididos, verificación de tamaño y SHA256 | 3–4 días |
 | **4. Biblioteca + GGUF** | Escaneo del directorio, parser de metadatos, borrado e importación | 2 días |
 | **5. Ejecución** | Perfiles, lanzar y parar el servidor, logs, health check (`/health`) | 3 días |
-| **6. Chat** | UI de chat con streaming (SSE) | 2 días |
+| **6. Chat** | Chat — retirada en el plan 039 | — |
 | **7. Empaquetado** | Instaladores .msi y .dmg, iconos, firma básica | 2–3 días |
 
 **Total estimado: 3–4 semanas** para una persona.
@@ -121,6 +121,6 @@ Diagrama interactivo: [architect/arquitectura.html](architect/arquitectura.html)
 ## 7. Decisiones pendientes
 
 1. **Frontend:** Svelte/TS (recomendado), React o 100 % Rust con Leptos.
-2. **Chat:** ¿entra en el MVP o basta con lanzar el servidor y mostrar el endpoint?
+2. **Chat:** Resuelta (plan 039): basta con lanzar el servidor y mostrar el endpoint.
 3. **llama.cpp:** ¿la app lo descarga sola (recomendado) o solo apunta a una instalación existente?
 4. **Mac para pruebas:** el build de macOS puede hacerse en GitHub Actions, pero hace falta un Mac para probarlo.
