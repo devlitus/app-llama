@@ -453,3 +453,26 @@ estado: abierto
 - **disclosure-sin-hidden** — minor: con la tabla plegada aria-controls apunta a un id inexistente; en T15 se exigio elemento siempre en el DOM con hidden (C1)
 - **fixture-ampliado** — el fixture de App.test.ts carecía de campos de ModelInfo (base_model undefined rompía detailTitle); se amplió (C1)
 - **texto-singular** — minor: con N=1 el boton dice Ver otras 1 cuantizaciones (C1)
+
+## T17
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a1355f7ffa6f302ae | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T17 Tabs.svelte accesible (APG, activación automática) con 10 tests y estilos en explore.css
+- C1 · reviewer · Tabs.svelte cumple D14 (roles, tabindex itinerante, flechas con vuelta, Home/End, foco, ids con $props.id) y los 10 tests de la tabla más uno extra; gate verde
+
+### Decisiones
+
+- **fuente-unica-por-bloque** — Todos los tabpanel existen siempre en el DOM con hidden para que aria-controls resuelva (C1)
+- **fuera-de-alcance-respetado** — Estilos de pestaña en explore.css, permitido explícitamente por los ficheros de T17 (C1)
+- **limitacion-documentada** — Renderizar todos los tabpanel con hidden es válido según APG y no choca con T18: la carga vive en TechSheet y los tests por rol ignoran paneles ocultos (C1)
+
+### Errores
+
+- (ninguno)

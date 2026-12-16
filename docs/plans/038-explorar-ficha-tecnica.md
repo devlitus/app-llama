@@ -508,8 +508,8 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** —
 - **Cubre:** CA8
 - **Subtareas:**
-  - [ ] T17.1 Props: `label`, `tabs: { id: string; label: string }[]`, `selected` (bindable) y un snippet `panel(id)`.
-  - [ ] T17.2 Roles, atributos y teclado de D14; foco al tab activado.
+  - [x] T17.1 Props: `label`, `tabs: { id: string; label: string }[]`, `selected` (bindable) y un snippet `panel(id)`.
+  - [x] T17.2 Roles, atributos y teclado de D14; foco al tab activado.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
