@@ -3,8 +3,10 @@
   import { errorMessage } from "../errors";
   import { hfModelDetail } from "./api";
   import type { DownloadRequest, ModelDetail } from "./types";
+  import RecommendedVariant from "./RecommendedVariant.svelte";
+  import TechSheet from "./TechSheet.svelte";
   import VariantRow from "./VariantRow.svelte";
-  import { budgetLegend, detailTags, splitRepoId } from "./view-model";
+  import { budgetLegend, detailTags, detailTitle, isMultimodal } from "./view-model";
 
   interface Props {
     repoId: string;
@@ -15,11 +17,16 @@
 
   let detail = $state<ModelDetail | null>(null);
   let error = $state<string | null>(null);
+  let othersOpen = $state(false);
+  const tableId = $props.id();
+
+  const recommended = $derived(detail?.variants.find((view) => view.recommended) ?? null);
+  const others = $derived(detail?.variants.filter((view) => !view.recommended) ?? []);
+  const tableVisible = $derived(recommended === null || othersOpen);
+  const tableRows = $derived(recommended === null ? (detail?.variants ?? []) : others);
 
   const noneFits = $derived(
-    detail !== null &&
-      !detail.variants.some((view) => view.recommended) &&
-      detail.variants.some((view) => view.fit === "NoFit"),
+    detail !== null && recommended === null && detail.variants.some((view) => view.fit === "NoFit"),
   );
 
   onMount(async () => {
@@ -36,16 +43,22 @@
 {:else if detail === null}
   <p>Cargando…</p>
 {:else}
-  {@const title = splitRepoId(detail.info.id)}
+  {@const title = detailTitle(detail.info)}
   {#if title.author !== null}
     <p class="detail-author">{title.author}</p>
   {/if}
   <h2>{title.name}</h2>
+  {#if title.via !== null}
+    <p class="detail-via">vía {title.via}</p>
+  {/if}
   <ul class="tags" aria-label="Etiquetas">
     {#each detailTags(detail.info) as tag (tag)}
       <li>{tag}</li>
     {/each}
   </ul>
+  {#if isMultimodal(detail.info)}
+    <p>Modelo multimodal: en esta app se usa solo con texto</p>
+  {/if}
   {#if detail.info.gated !== "Open"}
     <p>
       <span class="badge">Restringido</span>
@@ -55,7 +68,21 @@
   {#if noneFits}
     <p>Ninguna cuantización cabe en la memoria de este equipo</p>
   {/if}
-  <table>
+  {#if recommended !== null}
+    <RecommendedVariant view={recommended} budget={detail.budget} repoId={detail.info.id} revision={detail.revision} {onDownload} />
+    {#if others.length > 0}
+      <button
+        type="button"
+        class="button-secondary"
+        aria-expanded={othersOpen}
+        aria-controls={tableId}
+        onclick={() => (othersOpen = !othersOpen)}
+      >
+        {others.length === 1 ? "Ver otra cuantización" : `Ver otras ${others.length} cuantizaciones`}
+      </button>
+    {/if}
+  {/if}
+  <table id={tableId} hidden={!tableVisible}>
     <thead>
       <tr>
         <th>Cuantización</th>
@@ -64,7 +91,7 @@
       </tr>
     </thead>
     <tbody>
-      {#each detail.variants as view (view.variant.parts[0].path)}
+      {#each tableRows as view (view.variant.parts[0].path)}
         <VariantRow {view} budget={detail.budget} repoId={detail.info.id} revision={detail.revision} {onDownload} />
       {/each}
     </tbody>
@@ -80,4 +107,5 @@
     <p>{budgetLegend(detail.budget)}</p>
     <p>RAM o VRAM aprox. con contexto de {detail.ctx} tokens</p>
   </section>
+  <TechSheet {repoId} />
 {/if}

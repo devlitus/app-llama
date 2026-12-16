@@ -21,7 +21,7 @@ function item(id: string): SearchItem {
 }
 
 function page(ids: string[], next: string | null = null): SearchPage {
-  return { items: ids.map(item), next };
+  return { items: ids.map(item), next, hidden: { no_fit: 0, unknown_size: 0 }, fit_filter: true };
 }
 
 describe("ExploreState", () => {
@@ -155,6 +155,104 @@ describe("ExploreState", () => {
     await state.retry();
 
     expect(calls).toEqual([]);
+  });
+
+  it("explore_state_start_pide_lo_mas_descargado", async () => {
+    const calls: Array<[string, unknown]> = [];
+    mockIPC((cmd, args) => {
+      calls.push([cmd, args]);
+      return page(["a/1"]);
+    });
+    const state = new ExploreState();
+
+    await state.start();
+
+    expect(calls).toEqual([["hf_search", { query: "", sort: "downloads" }]]);
+    expect(state.items.map((i) => i.model.id)).toEqual(["a/1"]);
+  });
+
+  it("explore_state_start_dos_veces_una_peticion", async () => {
+    const calls: string[] = [];
+    mockIPC((cmd) => {
+      calls.push(cmd);
+      return page(["a/1"]);
+    });
+    const state = new ExploreState();
+
+    await state.start();
+    await state.start();
+
+    expect(calls).toEqual(["hf_search"]);
+  });
+
+  it("explore_state_search_reemplaza_ocultos", async () => {
+    const pages = [
+      { ...page(["a/1"]), hidden: { no_fit: 2, unknown_size: 1 } },
+      { ...page(["b/1"]), hidden: { no_fit: 0, unknown_size: 1 } },
+    ];
+    mockIPC(() => pages.shift());
+    const state = new ExploreState();
+
+    await state.search();
+    await state.search();
+
+    expect(state.hidden).toEqual({ no_fit: 0, unknown_size: 1 });
+  });
+
+  it("explore_state_load_more_suma_ocultos", async () => {
+    mockIPC((cmd) =>
+      cmd === "hf_search"
+        ? { ...page(["a/1"], "u2"), hidden: { no_fit: 2, unknown_size: 1 } }
+        : { ...page(["b/1"]), hidden: { no_fit: 1, unknown_size: 0 } },
+    );
+    const state = new ExploreState();
+
+    await state.search();
+    await state.loadMore();
+
+    expect(state.hidden).toEqual({ no_fit: 3, unknown_size: 1 });
+  });
+
+  it("explore_state_fit_filter_de_la_ultima_pagina", async () => {
+    mockIPC((cmd) =>
+      cmd === "hf_search"
+        ? page(["a/1"], "u2")
+        : { ...page(["b/1"]), fit_filter: false },
+    );
+    const state = new ExploreState();
+
+    await state.search();
+    expect(state.fitFilter).toBe(true);
+    await state.loadMore();
+
+    expect(state.fitFilter).toBe(false);
+  });
+
+  it("explore_state_respuesta_obsoleta_no_suma_ocultos", async () => {
+    const pending: Record<string, (value: SearchPage) => void> = {};
+    mockIPC(
+      (cmd) =>
+        new Promise<SearchPage>((resolve) => {
+          pending[cmd] = resolve;
+        }),
+    );
+    const state = new ExploreState();
+    state.next = "u2";
+
+    const more = state.loadMore();
+    const fresh = state.search();
+    pending["hf_search"]({
+      ...page(["fresh/1"]),
+      hidden: { no_fit: 1, unknown_size: 1 },
+    });
+    await fresh;
+    pending["hf_search_next"]({
+      ...page(["stale/1"]),
+      hidden: { no_fit: 5, unknown_size: 5 },
+    });
+    await more;
+
+    expect(state.hidden).toEqual({ no_fit: 1, unknown_size: 1 });
   });
 
   it("explore_state_busqueda_durante_carga_de_mas", async () => {

@@ -51,7 +51,23 @@ describe("App", () => {
   it("descargar_desde_la_ficha_navega_a_descargas", async () => {
     const part = { path: "m-Q4.gguf", size: 2_147_483_648, sha256: null };
     const detail = {
-      info: { id: "a/open", gated: "Open", downloads: 1, likes: 1, gguf: null, license: null, sha: null },
+      info: {
+        id: "a/open",
+        gated: "Open",
+        downloads: 1,
+        likes: 1,
+        gguf: null,
+        license: null,
+        license_name: null,
+        sha: null,
+        author: null,
+        base_model: null,
+        pipeline_tag: null,
+        datasets: [],
+        languages: [],
+        tags: [],
+        params_total: null,
+      },
       ctx: 4096,
       budget: { gpu_bytes: null, ram_bytes: null, unified: false, usable_percent: 80 },
       variants: [
@@ -80,10 +96,13 @@ describe("App", () => {
         },
       ],
       next: null,
+      hidden: { no_fit: 0, unknown_size: 0 },
+      fit_filter: true,
     };
     const responses: Record<string, unknown> = {
       hf_search: found,
       hf_model_detail: detail,
+      hf_model_sheet: new Promise(() => undefined),
       downloads_enqueue_hf: 7,
       downloads_list: [],
     };

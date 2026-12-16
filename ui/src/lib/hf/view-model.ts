@@ -1,7 +1,9 @@
 import { errorMessage } from "../errors";
+import type { HardwareInfo } from "../runtime/types";
 import type {
   Fit,
   FitHint,
+  HiddenCounts,
   MemoryBudget,
   MemoryEstimate,
   ModelInfo,
@@ -74,8 +76,12 @@ export function splitRepoId(id: string): { author: string | null; name: string }
 }
 
 export function resultSubtitle(model: ModelSummary): string {
-  const parts = [splitRepoId(model.id).author, model.gguf?.architecture];
+  const parts = [splitRepoId(model.id).author, formatParams(model.gguf?.total ?? null)];
   return parts.filter((part): part is string => !!part).join(" · ");
+}
+
+export function isMultimodal({ pipeline_tag }: Pick<ModelSummary, "pipeline_tag">): boolean {
+  return pipeline_tag === "image-text-to-text";
 }
 
 export function searchRowLabel({ model, hint }: SearchItem): string {
@@ -84,6 +90,7 @@ export function searchRowLabel({ model, hint }: SearchItem): string {
     `${formatCount(model.downloads)} descargas`,
     `${formatCount(model.likes)} likes`,
     fitHintBadge(hint),
+    isMultimodal(model) ? "Multimodal" : null,
     model.gated !== "Open" ? "Restringido" : null,
   ];
   return parts.filter((part) => part !== null).join(", ");
@@ -107,16 +114,73 @@ export function budgetLegend(budget: MemoryBudget): string {
   return "No se pudo detectar la memoria del equipo";
 }
 
-export function detailTags({ gguf, license, downloads, likes }: ModelInfo): string[] {
+const MIB_PER_GIB = 1024;
+const BILLION = 1_000_000_000;
+const MILLIONS_PER_BILLION = 1_000;
+const WHOLE_BILLIONS_FROM = 10;
+const integer = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+
+export function formatParams(total: number | null): string | null {
+  if (total === null || total <= 0) return null;
+  const millions = Math.round(total / MILLION);
+  if (millions === 0) return null;
+  if (millions < MILLIONS_PER_BILLION) return `${millions}M`;
+  const billions = total / BILLION;
+  const digits = billions >= WHOLE_BILLIONS_FROM ? integer : compact;
+  return `${digits.format(billions)}B`;
+}
+
+export function hiddenLabel({ no_fit, unknown_size }: HiddenCounts): string | null {
+  const hidden = no_fit + unknown_size;
+  if (hidden === 0) return null;
+  return hidden === 1 ? "1 oculto" : `${hidden} ocultos`;
+}
+
+export function hiddenExplanation({ unknown_size }: HiddenCounts): string {
+  const why =
+    "Se ocultan los modelos que no caben en tu equipo: se estima una cuantización Q4_K_M típica con hasta 8192 tokens de contexto y se usa el 80 % de la memoria.";
+  if (unknown_size === 0) return why;
+  const publish = unknown_size === 1 ? "no publica" : "no publican";
+  return `${why} ${unknown_size} ${publish} su tamaño en Hugging Face.`;
+}
+
+function vramLabel(vramMib: number): string {
+  return `${oneDecimal.format(vramMib / MIB_PER_GIB)} GiB VRAM`;
+}
+
+function gpuLabel(gpus: HardwareInfo["gpus"]): string {
+  const best = gpus.reduce((top, gpu) => ((gpu.vram_mib ?? -1) > (top.vram_mib ?? -1) ? gpu : top));
+  return best.vram_mib === null ? best.name : `${best.name} · ${vramLabel(best.vram_mib)}`;
+}
+
+export function hardwareStrip({ metal, gpus, ram_bytes }: HardwareInfo): string {
+  const compute = metal ? "Memoria unificada" : gpus.length > 0 ? gpuLabel(gpus) : "Sin GPU dedicada";
+  const parts = [compute, ram_bytes === null ? null : `RAM ${formatGiB(ram_bytes)}`];
+  return parts.filter((part) => part !== null).join(" · ");
+}
+
+export interface DetailTitle {
+  author: string | null;
+  name: string;
+  via: string | null;
+}
+
+export function detailTitle({ id, base_model }: ModelInfo): DetailTitle {
+  if (base_model === null) return { ...splitRepoId(id), via: null };
+  return { ...splitRepoId(base_model), via: id };
+}
+
+export function detailTags({ gguf, license, downloads, params_total }: ModelInfo): string[] {
   const architecture = gguf?.architecture;
   const context = gguf?.context_length;
+  const params = formatParams(gguf?.total ?? params_total);
   return [
+    params,
     architecture ? `Arquitectura ${architecture}` : "Arquitectura desconocida",
-    context != null ? `Contexto ${context} tokens` : "Contexto desconocido",
+    context != null ? `Contexto ${integer.format(context)} tokens` : "Contexto desconocido",
     license ? `Licencia ${license}` : "Licencia desconocida",
     `${formatCount(downloads)} descargas`,
-    `${formatCount(likes)} likes`,
-  ];
+  ].filter((tag) => tag !== null);
 }
 
 export interface MemoryUsage {

@@ -7,8 +7,8 @@ use super::error::HfError;
 use super::model::{ModelInfo, ModelSummary, TreeEntry, WhoAmI};
 use super::token::HfToken;
 use super::url::{
-    RepoId, SearchParams, is_trusted_target, model_info_url, parse_next_link, search_url, tree_url,
-    whoami_url,
+    RepoId, SearchParams, is_trusted_target, model_info_url, parse_next_link, raw_url, search_url,
+    tree_url, whoami_url,
 };
 
 pub const MAX_TREE_PAGES: usize = 20;
@@ -24,6 +24,13 @@ pub struct HfClient {
 pub struct SearchPage {
     pub items: Vec<ModelSummary>,
     pub next: Option<Url>,
+}
+
+/// Contenido de un fichero `raw`; `truncated` indica que había más bytes que el límite.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawFile {
+    pub bytes: Vec<u8>,
+    pub truncated: bool,
 }
 
 impl HfClient {
@@ -76,6 +83,26 @@ impl HfClient {
         Err(HfError::TooManyPages)
     }
 
+    /// `Ok(None)` si el fichero no existe o la ruta/revisión no son válidas (sin
+    /// petición). Lee por trozos y se detiene en cuanto supera `max_bytes`:
+    /// un cuerpo exactamente igual al límite no cuenta como truncado.
+    pub async fn raw_file(
+        &self,
+        repo: &RepoId,
+        revision: &str,
+        path: &str,
+        max_bytes: usize,
+    ) -> Result<Option<RawFile>, HfError> {
+        let Some(url) = raw_url(&self.base_url, repo, revision, path) else {
+            return Ok(None);
+        };
+        match self.get_with(&url, self.token.as_ref()).await {
+            Ok(response) => read_limited(response, max_bytes).await.map(Some),
+            Err(HfError::NotFound) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
     async fn fetch_search_page(&self, url: &Url) -> Result<SearchPage, HfError> {
         let (items, next) = self.get_json(url).await?;
         Ok(SearchPage { items, next })
@@ -106,6 +133,24 @@ impl HfClient {
 async fn parse_body<T: DeserializeOwned>(response: Response) -> Result<T, HfError> {
     let body = response.bytes().await.map_err(|_| HfError::Network)?;
     serde_json::from_slice(&body).map_err(|e| HfError::Parse(e.to_string()))
+}
+
+async fn read_limited(mut response: Response, max_bytes: usize) -> Result<RawFile, HfError> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| HfError::Network)? {
+        bytes.extend_from_slice(&chunk);
+        if bytes.len() > max_bytes {
+            bytes.truncate(max_bytes);
+            return Ok(RawFile {
+                bytes,
+                truncated: true,
+            });
+        }
+    }
+    Ok(RawFile {
+        bytes,
+        truncated: false,
+    })
 }
 
 fn next_page_url(response: &Response, base: &Url) -> Option<Url> {
@@ -149,7 +194,7 @@ mod tests {
     use super::*;
     use crate::hf::test_support::closed_port_base;
     use crate::hf::url::SortBy;
-    use wiremock::matchers::{method, path, query_param};
+    use wiremock::matchers::{method, path, query_param, query_param_is_missing};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     const INFO_GGUF: &str = include_str!("../../fixtures/hf/model_info_gguf.json");
@@ -244,6 +289,7 @@ mod tests {
             .and(query_param("limit", "20"))
             .and(query_param("expand[]", "gguf"))
             .and(query_param("expand[]", "pipeline_tag"))
+            .and(query_param_is_missing("pipeline_tag"))
             .respond_with(ResponseTemplate::new(200).set_body_string(SEARCH_PAGE))
             .mount(&server)
             .await;
@@ -504,5 +550,127 @@ mod tests {
             client.search(&params()).await,
             Err(HfError::Network)
         ));
+    }
+
+    const RAW_PATH: &str = "/a/b/raw/main/README.md";
+
+    fn repo_ab() -> RepoId {
+        RepoId::parse("a/b").unwrap()
+    }
+
+    async fn raw_with(
+        response: ResponseTemplate,
+        max_bytes: usize,
+    ) -> Result<Option<RawFile>, HfError> {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path(RAW_PATH))
+            .respond_with(response)
+            .mount(&server)
+            .await;
+        client_for(&server, None)
+            .raw_file(&repo_ab(), "main", "README.md", max_bytes)
+            .await
+    }
+
+    #[tokio::test]
+    async fn raw_file_ok() {
+        let file = raw_with(ResponseTemplate::new(200).set_body_bytes("hola"), 100).await;
+        assert_eq!(
+            file.unwrap(),
+            Some(RawFile {
+                bytes: b"hola".to_vec(),
+                truncated: false
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn raw_file_404_es_none() {
+        let file = raw_with(ResponseTemplate::new(404), 100).await;
+        assert_eq!(file.unwrap(), None);
+    }
+
+    #[tokio::test]
+    async fn raw_file_401() {
+        let file = raw_with(ResponseTemplate::new(401), 100).await;
+        assert!(matches!(file, Err(HfError::Unauthorized)));
+    }
+
+    #[tokio::test]
+    async fn raw_file_403() {
+        let file = raw_with(ResponseTemplate::new(403), 100).await;
+        assert!(matches!(file, Err(HfError::Forbidden)));
+    }
+
+    #[tokio::test]
+    async fn raw_file_429() {
+        let response = ResponseTemplate::new(429).insert_header("Retry-After", "5");
+        assert!(matches!(
+            raw_with(response, 100).await,
+            Err(HfError::RateLimited {
+                retry_after_secs: Some(5)
+            })
+        ));
+    }
+
+    #[tokio::test]
+    async fn raw_file_trunca() {
+        let file = raw_with(
+            ResponseTemplate::new(200).set_body_bytes(vec![b'x'; 1000]),
+            100,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(file.bytes, vec![b'x'; 100]);
+        assert!(file.truncated);
+    }
+
+    #[tokio::test]
+    async fn raw_file_limite_exacto() {
+        let file = raw_with(
+            ResponseTemplate::new(200).set_body_bytes(vec![b'x'; 100]),
+            100,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(file.bytes.len(), 100);
+        assert!(!file.truncated);
+    }
+
+    #[tokio::test]
+    async fn raw_file_envia_token() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path(RAW_PATH))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes("x"))
+            .mount(&server)
+            .await;
+        let client = client_for(&server, Some(token()));
+        client
+            .raw_file(&repo_ab(), "main", "README.md", 10)
+            .await
+            .unwrap();
+        let expected = format!("Bearer {}", token().expose());
+        assert_eq!(received_authorization(&server).await, Some(expected));
+    }
+
+    #[tokio::test]
+    async fn raw_file_ruta_invalida_sin_peticion() {
+        let server = MockServer::start().await;
+        let file = client_for(&server, None)
+            .raw_file(&repo_ab(), "main", "../x", 10)
+            .await;
+        assert_eq!(file.unwrap(), None);
+        assert!(server.received_requests().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn raw_file_red_caida() {
+        let client = HfClient::new(reqwest::Client::new(), closed_port_base(), None);
+        let file = client.raw_file(&repo_ab(), "main", "README.md", 10).await;
+        assert!(matches!(file, Err(HfError::Network)));
     }
 }

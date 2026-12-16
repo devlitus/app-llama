@@ -1,0 +1,39 @@
+{
+  "_id": "6a7d7000d813eea1a14a8aaa",
+  "id": "Qwen/Qwen3.8-27B",
+  "author": "Qwen",
+  "pipeline_tag": "image-text-to-text",
+  "gated": false,
+  "downloads": 1250000,
+  "likes": 3400,
+  "lastModified": "2026-11-10T09:00:00.000Z",
+  "sha": "0123456789abcdef0123456789abcdef01234567",
+  "safetensors": {
+    "total": 27781427952,
+    "parameters": {
+      "BF16": 27781427952
+    }
+  },
+  "cardData": {
+    "license": "apache-2.0",
+    "pipeline_tag": "image-text-to-text",
+    "language": [
+      "en",
+      "es",
+      "zh"
+    ],
+    "datasets": [
+      "ejemplo/corpus-abierto"
+    ]
+  },
+  "tags": [
+    "transformers",
+    "safetensors",
+    "qwen3_5",
+    "image-text-to-text",
+    "conversational",
+    "license:apache-2.0",
+    "endpoints_compatible",
+    "region:us"
+  ]
+}

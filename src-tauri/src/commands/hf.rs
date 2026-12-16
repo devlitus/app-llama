@@ -1,31 +1,35 @@
 //! Comandos Tauri del explorador de Hugging Face.
 use std::error::Error;
+use std::io;
 use std::sync::Arc;
 use std::time::Duration;
 
 use app_llama_core::hf::token::KeyringStore;
 use app_llama_core::hf::{
-    BudgetCache, HfError, HfService, MemoryBudget, ModelDetail, SearchItem, SearchParams,
-    SearchResults, SortBy, TokenStatus, WhoAmI,
+    BudgetCache, HfError, HfService, HiddenCounts, MemoryBudget, ModelDetail, RepoId, SearchItem,
+    SearchParams, SearchResults, SortBy, TechSheet, TokenStatus, WhoAmI, model_page_url,
 };
 use reqwest::Url;
 use serde::Serialize;
 use tauri::State;
 
 use super::error::ErrorPayload;
+use super::library::run_blocking;
 use super::runtime::RuntimeAppState;
 
 pub(super) const HF_BASE_URL: &str = "https://huggingface.co";
 const USER_AGENT: &str = concat!("app-llama/", env!("CARGO_PKG_VERSION"));
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-const SEARCH_PAGE_SIZE: u32 = 20;
+const SEARCH_PAGE_SIZE: u32 = 50;
 
 /// `reqwest::Url` no serializa, así que la página lleva el enlace siguiente como texto.
 #[derive(Debug, Serialize)]
 pub struct SearchPageDto {
     pub items: Vec<SearchItem>,
     pub next: Option<String>,
+    pub hidden: HiddenCounts,
+    pub fit_filter: bool,
 }
 
 impl From<SearchResults> for SearchPageDto {
@@ -33,6 +37,8 @@ impl From<SearchResults> for SearchPageDto {
         Self {
             items: results.items,
             next: results.next.map(String::from),
+            hidden: results.hidden,
+            fit_filter: results.fit_filter,
         }
     }
 }
@@ -61,11 +67,15 @@ pub fn production_state() -> Result<HfAppState, Box<dyn Error>> {
         .connect_timeout(CONNECT_TIMEOUT)
         .timeout(REQUEST_TIMEOUT)
         .build()?;
-    let base_url = Url::parse(HF_BASE_URL)?;
+    let base_url = hf_base_url()?;
     Ok(HfAppState {
         service: Arc::new(HfService::new(http, base_url, Box::new(KeyringStore))),
         budget: BudgetCache::new(),
     })
+}
+
+fn hf_base_url() -> Result<Url, Box<dyn Error>> {
+    Ok(Url::parse(HF_BASE_URL)?)
 }
 
 pub fn hf_error_to_payload(error: &HfError) -> ErrorPayload {
@@ -158,6 +168,39 @@ pub async fn hf_model_detail(
 }
 
 #[tauri::command]
+pub async fn hf_model_sheet(
+    hf: State<'_, HfAppState>,
+    repo_id: String,
+) -> Result<TechSheet, ErrorPayload> {
+    Ok(hf.service.model_sheet(&repo_id).await?)
+}
+
+/// Siempre apunta al sitio público de Hugging Face, no al endpoint del servicio.
+fn model_page_for(repo_id: &str) -> Result<Url, HfError> {
+    let repo = RepoId::parse(repo_id)?;
+    let base = hf_base_url().map_err(|error| HfError::Parse(error.to_string()))?;
+    Ok(model_page_url(&base, &repo))
+}
+
+fn open_failed_payload() -> ErrorPayload {
+    ErrorPayload {
+        code: "OpenFailed",
+        message: "No se pudo abrir el navegador".to_owned(),
+    }
+}
+
+#[tauri::command]
+pub async fn hf_open_model_page(repo_id: String) -> Result<(), ErrorPayload> {
+    let url = model_page_for(&repo_id)?;
+    run_blocking(move || {
+        tauri_plugin_opener::open_url(url, None::<&str>).map_err(io::Error::other)?;
+        Ok(())
+    })
+    .await
+    .map_err(|_| open_failed_payload())
+}
+
+#[tauri::command]
 pub async fn hf_token_status(hf: State<'_, HfAppState>) -> Result<TokenStatus, ErrorPayload> {
     Ok(hf.service.token_status().await?)
 }
@@ -178,6 +221,10 @@ pub async fn hf_token_delete(hf: State<'_, HfAppState>) -> Result<(), ErrorPaylo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use app_llama_core::hf::{
+        ArchitectureInfo, ContextSource, ProviderSheet, SettingsSheet, SheetSource, SourceStatus,
+        TrainingSheet,
+    };
     use app_llama_core::hf::{
         Fit, FitHint, Gated, GgufInfo, GgufPart, GgufVariant, MemoryEstimate, ModelInfo,
         ModelSummary, VariantView,
@@ -303,6 +350,8 @@ mod tests {
                 total: Some(8_030_261_312),
                 architecture: Some("llama".to_owned()),
                 context_length: Some(131_072),
+                has_chat_template: true,
+                eos_token: Some("<|eot_id|>".to_owned()),
             }),
         }
     }
@@ -322,6 +371,11 @@ mod tests {
                 }),
             }],
             next: Some("https://huggingface.co/api/models?cursor=abc".to_owned()),
+            hidden: HiddenCounts {
+                no_fit: 1,
+                unknown_size: 2,
+            },
+            fit_filter: true,
         };
         assert_eq!(
             serde_json::to_string(&page).expect("serializa"),
@@ -329,9 +383,11 @@ mod tests {
                 r#"{"items":[{"model":{"id":"bartowski/Meta-Llama-3.1-8B-Instruct-GGUF","#,
                 r#""downloads":1000,"likes":50,"gated":"Manual","#,
                 r#""last_modified":"2024-08-01T00:00:00.000Z","pipeline_tag":null,"#,
-                r#""gguf":{"total":8030261312,"architecture":"llama","context_length":131072}},"#,
+                r#""gguf":{"total":8030261312,"architecture":"llama","context_length":131072,"#,
+                r#""has_chat_template":true,"eos_token":"<|eot_id|>"}},"#,
                 r#""hint":{"estimate":{"bytes":6481006131,"kv_included":true},"fit":"Gpu"}}],"#,
-                r#""next":"https://huggingface.co/api/models?cursor=abc"}"#
+                r#""next":"https://huggingface.co/api/models?cursor=abc","#,
+                r#""hidden":{"no_fit":1,"unknown_size":2},"fit_filter":true}"#
             )
         );
     }
@@ -342,6 +398,8 @@ mod tests {
         let dto = SearchPageDto::from(SearchResults {
             items: Vec::new(),
             next: Some(next),
+            hidden: HiddenCounts::default(),
+            fit_filter: false,
         });
         assert_eq!(
             dto.next.as_deref(),
@@ -385,9 +443,19 @@ mod tests {
                     total: Some(70_000_000_000),
                     architecture: Some("llama".to_owned()),
                     context_length: Some(8192),
+                    has_chat_template: false,
+                    eos_token: None,
                 }),
                 license: Some("mit".to_owned()),
+                license_name: None,
                 sha: Some("9217f5db79a29953eb74d5343926648285ec7e67".to_owned()),
+                author: Some("ana".to_owned()),
+                base_model: Some("org/modelo".to_owned()),
+                pipeline_tag: Some("text-generation".to_owned()),
+                datasets: vec!["ds".to_owned()],
+                languages: vec!["es".to_owned()],
+                tags: vec!["code".to_owned()],
+                params_total: Some(70_000_000_000),
             },
             ctx: 8192,
             budget: rtx_4090_32gib(),
@@ -414,8 +482,15 @@ mod tests {
             json!({
                 "info": {
                     "id": "ana/modelo-GGUF", "gated": "Open", "downloads": 10, "likes": 2,
-                    "gguf": {"total": 70_000_000_000_u64, "architecture": "llama", "context_length": 8192},
-                    "license": "mit", "sha": "9217f5db79a29953eb74d5343926648285ec7e67"
+                    "gguf": {
+                        "total": 70_000_000_000_u64, "architecture": "llama",
+                        "context_length": 8192, "has_chat_template": false, "eos_token": null
+                    },
+                    "license": "mit", "license_name": null,
+                    "sha": "9217f5db79a29953eb74d5343926648285ec7e67",
+                    "author": "ana", "base_model": "org/modelo", "pipeline_tag": "text-generation",
+                    "datasets": ["ds"], "languages": ["es"], "tags": ["code"],
+                    "params_total": 70_000_000_000_u64
                 },
                 "ctx": 8192,
                 "budget": {
@@ -435,6 +510,103 @@ mod tests {
                 "revision": "9217f5db79a29953eb74d5343926648285ec7e67"
             })
         );
+    }
+
+    #[test]
+    fn json_tech_sheet_para_la_ui() {
+        let sheet = TechSheet {
+            base_repo: Some("org/modelo".to_owned()),
+            quantizer: Some("ana".to_owned()),
+            training: TrainingSheet {
+                status: SourceStatus::Ok,
+                source: SheetSource::Base,
+                summary: Some("Un modelo.".to_owned()),
+                sections: Vec::new(),
+                task: Some("text-generation".to_owned()),
+                params_total: Some(8_000_000_000),
+                languages: vec!["es".to_owned()],
+                datasets: vec!["ds".to_owned()],
+                architecture: ArchitectureInfo::default(),
+                architecture_status: SourceStatus::Missing,
+                architecture_source: SheetSource::Gguf,
+                gguf_architecture: Some("llama".to_owned()),
+                context_length: Some(8192),
+                context_source: Some(ContextSource::GgufMetadata),
+            },
+            settings: SettingsSheet {
+                status: SourceStatus::Restricted,
+                source: SheetSource::Base,
+                values: None,
+            },
+            provider: ProviderSheet {
+                status: SourceStatus::Ok,
+                source: SheetSource::Gguf,
+                provider: Some("org".to_owned()),
+                license: Some("mit".to_owned()),
+                license_name: Some("mit-extendida".to_owned()),
+                eos_token: Some("</s>".to_owned()),
+                gated: Gated::Auto,
+                tags: vec!["code".to_owned()],
+                chat_template_included: true,
+            },
+        };
+        let architecture =
+            serde_json::to_value(ArchitectureInfo::default()).expect("serializa la arquitectura");
+        assert_eq!(
+            serde_json::to_value(&sheet).expect("serializa"),
+            json!({
+                "base_repo": "org/modelo",
+                "quantizer": "ana",
+                "training": {
+                    "status": "ok", "source": "base", "summary": "Un modelo.",
+                    "sections": [], "task": "text-generation", "params_total": 8_000_000_000_u64,
+                    "languages": ["es"], "datasets": ["ds"], "architecture": architecture,
+                    "architecture_status": "missing", "architecture_source": "gguf",
+                    "gguf_architecture": "llama", "context_length": 8192,
+                    "context_source": "gguf_metadata"
+                },
+                "settings": {"status": "restricted", "source": "base", "values": null},
+                "provider": {
+                    "status": "ok", "source": "gguf", "provider": "org", "license": "mit",
+                    "license_name": "mit-extendida", "eos_token": "</s>", "gated": "Auto", "tags": ["code"], "chat_template_included": true
+                }
+            })
+        );
+    }
+
+    #[test]
+    fn json_source_status() {
+        let statuses = [
+            SourceStatus::Ok,
+            SourceStatus::Missing,
+            SourceStatus::Restricted,
+        ];
+        assert_eq!(
+            serde_json::to_string(&statuses).expect("serializa"),
+            r#"["ok","missing","restricted"]"#
+        );
+    }
+
+    #[test]
+    fn model_page_for_valido() {
+        assert_eq!(
+            model_page_for("Qwen/Qwen3.8-27B").expect("url").as_str(),
+            "https://huggingface.co/Qwen/Qwen3.8-27B"
+        );
+    }
+
+    #[test]
+    fn model_page_for_invalido() {
+        for raw in ["a/b?x=1", "https://evil.example"] {
+            assert!(matches!(model_page_for(raw), Err(HfError::InvalidRepoId)));
+        }
+    }
+
+    #[test]
+    fn open_failed_payload_exacto() {
+        let payload = open_failed_payload();
+        assert_eq!(payload.code, "OpenFailed");
+        assert_eq!(payload.message, "No se pudo abrir el navegador");
     }
 
     #[test]

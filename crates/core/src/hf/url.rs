@@ -16,7 +16,7 @@ const SEARCH_EXPANDS: [&str; 6] = [
     "pipeline_tag",
     "gguf",
 ];
-const MODEL_INFO_EXPANDS: [&str; 7] = [
+const MODEL_INFO_EXPANDS: [&str; 12] = [
     "gguf",
     "sha",
     "gated",
@@ -24,6 +24,11 @@ const MODEL_INFO_EXPANDS: [&str; 7] = [
     "likes",
     "lastModified",
     "cardData",
+    "baseModels",
+    "author",
+    "pipeline_tag",
+    "tags",
+    "safetensors",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,6 +93,8 @@ pub struct SearchParams {
     pub limit: u32,
 }
 
+/// No lleva `pipeline_tag`: HF combina varias tareas con Y, y los multimodales
+/// (`image-text-to-text`) desaparecerían. El filtro de tarea va en el core.
 pub fn search_url(base: &Url, params: &SearchParams) -> Url {
     let mut pairs = Vec::new();
     let query = params.query.trim();
@@ -125,8 +132,24 @@ pub fn tree_url(base: &Url, repo: &RepoId, revision: &str) -> Url {
 /// vacío, `.`, `..` o lleva caracteres de control: `Url` los descartaría o
 /// reinterpretaría en silencio.
 pub fn resolve_url(base: &Url, repo: &RepoId, revision: &str, path: &str) -> Option<Url> {
-    (is_valid_revision(revision) && path.split('/').all(is_plain_segment))
+    is_valid_file_ref(revision, path)
         .then(|| endpoint(base, &[repo.as_str(), "resolve", revision, path], ""))
+}
+
+/// URL de un fichero sin procesar (`/{repo}/raw/{rev}/{path}`), con la misma
+/// validación de revisión y segmentos que `resolve_url`.
+pub fn raw_url(base: &Url, repo: &RepoId, revision: &str, path: &str) -> Option<Url> {
+    is_valid_file_ref(revision, path)
+        .then(|| endpoint(base, &[repo.as_str(), "raw", revision, path], ""))
+}
+
+/// Página pública del repositorio en el sitio web, sin query.
+pub fn model_page_url(base: &Url, repo: &RepoId) -> Url {
+    endpoint(base, &[repo.as_str()], "")
+}
+
+fn is_valid_file_ref(revision: &str, path: &str) -> bool {
+    is_valid_revision(revision) && path.split('/').all(is_plain_segment)
 }
 
 fn is_plain_segment(segment: &str) -> bool {
@@ -390,6 +413,23 @@ mod tests {
     }
 
     #[test]
+    fn model_info_url_expands_ficha() {
+        let url = model_info_url(&base(), &repo("a/b"));
+        for expand in [
+            "baseModels",
+            "author",
+            "pipeline_tag",
+            "tags",
+            "safetensors",
+        ] {
+            assert!(
+                url.as_str().contains(&format!("expand[]={expand}")),
+                "{expand}"
+            );
+        }
+    }
+
+    #[test]
     fn model_info_url_expands() {
         let url = model_info_url(&base(), &repo("a/b"));
         let text = url.as_str();
@@ -501,6 +541,66 @@ mod tests {
     fn resolve_url_rechaza_controles() {
         for path in ["m\t.gguf", "m\n.gguf", "m\r.gguf"] {
             assert!(!resolves("main", path), "{path:?}");
+        }
+    }
+
+    #[test]
+    fn search_url_sin_pipeline_tag() {
+        let url = search_url(&base(), &params("qwen", SortBy::Downloads, 20));
+        let text = url.as_str();
+        assert!(text.contains("filter=gguf"));
+        assert!(text.contains("expand[]=pipeline_tag"));
+        assert!(!text.contains("pipeline_tag="));
+    }
+
+    #[test]
+    fn search_url_vacia_sin_pipeline_tag() {
+        let url = search_url(&base(), &params("  ", SortBy::Downloads, 20));
+        let text = url.as_str();
+        assert!(text.contains("filter=gguf"));
+        assert!(!text.contains("search="));
+        assert!(!text.contains("pipeline_tag="));
+    }
+
+    #[test]
+    fn model_page_url_hf() {
+        let url = model_page_url(&base(), &repo("Qwen/Qwen3.8-27B"));
+        assert_eq!(url.as_str(), "https://huggingface.co/Qwen/Qwen3.8-27B");
+        assert_eq!(url.query(), None);
+    }
+
+    #[test]
+    fn model_page_url_conserva_puerto() {
+        let base = Url::parse("http://127.0.0.1:8080/").unwrap();
+        let url = model_page_url(&base, &repo("a/b"));
+        assert!(url.as_str().starts_with("http://127.0.0.1:8080/a/b"));
+    }
+
+    #[test]
+    fn raw_url_readme() {
+        let url = raw_url(&base(), &repo("a/b"), "main", "README.md").expect("URL válida");
+        assert_eq!(url.path(), "/a/b/raw/main/README.md");
+        assert_eq!(url.query(), None);
+    }
+
+    #[test]
+    fn raw_url_con_commit() {
+        let url = raw_url(&base(), &repo("a/b"), COMMIT, "config.json").expect("URL válida");
+        assert_eq!(url.path(), format!("/a/b/raw/{COMMIT}/config.json"));
+    }
+
+    #[test]
+    fn raw_url_rechaza_revision_invalida() {
+        assert!(raw_url(&base(), &repo("a/b"), "../x", "config.json").is_none());
+    }
+
+    #[test]
+    fn raw_url_rechaza_segmentos() {
+        for path in ["a/../x.json", "a//x", "x\n"] {
+            assert!(
+                raw_url(&base(), &repo("a/b"), "main", path).is_none(),
+                "{path:?}"
+            );
         }
     }
 }

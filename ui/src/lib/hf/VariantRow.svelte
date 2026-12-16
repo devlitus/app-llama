@@ -21,18 +21,8 @@
   }
 </script>
 
-<tr
-  class:recommended={view.recommended}
-  aria-label={view.recommended ? "Recomendada para este equipo" : undefined}
->
-  <td>
-    <div class="variant-quant">
-      <span class="quant">{variant.quant ?? "desconocida"}</span>
-      {#if view.recommended}
-        <span class="badge">Recomendada</span>
-      {/if}
-    </div>
-  </td>
+<tr>
+  <td><span class="quant">{variant.quant ?? "desconocida"}</span></td>
   <td class="variant-fit">
     <div class="variant-fit-line">
       {#if tone !== null}
@@ -55,7 +45,7 @@
   </td>
   <td class="variant-action">
     {#if variant.complete}
-      <button type="button" class={view.recommended ? "button-primary" : "button-secondary"} onclick={download}>
+      <button type="button" class="button-secondary" onclick={download}>
         Descargar
       </button>
     {/if}
