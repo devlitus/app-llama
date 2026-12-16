@@ -30,7 +30,12 @@ Aplicación de escritorio multiplataforma (Windows y macOS), escrita en Rust, pa
 
 ### B. Explorador de Hugging Face
 - Búsqueda de modelos filtrando por `gguf`, ordenados por descargas o likes.
-- Ficha del modelo: lista de archivos `.gguf` con cuantización (Q4_K_M, Q8_0…), tamaño y estimación de RAM/VRAM.
+- Filtro de texto (chip informativo «Texto (chat)»): solo modelos de chat. Los multimodales se incluyen con la insignia «Multimodal» y se usan **solo como texto**; se descartan los de voz y los embeddings. La entrada de imágenes sigue pendiente (#60).
+- Lista por defecto al abrir Explorar: los modelos de texto más descargados, sin necesidad de buscar. Vaciar el buscador y pulsar Enter vuelve a ella.
+- Ocultación por encaje: se ocultan los modelos que no caben en el equipo (estimación con Q4_K_M típica y hasta 8192 tokens de contexto) o que no publican su tamaño. Un contador «N ocultos» con el botón «por qué» explica el criterio; si no se detecta la memoria, se muestran todos sin filtrar. «Cargar más» suma los contadores.
+- Franja de hardware con la GPU/VRAM y la RAM del equipo.
+- Ficha del modelo: tarjeta «Recomendado para tu equipo» con la mayor cuantización que cabe (encaje, tamaño, uso de memoria y botón «Descargar»), y debajo, desplegable, la lista de archivos `.gguf` con cuantización (Q4_K_M, Q8_0…), tamaño y estimación de RAM/VRAM.
+- Ficha técnica con pestañas, cargada aparte del detalle: **Entrenamiento** (para qué se entrenó, extraído de la ficha del proveedor sin LLM y en su idioma original), **Ajustes recomendados** (temperatura, top_p, etc. desde `generation_config.json`; todavía no se aplican al ejecutar) y **Proveedor** (autor, licencia, acceso, modelo base y enlace a Hugging Face).
 - Descarga con barra de progreso, pausa/reanudación y cancelación, incluidos los **modelos divididos** (`-00001-of-0000N.gguf`).
 - Token de HF para modelos con acceso restringido (gated).
 

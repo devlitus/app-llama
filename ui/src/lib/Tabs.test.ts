@@ -1,6 +1,6 @@
 import { createRawSnippet } from "svelte";
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Tabs from "./Tabs.svelte";
 
 const TABS = [
@@ -101,5 +101,14 @@ describe("Tabs", () => {
     renderTabs();
     const ids = [...document.body.querySelectorAll("[id]")].map((el) => el.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("tabs_sin_avisos_de_svelte", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderTabs();
+    await Promise.resolve();
+    const messages = warn.mock.calls.map((call) => String(call[0]));
+    warn.mockRestore();
+    expect(messages.filter((m) => m.includes("binding_property_non_reactive"))).toEqual([]);
   });
 });

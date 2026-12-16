@@ -461,17 +461,22 @@ estado: abierto
 | Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
 |---|---|---|---|---|---|
 | 1 | 2026-12-16 | 1 | a1355f7ffa6f302ae | verde | APPROVED |
+| 2 | 2026-12-16 | 1 | a666e8541684e8303 | verde | APPROVED |
 
 ### Resúmenes
 
 - C1 · developer · T17 Tabs.svelte accesible (APG, activación automática) con 10 tests y estilos en explore.css
 - C1 · reviewer · Tabs.svelte cumple D14 (roles, tabindex itinerante, flechas con vuelta, Home/End, foco, ids con $props.id) y los 10 tests de la tabla más uno extra; gate verde
+- C2 · developer · Corregido aviso binding_property_non_reactive en Tabs.svelte declarando tabElements con $state.
+- C2 · reviewer · Arreglo de binding_property_non_reactive en Tabs.svelte con $state({}) sobre el mapa de pestañas; test que espía console.warn; foco D14 cubierto por el test de flechas.
 
 ### Decisiones
 
 - **fuente-unica-por-bloque** — Todos los tabpanel existen siempre en el DOM con hidden para que aria-controls resuelva (C1)
 - **fuera-de-alcance-respetado** — Estilos de pestaña en explore.css, permitido explícitamente por los ficheros de T17 (C1)
 - **limitacion-documentada** — Renderizar todos los tabpanel con hidden es válido según APG y no choca con T18: la carga vive en TechSheet y los tests por rol ignoran paneles ocultos (C1)
+- **refactor-equivalente** — $state proxifica solo objetos planos y arrays; los HTMLElement se guardan sin proxy, así que focus() actúa sobre el nodo real y $state.raw seguiría avisando (C2)
+- **tdd-verificado-por-mutacion** — El aviso es de runtime (console.warn), no de compilador; test espía console.warn, visto en rojo antes del arreglo. (C2)
 
 ### Errores
 

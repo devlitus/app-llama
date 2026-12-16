@@ -19,7 +19,7 @@
   const tabId = (id: string) => `${uid}-tab-${id}`;
   const panelId = (id: string) => `${uid}-panel-${id}`;
 
-  let tabElements: Record<string, HTMLElement | undefined> = {};
+  let tabElements: Record<string, HTMLElement | undefined> = $state({});
 
   function activate(index: number) {
     const target = tabs[(index + tabs.length) % tabs.length];
