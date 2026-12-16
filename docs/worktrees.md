@@ -28,4 +28,5 @@ Cada plan se desarrolla en su propio git worktree, `.claude/worktrees/NNN-slug`,
 
 - Los hooks se ejecutan desde el código del checkout principal (en `main`): un cambio de hooks solo tiene efecto al fusionarse.
 - `guard-shell` lee la rama en el `cwd` del input, no en el destino de un `git -C <otro>` o de `cd <otro> && git commit`. Lo cubre Claude Code, que en una sesión aislada bloquea esas órdenes sobre el principal, y el `pre-commit` sigue ejecutando el gate.
+- **Worktrees de ramas anteriores al plan 042:** llevan los tests antiguos, que no limpian las variables `GIT_*` que git exporta al `pre-commit`; en su primer commit pueden corromper la configuración común del repositorio (`core.bare`, HEAD). Se recomienda partir de `origin/main` actualizado, ya con el arreglo.
 - Los hooks no obligan a usar un worktree: la reserva clásica (`git switch -c` en el principal) sigue siendo válida.

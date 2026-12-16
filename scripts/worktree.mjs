@@ -10,7 +10,9 @@ import { WorktreeError } from "./lib/worktree-names.mjs";
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 function npmCi(uiDir) {
-  const res = spawnSync("npm", ["ci"], { cwd: uiDir, stdio: "inherit", shell: process.platform === "win32" });
+  // Node rechaza lanzar npm.cmd sin shell (EINVAL) y avisa (DEP0190) si se pasan argumentos
+  // con shell: por eso va un único comando fijo, sin datos externos.
+  const res = spawnSync("npm ci", { cwd: uiDir, stdio: "inherit", shell: true });
   if (res.status !== 0) throw new Error(`npm ci terminó con código ${res.status}`);
 }
 

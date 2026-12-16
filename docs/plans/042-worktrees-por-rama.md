@@ -205,6 +205,28 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **T1.4** — Correcto: `ExitWorktree` (keep) y `git worktree remove` sin incidencias.
 - **T1.5** — No aplica: el `cwd` se hereda, así que P4 no se replantea y se sigue con T2.
 
+### T8 — El gate no hereda las variables `GIT_*` de los git hooks (hallazgo de T7)
+- **Ficheros/módulos:** `scripts/quality-gate.mjs`, `scripts/lib/git-env.mjs`, `scripts/memory.test.mjs` y cualquier otro test que lance git sin `cleanEnv`, `docs/worktrees.md`
+- **Depende de:** T7 (primera pasada)
+- **Cubre:** CA10, CA11
+- **Subtareas:**
+  - [x] T8.1 `quality-gate.mjs` lanza todos sus pasos con un entorno sin las variables `GIT_*` de repositorio (`cleanEnv`). Dentro del `pre-commit` de un worktree, git exporta `GIT_DIR` y `GIT_INDEX_FILE`, y cualquier test que lance git sin limpiar el entorno actúa sobre el repo real.
+  - [x] T8.2 Defensa en profundidad: `makeRealRepo` de `memory.test.mjs` y cualquier otro test que lance git (o `memory.mjs`) usan `cleanEnv`.
+  - [x] T8.3 Test de regresión: con `GIT_DIR`/`GIT_INDEX_FILE` de un repo **temporal** en el entorno, el gate (o el paso de tests) no cambia el HEAD ni `core.bare` de ese repo.
+  - [x] T8.4 `docs/worktrees.md`: aviso de que un worktree de una rama anterior a este plan lleva los tests antiguos, que pueden corromper la config común en su primer commit; se recomienda partir de `origin/main` actualizado.
+  - [x] T8.5 `scripts/worktree.mjs`: `npm ci` se lanza sin `shell: true` con argumentos (aviso `DEP0190` de Node), de forma que funcione en Windows (`npm.cmd`).
+- **Tests unitarios:** los de T8.3.
+
+## Resultados de T7 (2026-12-16, primera pasada)
+
+- **T7.1** — Correcto. `create chore/999-prueba-worktree` desde `origin/main`: worktree en `0773b89`, `locked plan 999-prueba-worktree`, plan movido, principal limpio, `npm ci` ejecutado. `EnterWorktree` sin aprobación.
+- **T7.2 (commit), fallo grave** — El `pre-commit` del worktree ejecutó el gate con el código de `origin/main`. Su `hooks-regression.test.mjs` (sin el arreglo de #316) heredó `GIT_DIR` y puso `core.bare = true` en la config común y movió el HEAD del worktree a `fix/020-…`. Restaurado a mano (`core.bare false` y `symbolic-ref`).
+- **T7.2 (commit, segunda prueba)** — Rama 999 creada desde `chore/042-…` (desviación: así el worktree lleva el código nuevo) y `create` la reabrió en `88c44a7`. El gate salió en verde, pero `memory.test.mjs` (`makeRealRepo`, sin `cleanEnv`) volvió a poner `core.bare = true` y el HEAD en `chore/001-x`; el commit falló con 128. Restaurado a mano. Se abre T8.
+- **T7.2 (developer)** — Correcto. Un developer con una tarea nula trabajó en el `cwd` del worktree (`show-toplevel` = worktree) y su sesión quedó en `<wt>/docs/memory/short/`. El bloqueo de `SubagentStop` sin sesión no se probó a mano: lo cubre CA3.
+- **T7.3** — Correcto. `remove 999-prueba-worktree` se negó (cambios sin commit) sin borrar nada. Limpieza manual con `unlock`, `remove --force` y `branch -D`.
+- **Aviso menor** — `create` emite `DEP0190` de Node al lanzar `npm ci` con `shell: true` y argumentos.
+- **Pendiente** — Repetir T7 tras T8.
+
 ## Fuera de alcance
 
 - Un hook que **obligue** a usar worktree (bloquear commits en el principal fuera de `main`). Ver P3.

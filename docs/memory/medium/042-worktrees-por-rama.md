@@ -177,3 +177,35 @@ estado: abierto
 - **flujo-sin-exitworktree-al-planificar** — CLAUDE.md no indica ExitWorktree antes de planificar un plan nuevo con el PR anterior sin fusionar #322 (C1 · #322)
 - **idempotencia-sobredeclarada** — docs/worktrees.md dice que relanzar create completa lo que falte, pero no repite npm ci (C1)
 - **referencia-colgante** — GOVERNANCE R10 remite a docs/worktrees.md para los casos sin worktree, que no los contiene (C1)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | aeb90ede6d908d795 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | ad705f13c3f375d05 | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-16 | 1 | aeedc0ec7660312c8 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 el gate y los tests de memoria lanzan hijos sin variables GIT_* (cleanEnv); npm ci sin DEP0190; aviso en worktrees.md
+- C1 · reviewer · T8 ciclo 1; arreglo correcto (e2e en worktree temporal y gate verde con GIT_DIR ajeno sin corromper), pero ningún test cubre que quality-gate.mjs use runStep
+- C2 · developer · T8 ciclo 2: test de regresión del gate con GIT_DIR en el entorno (repo temporal), rojo con spawnSync antiguo y verde con runStep
+- C2 · reviewer · ciclo 2 T8: la mutación del gate ya rompe el test de regresión, pero el test lanza git sin cleanEnv y puede pasar en falso
+- C3 · developer · ciclo 3 de T8; el helper git del test del gate usa cleanEnv, el gate del sandbox exige status 0 y un marcador del hijo, se copia scripts/lib sin tests y el hijo trabaja en el sandbox
+- C3 · reviewer · T8 ciclo 3: quality-gate.test.mjs con cleanEnv en el helper, control positivo y test de autoaislamiento; mutaciones detectadas; gate verde; cierra #323 y #324
+
+### Decisiones
+
+- **aislamiento-entorno-git-en-tests** — con GIT_DIR del worktree de un repo temporal el fichero de test no altera config ni HEAD (C1, C2, C3)
+- **aserto-por-identidad** — el sandbox quita NODE_TEST_CONTEXT del entorno, o el node --test anidado no lanza los ficheros hijos y el test pasa en falso (C2)
+- **fuera-de-alcance-respetado** — memory.mjs hereda GIT_* con razón: ningún git hook ni paso del gate lo lanza con git (check no usa git) (C1)
+- **limitacion-documentada** — npm ci como un unico comando fijo con shell:true (npm.cmd sin shell da EINVAL en Windows) (C1)
+- **tdd-verificado-por-mutacion** — quitar cleanEnv del helper, volver al spawnSync antiguo y añadir un import roto hacen fallar los tests (C1, C2, C3)
+
+### Errores
+
+- **condicion-sin-test** — el test del gate ignoraba el status y pasaba vacío si el gate no llegaba a importar (#324) (C1, C2, C3 · #324)
+- **entorno-git-heredado-en-tests** — el helper git del test del gate heredaba GIT_DIR y ponía core.bare=true en el repo exterior (#323) (C2, C3 · #323)
