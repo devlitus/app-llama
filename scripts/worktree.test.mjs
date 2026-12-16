@@ -1,12 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cleanEnv } from "./lib/git-env.mjs";
-import { parseBranch } from "./lib/worktree-names.mjs";
-import { createWorktree, mainRoot } from "./lib/worktree-create.mjs";
+import { parseBranch, WorktreeError } from "./lib/worktree-names.mjs";
+import { createWorktree } from "./lib/worktree-create.mjs";
+import { git as realGit, mainRoot, run } from "./lib/worktree-git.mjs";
+import { removeWorktree } from "./lib/worktree-remove.mjs";
 
 function git(cwd, ...args) {
   const res = spawnSync("git", args, { cwd, encoding: "utf8", env: cleanEnv() });
@@ -270,5 +273,197 @@ test("main_root_desde_un_worktree_devuelve_el_principal", async () => {
     const { path } = await createWorktree({ root, branch: "chore/042-x", ...deps() });
     assert.equal(mainRoot(root), root);
     assert.equal(mainRoot(join(path, "docs")), root);
+  });
+});
+
+// Fusiona la rama en origin/main con un merge commit, como hace el PR.
+function mergeIntoOrigin(pusher, branch) {
+  git(pusher, "fetch", "-q", "origin", branch);
+  git(pusher, "merge", "-q", "--no-ff", "-m", "merge", "FETCH_HEAD");
+  git(pusher, "push", "-q", "origin", "main");
+}
+
+async function openWorktree(root, slug = "042-x") {
+  writePlan(root, slug);
+  const { path } = await createWorktree({ root, branch: `chore/${slug}`, ...deps() });
+  git(path, "add", "docs");
+  git(path, "commit", "-q", "-m", "plan");
+  return path;
+}
+
+const removal = (root, slug, overrides = {}) =>
+  removeWorktree({ root, slug, cwd: root, fetch: realFetch, ...overrides });
+
+test("elimina_worktree_y_rama_fusionada", async () => {
+  await withRepo(async ({ root, pusher }) => {
+    const path = await openWorktree(root);
+    commitFile(path, "propio.txt", "p", "propio");
+    git(path, "push", "-q", "origin", "chore/042-x");
+    mergeIntoOrigin(pusher, "chore/042-x");
+
+    const branchConfig = ["config", "--get-regexp", "^branch\\.chore/042-x"];
+    assert.equal(run(root, branchConfig).ok, true);
+
+    await removal(root, "042-x");
+    assert.equal(existsSync(path), false);
+    assert.equal(git(root, "branch", "--list", "chore/042-x"), "");
+    assert.doesNotMatch(git(root, "worktree", "list", "--porcelain"), /042-x/);
+    // Sale con código 1 si no queda ninguna clave: así se distingue de un fallo real.
+    assert.deepEqual(run(root, branchConfig), { ok: false, out: "", err: "" });
+  });
+});
+
+test("rama_sin_fusionar_no_borra_nada", async () => {
+  await withRepo(async ({ root }) => {
+    const path = await openWorktree(root);
+    commitFile(path, "propio.txt", "p", "propio");
+    await assert.rejects(removal(root, "042-x"), /fusionad/);
+    assert.equal(existsSync(path), true);
+    assert.match(git(root, "branch", "--list", "chore/042-x"), /chore\/042-x/);
+    assert.match(git(root, "worktree", "list", "--porcelain"), /^locked plan 042-x$/m);
+  });
+});
+
+test("cambios_sin_commit_no_borra_nada", async () => {
+  await withRepo(async ({ root }) => {
+    const path = await openWorktree(root);
+    writeFileSync(join(path, "README.md"), "cambiado");
+    await assert.rejects(removal(root, "042-x"), /sin commit/);
+    assert.equal(existsSync(path), true);
+  });
+});
+
+test("memoria_corta_pendiente_no_borra_nada", async () => {
+  await withRepo(async ({ root }) => {
+    const path = await openWorktree(root);
+    // Como en el repo real, la memoria corta está ignorada.
+    appendFileSync(join(root, ".git", "info", "exclude"), "docs/memory/short/\n");
+    const shortDir = join(path, "docs", "memory", "short");
+    mkdirSync(shortDir, { recursive: true });
+    writeFileSync(join(shortDir, "s.md"), "sesion");
+    await assert.rejects(removal(root, "042-x"), /R11/);
+    assert.equal(existsSync(join(shortDir, "s.md")), true);
+  });
+});
+
+test("worktree_inexistente_falla", async () => {
+  await withRepo(async ({ root }) => {
+    await assert.rejects(removal(root, "099-nada"), /git worktree list/);
+  });
+});
+
+test("cwd_dentro_del_worktree_falla", async () => {
+  await withRepo(async ({ root }) => {
+    const path = await openWorktree(root);
+    await assert.rejects(removal(root, "042-x", { cwd: join(path, "docs") }), /ExitWorktree/);
+    assert.equal(existsSync(path), true);
+  });
+});
+
+test("fetch_se_llama_antes_de_comprobar_la_fusion", async () => {
+  await withRepo(async ({ root }) => {
+    const d = deps();
+    const path = await openWorktree(root);
+    await assert.rejects(removal(root, "042-x", { fetch: d.fetch }), /fusionad/);
+    assert.equal(d.calls.fetch, 1);
+    assert.equal(existsSync(path), true);
+  });
+});
+
+async function mergedWorktree({ root, pusher }) {
+  const path = await openWorktree(root);
+  git(path, "push", "-q", "origin", "chore/042-x");
+  mergeIntoOrigin(pusher, "chore/042-x");
+  return path;
+}
+
+test("elimina_worktree_no_bloqueado", async () => {
+  await withRepo(async (ctx) => {
+    const path = await mergedWorktree(ctx);
+    git(ctx.root, "worktree", "unlock", path);
+
+    await removal(ctx.root, "042-x");
+    assert.equal(existsSync(path), false);
+    assert.equal(git(ctx.root, "branch", "--list", "chore/042-x"), "");
+  });
+});
+
+// Dobla `git`: falla en los subcomandos indicados y delega en el real en el resto.
+const failingOn = (failing, afterReal = () => {}) => (cwd, args) => {
+  if (failing.includes(`${args[0]} ${args[1]}`)) throw new WorktreeError(`git ${args.join(" ")} falló: simulado`);
+  const out = realGit(cwd, args);
+  afterReal(args);
+  return out;
+};
+
+test("remove_fallido_conserva_worktree_bloqueado_y_causa", async () => {
+  await withRepo(async (ctx) => {
+    const path = await mergedWorktree(ctx);
+    const exec = failingOn(["worktree remove"]);
+    await assert.rejects(removal(ctx.root, "042-x", { exec }), /simulado[\s\S]*Windows/);
+    assert.equal(existsSync(path), true);
+    assert.match(git(ctx.root, "branch", "--list", "chore/042-x"), /chore\/042-x/);
+    assert.match(git(ctx.root, "worktree", "list", "--porcelain"), /^locked .*remove fall/m);
+  });
+});
+
+test("remove_fallido_no_oculta_el_error_si_falla_el_bloqueo", async () => {
+  await withRepo(async (ctx) => {
+    await mergedWorktree(ctx);
+    const exec = failingOn(["worktree remove", "worktree lock"]);
+    await assert.rejects(removal(ctx.root, "042-x", { exec }), /git worktree remove .* falló: simulado/);
+  });
+});
+
+test("rama_que_avanza_tras_comprobar_no_se_borra", async () => {
+  await withRepo(async (ctx) => {
+    await mergedWorktree(ctx);
+    const advance = (args) => {
+      if (args[0] === "worktree" && args[1] === "remove") git(ctx.root, "update-ref", "refs/heads/chore/042-x", "main");
+    };
+    await assert.rejects(removal(ctx.root, "042-x", { exec: failingOn([], advance) }), /se eliminó[\s\S]*chore\/042-x[\s\S]*avanzó[\s\S]*git branch -D/);
+    assert.match(git(ctx.root, "branch", "--list", "chore/042-x"), /chore\/042-x/);
+  });
+});
+
+test("slug_invalido_habla_del_slug", async () => {
+  await withRepo(async ({ root }) => {
+    await assert.rejects(removal(root, "Mal_Slug"), /'Mal_Slug' no sigue la forma NNN-slug/);
+  });
+});
+
+// Copia el script a un repo temporal: así `mainRoot` resuelve ese repo y no el real.
+function runCli(root, args) {
+  const here = dirname(fileURLToPath(import.meta.url));
+  mkdirSync(join(root, "scripts"), { recursive: true });
+  cpSync(join(here, "worktree.mjs"), join(root, "scripts", "worktree.mjs"));
+  cpSync(join(here, "lib"), join(root, "scripts", "lib"), { recursive: true });
+  return spawnSync(process.execPath, [join(root, "scripts", "worktree.mjs"), ...args], {
+    cwd: dirname(root),
+    encoding: "utf8",
+    env: cleanEnv(),
+  });
+}
+
+test("cli_remove_fallido_sale_con_error_sin_traza", async () => {
+  await withRepo(async ({ root }) => {
+    const path = await openWorktree(root);
+    writeFileSync(join(path, "README.md"), "cambiado");
+    const res = runCli(root, ["remove", "042-x"]);
+    assert.notEqual(res.status, 0);
+    assert.doesNotMatch(res.stdout, /eliminado/);
+    assert.match(res.stderr, /sin commit/);
+    assert.doesNotMatch(res.stderr, /\n\s+at /);
+    assert.equal(existsSync(path), true);
+  });
+});
+
+test("cli_remove_correcto_informa_tras_borrar", async () => {
+  await withRepo(async (ctx) => {
+    const path = await mergedWorktree(ctx);
+    const res = runCli(ctx.root, ["remove", "042-x"]);
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /worktree 042-x eliminado/);
+    assert.equal(existsSync(path), false);
   });
 });

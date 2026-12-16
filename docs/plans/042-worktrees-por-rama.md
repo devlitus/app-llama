@@ -162,9 +162,9 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **Depende de:** T4
 - **Cubre:** CA8
 - **Subtareas:**
-  - [ ] T5.1 Comprobaciones previas, todas antes de borrar: el worktree existe; `git -C <wt> status --porcelain` vacío; `<wt>/docs/memory/short/` sin `.md`; `git merge-base --is-ancestor <rama> origin/main` (tras `fetch`).
-  - [ ] T5.2 `git worktree unlock` → `git worktree remove <dir>` → `git branch -d <rama>` → `git worktree prune`.
-  - [ ] T5.3 Si el principal tiene el `cwd` dentro del worktree (sesión sin `ExitWorktree`), se niega con el mensaje «ejecuta ExitWorktree primero».
+  - [x] T5.1 Comprobaciones previas, todas antes de borrar: el worktree existe; `git -C <wt> status --porcelain` vacío; `<wt>/docs/memory/short/` sin `.md`; `git merge-base --is-ancestor <rama> origin/main` (tras `fetch`).
+  - [x] T5.2 `git worktree unlock` → `git worktree remove <dir>` → `git branch -d <rama>` → `git worktree prune`. *Desviación aprobada en la revisión:* el `unlock` solo se hace si el worktree está bloqueado (#321), y la rama se borra con `git update-ref -d refs/heads/<rama> <sha>` usando el SHA comprobado con `merge-base` (falla si la rama avanzó), más `config --remove-section branch.<rama>`. `branch -d` compara con el `main` local, que puede ir por detrás de `origin/main`.
+  - [x] T5.3 Si el principal tiene el `cwd` dentro del worktree (sesión sin `ExitWorktree`), se niega con el mensaje «ejecuta ExitWorktree primero».
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -1,8 +1,10 @@
-// Uso: node scripts/worktree.mjs create <tipo>/<NNN-slug>
+// Uso: node scripts/worktree.mjs create <tipo>/<NNN-slug> | remove <NNN-slug>
 import { spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createWorktree, mainRoot } from "./lib/worktree-create.mjs";
+import { createWorktree } from "./lib/worktree-create.mjs";
+import { mainRoot } from "./lib/worktree-git.mjs";
+import { removeWorktree } from "./lib/worktree-remove.mjs";
 import { WorktreeError } from "./lib/worktree-names.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -12,13 +14,21 @@ function npmCi(uiDir) {
   if (res.status !== 0) throw new Error(`npm ci terminó con código ${res.status}`);
 }
 
+const USAGE = "uso: node scripts/worktree.mjs create <feat|fix|chore>/<NNN-slug> | remove <NNN-slug>";
+
 async function main(argv) {
-  const [command, branch] = argv;
-  if (command !== "create" || !branch) {
-    throw new WorktreeError("uso: node scripts/worktree.mjs create <feat|fix|chore>/<NNN-slug>");
+  const [command, target] = argv;
+  if (!target) throw new WorktreeError(USAGE);
+  const root = mainRoot(SCRIPT_DIR);
+  if (command === "create") {
+    const { path } = await createWorktree({ root, branch: target, installDeps: npmCi });
+    console.log(path);
+  } else if (command === "remove") {
+    await removeWorktree({ root, slug: target });
+    console.log(`worktree ${target} eliminado`);
+  } else {
+    throw new WorktreeError(USAGE);
   }
-  const { path } = await createWorktree({ root: mainRoot(SCRIPT_DIR), branch, installDeps: npmCi });
-  console.log(path);
 }
 
 main(process.argv.slice(2)).catch((error) => {

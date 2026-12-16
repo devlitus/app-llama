@@ -111,3 +111,38 @@ estado: abierto
 - **import-estatico-hook** — guard-shell con import estático de worktree-names desprotegía R1/R5/R9/R10 si el módulo fallaba; corregido (#317) (C2 · #317)
 - **limitacion-documentada** — worktree registrado sin directorio daba exit 0 con ruta ajena (#319). (C3 · #319)
 - **worktree-registrado-sin-directorio** — create sale con 0 y recrea dentro de la ruta un directorio que no es worktree si la entrada locked sigue registrada pero se borro el directorio #319 (C2 · #319)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | ab7f53f411aff9f93 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a36a65127ad433e62 | verde | APPROVED |
+| 3 | 2026-12-16 | 1 | acf22cd01de662cca | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 worktree.mjs remove con comprobaciones previas, extraccion de worktree-git.mjs y 7 tests
+- C1 · reviewer · T5 remove con comprobaciones previas correctas y gate verde, pero el CLI no espera la promesa y unlock falla sin lock
+- C2 · developer · T5 ciclo 2: await en remove, unlock condicional, lock best-effort, borrado de rama con update-ref y SHA, mensaje de slug, tests de CLI
+- C2 · reviewer · T5 remove ciclo 2 aprobado; #320 y #321 verificados por mutacion y cerrados; quedan dos minor
+- C3 · developer · Ciclo 3 de T5: test de limpieza de branch.<rama> en config, error claro si update-ref falla tras borrar el worktree y comentario sobre exec inyectable.
+- C3 · reviewer · ciclo 3 de T5 corrige los tres menores del ciclo 2 (test de remove-section, mensaje de update-ref, comentario de exec); gate verde
+
+### Decisiones
+
+- **aislamiento-entorno-git-en-tests** — los tests de CLI copian el script a un repo temporal para que mainRoot no apunte al repo real (C2)
+- **fuente-unica-por-bloque** — Ayudantes de git (run, git, mainRoot, findRegistered, samePath) movidos a scripts/lib/worktree-git.mjs y compartidos por create y remove (C1)
+- **limitacion-documentada** — El mensaje de update-ref fallido indica que el worktree ya se borró, que la rama se conserva y cómo borrarla a mano. (C1, C3)
+- **refactor-equivalente** — extraccion de worktree-git.mjs sin cambio de comportamiento en create (C1, C2)
+- **tdd-verificado-por-mutacion** — quitar remove-section y cambiar el mensaje de deleteBranchIfUnchanged en una copia del scratchpad hace fallar sus tests (C2, C3)
+
+### Errores
+
+- **condicion-sin-test** — borrado de branch.<rama> en config sin test; create deja upstream origin/main, asi que la seccion existe (C2)
+- **limitacion-documentada** — remove sin await dejaba escapar el rechazo con traza (#320); unlock sobre worktree no bloqueado fallaba (#321) (C2 · #320, #321)
+- **mensaje-tras-borrado-parcial** — si update-ref falla tras quitar el worktree, sale el error crudo de git sin decir que el worktree ya no existe y la rama sigue (C2)
+- **promesa-sin-await** — worktree.mjs remove llama a removeWorktree async sin await: imprime eliminado y el error escapa como rechazo no gestionado #320 (C1 · #320)
+- **unlock-incondicional** — removeFromGit hace git worktree unlock sin mirar registered.locked y falla con is not locked #321 (C1 · #321)
