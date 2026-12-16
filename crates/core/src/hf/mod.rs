@@ -9,6 +9,7 @@ pub mod hint;
 pub mod listing;
 pub mod memory;
 pub mod model;
+pub mod provider_config;
 pub mod quant;
 pub mod service;
 #[cfg(test)]
@@ -29,6 +30,9 @@ pub use listing::{
 pub use memory::{MemoryEstimate, estimate_memory, estimation_ctx};
 pub use model::{
     Gated, GgufInfo, LfsInfo, ModelInfo, ModelSummary, TreeEntry, TreeEntryKind, WhoAmI,
+};
+pub use provider_config::{
+    ArchitectureInfo, GenerationDefaults, parse_generation_config, parse_model_config,
 };
 pub use quant::extract_quant;
 pub use service::{

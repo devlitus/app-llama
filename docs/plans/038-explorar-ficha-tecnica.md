@@ -279,8 +279,8 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** —
 - **Cubre:** CA9, CA10
 - **Subtareas:**
-  - [ ] T7.1 `GenerationDefaults { temperature, top_p, top_k, min_p, repetition_penalty, max_new_tokens, do_sample }`, todo `Option`, y `parse_generation_config(&[u8]) -> Option<GenerationDefaults>` (`None` si no es un objeto JSON o no trae ningún campo). Validación por campo: número finito; `temperature` 0–10, `top_p`/`min_p` 0–1, `top_k` entero ≥ 0, `repetition_penalty` > 0 y ≤ 10, `max_new_tokens` entero > 0; un campo fuera de rango o de otro tipo se ignora (no invalida los demás).
-  - [ ] T7.2 `ArchitectureInfo { architectures, model_type, num_hidden_layers, hidden_size, num_attention_heads, num_key_value_heads, num_experts, max_position_embeddings, vocab_size }` y `parse_model_config(&[u8]) -> Option<ArchitectureInfo>`: cada campo se busca arriba y, si falta, en `text_config`; `num_experts` toma el primero de `num_local_experts`, `num_experts`, `n_routed_experts`.
+  - [x] T7.1 `GenerationDefaults { temperature, top_p, top_k, min_p, repetition_penalty, max_new_tokens, do_sample }`, todo `Option`, y `parse_generation_config(&[u8]) -> Option<GenerationDefaults>` (`None` si no es un objeto JSON o no trae ningún campo). Validación por campo: número finito; `temperature` 0–10, `top_p`/`min_p` 0–1, `top_k` entero ≥ 0, `repetition_penalty` > 0 y ≤ 10, `max_new_tokens` entero > 0; un campo fuera de rango o de otro tipo se ignora (no invalida los demás).
+  - [x] T7.2 `ArchitectureInfo { architectures, model_type, num_hidden_layers, hidden_size, num_attention_heads, num_key_value_heads, num_experts, max_position_embeddings, vocab_size }` y `parse_model_config(&[u8]) -> Option<ArchitectureInfo>`: cada campo se busca arriba y, si falta, en `text_config`; `num_experts` toma el primero de `num_local_experts`, `num_experts`, `n_routed_experts`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

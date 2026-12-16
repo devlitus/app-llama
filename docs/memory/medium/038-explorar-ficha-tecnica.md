@@ -175,3 +175,30 @@ estado: abierto
 - **subvineta-por-sangria-absoluta** — una sangría absoluta, en vez de relativa a la viñeta abierta, se come las viñetas 2..n de una lista con sangría #304 (C2 · #304)
 - **test-del-plan-ausente** — falta titulo_dentro_de_codigo_no_cuenta (## Training dentro de ``` -> []) de la tabla de T6 (C1)
 - **vineta-con-continuacion** — una viñeta partida en dos líneas se corta a media frase y se pierden las siguientes, #303 (C1 · #303)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | ac5508d5087fc3cfe | verde | APPROVED |
+| 2 | 2026-12-16 | 1 | a179872bf386e6e15 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 provider_config.rs: parse_generation_config y parse_model_config con fixtures, 16 tests, gate verde
+- C1 · reviewer · T7 revisada; parsers de generation_config y config.json correctos, 11 tests del plan + 5 propios, gate verde; un minor sobre config sin campos
+- C2 · developer · parse_model_config devuelve None si ningún campo útil (misma regla que generation); test config_sin_campos
+- C2 · reviewer · T7 ciclo 2 aprobado; parse_model_config devuelve None sin campos útiles, test config_sin_campos añadido; gate verde sin fallos intermitentes
+
+### Decisiones
+
+- **analizador-null-ante-duda** — parse_generation_config y parse_model_config descartan campos inválidos por separado y devuelven None si no queda ninguno (C1, C2)
+- **condicion-sin-test** — el minor del ciclo 1 (Some(default) en config sin campos) queda cubierto por config_sin_campos y config_tipo_erroneo_se_ignora (C2)
+- **formato-serializacion-snake-case** — GenerationDefaults y ArchitectureInfo serializan en snake_case como el resto de tipos hf que espejan los tipos TS (C1)
+- **limitacion-documentada** — top_k y max_new_tokens exigen entero JSON; 20.0 se ignora (test propio) (C1)
+
+### Errores
+
+- **config-vacio-no-missing** — parse_model_config devuelve Some(default) con un objeto sin campos; D11 llama Missing a "fichero sin los campos", conviene None como parse_generation_config (minor) (C1)
