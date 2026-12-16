@@ -21,8 +21,11 @@ on:
       - "scripts/lib/release-notes.mjs"
       - "scripts/lib/set-version.mjs"
   push:
-    branches: [main]
     tags: ["v*"]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 concurrency:
   group: release-${{ github.ref }}
@@ -81,7 +84,8 @@ jobs:
 
   plan-release:
     name: Plan de release
-    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+    # PR: ensayo. workflow_run: solo CI de main en verde, por push y del propio repo (no forks con rama main).
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     # Solo git, cargo metadata (no compila ni ejecuta build.rs) y scripts propios.
     permissions:
@@ -93,6 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -106,15 +111,18 @@ jobs:
 
       - name: Calcular versión y notas
         id: plan
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          node scripts/release-plan.mjs --sha "$GITHUB_SHA" --notes-out "$RUNNER_TEMP/notas/release-notes.md" >> "$GITHUB_OUTPUT"
+          node scripts/release-plan.mjs --sha "$RELEASE_SHA" --notes-out "$RUNNER_TEMP/notas/release-notes.md" >> "$GITHUB_OUTPUT"
 
       - name: Resumen del plan
         env:
           RELEASE: ${{ steps.plan.outputs.release }}
           VERSION: ${{ steps.plan.outputs.version }}
           TAG: ${{ steps.plan.outputs.tag }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           {
@@ -123,6 +131,7 @@ jobs:
             echo "- release=$RELEASE"
             echo "- version=$VERSION"
             echo "- tag=$TAG"
+            echo "- sha=$SHA"
             echo
             cat "$RUNNER_TEMP/notas/release-notes.md"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -136,15 +145,16 @@ jobs:
   build:
     name: Instaladores (${{ matrix.platform }})
     needs: [create-release, plan-release]
-    # Cada needs se salta según el tipo de ref (create-release en PR y main,
-    # plan-release en tags); si falla uno, build no corre. En main sin release, tampoco.
-    if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') && (needs.plan-release.result == 'success' || needs.plan-release.result == 'skipped') && (github.ref != 'refs/heads/main' || needs.plan-release.outputs.release == 'true') }}
+    # Cada needs se salta según el evento (create-release en PR y workflow_run,
+    # plan-release en tags y en workflow_run sin CI verde); si falla uno, build no corre.
+    # En workflow_run sin release, tampoco.
+    if: ${{ !cancelled() && (needs.create-release.result == 'success' || needs.create-release.result == 'skipped') && (needs.plan-release.result == 'success' || needs.plan-release.result == 'skipped') && (github.event_name != 'workflow_run' || needs.plan-release.outputs.release == 'true') }}
     # build ejecuta código de dependencias (npm ci, build.rs): sin escritura ni token.
     permissions:
       contents: read
     strategy:
       fail-fast: false
-      # En los PR y en main solo Windows: el runner hospedado de macOS se queda en cola (planes 013 y 016).
+      # En los PR y en main (workflow_run) solo Windows: el runner hospedado de macOS se queda en cola (planes 013 y 016).
       # En los tags v* se construyen las dos plataformas.
       matrix:
         include: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '[{"os":"windows-latest","platform":"windows","args":""},{"os":"macos-latest","platform":"macos","args":"--target universal-apple-darwin"}]' || '[{"os":"windows-latest","platform":"windows","args":""}]') }}
@@ -152,6 +162,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
       - uses: actions/setup-node@v7
@@ -187,7 +198,7 @@ jobs:
       # recibe ya filtrados por scripts/signing-env.mjs ($GITHUB_ENV).
       - name: Resolver firma
         id: signing
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -203,7 +214,7 @@ jobs:
 
       - name: Importar certificado de Windows
         id: windows-cert
-        if: github.event_name == 'push' && matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'
+        if: github.event_name != 'pull_request' && matrix.platform == 'windows' && steps.signing.outputs.mode == 'signed'
         shell: pwsh
         env:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
@@ -352,7 +363,7 @@ jobs:
     name: Publicar release
     needs: [plan-release, build]
     # Sin función de estado GitHub añade success(), que cuenta el create-release saltado (ancestro vía build) y saltaría el job.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan-release.result == 'success' && needs.build.result == 'success' && needs.plan-release.outputs.release == 'true' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_run' && needs.plan-release.result == 'success' && needs.build.result == 'success' && needs.plan-release.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     # Escribe en la release: no instala dependencias ni compila (issue #156).
     permissions:
@@ -360,6 +371,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
       - uses: actions/setup-node@v7
@@ -412,11 +424,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan-release.outputs.tag }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           gh release create "$TAG" dist/*.msi dist/*-setup.exe dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$RELEASE_SHA" \
             --title "app-llama $TAG" \
             --notes-file notas/release-notes.md \
             --latest

@@ -1,3 +1,4 @@
+# release.yml lo usa en workflow_run: no renombrar sin cambiar allí
 name: CI
 
 on:

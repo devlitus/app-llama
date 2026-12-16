@@ -166,21 +166,21 @@ Documentación de GitHub, [Events that trigger workflows › workflow_run](https
   | `gate_verde_t1` | `node scripts/quality-gate.mjs` | código 0 |
 
 ### T2 — Release de `main` por `workflow_run` tras CI verde
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Ficheros/módulos:** `.github/workflows/release.yml`, `.github/workflows/ci.yml` (solo el comentario de D8)
 - **Depende de:** T1
 - **Cubre:** CA4, CA5, CA6, CA7, CA8, CA9, CA10, CA12
 - **Commit previsto:** `ci(release): publica la release de main solo tras la CI en verde`
 - **Subtareas:**
-  - [ ] T2.1 `on`: quitar `branches: [main]` de `push` (queda `push: tags: ["v*"]`) y añadir `workflow_run` según D2. `pull_request` y sus paths no cambian.
-  - [ ] T2.2 `plan-release.if`: sustituir por la expresión de D3. Añadir encima un comentario de una línea: «PR: ensayo. workflow_run: solo CI de main en verde, por push y del propio repo (no forks con rama main).»
-  - [ ] T2.3 `ref: ${{ github.event.workflow_run.head_sha }}` en los `with:` del `actions/checkout@v7` de `plan-release`, `build` y `publish-release` (D4). Los demás inputs no cambian.
-  - [ ] T2.4 Paso «Calcular versión y notas»: `env: RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}` y `--sha "$RELEASE_SHA"`. Paso «Resumen del plan»: añadir `SHA: ${{ github.event.workflow_run.head_sha || github.sha }}` a su `env` y la línea `echo "- sha=$SHA"` después de la de `tag`. Paso «Publicar»: `RELEASE_SHA` en su `env` (misma expresión) y `--target "$RELEASE_SHA"`.
-  - [ ] T2.5 `build.if`: cambiar `github.ref != 'refs/heads/main'` por `github.event_name != 'workflow_run'` (D5). Actualizar el comentario de las líneas 139-140 («Cada needs se salta según el evento (create-release en PR y main, plan-release en tags y en main sin CI verde) …») y el de la línea 147 («En los PR y en main (workflow_run) solo Windows …»).
-  - [ ] T2.6 «Resolver firma» e «Importar certificado de Windows»: `github.event_name == 'push'` pasa a `github.event_name != 'pull_request'` (D5). El resto de cada condición no cambia.
-  - [ ] T2.7 `publish-release.if`: `github.ref == 'refs/heads/main'` pasa a `github.event_name == 'workflow_run'`. El resto no cambia.
-  - [ ] T2.8 `ci.yml`: comentario de D8 sobre `name: CI`.
-  - [ ] T2.9 Si `actionlint` está instalado, ejecutarlo sobre los dos ficheros y anotar el resultado en la sesión. Si no, anotarlo: la sintaxis se valida en el run del PR.
+  - [x] T2.1 `on`: quitar `branches: [main]` de `push` (queda `push: tags: ["v*"]`) y añadir `workflow_run` según D2. `pull_request` y sus paths no cambian.
+  - [x] T2.2 `plan-release.if`: sustituir por la expresión de D3. Añadir encima un comentario de una línea: «PR: ensayo. workflow_run: solo CI de main en verde, por push y del propio repo (no forks con rama main).»
+  - [x] T2.3 `ref: ${{ github.event.workflow_run.head_sha }}` en los `with:` del `actions/checkout@v7` de `plan-release`, `build` y `publish-release` (D4). Los demás inputs no cambian.
+  - [x] T2.4 Paso «Calcular versión y notas»: `env: RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}` y `--sha "$RELEASE_SHA"`. Paso «Resumen del plan»: añadir `SHA: ${{ github.event.workflow_run.head_sha || github.sha }}` a su `env` y la línea `echo "- sha=$SHA"` después de la de `tag`. Paso «Publicar»: `RELEASE_SHA` en su `env` (misma expresión) y `--target "$RELEASE_SHA"`.
+  - [x] T2.5 `build.if`: cambiar `github.ref != 'refs/heads/main'` por `github.event_name != 'workflow_run'` (D5). Actualizar el comentario de las líneas 139-140 («Cada needs se salta según el evento (create-release en PR y main, plan-release en tags y en main sin CI verde) …») y el de la línea 147 («En los PR y en main (workflow_run) solo Windows …»).
+  - [x] T2.6 «Resolver firma» e «Importar certificado de Windows»: `github.event_name == 'push'` pasa a `github.event_name != 'pull_request'` (D5). El resto de cada condición no cambia.
+  - [x] T2.7 `publish-release.if`: `github.ref == 'refs/heads/main'` pasa a `github.event_name == 'workflow_run'`. El resto no cambia.
+  - [x] T2.8 `ci.yml`: comentario de D8 sobre `name: CI`.
+  - [x] T2.9 Si `actionlint` está instalado, ejecutarlo sobre los dos ficheros y anotar el resultado en la sesión. Si no, anotarlo: la sintaxis se valida en el run del PR.
 - **Comprobaciones:**
   | Comprobación | Entrada | Resultado esperado |
   |---|---|---|
