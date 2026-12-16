@@ -364,9 +364,9 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T8, T9, T10
 - **Cubre:** CA10, CA12
 - **Subtareas:**
-  - [ ] T11.1 `HfService` gana `infos: BoundedCache<String, ModelInfo>` y `sheets: BoundedCache<(String, String), TechSheet>` (capacidad 32). `model_detail` guarda la info en `infos`.
-  - [ ] T11.2 `model_sheet(repo: &str) -> Result<TechSheet, HfError>`: info GGUF (caché o red) → `pinned_revision` → si hay caché de ficha, la devuelve; si hay base, su info (401/403 → `Restricted`, 404 → sin base) y sus tres ficheros en paralelo (`tokio::join!`) con su `sha` fijado; respaldo del repo GGUF solo para `generation_config.json`/`config.json` que falten; `build_sheet`; guarda en caché solo si todo fue bien (D13).
-  - [ ] T11.3 Mapeo de `raw_file`: `Ok(Some)` → `Found` (JSON truncado → `Missing`), `Ok(None)` → `Missing`, `Unauthorized`/`Forbidden` → `Restricted`, resto → error del comando.
+  - [x] T11.1 `HfService` gana `infos: BoundedCache<String, ModelInfo>` y `sheets: BoundedCache<(String, String), TechSheet>` (capacidad 32). `model_detail` guarda la info en `infos`.
+  - [x] T11.2 `model_sheet(repo: &str) -> Result<TechSheet, HfError>`: info GGUF (caché o red) → `pinned_revision` → si hay caché de ficha, la devuelve; si hay base, su info (401/403 → `Restricted`, 404 → sin base) y sus tres ficheros en paralelo (`tokio::join!`) con su `sha` fijado; respaldo del repo GGUF solo para `generation_config.json`/`config.json` que falten; `build_sheet`; guarda en caché solo si todo fue bien (D13).
+  - [x] T11.3 Mapeo de `raw_file`: `Ok(Some)` → `Found` (JSON truncado → `Missing`), `Ok(None)` → `Missing`, `Unauthorized`/`Forbidden` → `Restricted`, resto → error del comando.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

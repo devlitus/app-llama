@@ -277,3 +277,39 @@ estado: abierto
 
 - **condicion-sin-test** — prioridad de gated del base frente al GGUF sin test (mutante sobrevive), minor; #305 cerrada (C1, C2 · #305)
 - **estado-base-no-derivado** — base Restricted con ficheros Missing da settings/training Missing en vez de Restricted (CA10), base 404 no equivale a sin base #305 (C1 · #305)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a75f961945f575af7 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a0362357349e5877d | verde | APPROVED |
+| 3 | 2026-12-16 | 1 | ad48880da1ef30b7f | verde | APPROVED |
+| 4 | 2026-12-16 | 1 | a0203e9f5659d450a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T11 model_sheet con cachés infos/sheets en HfService, respaldo GGUF solo si falta y mapeo de raw_file a Fetched
+- C1 · reviewer · model_sheet cumple D11/D13 y el contrato de SheetInputs, pero la caché de fichas conserva Restricted tras cambiar el token
+- C2 · developer · T11 ciclo 2: la caché de fichas no guarda fichas con Restricted y se vacía al cambiar el token (BoundedCache::clear).
+- C2 · reviewer · ciclo 2 de T11; #306 resuelto (no cachear Restricted + clear en replace_token), tests de minors añadidos, gate verde
+- C3 · developer · T11 ciclo 3: generación de token en HfService y vaciado de infos al cambiar el token
+- C3 · reviewer · ciclo 3 de T11; protocolo de generacion de token (insert_if bajo cerrojo + AtomicU64 Relaxed) correcto frente a clear y frente al cambio de cliente; gate verde
+- C4 · developer · T11 ciclo 4: comentario de Relaxed ampliado y clear sobrante quitado del test de info
+- C4 · reviewer · ciclo 4 de T11; corregidos los dos minor cosméticos del ciclo 3 (comentario Relaxed con motivo del RwLock y clear sobrante en test); gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — la carrera se prueba de forma unitaria con una generación obsoleta (cache_sheet/cache_info), no con concurrencia real (C3)
+- **fuente-unica-por-bloque** — respaldo GGUF ante fichero 403 del base es coherente: pick_first da Ok/Gguf si el respaldo existe y conserva Restricted si no (C1)
+- **limitacion-documentada** — Relaxed es suficiente: el RwLock del cliente ordena write(cliente) antes del fetch_add, y el cerrojo de la cache ordena fetch_add antes del clear; leer gen nueva implica ver cliente nuevo (C1, C2, C3)
+- **refactor-equivalente** — insert delega en insert_if(|| true); la comprobacion de generacion se evalua dentro del cerrojo de la cache, sin cerrojos anidados (C3)
+- **tdd-verificado-por-mutacion** — el test info_cargada_con_token_anterior_no_se_cachea depende solo de delete_token y falla con insert_if(|| true); cache_info conserva la condición de generación (C2, C4)
+
+### Errores
+
+- **cache-ficha-restringida** — ficha Restricted cacheada tras cambiar token; corregido en replace_token y model_sheet (#306). (C2 · #306)
+- **cache-sin-invalidar-por-token** — la caché de fichas no se invalidaba al cambiar el token, resuelto y cerrado #306 (C1, C2 · #306)
+- **comentario-incompleto** — minor: el comentario de replace_token solo justifica Relaxed por el cerrojo de la cache, no por el RwLock del cliente; infos.clear() redundante en el test info_cargada_con_token_anterior_no_se_cachea (C3)

@@ -148,6 +148,18 @@ pub struct TechSheet {
     pub provider: ProviderSheet,
 }
 
+impl TechSheet {
+    pub fn has_restricted_source(&self) -> bool {
+        [
+            self.provider.status,
+            self.training.status,
+            self.training.architecture_status,
+            self.settings.status,
+        ]
+        .contains(&SourceStatus::Restricted)
+    }
+}
+
 /// Monta la ficha aplicando las prioridades de la fuente de cada bloque.
 pub fn build_sheet(inputs: SheetInputs) -> TechSheet {
     let files = primary_files(&inputs);
