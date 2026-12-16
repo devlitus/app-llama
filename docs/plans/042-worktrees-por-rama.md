@@ -180,11 +180,11 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **Depende de:** T4, T5
 - **Cubre:** CA9
 - **Subtareas:**
-  - [ ] T6.1 Paso 4 nuevo: desde el principal en `main`, `git pull --ff-only` y `node scripts/worktree.mjs create tipo/NNN-slug`, luego `EnterWorktree` con la ruta impresa. Para volver a un plan abierto: `git worktree list` y `EnterWorktree` con la ruta, o `create` si el worktree se borró y la rama existe. Incluye los casos sin worktree y la reserva clásica.
-  - [ ] T6.2 Paso 9: tras el merge del PR, `ExitWorktree` (conservar), `git pull --ff-only` y `node scripts/worktree.mjs remove NNN-slug`.
-  - [ ] T6.3 Traspaso: cada encargo incluye además «worktree: `<ruta absoluta>`». El rango del diff para el reviewer no cambia.
-  - [ ] T6.4 R10: añadir «La rama vive en su worktree `.claude/worktrees/NNN-slug` (`scripts/worktree.mjs`). Los hooks resuelven rama, plan y memoria desde el `cwd` de la herramienta». Tabla §1: los hooks leen el `cwd` de la herramienta.
-  - [ ] T6.5 `docs/worktrees.md`: el coste de `target/` y `node_modules` (D5, D6), los riesgos de Windows y qué hacer si `remove` falla por un fichero bloqueado. Incluye la limitación de D4 vista en la revisión de T2: `guard-shell` lee la rama en el `cwd` del input, no en el destino de un `git -C <otro>` o `cd <otro> && git commit`; lo cubre K3 y el `pre-commit` sigue ejecutando el gate.
+  - [x] T6.1 Paso 4 nuevo: desde el principal en `main`, `git pull --ff-only` y `node scripts/worktree.mjs create tipo/NNN-slug`, luego `EnterWorktree` con la ruta impresa. Para volver a un plan abierto: `git worktree list` y `EnterWorktree` con la ruta, o `create` si el worktree se borró y la rama existe. Incluye los casos sin worktree y la reserva clásica.
+  - [x] T6.2 Paso 9: tras el merge del PR, `ExitWorktree` (conservar), `git pull --ff-only` y `node scripts/worktree.mjs remove NNN-slug`.
+  - [x] T6.3 Traspaso: cada encargo incluye además «worktree: `<ruta absoluta>`». El rango del diff para el reviewer no cambia.
+  - [x] T6.4 R10: añadir «La rama vive en su worktree `.claude/worktrees/NNN-slug` (`scripts/worktree.mjs`). Los hooks resuelven rama, plan y memoria desde el `cwd` de la herramienta». Tabla §1: los hooks leen el `cwd` de la herramienta.
+  - [x] T6.5 `docs/worktrees.md`: el coste de `target/` y `node_modules` (D5, D6), los riesgos de Windows y qué hacer si `remove` falla por un fichero bloqueado. Incluye la limitación de D4 vista en la revisión de T2: `guard-shell` lee la rama en el `cwd` del input, no en el destino de un `git -C <otro>` o `cd <otro> && git commit`; lo cubre K3 y el `pre-commit` sigue ejecutando el gate.
 - **Tests unitarios:** no aplica (documentación). Comprobación: CA9 con `rg`.
 
 ### T7 — Validación de extremo a extremo (orchestrator)

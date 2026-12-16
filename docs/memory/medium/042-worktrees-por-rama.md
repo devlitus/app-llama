@@ -146,3 +146,34 @@ estado: abierto
 - **mensaje-tras-borrado-parcial** — si update-ref falla tras quitar el worktree, sale el error crudo de git sin decir que el worktree ya no existe y la rama sigue (C2)
 - **promesa-sin-await** — worktree.mjs remove llama a removeWorktree async sin await: imprime eliminado y el error escapa como rechazo no gestionado #320 (C1 · #320)
 - **unlock-incondicional** — removeFromGit hace git worktree unlock sin mirar registered.locked y falla con is not locked #321 (C1 · #321)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | af644c9f99cc8486a | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a6b7fcf0210caf3d8 | verde | APPROVED |
+| 3 | 2026-12-16 | 1 | a5e33e9accdaa7b22 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 documenta el flujo con worktrees en CLAUDE.md, GOVERNANCE (R10, tabla 1), agentes, settings, gitignore y docs/worktrees.md
+- C1 · reviewer · T6 documenta create, EnterWorktree, remove y traspaso; CA9 y settings correctos, pero el flujo no sale del worktree antes de planificar el siguiente plan
+- C2 · developer · T6 ciclo 2: ExitWorktree antes de planificar y crear, reserva clásica acotada, enlace R10 y matiz de idempotencia corregidos
+- C2 · reviewer · T6 C2 resuelve #322 y los tres menores; flujo coherente en tanda con PR abierto, CA9 y gate verdes
+- C3 · developer · Corregida en docs/worktrees.md la atribución del bloqueo del pull (Claude Code K3) y el alcance de la búsqueda del plan en create.
+- C3 · reviewer · ciclo 3 de T6; la viñeta de docs/worktrees.md atribuye ahora el bloqueo del pull a K3 y describe bien planIsReachable; gate verde
+
+### Decisiones
+
+- **fuente-unica-por-bloque** — CLAUDE.md no repetía las afirmaciones; solo se tocó docs/worktrees.md. (C1, C2, C3)
+- **limitacion-documentada** — el texto coincide con mainRoot + planIsReachable: el plan sin versionar solo se busca en el principal, y ningún hook bloquea el pull (C1, C3)
+
+### Errores
+
+- **atribucion-imprecisa** — docs/worktrees.md atribuye a un hook el bloqueo del pull desde un worktree, pero es el aislamiento de Claude Code (K3); menor (C2)
+- **flujo-sin-exitworktree-al-planificar** — CLAUDE.md no indica ExitWorktree antes de planificar un plan nuevo con el PR anterior sin fusionar #322 (C1 · #322)
+- **idempotencia-sobredeclarada** — docs/worktrees.md dice que relanzar create completa lo que falte, pero no repite npm ci (C1)
+- **referencia-colgante** — GOVERNANCE R10 remite a docs/worktrees.md para los casos sin worktree, que no los contiene (C1)

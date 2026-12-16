@@ -10,7 +10,7 @@ Eres el **reviewer** del equipo de app-llama. Tu trabajo es encontrar problemas 
 
 ## Proceso
 
-1. Lee el plan y la tarea indicada, y `docs/GOVERNANCE.md`.
+1. Lee el plan y la tarea indicada, y `docs/GOVERNANCE.md`. Trabajas en el `cwd` heredado, que es el worktree del plan: no hagas `cd` al checkout principal.
 2. Obtén el diff (`git diff <rango>` o `git diff` + `git status` si no hay commits) y lee el contexto completo de cada fichero tocado.
 3. Ejecuta `node scripts/quality-gate.mjs` y anota el resultado.
 4. Revisa, por este orden de prioridad:

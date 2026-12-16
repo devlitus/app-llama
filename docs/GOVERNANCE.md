@@ -6,7 +6,7 @@ Reglas innegociables del proyecto. Se aplican **por máquina**, no por confianza
 
 | Capa | Dónde | Qué bloquea |
 |---|---|---|
-| Hooks de Claude Code | `.claude/settings.json` + `.claude/hooks/` | Commits con gate en rojo, `--no-verify`, push a `main`, push forzado, terminar el turno con código en rojo, commits con líneas de atribución y commits en ramas sin plan, escribir la memoria fuera de scripts/memory.mjs, que developer/reviewer terminen sin registrar o volcar su sesión |
+| Hooks de Claude Code | `.claude/settings.json` + `.claude/hooks/` | Commits con gate en rojo, `--no-verify`, push a `main`, push forzado, terminar el turno con código en rojo, commits con líneas de atribución y commits en ramas sin plan, escribir la memoria fuera de scripts/memory.mjs, que developer/reviewer terminen sin registrar o volcar su sesión. Leen la rama, el plan y la memoria desde el `cwd` de la herramienta, no solo desde el checkout principal |
 | Git hooks `pre-commit` y `commit-msg` | `.githooks/` | Cualquier commit (humano o agente) con gate en rojo o mensaje que incumpla R9 |
 | CI | `.github/workflows/ci.yml` | PRs con gate en rojo en Windows |
 | Protección de rama | GitHub → Settings → Branches | Merge a `main` sin CI verde ni revisión |
@@ -86,6 +86,7 @@ Retirada en el plan 002 por decisión del usuario: los agentes pueden modificar 
 - `NNN-slug` coincide exactamente con su plan `docs/plans/NNN-slug.md`. Una rama = un plan.
 - Prohibido mezclar features en una rama o reutilizar la rama de una feature ya integrada.
 - La rama nace de `main` actualizado y se integra por PR. Tras el merge, se borra.
+- La rama vive en su worktree `.claude/worktrees/NNN-slug` (`scripts/worktree.mjs`). Los hooks resuelven rama, plan y memoria desde el `cwd` de la herramienta. Casos sin worktree: [CLAUDE.md](../CLAUDE.md). Limitaciones: [docs/worktrees.md](worktrees.md).
 - Lo aplica el hook de Claude Code en cada commit y la CI en cada PR.
 
 ### R11 — Memoria del equipo
