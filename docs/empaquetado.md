@@ -31,7 +31,7 @@ Fichero: `.github/workflows/release.yml`.
 
   | Modo | Disparo | Qué hace |
   |---|---|---|
-  | PR | `pull_request` | Ensayo solo de Windows, sin firma ni publicación. `plan-release` calcula la versión que se publicaría y se construye con ella. Los jobs de escritura salen `skipped` |
+  | PR | `pull_request` | Ensayo solo de Windows, sin firma ni publicación. `plan-release` calcula la versión que se publicaría y se construye con ella. Corre también «Ensayo de publicación» (`rehearse-publish`). Los jobs de escritura salen `skipped` |
   | `main` | merge a `main` | Release automática: si algún commit nuevo lo merece, publica una release con los instaladores de Windows (ver [Versionado automático](#versionado-automático)) |
   | Tag `v*` | tag manual | Borrador de release con Windows y macOS (único camino del `.dmg`) que publica una persona |
 
@@ -54,12 +54,17 @@ Fichero: `.github/workflows/release.yml`.
 - **Permisos de `build`:** `contents: read` siempre y checkout con `persist-credentials: false`. `build` ejecuta código de dependencias (`npm ci`, `build.rs`), así que el token con escritura nunca está a su alcance (issue #156).
 - **Job `publish-assets`** (solo en tags, `needs: [create-release, build]`, `if` con `!cancelled()` y `result == 'success'` de ambos, `contents: write`, sin `npm ci` ni compilación): descarga los artefactos `instaladores-*` con `merge-multiple`, ejecuta `release-artifacts.mjs merge dist`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, un `.dmg` y `SHA256SUMS.txt`, y sube los cuatro al borrador con `gh release upload "$GITHUB_REF_NAME" … --clobber`. Es el único job que sube instaladores. Si `gh` no encontrase el borrador por tag, la alternativa es subir con `release_id` (se decide con el log real en T11.2).
 - **Job `publish-release`** (solo en `main`, `needs: [plan-release, build]`, `contents: write`, sin `npm ci`, toolchain de Rust ni `cargo`): corre solo si `plan-release` y `build` terminaron en `success` y `release=true`. Descarga `instaladores-windows` y `notas-release`, une las sumas con `release-artifacts.mjs merge`, comprueba que hay exactamente un `.msi`, un `-setup.exe`, ningún `.dmg` y `SHA256SUMS.txt`, borra un borrador huérfano del mismo tag (`pick-draft` → `action=reuse`) y publica con `gh release create "$TAG" … --target "$GITHUB_SHA" --notes-file notas/release-notes.md --latest`. `gh` crea un borrador, sube los ficheros y publica, en ese orden (compatible con las releases inmutables). El tag lo crea GitHub sobre el SHA del merge y, como lo hace `GITHUB_TOKEN`, no dispara el flujo de tags.
+- **Job `rehearse-publish`** («Ensayo de publicación»; solo en PR, `needs: [plan-release, build]`, `ubuntu-latest`, `contents: read`, sin `gh`): existe para probar `actions/download-artifact` en cada PR sin publicar nada, porque de otro modo solo se ejercitaría en la release real de `main`. Descarga `instaladores-windows`, `notas-release` y, con `pattern: instaladores-*` y `merge-multiple`, todos los instaladores en `dist-patron`. Une las sumas con `release-artifacts.mjs merge` y comprueba que hay exactamente un `.msi` y un `-setup.exe` en `dist` y `dist-patron`, y que existen `dist/SHA256SUMS.txt` y `notas/release-notes.md`. Duplica de forma acotada las comprobaciones de `publish-release`.
 - **Condiciones de job:** todo job con `needs` empieza por `!cancelled()` y comprueba `needs.<job>.result == 'success'` de forma explícita. Sin función de estado, GitHub antepone `success()`, que cuenta los ancestros `skipped` (siempre hay uno según la ref), y el job se saltaría en silencio con el run en verde.
 - **Publicación:** el borrador de un tag manual nunca se publica solo: pasar a publicada es un paso manual. La release de `main` se publica directamente.
 
 ### Permisos
 
-Solo `create-release`, `publish-assets` y `publish-release` declaran `contents: write`; ninguno instala dependencias ni compila. `plan-release` y `build` van con `contents: read` y checkout con `persist-credentials: false`, y `build` no recibe token ni `releaseId`. En `main`, el único job con escritura es `publish-release`.
+Solo `create-release`, `publish-assets` y `publish-release` declaran `contents: write`; ninguno instala dependencias ni compila. `plan-release` y `build` van con `contents: read` y checkout con `persist-credentials: false`, y `build` no recibe token ni `releaseId`. En `main`, el único job con escritura es `publish-release`. `rehearse-publish` también es de solo lectura (`contents: read`). Los `setup-node` de `release.yml` llevan `package-manager-cache: false` para que no se restaure una caché de npm en jobs con escritura o que generan instaladores.
+
+### Versiones de las actions
+
+Versiones mayores fijadas: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `Swatinem/rust-cache@v2` y `tauri-apps/tauri-action@v1`. Las de `actions/*` corren en Node 24, que exige un runner ≥ 2.327.1 (los hospedados por GitHub ya lo cumplen).
 
 ## Versionado automático
 
