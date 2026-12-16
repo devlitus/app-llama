@@ -437,9 +437,9 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T13
 - **Cubre:** CA2, CA3, CA4, CA5
 - **Subtareas:**
-  - [ ] T14.1 `hidden: HiddenCounts` y `fitFilter: boolean` en el estado; `search` los reemplaza, `loadMore` suma los ocultos y toma el `fit_filter` de la última página.
-  - [ ] T14.2 `start()`: primera carga (consulta vacía, `downloads`); idempotente (una segunda llamada no hace otra petición si ya se lanzó).
-  - [ ] T14.3 Se mantienen generación y reintento existentes.
+  - [x] T14.1 `hidden: HiddenCounts` y `fitFilter: boolean` en el estado; `search` los reemplaza, `loadMore` suma los ocultos y toma el `fit_filter` de la última página.
+  - [x] T14.2 `start()`: primera carga (consulta vacía, `downloads`); idempotente (una segunda llamada no hace otra petición si ya se lanzó).
+  - [x] T14.3 Se mantienen generación y reintento existentes.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

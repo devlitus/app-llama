@@ -369,3 +369,28 @@ estado: abierto
 
 - **texto-plan-ignorado** — chatTemplateLabel(true) devuelve «Incluida en el modelo» pero T18 proveedor_datos fija «Incluida en el GGUF» (C1)
 - **texto-restringido-sin-ajustes** — RESTRICTED_MESSAGE no remite a Ajustes, exigido por T18 ajustes_restringidos (C1)
+
+## T14
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a229d1728ba2b9eed | verde | APPROVED |
+| 2 | 2026-12-16 | 1 | ac0e95d818ecfa76a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · ExploreState con hidden, fitFilter y start() idempotente (T14), con tests.
+- C1 · reviewer · T14 aprobada; hidden/fitFilter/start idempotente con guard de generación y 6 tests nuevos, gate verde
+- C2 · developer · T14 ciclo 2, revertido el reformateo ajeno a 80 columnas; el diff solo contiene cambios de T14
+- C2 · reviewer · Ciclo 2 de T14: reformateo ajeno deshecho; diff limitado a hidden/fitFilter/start y 6 tests; gate verde
+
+### Decisiones
+
+- **fuente-unica-por-bloque** — start() reutiliza search(); started=true tras fallo es coherente con "si ya se lanzó" y retry() recupera (C1)
+- **refactor-equivalente** — El diff en ui solo cambia el import type y añade T14; sin reformateo ni cambio de comportamiento previo (C2)
+
+### Errores
+
+- **reformateo-ajeno** — minor: reformateo a 80 columnas de withoutRepeated, FailedOperation y tests previos sin relación con T14 (C1)
