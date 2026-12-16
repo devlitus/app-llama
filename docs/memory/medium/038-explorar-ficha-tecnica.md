@@ -225,3 +225,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | aab3e87be04ccf043 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 BoundedCache FIFO con Mutex en hf/cache.rs, TDD en rojo y luego verde
+- C1 · reviewer · BoundedCache FIFO con Mutex unico; mapa y orden coherentes en todos los caminos, desalojo O(1), sin lock a traves de await; 5 tests del plan + Send/Sync
+
+### Decisiones
+
+- **limitacion-documentada** — get clona V (TechSheet) por diseno para no exponer el guard; aceptable con capacidad 32 (C1)
+- **refactor-equivalente** — reinsertar solo actualiza el HashMap y sale sin tocar el VecDeque, preservando el invariante claves(mapa)==claves(orden) (C1)
+
+### Errores
+
+- (ninguno)

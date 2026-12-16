@@ -322,7 +322,7 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** —
 - **Cubre:** CA12
 - **Subtareas:**
-  - [ ] T9.1 `BoundedCache<K: Eq + Hash + Clone, V: Clone>` con `new(capacity)`, `get(&K) -> Option<V>` e `insert(K, V)`; FIFO por orden de inserción; reinsertar una clave existente la actualiza sin duplicarla ni cambiar su turno. Interior con `std::sync::Mutex` (`unwrap_or_else(PoisonError::into_inner)`, como el resto de `hf`).
+  - [x] T9.1 `BoundedCache<K: Eq + Hash + Clone, V: Clone>` con `new(capacity)`, `get(&K) -> Option<V>` e `insert(K, V)`; FIFO por orden de inserción; reinsertar una clave existente la actualiza sin duplicarla ni cambiar su turno. Interior con `std::sync::Mutex` (`unwrap_or_else(PoisonError::into_inner)`, como el resto de `hf`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

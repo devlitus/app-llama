@@ -1,5 +1,6 @@
 //! Cliente de la API de Hugging Face (fase 2).
 pub mod budget_cache;
+pub mod cache;
 pub mod card;
 pub mod client;
 pub mod error;
@@ -18,6 +19,7 @@ pub mod token;
 pub mod url;
 
 pub use budget_cache::BudgetCache;
+pub use cache::BoundedCache;
 pub use client::{HfClient, SearchPage};
 pub use error::HfError;
 pub use files::{DownloadRequest, GgufPart, GgufVariant, group_gguf_files};
