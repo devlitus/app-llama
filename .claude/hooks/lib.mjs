@@ -19,7 +19,17 @@ export function block(reason) {
   process.exit(2);
 }
 
-export function git(args) {
-  const res = spawnSync("git", args, { cwd: PROJECT_DIR, encoding: "utf8" });
+export function gitIn(dir, args) {
+  const res = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
   return res.status === 0 ? res.stdout.trim() : null;
+}
+
+export function git(args) {
+  return gitIn(PROJECT_DIR, args);
+}
+
+// CLAUDE_PROJECT_DIR no sigue a la sesión al entrar en un worktree; el cwd del input sí.
+export function workDir(input) {
+  const toplevel = input?.cwd ? gitIn(input.cwd, ["rev-parse", "--show-toplevel"]) : null;
+  return toplevel || PROJECT_DIR;
 }

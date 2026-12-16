@@ -93,10 +93,10 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **Depende de:** T1
 - **Cubre:** CA1, CA2, CA3
 - **Subtareas:**
-  - [ ] T2.1 `workDir(input)` y `gitIn(dir, args)` en `lib.mjs`. `git()` sigue existiendo para los usos que deben mirar el principal.
-  - [ ] T2.2 `guard-shell`: la rama, `planFor` y `core.hooksPath` en `workDir`. `currentBranch` de `pushVerdict` también.
-  - [ ] T2.3 `stop-gate`: `git status` y `quality-gate.mjs` de `workDir`, con `cwd: workDir`.
-  - [ ] T2.4 `memory-gate`: `root` y `branch` desde `workDir` en Start y en Stop.
+  - [x] T2.1 `workDir(input)` y `gitIn(dir, args)` en `lib.mjs`. `git()` sigue existiendo para los usos que deben mirar el principal.
+  - [x] T2.2 `guard-shell`: la rama, `planFor` y `core.hooksPath` en `workDir`. `currentBranch` de `pushVerdict` también.
+  - [x] T2.3 `stop-gate`: `git status` y `quality-gate.mjs` de `workDir`, con `cwd: workDir`.
+  - [x] T2.4 `memory-gate`: `root` y `branch` desde `workDir` en Start y en Stop.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -119,6 +119,7 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **Subtareas:**
   - [ ] T3.1 `isMemoryPath(root, path)` también es `true` si la ruta relativa cumple `^\.claude/worktrees/[^/]+/docs/memory(/|$)`, con la misma canonicalización que ya existe (barras, mayúsculas, puntos finales).
   - [ ] T3.2 `protect-files` comprueba con `workDir(input)` y con `PROJECT_DIR`: si alguno dice que es memoria, se bloquea.
+  - [ ] T3.3 Issue #316: `scripts/hooks-regression.test.mjs` limpia del entorno las variables `GIT_*` de repositorio (como `cleanEnv` de `hooks-worktree.test.mjs`), para que `hook_push_implicito_sin_repo` pase con un `GIT_DIR` heredado (commit desde un worktree) y ningún test pueda tocar el repo real.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -183,7 +184,7 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
   - [ ] T6.2 Paso 9: tras el merge del PR, `ExitWorktree` (conservar), `git pull --ff-only` y `node scripts/worktree.mjs remove NNN-slug`.
   - [ ] T6.3 Traspaso: cada encargo incluye además «worktree: `<ruta absoluta>`». El rango del diff para el reviewer no cambia.
   - [ ] T6.4 R10: añadir «La rama vive en su worktree `.claude/worktrees/NNN-slug` (`scripts/worktree.mjs`). Los hooks resuelven rama, plan y memoria desde el `cwd` de la herramienta». Tabla §1: los hooks leen el `cwd` de la herramienta.
-  - [ ] T6.5 `docs/worktrees.md`: el coste de `target/` y `node_modules` (D5, D6), los riesgos de Windows y qué hacer si `remove` falla por un fichero bloqueado.
+  - [ ] T6.5 `docs/worktrees.md`: el coste de `target/` y `node_modules` (D5, D6), los riesgos de Windows y qué hacer si `remove` falla por un fichero bloqueado. Incluye la limitación de D4 vista en la revisión de T2: `guard-shell` lee la rama en el `cwd` del input, no en el destino de un `git -C <otro>` o `cd <otro> && git commit`; lo cubre K3 y el `pre-commit` sigue ejecutando el gate.
 - **Tests unitarios:** no aplica (documentación). Comprobación: CA9 con `rg`.
 
 ### T7 — Validación de extremo a extremo (orchestrator)
