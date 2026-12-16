@@ -123,4 +123,4 @@ Diagrama interactivo: [architect/arquitectura.html](architect/arquitectura.html)
 1. **Frontend:** Svelte/TS (recomendado), React o 100 % Rust con Leptos.
 2. **Chat:** Resuelta (plan 039): basta con lanzar el servidor y mostrar el endpoint.
 3. **llama.cpp:** ¿la app lo descarga sola (recomendado) o solo apunta a una instalación existente?
-4. **Mac para pruebas:** el build de macOS puede hacerse en GitHub Actions, pero hace falta un Mac para probarlo.
+4. **Mac para pruebas:** el build de macOS puede hacerse en GitHub Actions, pero hace falta un Mac para probarlo. Sin runner de macOS disponible, la CI corre solo en Windows desde el plan 041; macOS solo se compila en los tags `v*`.

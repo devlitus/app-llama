@@ -1,6 +1,6 @@
 # Checklist de prueba en Mac
 
-> **Estado: pendiente de ejecutar.** No hay un Mac de pruebas; macOS solo se verifica en la CI (arquitecturas universales y firma ad hoc). Esta lista se ejecuta cuando haya un Mac disponible, antes de publicar una release.
+> **Estado: pendiente de ejecutar.** No hay un Mac de pruebas; macOS solo se compila en el build de los tags `v*` de `release.yml` (arquitecturas universales y firma ad hoc); la CI de PR y `main` corre solo en Windows (plan 041). Esta lista se ejecuta cuando haya un Mac disponible, antes de publicar una release.
 
 ## Datos de la prueba
 
