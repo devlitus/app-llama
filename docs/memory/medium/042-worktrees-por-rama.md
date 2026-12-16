@@ -72,3 +72,42 @@ estado: abierto
 - **entorno-git-heredado-en-tests** — el node --test interno heredaba NODE_TEST_CONTEXT y devolvía 0 siempre, ocultando el rojo (#316) (C1 · #316)
 - **guarda-de-test-vacua** — minor: la asercion pass 1 tambien se cumple si el patron no selecciona nada en Node 24, porque el fichero cuenta como un test; comprobar la linea ok N - hook_push_implicito_sin_repo (C2)
 - **test-vacuo-por-patron** — hook_entorno_git_heredado_no_afecta pasa con 0 tests si se renombra hook_push_implicito_sin_repo (C1)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a7d5c323bbc5c085f | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a803d74228a674ef5 | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-16 | 1 | ae03e6280d0e301ad | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 worktree.mjs create con parseBranch, createWorktree con fetch/installDeps inyectables y 12 tests con origin bare local
+- C1 · reviewer · T4 ciclo 1, gate verde y CA5-CA7 con test, pero guard-shell falla abierto con el import estatico y create acepta cualquier directorio residual
+- C2 · developer · T4 ciclo 2: import dinámico de worktree-names en guard-shell, create idempotente y verificado contra worktree list, mainRoot, git-env.mjs neutro
+- C2 · reviewer · T4 ciclo 2; resueltos #317 y #318 (caso original) y los minor, pero el arreglo de #318 da por bueno un worktree registrado sin directorio
+- C3 · developer · T4 ciclo 3: checkExisting exige directorio existente y toplevel igual a wtDir; si no, error con recuperación y sin recrear nada (#319).
+- C3 · reviewer · ciclo 3 de T4; #319 resuelto con isLiveWorktree, reproducido en repo temporal, camino sano y recuperación correctos; gate verde
+
+### Decisiones
+
+- **aislamiento-entorno-git-en-tests** — worktree-create ejecuta git con cleanEnv para no heredar GIT_* de un hook (C1)
+- **aserto-por-identidad** — Se compara git rev-parse --show-toplevel con wtDir (rutas normalizadas) para detectar un directorio que no es el worktree. (C3)
+- **condicion-sin-test** — la desviacion de no relanzar installDeps se acepta porque worktree_existente_devuelve_ruta exige una sola llamada (C2)
+- **fixture-ampliado** — La réplica de hooks-regression con push-hook roto copia también worktree-names.mjs (C1)
+- **fuente-unica-por-bloque** — la regex BRANCH se exporta desde worktree-names.mjs; se acepta admitir el plan presente en una rama existente (C1)
+- **limitacion-documentada** — En el camino de reanudación create no relanza installDeps; el aviso del primer fallo indica npm ci manual (C2)
+- **limpieza-best-effort** — tras unlock + prune, create recrea el worktree; si el plan sin versionar se borró con el dir, falla con R10 y el mensaje es claro (C3)
+- **refactor-equivalente** — git-test-env.mjs renombrado a git-env.mjs porque lo usa código de producción (C2)
+- **tdd-verificado-por-mutacion** — el test de registrado sin directorio falla si se quita isLiveWorktree, porque copySettingsLocal recrearía el dir (C3)
+
+### Errores
+
+- **existencia-no-es-registro** — create devuelve exito ante un directorio residual o un worktree de otra rama con el mismo slug (#318) (C1 · #318)
+- **import-estatico-falla-abierto** — guard-shell importa worktree-names.mjs de forma estatica: si no carga, sale con 1 y desactiva R1/R5/R9/R10 (#317) (C1 · #317)
+- **import-estatico-hook** — guard-shell con import estático de worktree-names desprotegía R1/R5/R9/R10 si el módulo fallaba; corregido (#317) (C2 · #317)
+- **limitacion-documentada** — worktree registrado sin directorio daba exit 0 con ruta ajena (#319). (C3 · #319)
+- **worktree-registrado-sin-directorio** — create sale con 0 y recrea dentro de la ruta un directorio que no es worktree si la entrada locked sigue registrada pero se borro el directorio #319 (C2 · #319)

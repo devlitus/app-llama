@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { cleanEnv, REPO_ENV_VARS } from "./lib/git-test-env.mjs";
+import { cleanEnv, REPO_ENV_VARS } from "./lib/git-env.mjs";
 
 const HOOKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".claude", "hooks");
 const GUARD_SHELL = join(HOOKS_DIR, "guard-shell.mjs");

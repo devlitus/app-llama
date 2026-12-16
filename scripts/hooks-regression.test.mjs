@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanEnv } from "./lib/git-test-env.mjs";
+import { cleanEnv } from "./lib/git-env.mjs";
 
 const HOOKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".claude", "hooks");
 const PROTECT_FILES = join(HOOKS_DIR, "protect-files.mjs");
@@ -293,16 +293,34 @@ test("hook_parada_short_no_listable_bloquea", () =>
     assert.match(result.stderr, /R11/);
   }));
 
-// Réplica mínima del árbol con push-hook.mjs roto, para comprobar que el import dinámico no desprotege el hook.
-function withBrokenPushHook(body) {
+// Réplica mínima del árbol con un módulo de scripts/lib roto, para comprobar que su import dinámico no desprotege el hook.
+function withBrokenModule(module, body) {
   return withRoot((root) => {
     mkdirSync(join(root, ".claude", "hooks"), { recursive: true });
     mkdirSync(join(root, "scripts", "lib"), { recursive: true });
     for (const file of ["guard-shell.mjs", "lib.mjs"]) copyFileSync(join(HOOKS_DIR, file), join(root, ".claude", "hooks", file));
-    writeFileSync(join(root, "scripts", "lib", "push-hook.mjs"), "export const = ;\n");
+    writeFileSync(join(root, "scripts", "lib", module), "export const = ;\n");
     return body(root, join(root, ".claude", "hooks", "guard-shell.mjs"));
   });
 }
+
+const withBrokenPushHook = (body) => withBrokenModule("push-hook.mjs", body);
+const withBrokenNames = (body) => withBrokenModule("worktree-names.mjs", body);
+
+test("hook_names_modulo_roto_bloquea_el_commit", () =>
+  withBrokenNames((root, hook) => {
+    const result = runHook(hook, root, bashPayload('git commit -m "feat: x"'));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /worktree-names/);
+  }));
+
+test("hook_names_modulo_roto_mantiene_el_resto", () =>
+  withBrokenNames((root, hook) => {
+    assert.equal(runHook(hook, root, bashPayload("git log --oneline -1")).status, 0);
+    const result = runHook(hook, root, bashPayload("git commit --no-verify -m x"));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /R1/);
+  }));
 
 test("hook_push_modulo_roto_bloquea_el_push", () =>
   withBrokenPushHook((root, hook) => {

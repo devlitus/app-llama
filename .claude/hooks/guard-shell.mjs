@@ -4,8 +4,6 @@ import { readHookInput, block, gitIn, workDir } from "./lib.mjs";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const BRANCH = /^(feat|fix|chore)\/(\d{3})-[a-z0-9]+(-[a-z0-9]+)*$/;
-
 function planFor(root, branch) {
   const slug = branch.slice(branch.indexOf("/") + 1);
   const dir = join(root, "docs", "plans");
@@ -41,15 +39,21 @@ if (pushHook === null) {
   if (!verdict.allow) block(verdict.reason);
 }
 
+// Mismo criterio: sin worktree-names.mjs no se puede validar la rama, así que se bloquea todo commit.
+const names = await import("../../scripts/lib/worktree-names.mjs").catch(() => null);
+
 if (isGit("commit")) {
   if (/[a-z]+(-[a-z]+)*-by\s*:|generated (with|by)\b|noreply@anthropic\.com|\u{1F916}/iu.test(command)) {
     block("prohibidas las líneas de atribución en los commits (Co-Authored-By, Signed-off-by, Generated with…). R9.");
+  }
+  if (names === null) {
+    block("no se pudo cargar scripts/lib/worktree-names.mjs; ante la duda, se bloquea todo commit. R10.");
   }
   const branch = gitIn(root, ["branch", "--show-current"]);
   if (branch === "main" || branch === "master") {
     block(`no se hacen commits en '${branch}'. Crea una rama feat/, fix/ o chore/. R5.`);
   }
-  if (!BRANCH.test(branch ?? "")) {
+  if (!names.BRANCH.test(branch ?? "")) {
     block(`la rama '${branch}' no sigue feat|fix|chore/NNN-slug. Cada feature va en su rama dedicada. R10.`);
   }
   if (!planFor(root, branch)) {

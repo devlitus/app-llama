@@ -137,10 +137,10 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **Depende de:** T2
 - **Cubre:** CA5, CA6, CA7
 - **Subtareas:**
-  - [ ] T4.1 `parseBranch("chore/042-x")` → `{ type, slug, dir: ".claude/worktrees/042-x" }`, con la misma regex que `guard-shell` (se exporta desde un único sitio).
-  - [ ] T4.2 Pasos: `git fetch origin main` → comprobar el plan (sin versionar en el principal o presente en `origin/main`) → `git worktree add -b <rama> <dir> origin/main` (o sin `-b` si la rama ya existe; si el worktree existe, devuelve la ruta) → mover el plan → copiar `.claude/settings.local.json` si existe → `git worktree lock --reason "plan NNN-slug"` → `installDeps(<wt>/ui)`.
-  - [ ] T4.3 Las dependencias externas entran por parámetro (`installDeps`, `fetch`): la CLI usa `npm ci` y `git fetch`, y los tests usan dobles y un origin local.
-  - [ ] T4.4 Imprime la ruta absoluta del worktree en la última línea (la usa el orchestrator para `EnterWorktree`).
+  - [x] T4.1 `parseBranch("chore/042-x")` → `{ type, slug, dir: ".claude/worktrees/042-x" }`, con la misma regex que `guard-shell` (se exporta desde un único sitio).
+  - [x] T4.2 Pasos: `git fetch origin main` → comprobar el plan (sin versionar en el principal o presente en `origin/main`) → `git worktree add -b <rama> <dir> origin/main` (o sin `-b` si la rama ya existe; si el worktree existe, devuelve la ruta) → mover el plan → copiar `.claude/settings.local.json` si existe → `git worktree lock --reason "plan NNN-slug"` → `installDeps(<wt>/ui)`.
+  - [x] T4.3 Las dependencias externas entran por parámetro (`installDeps`, `fetch`): la CLI usa `npm ci` y `git fetch`, y los tests usan dobles y un origin local.
+  - [x] T4.4 Imprime la ruta absoluta del worktree en la última línea (la usa el orchestrator para `EnterWorktree`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
