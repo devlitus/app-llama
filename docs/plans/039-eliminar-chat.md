@@ -1,7 +1,7 @@
 # 039 — Eliminar la sección de chat
 
 - **Tipo:** chore
-- **Estado:** en curso (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P4)
+- **Estado:** hecho (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P4)
 - **Rama:** chore/039-eliminar-chat
 - **Fase del roadmap:** retira la funcionalidad E «Chat mínimo» y la fase 6 «Chat» de [docs/MVP.md](../MVP.md). Resuelve la decisión pendiente 2 del MVP («¿entra el chat o basta con lanzar el servidor y mostrar el endpoint?»): basta con el servidor y el endpoint.
 
@@ -168,15 +168,15 @@ La app se centra en lo que el usuario quiere usar: buscar y descargar modelos, g
 - **Depende de:** T5
 - **Cubre:** CA9 y la documentación de D2
 - **Subtareas:**
-  - [ ] T6.1 `docs/MVP.md`:
+  - [x] T6.1 `docs/MVP.md`:
     - Fila Persistencia: «TOML/JSON para ajustes, perfiles, biblioteca y descargas», sin SQLite ni el enlace al plan 027.
     - Nota de la alternativa nativa: quitar «y chat».
     - Funcionalidad E: «**E. Chat mínimo — retirado** ([plan 039](plans/039-eliminar-chat.md)). La app no incluye chat. Para probar un modelo se usa el endpoint compatible con OpenAI desde cualquier cliente externo (ver D). Las versiones anteriores guardaban el historial en `history.db` (con `-wal`, `-shm` y copias `.bak`) en el directorio local de datos. La app ya no lo lee ni lo borra, y se puede eliminar a mano.»
     - Árbol: `Explorar · Descargas · Biblioteca · Ejecutar · Ajustes`.
     - Fase 6 de la tabla: «Chat — retirada en el plan 039».
     - Decisión pendiente 2: «Resuelta (plan 039): basta con lanzar el servidor y mostrar el endpoint.»
-  - [ ] T6.2 `docs/DESARROLLO.md`: quitar la fila «Benchmark del historial (fuera del gate)».
-  - [ ] T6.3 `docs/checklist-prueba-mac.md`:
+  - [x] T6.2 `docs/DESARROLLO.md`: quitar la fila «Benchmark del historial (fuera del gate)».
+  - [x] T6.3 `docs/checklist-prueba-mac.md`:
     - Paso 14: «**14. Fase 6 (endpoint).** Con el servidor listo, ejecutar `curl http://127.0.0.1:<puerto>/v1/chat/completions -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hola"}]}'`. *Esperado:* respuesta JSON con `choices[0].message.content` no vacío.»
     - Paso 16, en «Qué borrar»: añadir que, si se usó una versión anterior con chat, el directorio puede contener `history.db`, `history.db-wal`, `history.db-shm` y sus `.bak`, que también se borran.
 - **Tests unitarios:** no aplica (solo documentación). Comprobaciones:

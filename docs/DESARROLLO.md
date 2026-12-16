@@ -18,7 +18,6 @@ Todos se ejecutan desde la raíz del repositorio.
 | Ejecutar la app en desarrollo | `npm --prefix ui run tauri -- dev` |
 | Quality gate completo | `node scripts/quality-gate.mjs` |
 | Compilar la app (sin instalador) | `npm --prefix ui run tauri -- build --debug --no-bundle` |
-| Benchmark del historial (fuera del gate) | `cargo run --release -p app-llama-core --example history_bench -- --messages 1000 --reps 50 --max-median-ms 50` |
 
 ## Notas
 

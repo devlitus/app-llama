@@ -27,7 +27,7 @@ Marca la casilla solo si se cumple el resultado esperado. Anota cualquier desvia
 - [ ] **11. Fase 3 (descarga).** Descargar el modelo, pausar y reanudar. *Esperado:* la descarga continúa desde donde quedó y termina.
 - [ ] **12. Fase 4 (biblioteca).** Abrir la Biblioteca. *Esperado:* el modelo aparece con sus metadatos.
 - [ ] **13. Fase 5 (servidor).** Iniciar el servidor con el modelo, comprobar `/health` y ejecutar `curl http://127.0.0.1:<puerto>/v1/models` (el puerto lo muestra la app). *Esperado:* `/health` responde OK y `/v1/models` lista el modelo.
-- [ ] **14. Fase 6 (chat).** Enviar un mensaje en el chat. *Esperado:* la respuesta llega en streaming.
+- [ ] **14. Fase 6 (endpoint).** Con el servidor listo, ejecutar `curl http://127.0.0.1:<puerto>/v1/chat/completions -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hola"}]}'`. *Esperado:* respuesta JSON con `choices[0].message.content` no vacío.
 - [ ] **15. Cierre limpio.** Salir de la app y ejecutar `pgrep llama-server`. *Esperado:* no devuelve nada.
 - [ ] **16. Desinstalar.** Borrar la app de Aplicaciones y el directorio de datos (ver abajo). *Esperado:* no queda nada.
 - [ ] **17. Mac Intel.** Si hay uno disponible, repetir los pasos 3 a 6 en un Mac Intel. *Esperado:* los mismos resultados; en el paso 6 el Tipo es "Intel".
@@ -41,5 +41,7 @@ El identificador de la app es `io.github.devlitus.appllama`. En macOS, Tauri gua
 ```
 
 Contiene `runtime/` (llama.cpp gestionado), `settings.json`, `profiles.json`, `downloads.json` y `models/` (los modelos descargados). Si en Ajustes se eligió otra carpeta de modelos, hay que borrarla aparte.
+
+Si se usó una versión anterior con chat, el directorio también puede contener `history.db`, `history.db-wal`, `history.db-shm` y sus copias `.bak`. La app actual ya no los usa; bórralos también.
 
 El token de Hugging Face, si se guardó, está en el llavero (Acceso a Llaveros), con servicio `app-llama` y cuenta `huggingface-token`. Bórralo también para comprobar que no queda nada.
