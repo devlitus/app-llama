@@ -13,7 +13,7 @@ const HOOKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".claude",
 const GUARD_SHELL = join(HOOKS_DIR, "guard-shell.mjs");
 const STOP_GATE = join(HOOKS_DIR, "stop-gate.mjs");
 const PROTECT_FILES = join(HOOKS_DIR, "protect-files.mjs");
-const MEMORY_GATE =join(HOOKS_DIR, "memory-gate.mjs");
+const MEMORY_GATE = join(HOOKS_DIR, "memory-gate.mjs");
 const LIB_URL = pathToFileURL(join(HOOKS_DIR, "lib.mjs"));
 
 function git(cwd, ...args) {
