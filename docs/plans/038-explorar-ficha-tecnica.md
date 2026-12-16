@@ -388,9 +388,9 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T1, T11
 - **Cubre:** CA11, CA12
 - **Subtareas:**
-  - [ ] T12.1 `hf_model_sheet(repo_id) -> Result<TechSheet, ErrorPayload>`.
-  - [ ] T12.2 `hf_open_model_page(repo_id)`: función pura `model_page_for(repo_id) -> Result<Url, HfError>` (testeable) + llamada a `tauri_plugin_opener::open_url`; un fallo del opener → `ErrorPayload` con código `OpenFailed` y mensaje «No se pudo abrir el navegador».
-  - [ ] T12.3 Registrar ambos en `lib.rs`.
+  - [x] T12.1 `hf_model_sheet(repo_id) -> Result<TechSheet, ErrorPayload>`.
+  - [x] T12.2 `hf_open_model_page(repo_id)`: función pura `model_page_for(repo_id) -> Result<Url, HfError>` (testeable) + llamada a `tauri_plugin_opener::open_url`; un fallo del opener → `ErrorPayload` con código `OpenFailed` y mensaje «No se pudo abrir el navegador».
+  - [x] T12.3 Registrar ambos en `lib.rs`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

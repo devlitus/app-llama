@@ -16,6 +16,8 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::hf::hf_search,
         commands::hf::hf_search_next,
         commands::hf::hf_model_detail,
+        commands::hf::hf_model_sheet,
+        commands::hf::hf_open_model_page,
         commands::hf::hf_token_status,
         commands::hf::hf_token_save,
         commands::hf::hf_token_delete,

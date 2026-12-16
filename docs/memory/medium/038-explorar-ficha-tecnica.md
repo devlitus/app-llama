@@ -313,3 +313,31 @@ estado: abierto
 - **cache-ficha-restringida** — ficha Restricted cacheada tras cambiar token; corregido en replace_token y model_sheet (#306). (C2 · #306)
 - **cache-sin-invalidar-por-token** — la caché de fichas no se invalidaba al cambiar el token, resuelto y cerrado #306 (C1, C2 · #306)
 - **comentario-incompleto** — minor: el comentario de replace_token solo justifica Relaxed por el cerrojo de la cache, no por el RwLock del cliente; infos.clear() redundante en el test info_cargada_con_token_anterior_no_se_cachea (C3)
+
+## T12
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | ab5168bf287aab8b3 | verde | APPROVED |
+| 2 | 2026-12-16 | 1 | ac02ff650897fb8f4 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T12 comandos hf_model_sheet y hf_open_model_page registrados, con model_page_for puro y OpenFailed
+- C1 · reviewer · T12 comandos hf_model_sheet y hf_open_model_page correctos; URL siempre sobre HF_BASE_URL con RepoId ASCII estricto; gate verde
+- C2 · developer · T12 ciclo 2: hf_open_model_page usa run_blocking y hf_base_url() compartido.
+- C2 · reviewer · ciclo 2 de T12; opener dentro de run_blocking con fallo a OpenFailed y hf_base_url compartido; gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — cableado del opener y rama inalcanzable de model_page_for sin test, aceptado por no ser deterministas (C2)
+- **formato-serializacion-snake-case** — SourceStatus/SheetSource en snake_case; Gated en PascalCase coincide con types.ts existente (C1)
+- **origen-estricto-link** — model_page_for parte de la constante HF_BASE_URL y RepoId::parse (ASCII, sin '..', un solo '/'), sin vía para URLs ajenas (C1)
+- **refactor-equivalente** — hf_base_url() conserva el comportamiento de production_state (mismo Url::parse con ?) (C2)
+
+### Errores
+
+- **acoplamiento-library-error** — hf_open_model_page usa run_blocking de library, que obliga a envolver el error del opener en LibraryError (minor) (C2)
+- **opener-en-hilo-async** — minor: open_url (ShellExecuteW en Windows) se llama en el worker async sin run_blocking, a diferencia de library_reveal (C1)
