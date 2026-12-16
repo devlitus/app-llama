@@ -247,3 +247,33 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a95fc3a67621dad13 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a2d794d88baee31d9 | verde | APPROVED |
+| 3 | 2026-12-16 | 1 | a27d5a1b491275e6e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 ficha tecnica pura (hf/sheet.rs): tipos, Fetched, SheetInputs y build_sheet con 15 tests
+- C1 · reviewer · build_sheet fiel a D11 en prioridades y fuente real del respaldo, pero no deriva Restricted del base y 4 mutaciones sobreviven
+- C2 · developer · T10 ciclo 2: build_sheet aplica D11/D13 desde inputs.base (Restricted/Missing), etiquetas con respaldo GGUF, gated no opcional y tests de cobertura.
+- C2 · reviewer · build_sheet resuelve #305 (base Restricted y 404) y la cobertura; 13 de 14 mutaciones mueren, gate verde
+- C3 · developer · T10 ciclo 3: test acceso_del_base_primero fija que el acceso del base va antes que el del GGUF
+- C3 · reviewer · Ciclo 3 de T10: el test acceso_del_base_primero fija que gated sale del base y mata M10; gate verde
+
+### Decisiones
+
+- **formato-serializacion-snake-case** — SheetInputs lleva ficheros ya parseados (Fetched<String|ArchitectureInfo|GenerationDefaults>); enums en snake_case (C1)
+- **fuente-unica-por-bloque** — con base Restricted sin respaldo, ajustes y arquitectura quedan Restricted con fuente Base; coherente con D11 (C1, C2)
+- **tdd-verificado-por-mutacion** — Base Found con gated manual y GGUF false: el mutante inputs.gguf.gated daria Open y el test falla (C1, C2, C3)
+
+### Errores
+
+- **condicion-sin-test** — prioridad de gated del base frente al GGUF sin test (mutante sobrevive), minor; #305 cerrada (C1, C2 · #305)
+- **estado-base-no-derivado** — base Restricted con ficheros Missing da settings/training Missing en vez de Restricted (CA10), base 404 no equivale a sin base #305 (C1 · #305)

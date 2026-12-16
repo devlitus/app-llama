@@ -13,6 +13,7 @@ pub mod model;
 pub mod provider_config;
 pub mod quant;
 pub mod service;
+pub mod sheet;
 #[cfg(test)]
 mod test_support;
 pub mod token;
@@ -39,6 +40,10 @@ pub use provider_config::{
 pub use quant::extract_quant;
 pub use service::{
     HfService, ModelDetail, SearchItem, SearchPolicy, SearchResults, TokenStatus, VariantView,
+};
+pub use sheet::{
+    ContextSource, Fetched, ProviderSheet, SettingsSheet, SheetInputs, SheetSource, SourceStatus,
+    TechSheet, TrainingSheet, build_sheet,
 };
 pub use token::HfToken;
 pub use url::{

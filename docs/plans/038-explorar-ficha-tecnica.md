@@ -337,9 +337,9 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T4, T5, T6, T7
 - **Cubre:** CA9, CA10, CA11
 - **Subtareas:**
-  - [ ] T10.1 Tipos serializables: `SourceStatus { Ok, Missing, Restricted }`, `SheetSource { Base, Gguf }`, `TrainingSheet`, `SettingsSheet`, `ProviderSheet`, `TechSheet` (D11).
-  - [ ] T10.2 `enum Fetched<T> { Found(T), Missing, Restricted }` y `SheetInputs { gguf: ModelInfo, base: Option<Fetched<ModelInfo>>, readme, config, generation, gguf_config, gguf_generation }` (los de `gguf_*` solo se rellenan si hacen falta).
-  - [ ] T10.3 `build_sheet(inputs) -> TechSheet` con las prioridades de D11 y el filtro de etiquetas de D12.
+  - [x] T10.1 Tipos serializables: `SourceStatus { Ok, Missing, Restricted }`, `SheetSource { Base, Gguf }`, `TrainingSheet`, `SettingsSheet`, `ProviderSheet`, `TechSheet` (D11).
+  - [x] T10.2 `enum Fetched<T> { Found(T), Missing, Restricted }` y `SheetInputs { gguf: ModelInfo, base: Option<Fetched<ModelInfo>>, readme, config, generation, gguf_config, gguf_generation }` (los de `gguf_*` solo se rellenan si hacen falta).
+  - [x] T10.3 `build_sheet(inputs) -> TechSheet` con las prioridades de D11 y el filtro de etiquetas de D12.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
