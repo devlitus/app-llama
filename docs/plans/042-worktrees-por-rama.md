@@ -1,7 +1,7 @@
 # 042 — Un git worktree por rama de plan
 
 - **Tipo:** chore
-- **Estado:** aprobado (por el usuario el 2026-12-16 con las opciones por defecto de P1–P5)
+- **Estado:** hecho (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P5)
 - **Rama:** chore/042-worktrees-por-rama
 - **Fase del roadmap:** proceso del equipo, posterior al MVP ([docs/MVP.md](../MVP.md)). No toca la app.
 
@@ -192,9 +192,9 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **Depende de:** T6
 - **Cubre:** CA10, CA11
 - **Subtareas:**
-  - [ ] T7.1 Con el principal en `chore/042-…` (hooks nuevos), crear un plan desechable `docs/plans/999-prueba-worktree.md` sin versionar, ejecutar `create chore/999-prueba-worktree` y hacer `EnterWorktree`.
-  - [ ] T7.2 En el worktree: un commit vacío de prueba (`git commit --allow-empty -m "chore: prueba"`) pasa por `guard-shell` y por el `pre-commit` del worktree. Lanzar un developer con una tarea nula y comprobar que su `SubagentStop` exige la sesión, y que la sesión queda en `<wt>/docs/memory/short/`.
-  - [ ] T7.3 `ExitWorktree`. Comprobar que `remove 999-prueba-worktree` se niega (rama sin fusionar y memoria corta pendiente). Limpiar a mano con `git worktree unlock`, `git worktree remove --force` y `git branch -D`, y anotar el resultado.
+  - [x] T7.1 Con el principal en `chore/042-…` (hooks nuevos), crear un plan desechable `docs/plans/999-prueba-worktree.md` sin versionar, ejecutar `create chore/999-prueba-worktree` y hacer `EnterWorktree`.
+  - [x] T7.2 En el worktree: un commit vacío de prueba (`git commit --allow-empty -m "chore: prueba"`) pasa por `guard-shell` y por el `pre-commit` del worktree. Lanzar un developer con una tarea nula y comprobar que su `SubagentStop` exige la sesión, y que la sesión queda en `<wt>/docs/memory/short/`.
+  - [x] T7.3 `ExitWorktree`. Comprobar que `remove 999-prueba-worktree` se niega (rama sin fusionar y memoria corta pendiente). Limpiar a mano con `git worktree unlock`, `git worktree remove --force` y `git branch -D`, y anotar el resultado.
 - **Tests unitarios:** no aplica (manual).
 
 ## Resultados de T1 (2026-12-16)
@@ -226,6 +226,13 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **T7.3** — Correcto. `remove 999-prueba-worktree` se negó (cambios sin commit) sin borrar nada. Limpieza manual con `unlock`, `remove --force` y `branch -D`.
 - **Aviso menor** — `create` emite `DEP0190` de Node al lanzar `npm ci` con `shell: true` y argumentos.
 - **Pendiente** — Repetir T7 tras T8.
+
+## Resultados de T7 (2026-12-16, segunda pasada, tras T8 en `268407a`)
+
+- **T7.1** — Correcto. Rama 999 creada desde `chore/042-…` (para que el worktree lleve T8) y `create` abrió el worktree en `268407a`, `locked`, con el plan movido. `EnterWorktree` sin incidencias.
+- **T7.2 (commit)** — Correcto. `git commit --allow-empty -m "chore: prueba"` dentro del worktree: gate en verde (`59c01de`). Después, `core.bare = false`, el principal sigue en `chore/042-…` y el worktree en `chore/999-…`. El incidente de la primera pasada no se reproduce. No se anotaron las rutas que imprimió el gate; la evidencia de CA10 es el commit creado en la rama del worktree con su gate, y el `show-toplevel` del developer de la primera pasada.
+- **T7.2 (developer)** — No se repite: ya era correcto en la primera pasada y T8 no toca los hooks de Claude Code.
+- **T7.3** — Correcto. `remove 999-prueba-worktree` se negó (cambios sin commit: el plan desechable) sin borrar nada. Limpieza manual con `unlock`, `remove --force` y `branch -D`. Estado final: un único worktree, `core.bare = false`.
 
 ## Fuera de alcance
 
