@@ -1,7 +1,7 @@
 # 042 — Un git worktree por rama de plan
 
 - **Tipo:** chore
-- **Estado:** hecho (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P5)
+- **Estado:** aprobado (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P5; reabierto el 2026-12-16 para T9, CI de windows-latest en rojo en el PR #325)
 - **Rama:** chore/042-worktrees-por-rama
 - **Fase del roadmap:** proceso del equipo, posterior al MVP ([docs/MVP.md](../MVP.md)). No toca la app.
 
@@ -73,6 +73,8 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 - **CA9** — Dado el repo tras el plan, cuando se busca en `CLAUDE.md` y en `docs/GOVERNANCE.md`, entonces el paso 4 y R10 describen `node scripts/worktree.mjs create`, `EnterWorktree` con `path`, la limpieza con `remove`, los casos sin worktree y el traspaso con la ruta del worktree. `rg "git switch -c" CLAUDE.md` solo aparece en la reserva. `.gitignore` contiene `.claude/worktrees/`.
 - **CA10** — Comprobación manual en T1 (antes del código) y en T7 (al final): en una sesión que ha hecho `EnterWorktree` a `.claude/worktrees/<x>`, un subagente lanzado desde ella informa de `git rev-parse --show-toplevel` = worktree. Un `git commit` en el worktree ejecuta el `pre-commit` del worktree, que se ve porque el gate imprime rutas del worktree, y el `node --test` del gate pasa. El resultado se anota en el plan.
 - **CA11** — `node scripts/quality-gate.mjs` en verde.
+- **CA12** — Dado un repo temporal cuya raíz se pasa en su forma corta 8.3 de Windows (`…\RUNNER~1\…` o equivalente) mientras git devuelve la forma larga, cuando se ejecutan `create` dos veces, `remove` de una rama fusionada, `mainRoot` desde el worktree y `workDir` con `cwd` = `<wt>/ui` en forma corta, entonces `create` reconoce el worktree existente (exit 0, misma ruta), `remove` lo elimina, `mainRoot` y `workDir` devuelven la forma larga canónica, y `protect-files` bloquea con `R11` un `Write` a la memoria escrito en una forma mientras la raíz está en la otra. Si el volumen no tiene nombres 8.3, estos tests se saltan con `t.skip` y un motivo explícito.
+- **CA13** — Dado el PR #325 con T9, cuando termina la CI, entonces el job de windows-latest está en verde, con 0 tests fallidos en `scripts/hooks-worktree.test.mjs` y `scripts/worktree.test.mjs`.
 
 ## Tareas
 
@@ -217,6 +219,55 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
   - [x] T8.5 `scripts/worktree.mjs`: `npm ci` se lanza sin `shell: true` con argumentos (aviso `DEP0190` de Node), de forma que funcione en Windows (`npm.cmd`).
 - **Tests unitarios:** los de T8.3.
 
+### T9 — Rutas cortas 8.3 de Windows: normalizar antes de comparar (CI del PR #325)
+- **Contexto:** en windows-latest, `os.tmpdir()`/`mkdtemp` devuelven `C:\Users\RUNNER~1\…` y git (`rev-parse --show-toplevel`, `--git-common-dir`, `worktree list --porcelain`) devuelve `C:\Users\runneradmin\…`. Fallan 19 tests, y el fallo también es de producción: un usuario con el perfil o `TEMP` en forma corta ve «… existe pero no es un worktree registrado de git». `realpathSync` (la versión JS que usan hoy los tests) **no** expande 8.3; `realpathSync.native` sí.
+- **Ficheros/módulos** (puntos localizados con Grep):
+  - `scripts/lib/real-path.mjs` (nuevo): `realPath(path)` y `samePath(a, b, { platform })`.
+  - `scripts/lib/worktree-git.mjs`: `samePath` (l. 45, hoy `resolve` + `toLowerCase`) pasa a reexportar el de `real-path.mjs`; `mainRoot` (l. 21-23) devuelve `realPath`; `findRegistered` (l. 47-50) compara con el `samePath` nuevo.
+  - `scripts/lib/worktree-create.mjs`: `createWorktree` (l. 92-95) normaliza `root` al entrar; `checkExisting` (l. 62-64) e `isLiveWorktree` (l. 79-83) dependen de `findRegistered`/`samePath`.
+  - `scripts/lib/worktree-remove.mjs`: `isInside` (l. 8-11, hoy `relative` sobre minúsculas sin normalizar), `requireRegistered` (l. 13-19) y `removeWorktree` (l. 90-91: `root` y `cwd` normalizados).
+  - `.claude/hooks/lib.mjs`: `workDir` (l. 32-35) devuelve la forma canónica del `toplevel` o de `PROJECT_DIR`. La normalización va **en línea** en `lib.mjs` (unas líneas, con `try/catch` que devuelve la ruta sin tocar), sin importar de `scripts/lib`: si un import falla, el hook sale con 1 y eso no bloquea.
+  - `.claude/hooks/protect-files.mjs` (l. 27-30): `isMemoryPath` (`scripts/lib/memory-path.mjs`) compara cadenas, así que una raíz larga y un `file_path` corto (o al revés) dan `rel` fuera de `docs/memory` y **se permite: hueco de R11**. Se evalúa también con el `file_path`/`notebook_path` normalizado y con las raíces normalizadas; basta con que una combinación diga «memoria».
+  - Tests: `scripts/lib/real-path.test.mjs` (nuevo), `scripts/lib/path-fixtures.mjs` (nuevo, `shortPathOf`), `scripts/hooks-worktree.test.mjs` (`same`, l. 102; `withWorktree`, l. 24), `scripts/worktree.test.mjs` (`withRepo`, l. 28; asertos de rutas como l. 92, 156, 274-275).
+- **Depende de:** T8
+- **Cubre:** CA12, CA13, CA11
+- **Decisión de mayúsculas:** `samePath` no distingue mayúsculas en `win32` y `darwin` (las plataformas de la app; hoy se pasa a minúsculas en todas) y sí en el resto. `platform` se inyecta para poder probarlo.
+- **Memoria R11:** `docs/memory/medium/042-worktrees-por-rama.md` está en `estado: cerrado` y `scripts/memory.mjs` no tiene subcomando para reabrirla. Antes del primer ciclo de T9, el orchestrator decide con el usuario cómo reabrirla.
+- **Subtareas:**
+  - [ ] T9.1 `real-path.mjs`. `realPath(p)`: `resolve(p)`; sube hasta el ancestro más cercano que existe, le aplica `realpathSync.native` y vuelve a añadir los segmentos que faltan, sin tocarlos. Si `realpathSync.native` lanza un error, devuelve `resolve(p)`. La función de realpath entra como parámetro opcional (`{ native = realpathSync.native }`) para probar ese caso. `samePath(a, b, { platform = process.platform })`: compara `realPath` de los dos, sin distinguir mayúsculas en `win32`/`darwin`.
+  - [ ] T9.2 `worktree-git.mjs`: `samePath` reexportado desde `real-path.mjs`; `mainRoot` devuelve `realPath(...)`. Sin cambio de interfaz para quien lo importa.
+  - [ ] T9.3 `worktree-create.mjs`: `root = realPath(root)` al entrar en `createWorktree`. `wtDir` sale de ese `root`, así que la ruta devuelta (la última línea que lee el orchestrator para `EnterWorktree`) es la larga canónica.
+  - [ ] T9.4 `worktree-remove.mjs`: `root` y `cwd` normalizados con `realPath` al entrar; `isInside` compara rutas normalizadas, con las mismas reglas de mayúsculas que `samePath`.
+  - [ ] T9.5 Hooks: `workDir` normaliza con `realpathSync.native` en línea (si falla, devuelve la ruta sin normalizar). `protect-files` comprueba las raíces `{workDir, PROJECT_DIR, realpath.native(PROJECT_DIR)}` contra el `file_path` tal cual y contra el normalizado (padre existente más cercano, como en T9.1). Nada que hoy se bloquee deja de bloquearse.
+  - [ ] T9.6 Tests existentes: `withWorktree` y `withRepo` crean la base con `realpathSync.native(mkdtempSync(...))`. Las comparaciones de rutas (`same` de `hooks-worktree.test.mjs`, `mainRoot`, `path` devuelto por `create`) usan `samePath` de `real-path.mjs`.
+  - [ ] T9.7 Fixture `shortPathOf(path)` en `scripts/lib/path-fixtures.mjs`: en `win32`, ejecuta `cmd /d /c for %I in ("<ruta>") do @echo %~sI` (proceso local, sin red) y devuelve la ruta corta. Devuelve `null` si no es `win32`, si la orden falla o si la ruta corta es igual a la larga (volumen sin nombres 8.3). La base temporal usa un prefijo de más de 8 caracteres (`wt-short-…`) para que exista nombre corto. Los tests de regresión hacen `t.skip("sin nombres 8.3 en este volumen (o no es Windows): no se puede reproducir la ruta corta")` cuando es `null`. No dependen de la CI.
+  - [ ] T9.8 (orchestrator) Push a la rama del PR #325 y comprobar que el job de windows-latest queda en verde (CA13). Se anota el resultado en «Resultados de T9».
+- **Tests unitarios:**
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `real_path_ruta_existente_es_la_canonica` | directorio temporal existente | `=== realpathSync.native(dir)` |
+  | `real_path_ruta_inexistente_normaliza_el_padre_existente` | `<tmp>/no/existe/x.md` | `join(realpathSync.native(tmp), "no", "existe", "x.md")` |
+  | `real_path_relativa_se_resuelve_contra_cwd` | `"sub/x"` con `process.cwd()` = tmp | `join(realpathSync.native(tmp), "sub", "x")` |
+  | `real_path_con_error_de_realpath_devuelve_resolve` | doble de `realpathSync.native` que lanza (inyectado) | `resolve(p)`, sin excepción |
+  | `same_path_ignora_mayusculas_en_win32_y_darwin` | `join(tmp, "Abc")` y `join(tmp, "aBC")`, `platform` = `win32` y luego `darwin` | `true` en los dos |
+  | `same_path_distingue_mayusculas_en_linux` | las mismas rutas, `platform` = `linux` | `false` |
+  | `same_path_rutas_distintas` | `join(tmp, "a")`, `join(tmp, "b")` | `false` |
+  | `same_path_barras_mixtas_en_windows` | `tmp\x\y` y `tmp/x/y` (solo `win32`; en otro SO, `t.skip`) | `true` |
+  | `same_path_corta_y_larga_son_iguales` | `shortPathOf(tmp)` y `tmp` (skip si `null`) | `true` |
+  | `real_path_expande_la_ruta_corta` | `realPath(shortPathOf(tmp) + "\\no-existe")` (skip si `null`) | `join(realpathSync.native(tmp), "no-existe")` |
+  | `work_dir_con_cwd_en_ruta_corta_devuelve_la_larga` | `cwd` = `shortPathOf(<wt>/ui)` (skip si `null`) | `=== realpathSync.native(<wt>)` |
+  | `protect_files_memoria_en_ruta_corta_con_raiz_larga_bloqueada` | `Write` a `shortPathOf(<main>)\docs\memory\short\a.md`, `CLAUDE_PROJECT_DIR` = forma larga (skip si `null`) | exit 2, `R11` |
+  | `protect_files_memoria_en_ruta_larga_con_raiz_corta_bloqueada` | `Write` a `<main larga>/docs/memory/x.md`, `CLAUDE_PROJECT_DIR` = forma corta (skip si `null`) | exit 2, `R11` |
+  | `protect_files_plan_en_ruta_corta_permitido` | `Write` a `shortPathOf(<main>)\docs\plans\a.md` (skip si `null`) | exit 0 |
+  | `create_con_root_corto_reconoce_worktree_existente` | `create chore/042-x` dos veces con `root` = `shortPathOf(root)` (skip si `null`) | segunda llamada sin error, `samePath(first.path, second.path)`, `installDeps` llamado una sola vez |
+  | `create_con_root_corto_devuelve_ruta_larga` | igual, primera llamada | `path === join(realpathSync.native(root), ".claude", "worktrees", "042-x")` |
+  | `remove_con_root_corto_elimina_worktree_fusionado` | CA8 con `root` = `shortPathOf(root)` (skip si `null`) | dir ausente, rama ausente, no listado |
+  | `remove_cwd_corto_dentro_del_worktree_falla` | `cwd` = `shortPathOf(<wt>)` (skip si `null`) | exit ≠ 0, `ExitWorktree`, nada borrado |
+  | `main_root_desde_worktree_corto_devuelve_la_larga` | `mainRoot(shortPathOf(<wt>/docs))` (skip si `null`) | `=== realpathSync.native(root)` |
+  | `short_path_of_fuera_de_windows_es_null` | `platform` ≠ `win32` (inyectado) | `null`, sin lanzar procesos |
+
+  Los 19 tests que hoy fallan en la CI (p. ej. `work_dir_usa_toplevel_del_cwd`, `elimina_worktree_y_rama_fusionada`, `rama_sin_fusionar_no_borra_nada`, `main_root_desde_un_worktree_devuelve_el_principal`) no cambian de nombre ni de intención: pasan por T9.2-T9.6.
+
 ## Resultados de T7 (2026-12-16, primera pasada)
 
 - **T7.1** — Correcto. `create chore/999-prueba-worktree` desde `origin/main`: worktree en `0773b89`, `locked plan 999-prueba-worktree`, plan movido, principal limpio, `npm ci` ejecutado. `EnterWorktree` sin aprobación.
@@ -256,6 +307,8 @@ Fuentes: [Worktrees](https://code.claude.com/docs/en/worktrees.md) y [Tools refe
 | `npm ci` necesita red y falla sin conexión | `create` conserva el worktree e imprime la orden a repetir (test `fallo_de_installdeps_conserva_worktree_y_avisa`) |
 | Faltan los permisos de `settings.local.json` en el worktree | `create` lo copia |
 | El orchestrator olvida `EnterWorktree` y trabaja en el principal | Falla cerrado: el principal está en `main` y `guard-shell` bloquea el commit |
+| Windows: rutas cortas 8.3 frente a las largas de git (perfil o `TEMP` con nombre corto, runners de CI) | T9: `realPath`/`samePath` con `realpathSync.native` antes de comparar y tests de regresión que generan la ruta corta en local. Si el volumen local no tiene nombres 8.3, esos tests se saltan y CA13 (CI windows-latest) cubre el caso |
+| La normalización en `protect-files` abre un hueco nuevo de R11 | T9.5 añade comprobaciones sin quitar las actuales: se bloquea si cualquier combinación de raíz y ruta dice «memoria» |
 
 ## Preguntas abiertas
 
