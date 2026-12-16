@@ -1,7 +1,7 @@
 # 040 — Actions de GitHub en Node 24
 
 - **Tipo:** chore
-- **Estado:** en curso (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P3)
+- **Estado:** hecho (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P3)
 - **Rama:** chore/040-actions-node24
 - **Fase del roadmap:** mantenimiento de CI posterior al MVP ([docs/MVP.md](../MVP.md), sección 4). No toca la app.
 
@@ -183,6 +183,7 @@ Documentación con versiones: `docs/empaquetado.md` solo nombra `Swatinem/rust-c
   | `gate_verde_t2` | `node scripts/quality-gate.mjs` | código 0 |
 
 ### T3 — Documentar el ensayo y las versiones en `docs/empaquetado.md`
+- **Estado:** hecha
 - **Ficheros/módulos:** `docs/empaquetado.md`
 - **Depende de:** T2
 - **Cubre:** CA10
