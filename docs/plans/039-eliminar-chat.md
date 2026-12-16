@@ -133,11 +133,11 @@ La app se centra en lo que el usuario quiere usar: buscar y descargar modelos, g
 - **Depende de:** T1, T3
 - **Cubre:** CA4 (`server_running`), parte de CA6 y CA7
 - **Subtareas:**
-  - [ ] T4.1 Tests primero: añadir `server_running` a la lista de `ipc_comandos_retirados_no_existen` y quitarlo de `ipc_comandos_de_servidor_y_perfil_registrados`.
-  - [ ] T4.2 `lib.rs`: quitar `commands::server::server_running` de `generate_handler!`.
-  - [ ] T4.3 `commands/server.rs`: quitar el comando `server_running`, `RunningServerDto`, su `impl From<RunningServer>`, `serialize_shortest_f32`, `ServerAppState::running`, el import de `RunningServer` y los tests `json_running_server_para_la_ui`, `dto_desde_running_server`, `running_sin_servidor_es_none` y `server_running_sin_servidor_es_none`.
-  - [ ] T4.4 `supervisor.rs`: quitar `RunningServer`, `ServerSupervisor::running()`, los campos `profile` y `model_file` de `Run`, y `model_file_name`. `launch(process, port: u16)` en lugar de `launch(process, profile, model_file)`; `start` le pasa `profile.port`. Quitar los tests `running_expone_puerto_y_perfil`, `nombre_de_fichero_del_modelo` y `running_expone_el_fichero_del_modelo`. `server/mod.rs`: quitar `RunningServer` del `pub use`.
-  - [ ] T4.5 UI: quitar `serverRunning` de `lib/server/api.ts` (con el import de `RunningServerInfo`), `RunningServerInfo` de `lib/server/types.ts`, `json_running_server_para_la_ui` del comentario de cabecera de `types.ts`, y el test `api_server_running_invoca_el_comando` de `api.test.ts`.
+  - [x] T4.1 Tests primero: añadir `server_running` a la lista de `ipc_comandos_retirados_no_existen` y quitarlo de `ipc_comandos_de_servidor_y_perfil_registrados`.
+  - [x] T4.2 `lib.rs`: quitar `commands::server::server_running` de `generate_handler!`.
+  - [x] T4.3 `commands/server.rs`: quitar el comando `server_running`, `RunningServerDto`, su `impl From<RunningServer>`, `serialize_shortest_f32`, `ServerAppState::running`, el import de `RunningServer` y los tests `json_running_server_para_la_ui`, `dto_desde_running_server`, `running_sin_servidor_es_none` y `server_running_sin_servidor_es_none`.
+  - [x] T4.4 `supervisor.rs`: quitar `RunningServer`, `ServerSupervisor::running()`, los campos `profile` y `model_file` de `Run`, y `model_file_name`. `launch(process, port: u16)` en lugar de `launch(process, profile, model_file)`; `start` le pasa `profile.port`. Quitar los tests `running_expone_puerto_y_perfil`, `nombre_de_fichero_del_modelo` y `running_expone_el_fichero_del_modelo`. `server/mod.rs`: quitar `RunningServer` del `pub use`.
+  - [x] T4.5 UI: quitar `serverRunning` de `lib/server/api.ts` (con el import de `RunningServerInfo`), `RunningServerInfo` de `lib/server/types.ts`, `json_running_server_para_la_ui` del comentario de cabecera de `types.ts`, y el test `api_server_running_invoca_el_comando` de `api.test.ts`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -9,13 +9,12 @@ import {
   profileReset,
   profileSave,
   serverLogs,
-  serverRunning,
   serverStart,
   serverStatus,
   serverStop,
 } from "./api";
 import { defaultProfile } from "./test-support";
-import type { LogLine, RunningServerInfo, ServerState } from "./types";
+import type { LogLine, ServerState } from "./types";
 
 afterEach(clearMocks);
 
@@ -30,20 +29,6 @@ describe("api del servidor", () => {
     await serverStart("C:\\m.gguf");
 
     expect(calls).toEqual([["server_start", { modelId: "C:\\m.gguf" }]]);
-  });
-
-  it("api_server_running_invoca_el_comando", async () => {
-    const info: RunningServerInfo = { model_file: "m.gguf", ready: true, ctx_size: 8192, temperature: 0.8 };
-    const calls: [string, unknown][] = [];
-    mockIPC((cmd, args) => {
-      calls.push([cmd, args]);
-      return info;
-    });
-
-    const result = await serverRunning();
-
-    expect(calls).toEqual([["server_running", {}]]);
-    expect(result).toEqual(info);
   });
 
   it("server_api_propaga_error", async () => {

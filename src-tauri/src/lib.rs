@@ -42,7 +42,6 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::server::server_status,
         commands::server::server_logs,
         commands::server::server_endpoint,
-        commands::server::server_running,
     ])
 }
 
@@ -154,7 +153,6 @@ mod tests {
             "server_status",
             "server_logs",
             "server_endpoint",
-            "server_running",
             "profile_get",
             "profile_save",
             "profile_reset",
@@ -182,6 +180,7 @@ mod tests {
             "history_discard_turn",
             "history_rename",
             "history_delete",
+            "server_running",
         ];
         for command in commands {
             let error = invoke(command).expect_err("un comando retirado falla");

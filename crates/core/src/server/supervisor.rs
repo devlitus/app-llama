@@ -64,15 +64,6 @@ pub enum StopError {
     NotRunning,
 }
 
-/// Servidor en marcha, para quien necesita su endpoint (el chat).
-#[derive(Debug, Clone, PartialEq)]
-pub struct RunningServer {
-    pub port: u16,
-    pub ready: bool,
-    pub profile: ModelProfile,
-    pub model_file: String,
-}
-
 pub struct ServerSupervisor {
     shared: Arc<Shared>,
 }
@@ -93,8 +84,6 @@ struct Inner {
 
 /// Lo que el supervisor conserva de la ejecución en curso.
 struct Run {
-    profile: ModelProfile,
-    model_file: String,
     kill_order: Option<oneshot::Sender<()>>,
     finished: watch::Receiver<bool>,
     probe: JoinHandle<()>,
@@ -207,7 +196,7 @@ impl ServerSupervisor {
             .spawner
             .spawn(binary, &args)
             .map_err(|error| fail_spawn(&mut inner, error))?;
-        inner.run = Some(self.launch(process, profile, model_file_name(model)));
+        inner.run = Some(self.launch(process, port));
         Ok(())
     }
 
@@ -225,12 +214,7 @@ impl ServerSupervisor {
         Err(StartError::PortBusy { port, suggestion })
     }
 
-    fn launch(
-        &self,
-        mut process: Box<dyn ServerProcess>,
-        profile: ModelProfile,
-        model_file: String,
-    ) -> Run {
+    fn launch(&self, mut process: Box<dyn ServerProcess>, port: u16) -> Run {
         let (kill_order, kill_receiver) = oneshot::channel();
         let (finished_sender, finished) = watch::channel(false);
         // Sin salida disponible, un canal cerrado deja el drenaje inerte.
@@ -241,10 +225,8 @@ impl ServerSupervisor {
             output,
         };
         tokio::spawn(owner.run(kill_receiver, finished_sender));
-        let probe = tokio::spawn(probe_health(Arc::clone(&self.shared), profile.port));
+        let probe = tokio::spawn(probe_health(Arc::clone(&self.shared), port));
         Run {
-            profile,
-            model_file,
             kill_order: Some(kill_order),
             finished,
             probe,
@@ -285,28 +267,6 @@ impl ServerSupervisor {
         let inner = self.shared.inner.lock().await;
         (inner.logs.snapshot(), inner.logs.dropped())
     }
-
-    pub async fn running(&self) -> Option<RunningServer> {
-        let inner = self.shared.inner.lock().await;
-        let (port, ready) = match inner.state {
-            ServerState::Starting { port } => (port, false),
-            ServerState::Ready { port } => (port, true),
-            _ => return None,
-        };
-        let run = inner.run.as_ref()?;
-        Some(RunningServer {
-            port,
-            ready,
-            profile: run.profile.clone(),
-            model_file: run.model_file.clone(),
-        })
-    }
-}
-
-fn model_file_name(path: &Path) -> String {
-    path.file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default()
 }
 
 fn fail_spawn(inner: &mut Inner, error: SpawnError) -> StartError {
@@ -1002,63 +962,6 @@ mod tests {
         let texts: Vec<_> = lines.iter().map(|l| (l.seq, l.text.as_str())).collect();
         assert_eq!(texts, vec![(2, "nuevo")]);
         assert_eq!(dropped, 0);
-    }
-
-    #[tokio::test]
-    async fn running_expone_puerto_y_perfil() {
-        let (process, _control) = one_process();
-        let mut script = repeated(loading(), 50);
-        script.push(ready());
-        let h = harness(vec![process], script);
-        let tuned = ModelProfile {
-            temperature: 0.3,
-            ..profile()
-        };
-
-        h.supervisor
-            .start(&binary(), &model(), tuned.clone())
-            .await
-            .unwrap();
-        let loading_view = h.supervisor.running().await;
-        until_state(&h, ready_state()).await;
-        let ready_view = h.supervisor.running().await;
-        h.supervisor.stop().await.unwrap();
-
-        assert!(!loading_view.unwrap().ready);
-        let ready_view = ready_view.unwrap();
-        assert!(ready_view.ready);
-        assert_eq!(ready_view.port, 8080);
-        assert_eq!(ready_view.profile, tuned);
-        assert!(h.supervisor.running().await.is_none());
-    }
-
-    #[test]
-    fn nombre_de_fichero_del_modelo() {
-        assert_eq!(
-            model_file_name(&Path::new("modelos").join("qwen.gguf")),
-            "qwen.gguf"
-        );
-        assert_eq!(model_file_name(Path::new("")), "");
-    }
-
-    #[tokio::test]
-    async fn running_expone_el_fichero_del_modelo() {
-        let (process, _control) = one_process();
-        let h = harness(vec![process], vec![ready()]);
-
-        h.supervisor
-            .start(
-                &binary(),
-                &Path::new("modelos").join("qwen.gguf"),
-                profile(),
-            )
-            .await
-            .unwrap();
-        until_state(&h, ready_state()).await;
-        let view = h.supervisor.running().await;
-        h.supervisor.stop().await.unwrap();
-
-        assert_eq!(view.unwrap().model_file, "qwen.gguf");
     }
 
     #[tokio::test]

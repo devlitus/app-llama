@@ -71,3 +71,28 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | af67741351733acfa | verde | APPROVED |
+| 2 | 2026-12-16 | 1 | ad8e8626dfb648763 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 hecha: eliminados server_running, RunningServer, running(), Run.profile/model_file y su API en la UI; launch recibe solo el puerto.
+- C1 · reviewer · T4 quita server_running, RunningServer, running() y campos de Run; launch recibe solo profile.port y el sondeo de salud sigue en el mismo puerto; gate verde
+- C2 · developer · ciclo 2 de T4, partido el comentario de cabecera de types.ts en dos líneas
+- C2 · reviewer · ciclo 2 de T4: comentario de cabecera de types.ts partido en dos lineas, sin otros cambios; gate verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — modulos chat/history, history_bench y rusqlite intactos para T5 (C1)
+- **refactor-equivalente** — la correccion solo reformatea el comentario y no quedan referencias a RunningServerInfo (C1, C2)
+
+### Errores
+
+- **comentario-sin-reflujo** — minor: cabecera de ui/src/lib/server/types.ts linea 3 queda en 163 caracteres frente a ~98 del resto, sin reflujo tras quitar el nombre del test (C1)
