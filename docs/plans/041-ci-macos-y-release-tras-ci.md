@@ -1,7 +1,7 @@
 # 041 — CI sin macOS y release de `main` tras la CI en verde
 
 - **Tipo:** chore
-- **Estado:** aprobado (por el usuario el 2026-12-16 con las opciones por defecto de P1–P4)
+- **Estado:** hecho (aprobado por el usuario el 2026-12-16 con las opciones por defecto de P1–P4)
 - **Rama:** chore/041-ci-macos-y-release-tras-ci
 - **Fase del roadmap:** mantenimiento de CI y release posterior al MVP ([docs/MVP.md](../MVP.md), sección 4, fases 0 y 7). No toca la app.
 
@@ -204,22 +204,22 @@ Documentación de GitHub, [Events that trigger workflows › workflow_run](https
   | `gate_verde_t2` | `node scripts/quality-gate.mjs` | código 0 |
 
 ### T3 — Documentar la release tras CI en `docs/empaquetado.md`
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Ficheros/módulos:** `docs/empaquetado.md`
 - **Depende de:** T2
 - **Cubre:** CA11, CA12
 - **Commit previsto:** `docs(empaquetado): release de main tras la CI en verde`
 - **Subtareas:**
-  - [ ] T3.1 «Disparadores» (línea 29): sustituir `push` a `main` por `workflow_run` sobre `CI` (`completed`, rama `main`). Explicar en una frase que el `release.yml` que corre es siempre el de `main` (W1).
-  - [ ] T3.2 Tabla de modos, fila `main`: el disparo pasa a ser «CI de `main` terminada»; añadir «solo si la CI del commit terminó en `success`».
-  - [ ] T3.3 Nueva viñeta **Puerta de CI** tras la tabla. Resume D3 y W3-W5: qué exige la condición, por qué exige `event == 'push'` y el repositorio propio (forks con rama `main`), y que con CI roja o cancelada el run queda con todos los jobs `skipped`. Añade el acoplamiento al nombre `CI` (W7/D8).
-  - [ ] T3.4 «Job `plan-release`»: `--sha` con `github.event.workflow_run.head_sha` en `main` (`github.sha` en PR). Por qué: `GITHUB_SHA` es el último commit de `main`, no el validado (W2). Checkout con `ref` al mismo SHA y el resumen incluye `sha`.
-  - [ ] T3.5 «Job `build`»: la frase «En `main`, `build` solo corre si…» pasa a nombrar `workflow_run`. Añadir que el checkout usa el `head_sha`.
-  - [ ] T3.6 «Job `publish-release»`: `--target` con el `head_sha` en lugar de `"$GITHUB_SHA"`, y la condición con `event_name == 'workflow_run'`.
-  - [ ] T3.7 «Firma» (línea 92): la condición pasa a ser `github.event_name != 'pull_request'` (tags `v*` y `workflow_run` de `main`).
-  - [ ] T3.8 «Concurrencia» (línea 88): con `workflow_run`, `github.ref` es `refs/heads/main`, así que el grupo no cambia. Un run sin puerta puede sustituir a uno pendiente, y el siguiente commit con CI verde acumula sus cambios (D6).
-  - [ ] T3.9 «Relanzar un run de `main`»: añadir «Si la CI de `main` falló por un fallo intermitente, se relanza **la CI**, no la Release. Al terminar en verde dispara la Release del mismo SHA (W8).» y que relanzar la Release conserva el `head_sha` original.
-  - [ ] T3.10 «Camino normal: el merge», paso 2: «Al fusionar la PR en `main` y terminar la CI en verde, el run de `Release`…».
+  - [x] T3.1 «Disparadores» (línea 29): sustituir `push` a `main` por `workflow_run` sobre `CI` (`completed`, rama `main`). Explicar en una frase que el `release.yml` que corre es siempre el de `main` (W1).
+  - [x] T3.2 Tabla de modos, fila `main`: el disparo pasa a ser «CI de `main` terminada»; añadir «solo si la CI del commit terminó en `success`».
+  - [x] T3.3 Nueva viñeta **Puerta de CI** tras la tabla. Resume D3 y W3-W5: qué exige la condición, por qué exige `event == 'push'` y el repositorio propio (forks con rama `main`), y que con CI roja o cancelada el run queda con todos los jobs `skipped`. Añade el acoplamiento al nombre `CI` (W7/D8).
+  - [x] T3.4 «Job `plan-release`»: `--sha` con `github.event.workflow_run.head_sha` en `main` (`github.sha` en PR). Por qué: `GITHUB_SHA` es el último commit de `main`, no el validado (W2). Checkout con `ref` al mismo SHA y el resumen incluye `sha`.
+  - [x] T3.5 «Job `build`»: la frase «En `main`, `build` solo corre si…» pasa a nombrar `workflow_run`. Añadir que el checkout usa el `head_sha`.
+  - [x] T3.6 «Job `publish-release»`: `--target` con el `head_sha` en lugar de `"$GITHUB_SHA"`, y la condición con `event_name == 'workflow_run'`.
+  - [x] T3.7 «Firma» (línea 92): la condición pasa a ser `github.event_name != 'pull_request'` (tags `v*` y `workflow_run` de `main`).
+  - [x] T3.8 «Concurrencia» (línea 88): con `workflow_run`, `github.ref` es `refs/heads/main`, así que el grupo no cambia. Un run sin puerta puede sustituir a uno pendiente, y el siguiente commit con CI verde acumula sus cambios (D6).
+  - [x] T3.9 «Relanzar un run de `main`»: añadir «Si la CI de `main` falló por un fallo intermitente, se relanza **la CI**, no la Release. Al terminar en verde dispara la Release del mismo SHA (W8).» y que relanzar la Release conserva el `head_sha` original.
+  - [x] T3.10 «Camino normal: el merge», paso 2: «Al fusionar la PR en `main` y terminar la CI en verde, el run de `Release`…».
 - **Comprobaciones:**
   | Comprobación | Entrada | Resultado esperado |
   |---|---|---|
