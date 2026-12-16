@@ -8,7 +8,6 @@ describe("navigation", () => {
       "downloads",
       "library",
       "run",
-      "chat",
       "settings",
     ]);
   });
@@ -19,7 +18,6 @@ describe("navigation", () => {
       "Descargas",
       "Biblioteca",
       "Ejecutar",
-      "Chat",
       "Ajustes",
     ]);
   });
@@ -35,12 +33,12 @@ describe("navigation", () => {
   });
 
   it("ids_de_seccion_invalidos", () => {
-    for (const value of ["", "Explore", "ajustes", "constructor", "toString"]) {
+    for (const value of ["", "Explore", "ajustes", "chat", "constructor", "toString"]) {
       expect(isSectionId(value)).toBe(false);
     }
   });
 
   it("etiqueta_de_seccion", () => {
-    expect(sectionLabel("chat")).toBe("Chat");
+    expect(sectionLabel("settings")).toBe("Ajustes");
   });
 });

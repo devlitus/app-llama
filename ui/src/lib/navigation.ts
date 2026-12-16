@@ -3,7 +3,6 @@ export const SECTIONS = [
   { id: "downloads", label: "Descargas" },
   { id: "library", label: "Biblioteca" },
   { id: "run", label: "Ejecutar" },
-  { id: "chat", label: "Chat" },
   { id: "settings", label: "Ajustes" },
 ] as const;
 
