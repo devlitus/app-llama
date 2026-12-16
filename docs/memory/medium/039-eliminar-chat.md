@@ -96,3 +96,27 @@ estado: abierto
 ### Errores
 
 - **comentario-sin-reflujo** — minor: cabecera de ui/src/lib/server/types.ts linea 3 queda en 163 caracteres frente a ~98 del resto, sin reflujo tras quitar el nombre del test (C1)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | ab6d754992704e2ca | verde | APPROVED |
+| 2 | 2026-12-16 | 1 | a3cd34793b1b84735 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 core: borrados chat, history y history_bench; rusqlite fuera de core, workspace y Cargo.lock; gate verde.
+- C1 · reviewer · T5 borra chat/history/history_bench y rusqlite; lock limpio, gate verde, chat_template intacto y nada toca history.db
+- C2 · developer · T5 ciclo 2: quitadas las features json y stream de reqwest en el workspace, solo las usaba el chat; Cargo.lock regenerado y gate verde.
+- C2 · reviewer · Ciclo 2 de T5: features json/stream de reqwest retiradas; cargo tree confirma solo default (rustls, http2, charset, system-proxy) y el gate queda verde.
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — Solo se toca la declaración de reqwest en el workspace; descargas y hf siguen con response.chunk() y TLS rustls por defecto. (C1, C2)
+
+### Errores
+
+- **dependencia-huerfana** — Cargo.toml:17 reqwest features json y stream quedan sin uso tras borrar chat (minor, fuera de alcance) (C1)

@@ -151,10 +151,10 @@ La app se centra en lo que el usuario quiere usar: buscar y descargar modelos, g
 - **Depende de:** T3, T4
 - **Cubre:** CA5, CA7 y CA8 (parte Rust)
 - **Subtareas:**
-  - [ ] T5.1 `lib.rs`: quitar `pub mod chat;` y `pub mod history;`, y borrar los dos directorios.
-  - [ ] T5.2 Borrar `examples/history_bench.rs` y el bloque `[[example]] name = "history_bench"` de `crates/core/Cargo.toml`. Si `crates/core/examples/` queda vacío, desaparece con él.
-  - [ ] T5.3 Quitar `rusqlite.workspace = true` de `crates/core/Cargo.toml` y la línea `rusqlite = …` de `[workspace.dependencies]`. Actualizar `Cargo.lock` con `cargo check --workspace` (sin `--locked`) y comprobar que el gate pasa con `--locked`.
-  - [ ] T5.4 Comprobar que `tokio-util`, `reqwest`, `futures-util`, `async-trait` y `serde_json` siguen en uso fuera de los módulos borrados (`rg -n "tokio_util|futures_util|async_trait" crates/core/src`) y no tocarlos.
+  - [x] T5.1 `lib.rs`: quitar `pub mod chat;` y `pub mod history;`, y borrar los dos directorios.
+  - [x] T5.2 Borrar `examples/history_bench.rs` y el bloque `[[example]] name = "history_bench"` de `crates/core/Cargo.toml`. Si `crates/core/examples/` queda vacío, desaparece con él.
+  - [x] T5.3 Quitar `rusqlite.workspace = true` de `crates/core/Cargo.toml` y la línea `rusqlite = …` de `[workspace.dependencies]`. Actualizar `Cargo.lock` con `cargo check --workspace` (sin `--locked`) y comprobar que el gate pasa con `--locked`.
+  - [x] T5.4 Comprobar que `tokio-util`, `reqwest`, `futures-util`, `async-trait` y `serde_json` siguen en uso fuera de los módulos borrados (`rg -n "tokio_util|futures_util|async_trait" crates/core/src`) y no tocarlos. Excepción: de `reqwest` se quitaron las features `json` y `stream` del workspace, porque solo las usaba el chat (`.json(request)` y `bytes_stream()`); descargas y `hf` usan `response.chunk()`.
 - **Tests unitarios:** no se añaden. La tarea solo borra módulos con sus propios tests y una dependencia, y no hay comportamiento nuevo que probar. La protección contra regresiones son CA4 (`ipc_comandos_retirados_no_existen`) y CA3 (`app_no_invoca_comandos_retirados`), más estas comprobaciones deterministas:
   | Comprobación | Orden | Resultado esperado |
   |---|---|---|
