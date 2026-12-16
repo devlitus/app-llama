@@ -1,7 +1,7 @@
 # 038 — Explorar: modelos de texto que caben en tu equipo y ficha técnica
 
 - **Tipo:** feature
-- **Estado:** en curso
+- **Estado:** hecho
 - **Rama:** feat/038-explorar-ficha-tecnica
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidad B «Explorador de Hugging Face»). Rediseño de la variante A aprobada por el usuario (lienzo `https://claude.ai/artifact/W99DJoGKrrKs6Nij9UkVoF`, artboard «A · Lista + ficha con pestañas»).
 
@@ -558,7 +558,7 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Cubre:** todos (comprobación en la app real)
 - **Subtareas:**
   - [x] T19.1 Actualizar la sección B de `docs/MVP.md`: filtro de texto, lista por defecto, ocultación por encaje y ficha técnica.
-  - [ ] T19.2 Comprobación manual con `npm run tauri dev` contra HF real (no es un test automatizado; se apunta el resultado en el PR): (a) al abrir aparecen modelos sin buscar, incluidos multimodales (Qwen4, Gemma 4…) con su insignia, y ninguno de voz ni de embeddings; (b) el contador de ocultos y «por qué»; (c) «Cargar más»; (d) un modelo con base (p. ej. un repo de `unsloth`) muestra las tres pestañas con datos; (e) un repo restringido sin token muestra el texto de `Restricted`; (f) navegación con teclado de las pestañas; (g) «Abrir en Hugging Face» abre el navegador.
+  - [ ] T19.2 *(Pendiente: el usuario decidió integrar sin hacerla; queda anotada en el PR.)* Comprobación manual con `npm run tauri dev` contra HF real (no es un test automatizado; se apunta el resultado en el PR): (a) al abrir aparecen modelos sin buscar, incluidos multimodales (Qwen4, Gemma 4…) con su insignia, y ninguno de voz ni de embeddings; (b) el contador de ocultos y «por qué»; (c) «Cargar más»; (d) un modelo con base (p. ej. un repo de `unsloth`) muestra las tres pestañas con datos; (e) un repo restringido sin token muestra el texto de `Restricted`; (f) navegación con teclado de las pestañas; (g) «Abrir en Hugging Face» abre el navegador.
 - **Tests unitarios:** no aplica (documentación y comprobación manual); el gate debe seguir en verde.
 
 ## Fuera de alcance
