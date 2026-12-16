@@ -1,5 +1,6 @@
 //! Cliente de la API de Hugging Face (fase 2).
 pub mod budget_cache;
+pub mod card;
 pub mod client;
 pub mod error;
 pub mod files;

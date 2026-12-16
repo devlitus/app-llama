@@ -112,3 +112,31 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: comparación base_model == id sensible a mayúsculas y un campo de cardData mal tipado tumba todo el detalle; sin escenario real verificado. (C1)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | a2be0cb65a9e64bb4 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | a7723698d94106ce7 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 card.rs: strip_front_matter, clean_inline, card_summary y recorrido por bloques reutilizable (BlockWalker/Block).
+- C1 · reviewer · card.rs correcto en lo funcional y gate verde, pero clean_inline es cuadratico con [ sin cerrar y el test de corte a 600 no detecta corte a mitad de palabra
+- C2 · developer · T5 ciclo 2: enlaces lineales, test de corte a palabra, viñetas separadas, separadores descartados, imagen inline sin "!".
+- C2 · reviewer · ciclo 2 de T5; LinkScanner lineal verificado, corte por palabra comprobado, menores resueltos; gate verde
+
+### Decisiones
+
+- **aritmetica-u128-sin-desborde** — Búsqueda de cierres con posición cacheada (NextChar): lineal sin cambiar el comportamiento de enlaces. (C2)
+- **limitacion-documentada** — HTML en linea a mitad de parrafo no se limpia; aceptado porque D12 solo descarta lineas que empiezan por < (C1)
+- **refactor-equivalente** — NextChar con from monotono mantiene el primer ] y ) y hace replace_links O(n); cierra #302 (C2)
+- **tdd-verificado-por-mutacion** — resumen_corta_a_600 falla si el corte no retrocede a la palabra anterior (terminaria en palabr…) (C2)
+
+### Errores
+
+- **condicion-sin-test** — resumen_corta_a_600 pasa tambien con corte duro a 600 (75 x palabra+espacio cae justo en limite); falta caso donde el corte caiga a mitad de palabra (C1)
+- **parser-cuadratico** — link_at recorre el resto del texto por cada [; 262144 [ tardan 7 s release / 57 s debug (#302) (C1 · #302)

@@ -232,10 +232,10 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** —
 - **Cubre:** CA9, CA13 (core)
 - **Subtareas:**
-  - [ ] T5.1 `strip_front_matter(&str) -> &str` (BOM opcional; sin cierre → texto entero).
-  - [ ] T5.2 `clean_inline(&str) -> String` (enlaces, énfasis, código en línea, espacios).
-  - [ ] T5.3 Recorrido por bloques que ignora código, HTML, tablas, citas e insignias (D12).
-  - [ ] T5.4 `card_summary(markdown) -> Option<String>` (≥ 40 caracteres, corte a 600 en espacio con «…», sin partir caracteres multibyte).
+  - [x] T5.1 `strip_front_matter(&str) -> &str` (BOM opcional; sin cierre → texto entero).
+  - [x] T5.2 `clean_inline(&str) -> String` (enlaces, énfasis, código en línea, espacios).
+  - [x] T5.3 Recorrido por bloques que ignora código, HTML, tablas, citas e insignias (D12).
+  - [x] T5.4 `card_summary(markdown) -> Option<String>` (≥ 40 caracteres, corte a 600 en espacio con «…», sin partir caracteres multibyte).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
