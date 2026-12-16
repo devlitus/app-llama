@@ -29,12 +29,28 @@ function item(id: string, gated: Gated = "Open", hint: FitHint | null = null): S
 }
 
 function page(items: SearchItem[], next: string | null = null): SearchPage {
-  return { items, next };
+  return { items, next, hidden: { no_fit: 0, unknown_size: 0 }, fit_filter: true };
 }
 
 function detailFor(id: string) {
   return {
-    info: { id, gated: "Open", downloads: 1, likes: 1, gguf: null, license: null, sha: null },
+    info: {
+      id,
+      gated: "Open",
+      downloads: 1,
+      likes: 1,
+      gguf: null,
+      license: null,
+      license_name: null,
+      sha: null,
+      author: null,
+      base_model: null,
+      pipeline_tag: null,
+      datasets: [],
+      languages: [],
+      tags: [],
+      params_total: null,
+    },
     ctx: 4096,
     budget: { gpu_bytes: null, ram_bytes: null, unified: false, usable_percent: 80 },
     variants: [],

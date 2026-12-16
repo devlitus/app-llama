@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { HardwareInfo } from "../runtime/types";
 import type { FitHint, MemoryBudget, MemoryEstimate, ModelInfo, ModelSummary } from "./types";
 import {
   budgetLegend,
   detailTags,
+  detailTitle,
   estimateLabel,
   fitHintBadge,
   fitHintTitle,
@@ -13,6 +15,10 @@ import {
   formatCount,
   fitTone,
   formatGiB,
+  formatParams,
+  hardwareStrip,
+  hiddenExplanation,
+  hiddenLabel,
   memoryUsage,
   resultSubtitle,
   searchRowLabel,
@@ -190,7 +196,7 @@ const MODEL: ModelSummary = {
   gated: "Open",
   last_modified: null,
   pipeline_tag: null,
-  gguf: { total: null, architecture: "llama", context_length: null },
+  gguf: { total: null, architecture: "llama", context_length: null, has_chat_template: false, eos_token: null },
 };
 
 describe("splitRepoId", () => {
@@ -213,7 +219,7 @@ describe("splitRepoId", () => {
 
 describe("resultSubtitle", () => {
   const acme = { ...MODEL, id: "acme/x" };
-  const archOf = (architecture: string) => ({ total: null, architecture, context_length: null });
+  const archOf = (architecture: string) => ({ total: null, architecture, context_length: null, has_chat_template: false, eos_token: null });
 
   it("result_subtitle_author_and_arch", () => {
     expect(resultSubtitle({ ...acme, gguf: archOf("llama") })).toBe("acme · llama");
@@ -268,31 +274,171 @@ const INFO: ModelInfo = {
   gated: "Open",
   downloads: 10,
   likes: 1,
-  gguf: { total: null, architecture: "llama", context_length: 32768 },
+  gguf: { total: null, architecture: "llama", context_length: 32768, has_chat_template: false, eos_token: null },
   license: "apache-2.0",
+  license_name: null,
   sha: null,
+  author: "acme",
+  base_model: null,
+  pipeline_tag: null,
+  datasets: [],
+  languages: [],
+  tags: [],
+  params_total: null,
 };
 
 describe("detailTags", () => {
   it("detail_tags_known", () => {
     expect(detailTags(INFO)).toEqual([
       "Arquitectura llama",
-      "Contexto 32768 tokens",
+      "Contexto 32.768 tokens",
       "Licencia apache-2.0",
       "10 descargas",
-      "1 likes",
     ]);
   });
 
   it("detail_tags_unknown", () => {
-    const info: ModelInfo = { ...INFO, gguf: null, license: null, downloads: 12_345, likes: 0 };
+    const info: ModelInfo = { ...INFO, gguf: null, license: null, downloads: 12_345 };
     expect(detailTags(info)).toEqual([
       "Arquitectura desconocida",
       "Contexto desconocido",
       "Licencia desconocida",
       "12,3 mil descargas",
-      "0 likes",
     ]);
+  });
+
+  it("detail_tags_con_parametros", () => {
+    const info: ModelInfo = {
+      ...INFO,
+      gguf: { ...INFO.gguf!, total: 27_000_000_000, architecture: "qwen35", context_length: 262_144 },
+      downloads: 8_500_000,
+    };
+    expect(detailTags(info)).toEqual([
+      "27B",
+      "Arquitectura qwen35",
+      "Contexto 262.144 tokens",
+      "Licencia apache-2.0",
+      "8,5 M descargas",
+    ]);
+  });
+
+  it("detail_tags_parametros_de_safetensors_si_el_gguf_no_los_trae", () => {
+    const info: ModelInfo = { ...INFO, params_total: 494_032_768 };
+    expect(detailTags(info)[0]).toBe("494M");
+  });
+});
+
+describe("detailTitle", () => {
+  it("detail_title_con_base", () => {
+    const info: ModelInfo = { ...INFO, id: "unsloth/Qwen3.8-27B-GGUF", base_model: "Qwen/Qwen3.8-27B" };
+    expect(detailTitle(info)).toEqual({
+      author: "Qwen",
+      name: "Qwen3.8-27B",
+      via: "unsloth/Qwen3.8-27B-GGUF",
+    });
+  });
+
+  it("detail_title_sin_base", () => {
+    const info: ModelInfo = { ...INFO, id: "unsloth/Qwen3.8-27B-GGUF", base_model: null };
+    expect(detailTitle(info)).toEqual({ author: "unsloth", name: "Qwen3.8-27B-GGUF", via: null });
+  });
+});
+
+describe("formatParams", () => {
+  it("format_params_miles_de_millones", () => {
+    expect([8_030_261_312, 70_553_706_560].map(formatParams)).toEqual(["8B", "71B"]);
+  });
+
+  it("format_params_decimal", () => {
+    expect(formatParams(1_235_814_400)).toBe("1,2B");
+  });
+
+  it("format_params_millones", () => {
+    expect(formatParams(494_032_768)).toBe("494M");
+  });
+
+  it("format_params_bajo_medio_millon_es_nulo", () => {
+    expect([1, 499_999].map(formatParams)).toEqual([null, null]);
+  });
+
+  it("format_params_nulo", () => {
+    expect([null, 0].map(formatParams)).toEqual([null, null]);
+  });
+
+  it("format_params_no_muestra_mil_millones_al_redondear", () => {
+    expect(formatParams(999_600_000)).toBe("1B");
+  });
+});
+
+describe("hiddenLabel y hiddenExplanation", () => {
+  it("hidden_label_plural", () => {
+    expect(hiddenLabel({ no_fit: 2, unknown_size: 1 })).toBe("3 ocultos");
+  });
+
+  it("hidden_label_singular", () => {
+    expect(hiddenLabel({ no_fit: 1, unknown_size: 0 })).toBe("1 oculto");
+  });
+
+  it("hidden_label_cero", () => {
+    expect(hiddenLabel({ no_fit: 0, unknown_size: 0 })).toBeNull();
+  });
+
+  it("hidden_explanation_sin_tamano", () => {
+    const text = hiddenExplanation({ no_fit: 2, unknown_size: 3 });
+    for (const part of ["Q4_K_M", "8192", "80 %", "3 no publican su tamaño"]) {
+      expect(text).toContain(part);
+    }
+  });
+
+  it("hidden_explanation_un_modelo_sin_tamano_en_singular", () => {
+    expect(hiddenExplanation({ no_fit: 0, unknown_size: 1 })).toContain("1 no publica su tamaño");
+  });
+
+  it("hidden_explanation_solo_no_fit", () => {
+    expect(hiddenExplanation({ no_fit: 2, unknown_size: 0 })).not.toContain("no publican");
+  });
+});
+
+describe("hardwareStrip", () => {
+  const GIB = 1024 ** 3;
+  const hardware = (overrides: Partial<HardwareInfo>): HardwareInfo => ({
+    os: "Windows",
+    arch: "X86_64",
+    avx2: true,
+    avx512: false,
+    gpus: [],
+    driver_cuda: null,
+    vulkan_available: false,
+    metal: false,
+    ram_bytes: 32 * GIB,
+    ...overrides,
+  });
+
+  it("hardware_strip_nvidia", () => {
+    const gpus = [{ name: "RTX 4070", vram_mib: 12_282 }];
+    expect(hardwareStrip(hardware({ gpus }))).toBe("RTX 4070 · 12,0 GiB VRAM · RAM 32,0 GiB");
+  });
+
+  it("hardware_strip_metal", () => {
+    expect(hardwareStrip(hardware({ metal: true, ram_bytes: 16 * GIB }))).toBe(
+      "Memoria unificada · RAM 16,0 GiB",
+    );
+  });
+
+  it("hardware_strip_sin_gpu", () => {
+    expect(hardwareStrip(hardware({ gpus: [] }))).toMatch(/^Sin GPU dedicada/);
+  });
+
+  it("hardware_strip_varias_gpu", () => {
+    const gpus = [
+      { name: "Integrada", vram_mib: 512 },
+      { name: "RTX 4090", vram_mib: 24_564 },
+    ];
+    expect(hardwareStrip(hardware({ gpus }))).toContain("RTX 4090 · 24,0 GiB VRAM");
+  });
+
+  it("hardware_strip_sin_ram_conocida", () => {
+    expect(hardwareStrip(hardware({ ram_bytes: null }))).toBe("Sin GPU dedicada");
   });
 });
 

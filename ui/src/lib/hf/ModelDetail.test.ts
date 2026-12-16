@@ -50,9 +50,17 @@ function detail(variants: VariantView[], overrides: Partial<Detail> = {}, gated:
       gated,
       downloads: 10,
       likes: 1,
-      gguf: { total: null, architecture: "llama", context_length: 32_768 },
+      gguf: { total: null, architecture: "llama", context_length: 32_768, has_chat_template: false, eos_token: null },
       license: "apache-2.0",
       sha: null,
+      license_name: null,
+      author: null,
+      base_model: null,
+      pipeline_tag: null,
+      datasets: [],
+      languages: [],
+      tags: [],
+      params_total: null,
     },
     ctx: 8192,
     budget: GPU_AND_RAM,
@@ -98,7 +106,7 @@ describe("ModelDetail", () => {
     expect(screen.getByText("acme")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^model-GGUF$/);
     expect(screen.getByText("Arquitectura llama")).toBeInTheDocument();
-    expect(screen.getByText("Contexto 32768 tokens")).toBeInTheDocument();
+    expect(screen.getByText("Contexto 32.768 tokens")).toBeInTheDocument();
     expect(screen.getByText("Licencia apache-2.0")).toBeInTheDocument();
   });
 
@@ -107,7 +115,6 @@ describe("ModelDetail", () => {
 
     const tags = within(screen.getByRole("list", { name: "Etiquetas" }));
     expect(tags.getByText("10 descargas")).toBeInTheDocument();
-    expect(tags.getByText("1 likes")).toBeInTheDocument();
   });
 
   it("ficha_sin_autor", async () => {

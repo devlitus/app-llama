@@ -404,10 +404,10 @@ Al abrir Explorar, el usuario ve directamente los modelos de texto más descarga
 - **Depende de:** T3, T4, T12
 - **Cubre:** CA3, CA6, CA9, CA10
 - **Subtareas:**
-  - [ ] T13.1 Tipos espejo (`HiddenCounts`, `SearchPage.hidden/fit_filter`, `ModelInfo` ampliado, `GgufInfo.has_chat_template/eos_token`, `TechSheet` y subtipos).
-  - [ ] T13.2 `hfModelSheet(repoId)`, `hfOpenModelPage(repoId)`.
-  - [ ] T13.3 `view-model.ts`: `formatParams` (≥ 10 000 M → entero en B; 1 000 M–10 000 M → un decimal en B sin «,0»; < 1 000 M → entero en M; `null` o 0 → `null`; separador decimal `es-ES`), `hiddenLabel`, `hiddenExplanation`, `hardwareStrip(HardwareInfo)`, `detailTitle(info)` (D9), `detailTags` actualizado.
-  - [ ] T13.4 `sheet-format.ts`: `formatSetting(number)` (`es-ES`, hasta 2 decimales), `pipelineLabel`, `sourceLabel`, textos de estado de D11.
+  - [x] T13.1 Tipos espejo (`HiddenCounts`, `SearchPage.hidden/fit_filter`, `ModelInfo` ampliado, `GgufInfo.has_chat_template/eos_token`, `TechSheet` y subtipos).
+  - [x] T13.2 `hfModelSheet(repoId)`, `hfOpenModelPage(repoId)`.
+  - [x] T13.3 `view-model.ts`: `formatParams` (≥ 10 000 M → entero en B; 1 000 M–10 000 M → un decimal en B sin «,0»; < 1 000 M → entero en M; `null` o 0 → `null`; separador decimal `es-ES`), `hiddenLabel`, `hiddenExplanation`, `hardwareStrip(HardwareInfo)`, `detailTitle(info)` (D9), `detailTags` actualizado.
+  - [x] T13.4 `sheet-format.ts`: `formatSetting(number)` (`es-ES`, hasta 2 decimales), `pipelineLabel`, `sourceLabel`, textos de estado de D11.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

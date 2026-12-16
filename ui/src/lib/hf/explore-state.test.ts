@@ -21,7 +21,7 @@ function item(id: string): SearchItem {
 }
 
 function page(ids: string[], next: string | null = null): SearchPage {
-  return { items: ids.map(item), next };
+  return { items: ids.map(item), next, hidden: { no_fit: 0, unknown_size: 0 }, fit_filter: true };
 }
 
 describe("ExploreState", () => {

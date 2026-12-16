@@ -16,7 +16,7 @@ function item(hint: FitHint | null = null, gated: Gated = "Open"): SearchItem {
       gated,
       last_modified: null,
       pipeline_tag: null,
-      gguf: { total: null, architecture: "llama", context_length: 32_768 },
+      gguf: { total: null, architecture: "llama", context_length: 32_768, has_chat_template: false, eos_token: null },
     },
     hint,
   };

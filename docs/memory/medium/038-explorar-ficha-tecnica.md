@@ -341,3 +341,31 @@ estado: abierto
 
 - **acoplamiento-library-error** — hf_open_model_page usa run_blocking de library, que obliga a envolver el error del opener en LibraryError (minor) (C2)
 - **opener-en-hilo-async** — minor: open_url (ShellExecuteW en Windows) se llama en el worker async sin run_blocking, a diferencia de library_reveal (C1)
+
+## T13
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | ac072839df5264260 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-16 | 1 | ab505d3c3f2c95d27 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T13 tipos espejo, API hfModelSheet/hfOpenModelPage, view-model y sheet-format de la ficha técnica en la UI
+- C1 · reviewer · T13 tipos espejo correctos y gate verde; dos textos de sheet-format contradicen lo fijado en T18
+- C2 · developer · T13 ciclo 2: textos de ficha alineados con el plan y formatParams nulo bajo 0,5M
+- C2 · reviewer · T13 C2 aprobada; resueltos chatTemplateLabel, mensaje restringido con Ajustes y formatParams nulo bajo medio millon; gate verde
+
+### Decisiones
+
+- **analizador-null-ante-duda** — formatParams devuelve null si redondea a 0M (C2)
+- **condicion-sin-test** — verificado que los tres hallazgos de C1 tienen test que los fija (chat_template_label, block_status_restringido, format_params_bajo_medio_millon_es_nulo) (C2)
+- **formato-serializacion-snake-case** — tipos TS de TechSheet/HiddenCounts/GgufInfo verificados contra los Serialize de Rust y json_tech_sheet_para_la_ui (C1)
+- **fuente-unica-por-bloque** — Mensaje de restringido remite a Ajustes y plantilla dice «Incluida en el GGUF» según T18 (C1, C2)
+
+### Errores
+
+- **texto-plan-ignorado** — chatTemplateLabel(true) devuelve «Incluida en el modelo» pero T18 proveedor_datos fija «Incluida en el GGUF» (C1)
+- **texto-restringido-sin-ajustes** — RESTRICTED_MESSAGE no remite a Ajustes, exigido por T18 ajustes_restringidos (C1)
