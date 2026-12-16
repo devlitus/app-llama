@@ -49,3 +49,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-16 | 1 | acb1d4a403949c950 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 del plan 039: retirados comandos chat_* e history_*, su estado gestionado, sus ficheros y rusqlite de dev-dependencies de src-tauri.
+- C1 · reviewer · T3 retira 10 comandos chat_*/history_*, su estado gestionado, los modulos y rusqlite de dev-deps de src-tauri; gate verde
+
+### Decisiones
+
+- **aserto-por-identidad** — ipc_comandos_retirados_no_existen exige assert_eq con "Command X not found" por comando (C1)
+- **fuera-de-alcance-respetado** — server_running (T4) y chat/history/rusqlite del core (T5) intactos (C1)
+
+### Errores
+
+- (ninguno)

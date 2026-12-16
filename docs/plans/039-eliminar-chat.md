@@ -116,11 +116,11 @@ La app se centra en lo que el usuario quiere usar: buscar y descargar modelos, g
 - **Depende de:** T1
 - **Cubre:** CA4 (chat e historial) y parte de CA5 y CA7
 - **Subtareas:**
-  - [ ] T3.1 Test primero: `ipc_comandos_retirados_no_existen` con los 10 comandos (en rojo: hoy están registrados).
-  - [ ] T3.2 `lib.rs`: quitar `chat_send`, `chat_cancel` y los 8 `history_*` de `generate_handler!`, y las dos llamadas `app.manage(commands::chat::…)` y `app.manage(commands::history::…)` de `setup`.
-  - [ ] T3.3 Borrar los tests `ipc_comandos_de_chat_registrados` e `ipc_comandos_de_historial_registrados`.
-  - [ ] T3.4 `commands.rs`: quitar `pub mod chat;` y `pub mod history;`, y borrar los dos ficheros.
-  - [ ] T3.5 Quitar `rusqlite.workspace = true` de `[dev-dependencies]` de `src-tauri/Cargo.toml` y actualizar `Cargo.lock` (core aún lo usa hasta T5).
+  - [x] T3.1 Test primero: `ipc_comandos_retirados_no_existen` con los 10 comandos (en rojo: hoy están registrados).
+  - [x] T3.2 `lib.rs`: quitar `chat_send`, `chat_cancel` y los 8 `history_*` de `generate_handler!`, y las dos llamadas `app.manage(commands::chat::…)` y `app.manage(commands::history::…)` de `setup`.
+  - [x] T3.3 Borrar los tests `ipc_comandos_de_chat_registrados` e `ipc_comandos_de_historial_registrados`.
+  - [x] T3.4 `commands.rs`: quitar `pub mod chat;` y `pub mod history;`, y borrar los dos ficheros.
+  - [x] T3.5 Quitar `rusqlite.workspace = true` de `[dev-dependencies]` de `src-tauri/Cargo.toml` y actualizar `Cargo.lock` (core aún lo usa hasta T5).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -43,16 +43,6 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::server::server_logs,
         commands::server::server_endpoint,
         commands::server::server_running,
-        commands::chat::chat_send,
-        commands::chat::chat_cancel,
-        commands::history::history_status,
-        commands::history::history_list,
-        commands::history::history_open,
-        commands::history::history_start_turn,
-        commands::history::history_finish_turn,
-        commands::history::history_discard_turn,
-        commands::history::history_rename,
-        commands::history::history_delete,
     ])
 }
 
@@ -94,8 +84,6 @@ pub fn run() -> Result<(), tauri::Error> {
                 profiles.clone(),
                 app.handle().clone(),
             )?;
-            app.manage(commands::chat::production_state()?);
-            app.manage(commands::history::production_state(&local_data_dir));
             app.manage(downloads);
             app.manage(library);
             app.manage(profiles);
@@ -182,20 +170,10 @@ mod tests {
     }
 
     #[test]
-    fn ipc_comandos_de_chat_registrados() {
-        for command in ["chat_send", "chat_cancel"] {
-            let error = invoke(command).expect_err("sin estado gestionado falla");
-            assert_ne!(
-                error,
-                serde_json::json!(format!("Command {command} not found")),
-                "{command} no está registrado"
-            );
-        }
-    }
-
-    #[test]
-    fn ipc_comandos_de_historial_registrados() {
+    fn ipc_comandos_retirados_no_existen() {
         let commands = [
+            "chat_send",
+            "chat_cancel",
             "history_status",
             "history_list",
             "history_open",
@@ -206,11 +184,11 @@ mod tests {
             "history_delete",
         ];
         for command in commands {
-            let error = invoke(command).expect_err("sin estado gestionado falla");
-            assert_ne!(
+            let error = invoke(command).expect_err("un comando retirado falla");
+            assert_eq!(
                 error,
                 serde_json::json!(format!("Command {command} not found")),
-                "{command} no está registrado"
+                "{command} sigue registrado"
             );
         }
     }
