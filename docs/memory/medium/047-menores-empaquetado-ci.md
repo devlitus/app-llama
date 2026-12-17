@@ -1,0 +1,29 @@
+---
+schema: memoria-plan/2
+plan: 047-menores-empaquetado-ci
+estado: abierto
+---
+
+# Memoria del plan 047-menores-empaquetado-ci
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-17 | 1 | a02cfd6be3f41fc9a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 del plan 047: bundle-config tolera plataformas ausentes, mensajes explícitos de identifier/productName, parseConfigJson y tests de categoría.
+- C1 · reviewer · T2 del 047 aprobada: plataformas ausentes como {}, mensajes exactos de identifier/productName, parseConfigJson y tests de categoria; gate verde y check-bundle OK.
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests nuevos comparan mensajes exactos y prefijos completos, como exige la tabla del plan. (C1)
+- **refactor-equivalente** — readJson de check-bundle delega en parseConfigJson (parseo puro y testeable) sin cambiar la interfaz del CLI. (C1)
+
+### Errores
+
+- (ninguno)
