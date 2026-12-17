@@ -459,6 +459,9 @@ mod tests {
             chat_template: Some("chatml".to_owned()),
             temperature: 0.5,
             top_p: 0.25,
+            top_k: 20,
+            min_p: 0.125,
+            repeat_penalty: 1.5,
         };
         assert_eq!(
             serde_json::to_value(profile).expect("serializa"),
@@ -471,7 +474,10 @@ mod tests {
                 "flash_attn": "On",
                 "chat_template": "chatml",
                 "temperature": 0.5,
-                "top_p": 0.25
+                "top_p": 0.25,
+                "top_k": 20,
+                "min_p": 0.125,
+                "repeat_penalty": 1.5
             })
         );
     }
@@ -487,13 +493,19 @@ mod tests {
             "flash_attn": "Off",
             "chat_template": null,
             "temperature": 0.5,
-            "top_p": 0.25
+            "top_p": 0.25,
+            "top_k": 20,
+            "min_p": 0.125,
+            "repeat_penalty": 1.5
         }))
         .expect("deserializa");
         assert_eq!(profile.n_gpu_layers, GpuLayers::All);
         assert_eq!(profile.threads, None);
         assert_eq!(profile.flash_attn, FlashAttn::Off);
         assert_eq!(profile.chat_template, None);
+        assert_eq!(profile.top_k, 20);
+        assert_eq!(profile.min_p, 0.125);
+        assert_eq!(profile.repeat_penalty, 1.5);
     }
 
     #[test]

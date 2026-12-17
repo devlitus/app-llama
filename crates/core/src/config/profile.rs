@@ -12,6 +12,11 @@ const MIN_PORT: u16 = 1024;
 const DEFAULT_TEMPERATURE: f32 = 0.8;
 const MAX_TEMPERATURE: f32 = 2.0;
 const DEFAULT_TOP_P: f32 = 0.95;
+const DEFAULT_TOP_K: u32 = 40;
+const MAX_TOP_K: u32 = 1000;
+const DEFAULT_MIN_P: f32 = 0.05;
+const DEFAULT_REPEAT_PENALTY: f32 = 1.0;
+const MAX_REPEAT_PENALTY: f32 = 2.0;
 const FALLBACK_CHAT_TEMPLATE: &str = "chatml";
 const MAX_CHAT_TEMPLATE_CHARS: usize = 64;
 
@@ -41,6 +46,9 @@ pub struct ModelProfile {
     pub chat_template: Option<String>,
     pub temperature: f32,
     pub top_p: f32,
+    pub top_k: u32,
+    pub min_p: f32,
+    pub repeat_penalty: f32,
 }
 
 impl Default for ModelProfile {
@@ -55,6 +63,9 @@ impl Default for ModelProfile {
             chat_template: None,
             temperature: DEFAULT_TEMPERATURE,
             top_p: DEFAULT_TOP_P,
+            top_k: DEFAULT_TOP_K,
+            min_p: DEFAULT_MIN_P,
+            repeat_penalty: DEFAULT_REPEAT_PENALTY,
         }
     }
 }
@@ -101,8 +112,31 @@ pub fn validate(profile: &ModelProfile, hints: &ModelHints) -> Result<(), Vec<Fi
         check_threads(profile.threads),
         check_batch_size(profile.batch_size),
         check_port(profile.port),
-        check_unit_range("temperature", profile.temperature, MAX_TEMPERATURE),
-        check_unit_range("top_p", profile.top_p, 1.0),
+        check_range(
+            "temperature",
+            is_valid_temperature(profile.temperature),
+            format!("debe estar entre 0 y {MAX_TEMPERATURE}"),
+        ),
+        check_range(
+            "top_p",
+            is_valid_top_p(profile.top_p),
+            "debe estar entre 0 y 1".to_string(),
+        ),
+        check_range(
+            "top_k",
+            is_valid_top_k(profile.top_k),
+            format!("debe estar entre 0 y {MAX_TOP_K}"),
+        ),
+        check_range(
+            "min_p",
+            is_valid_min_p(profile.min_p),
+            "debe estar entre 0 y 1".to_string(),
+        ),
+        check_range(
+            "repeat_penalty",
+            is_valid_repeat_penalty(profile.repeat_penalty),
+            format!("debe ser mayor que 0 y como máximo {MAX_REPEAT_PENALTY}"),
+        ),
         check_chat_template(profile.chat_template.as_deref()),
     ]
     .into_iter()
@@ -153,9 +187,33 @@ fn check_port(port: u16) -> Option<FieldError> {
         .then(|| FieldError::new("port", format!("debe estar entre {MIN_PORT} y 65535")))
 }
 
-fn check_unit_range(field: &'static str, value: f32, max: f32) -> Option<FieldError> {
-    (!(0.0..=max).contains(&value))
-        .then(|| FieldError::new(field, format!("debe estar entre 0 y {max}")))
+fn check_range(field: &'static str, is_valid: bool, reason: String) -> Option<FieldError> {
+    (!is_valid).then(|| FieldError::new(field, reason))
+}
+
+/// Los rangos que acepta el perfil. `NaN` e infinito nunca son válidos.
+pub fn is_valid_temperature(value: f32) -> bool {
+    (0.0..=MAX_TEMPERATURE).contains(&value)
+}
+
+pub fn is_valid_top_p(value: f32) -> bool {
+    is_probability(value)
+}
+
+pub fn is_valid_top_k(value: u32) -> bool {
+    value <= MAX_TOP_K
+}
+
+pub fn is_valid_min_p(value: f32) -> bool {
+    is_probability(value)
+}
+
+pub fn is_valid_repeat_penalty(value: f32) -> bool {
+    value > 0.0 && value <= MAX_REPEAT_PENALTY
+}
+
+fn is_probability(value: f32) -> bool {
+    (0.0..=1.0).contains(&value)
 }
 
 fn check_chat_template(template: Option<&str>) -> Option<FieldError> {
@@ -231,6 +289,9 @@ mod tests {
         assert_eq!(profile.flash_attn, FlashAttn::Auto);
         assert_eq!(profile.temperature, 0.8);
         assert_eq!(profile.top_p, 0.95);
+        assert_eq!(profile.top_k, 40);
+        assert_eq!(profile.min_p, 0.05);
+        assert_eq!(profile.repeat_penalty, 1.0);
     }
 
     #[test]
@@ -414,6 +475,75 @@ mod tests {
             validate_with(profile, &hints(None, true)),
             Err(vec!["port", "top_p"])
         );
+    }
+
+    #[test]
+    fn valida_top_k_limites() {
+        let with_top_k = |top_k| ModelProfile {
+            top_k,
+            ..valid_profile()
+        };
+        let h = hints(None, true);
+        assert_eq!(validate_with(with_top_k(0), &h), Ok(()));
+        assert_eq!(validate_with(with_top_k(1000), &h), Ok(()));
+        assert_eq!(validate_with(with_top_k(1001), &h), Err(vec!["top_k"]));
+    }
+
+    #[test]
+    fn valida_min_p_fuera_de_rango() {
+        for min_p in [1.5, -0.1] {
+            let profile = ModelProfile {
+                min_p,
+                ..valid_profile()
+            };
+            assert_eq!(
+                validate_with(profile, &hints(None, true)),
+                Err(vec!["min_p"])
+            );
+        }
+    }
+
+    #[test]
+    fn valida_repeat_penalty_limites() {
+        let with_penalty = |repeat_penalty| ModelProfile {
+            repeat_penalty,
+            ..valid_profile()
+        };
+        let h = hints(None, true);
+        assert_eq!(
+            validate_with(with_penalty(0.0), &h),
+            Err(vec!["repeat_penalty"])
+        );
+        assert_eq!(validate_with(with_penalty(0.01), &h), Ok(()));
+        assert_eq!(validate_with(with_penalty(2.0), &h), Ok(()));
+        assert_eq!(
+            validate_with(with_penalty(2.01), &h),
+            Err(vec!["repeat_penalty"])
+        );
+    }
+
+    #[test]
+    fn valida_varios_errores_en_orden() {
+        let profile = ModelProfile {
+            top_p: 2.0,
+            top_k: 5000,
+            repeat_penalty: 0.0,
+            ..valid_profile()
+        };
+        assert_eq!(
+            validate_with(profile, &hints(None, true)),
+            Err(vec!["top_p", "top_k", "repeat_penalty"])
+        );
+    }
+
+    #[test]
+    fn serde_perfil_antiguo_sin_campos_nuevos() {
+        let old = r#"{"ctx_size":4096,"n_gpu_layers":"Auto","threads":null,"batch_size":2048,
+            "port":8080,"flash_attn":"Auto","chat_template":null,"temperature":0.8,"top_p":0.95}"#;
+        let profile: ModelProfile = serde_json::from_str(old).expect("deserializa");
+        assert_eq!(profile.top_k, 40);
+        assert_eq!(profile.min_p, 0.05);
+        assert_eq!(profile.repeat_penalty, 1.0);
     }
 
     fn profile_with_variants() -> ModelProfile {
