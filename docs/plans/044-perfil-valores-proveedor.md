@@ -144,9 +144,9 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T2
 - **Cubre:** CA1
 - **Subtareas:**
-  - [ ] T3.1 `MetaValue::as_f64`: `F32` y `F64` → `Some`; enteros → `Some` (convertidos); `Bool` y `String` → `None`.
-  - [ ] T3.2 `is_wanted_key` incluye las cinco claves de D2 (constante `SAMPLING_KEYS`).
-  - [ ] T3.3 `GgufSummary.sampling: ProviderSampling` con `#[serde(skip)]`: la Biblioteca no lo muestra y la forma JSON de la biblioteca no cambia. Mapeo: `temp` → `temperature`, `top_p`, `top_k` (entero no negativo vía `as_u64` y `u32::try_from`), `min_p`, `penalty_repeat` → `repeat_penalty`. Después pasa por `validated()` (T2.3).
+  - [x] T3.1 `MetaValue::as_f64`: `F32` y `F64` → `Some`; enteros → `Some` (convertidos); `Bool` y `String` → `None`.
+  - [x] T3.2 `is_wanted_key` incluye las cinco claves de D2 (constante `SAMPLING_KEYS`).
+  - [x] T3.3 `GgufSummary.sampling: ProviderSampling` con `#[serde(skip)]`: la Biblioteca no lo muestra y la forma JSON de la biblioteca no cambia. Mapeo: `temp` → `temperature`, `top_p`, `top_k` (entero no negativo vía `as_u64` y `u32::try_from`), `min_p`, `penalty_repeat` → `repeat_penalty`. Después pasa por `validated()` (T2.3).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

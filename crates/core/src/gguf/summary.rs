@@ -13,6 +13,7 @@ use super::header::{GgufHeader, read_header};
 use super::metadata::{MetaValue, read_metadata};
 use super::reader::{ByteReader, Endian};
 use super::tensors::read_tensor_infos;
+use crate::config::ProviderSampling;
 use crate::hf::extract_quant;
 
 type Metadata = BTreeMap<String, MetaValue>;
@@ -28,6 +29,18 @@ const FIXED_KEYS: [&str; 9] = [
     "split.count",
     "split.tensors.count",
 ];
+const SAMPLING_TEMP: &str = "general.sampling.temp";
+const SAMPLING_TOP_P: &str = "general.sampling.top_p";
+const SAMPLING_TOP_K: &str = "general.sampling.top_k";
+const SAMPLING_MIN_P: &str = "general.sampling.min_p";
+const SAMPLING_PENALTY_REPEAT: &str = "general.sampling.penalty_repeat";
+const SAMPLING_KEYS: [&str; 5] = [
+    SAMPLING_TEMP,
+    SAMPLING_TOP_P,
+    SAMPLING_TOP_K,
+    SAMPLING_MIN_P,
+    SAMPLING_PENALTY_REPEAT,
+];
 const DEFAULT_ALIGNMENT: u64 = 32;
 const CONTEXT_LENGTH_SUFFIX: &str = ".context_length";
 const BLOCK_COUNT_SUFFIX: &str = ".block_count";
@@ -39,7 +52,7 @@ pub struct SplitMeta {
     pub tensors_count: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct GgufSummary {
     pub version: u32,
     pub architecture: Option<String>,
@@ -52,6 +65,9 @@ pub struct GgufSummary {
     pub chat_template: Option<String>,
     pub split: Option<SplitMeta>,
     pub tensor_count: u64,
+    /// Ajustes de muestreo que publica el GGUF; la Biblioteca no los muestra.
+    #[serde(skip)]
+    pub sampling: ProviderSampling,
 }
 
 /// Abre el fichero y lee su resumen; la cuantización de reserva sale de su nombre.
@@ -117,6 +133,7 @@ fn overflow(what: &str) -> GgufError {
 
 fn is_wanted_key(key: &str) -> bool {
     FIXED_KEYS.contains(&key)
+        || SAMPLING_KEYS.contains(&key)
         || key.ends_with(CONTEXT_LENGTH_SUFFIX)
         || key.ends_with(BLOCK_COUNT_SUFFIX)
 }
@@ -146,7 +163,20 @@ fn build_summary(
         architecture,
         parameter_count,
         tensor_count: header.tensor_count,
+        sampling: sampling(metadata),
     }
+}
+
+fn sampling(metadata: &Metadata) -> ProviderSampling {
+    let float = |key: &str| Some(metadata.get(key)?.as_f64()? as f32);
+    ProviderSampling {
+        temperature: float(SAMPLING_TEMP),
+        top_p: float(SAMPLING_TOP_P),
+        top_k: number(metadata, SAMPLING_TOP_K).and_then(|k| u32::try_from(k).ok()),
+        min_p: float(SAMPLING_MIN_P),
+        repeat_penalty: float(SAMPLING_PENALTY_REPEAT),
+    }
+    .validated()
 }
 
 fn quantization(metadata: &Metadata, file_name: &str) -> Option<String> {
@@ -591,5 +621,61 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let result = read_summary(&dir.path().join("no-existe.gguf"));
         assert!(matches!(result, Err(GgufError::Io(_))));
+    }
+
+    fn sampling_of(kvs: Vec<(&str, TestValue)>) -> ProviderSampling {
+        let builder = kvs
+            .into_iter()
+            .fold(GgufBuilder::v3(), |builder, (key, value)| {
+                builder.kv(key, value)
+            });
+        summary_of(builder.build(), FILE_NAME).unwrap().sampling
+    }
+
+    #[test]
+    fn muestreo_del_gguf_completo() {
+        let sampling = sampling_of(vec![
+            ("general.sampling.temp", TestValue::F32(0.6)),
+            ("general.sampling.top_p", TestValue::F32(0.95)),
+            ("general.sampling.top_k", TestValue::I32(20)),
+            ("general.sampling.min_p", TestValue::F32(0.0)),
+            ("general.sampling.penalty_repeat", TestValue::F32(1.05)),
+        ]);
+        assert_eq!(sampling.temperature, Some(0.6));
+        assert_eq!(sampling.top_p, Some(0.95));
+        assert_eq!(sampling.top_k, Some(20));
+        assert_eq!(sampling.min_p, Some(0.0));
+        assert_eq!(sampling.repeat_penalty, Some(1.05));
+    }
+
+    #[test]
+    fn muestreo_del_gguf_ausente() {
+        let summary = summary_of(ca1(GgufBuilder::v3()).build(), FILE_NAME).unwrap();
+        assert!(summary.sampling.is_empty());
+    }
+
+    #[test]
+    fn muestreo_top_k_negativo_se_ignora() {
+        let sampling = sampling_of(vec![("general.sampling.top_k", TestValue::I32(-1))]);
+        assert_eq!(sampling.top_k, None);
+    }
+
+    #[test]
+    fn muestreo_tipo_erroneo_se_ignora() {
+        let sampling = sampling_of(vec![("general.sampling.temp", string("0.6"))]);
+        assert_eq!(sampling.temperature, None);
+    }
+
+    #[test]
+    fn muestreo_fuera_de_rango_se_ignora() {
+        let sampling = sampling_of(vec![("general.sampling.temp", TestValue::F32(5.0))]);
+        assert_eq!(sampling.temperature, None);
+    }
+
+    #[test]
+    fn muestreo_no_se_serializa() {
+        let summary = summary_of(ca1(GgufBuilder::v3()).build(), FILE_NAME).unwrap();
+        let json = serde_json::to_value(summary).unwrap();
+        assert!(json.get("sampling").is_none());
     }
 }

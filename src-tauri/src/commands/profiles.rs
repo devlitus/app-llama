@@ -146,7 +146,7 @@ pub async fn profile_reset(
 mod tests {
     use super::super::library::find_entry_in;
     use super::*;
-    use app_llama_core::config::{FlashAttn, GpuLayers, ModelProfile};
+    use app_llama_core::config::{FlashAttn, GpuLayers, ModelProfile, ProviderSampling};
     use app_llama_core::gguf::GgufSummary;
     use app_llama_core::library::{IndexStore, ModelStatus, Origin};
     use serde_json::json;
@@ -169,6 +169,7 @@ mod tests {
             chat_template: template.then(|| "{{x}}".to_owned()),
             split: None,
             tensor_count: 0,
+            sampling: ProviderSampling::default(),
         }
     }
 

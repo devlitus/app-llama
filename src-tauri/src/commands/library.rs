@@ -318,6 +318,7 @@ pub async fn library_import<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use app_llama_core::config::ProviderSampling;
     use app_llama_core::gguf::{GgufError, GgufSummary, SplitMeta};
     use app_llama_core::library::Origin;
     use serde_json::json;
@@ -413,6 +414,7 @@ mod tests {
                 tensors_count: 10,
             }),
             tensor_count: 291,
+            sampling: ProviderSampling::default(),
         }
     }
 

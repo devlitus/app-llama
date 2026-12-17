@@ -52,3 +52,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-17 | 1 | a88713769f292873f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 implementada: MetaValue::as_f64, claves general.sampling.* y GgufSummary.sampling (serde skip, validated)
+- C1 · reviewer · T3 lee general.sampling.* del GGUF con as_f64, SAMPLING_KEYS y GgufSummary.sampling serde(skip) validado; gate verde y los 7 tests del plan presentes
+
+### Decisiones
+
+- **analizador-null-ante-duda** — tipos erroneos, top_k negativo y valores fuera de rango del GGUF quedan en None via as_u64/try_from y validated() (C1)
+- **refactor-equivalente** — GgufSummary y LibraryEntry pierden Eq por el f32 de ProviderSampling; PartialEq basta y no hay usos de Eq (C1)
+
+### Errores
+
+- (ninguno)
