@@ -163,7 +163,7 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** —
 - **Cubre:** CA2, CA11
 - **Subtareas:**
-  - [ ] T4.1 `origin_repo(entry: &LibraryEntry, models_dir: &Path) -> Option<RepoId>`: `None` si `origin != Local`. Si no, aplica `strip_prefix(models_dir)` a la ruta del `id` y exige ≥ 3 componentes `Normal`. Los dos primeros, unidos con `/`, pasan por `RepoId::parse`. Rutas siempre con `Path` (R3).
+  - [x] T4.1 `origin_repo(entry: &LibraryEntry, models_dir: &Path) -> Option<RepoId>`: `None` si `origin != Local`. Si no, aplica `strip_prefix(models_dir)` a la ruta del `id` y exige ≥ 3 componentes `Normal`. Los dos primeros, unidos con `/`, pasan por `RepoId::parse`. Rutas siempre con `Path` (R3).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

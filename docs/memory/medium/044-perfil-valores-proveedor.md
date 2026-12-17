@@ -74,3 +74,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-17 | 1 | a042a00e4aa0f8871 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 origin_repo deducido de la ruta con 7 tests, gate verde
+- C1 · reviewer · origin_repo deduce owner/repo de la ruta relativa a models_dir; 7 tests del plan presentes, gate verde
+
+### Decisiones
+
+- **origen-estricto-link** — solo Origin::Local, strip_prefix y >=3 componentes Normal; ids de scan parten de models_dir, así que strip_prefix es fiable (C1)
+- **tdd-verificado-por-mutacion** — rojo comprobado forzando el guard de origen a devolver None (C1)
+
+### Errores
+
+- (ninguno)
