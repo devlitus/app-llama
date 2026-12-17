@@ -88,6 +88,7 @@ mod tests {
             context_length: Some(32768),
             block_count: None,
             has_chat_template: true,
+            ..ModelHints::default()
         };
         let args = build_args(Path::new("m.gguf"), &default_profile(&hints));
         assert_eq!(

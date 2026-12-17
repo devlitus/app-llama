@@ -27,3 +27,28 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-17 | 2 | a30ad864fe2bf5e16 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2: ProviderSampling (from_generation/validated) y default_profile con valores del proveedor, reutilizando is_valid_* de T1
+- C1 · developer · T2 ciclo 2: el test de aplicación del proveedor comprueba los cinco campos de muestreo y se añade test de conservación de valores de la app.
+- C1 · reviewer · T2 aprobada en ciclo 2: ProviderSampling validado con los rangos del perfil y aplicado campo a campo en default_profile; gate verde
+
+### Decisiones
+
+- **analizador-null-ante-duda** — el as f32 sin allow es aceptable: inf o fuera de rango tras estrechar lo descarta el filtro posterior (C1)
+- **fuente-unica-por-bloque** — validated reutiliza los is_valid_* de profile, una sola fuente de rangos (D4) (C1)
+- **refactor-equivalente** — ModelHints pierde Eq sin impacto; los literales existentes usan ..ModelHints::default() (C1)
+- **tdd-verificado-por-mutacion** — el minor del ciclo 1 queda cubierto: assert de los cinco campos del proveedor y test de valores de la app en ausentes (C1)
+
+### Errores
+
+- (ninguno)

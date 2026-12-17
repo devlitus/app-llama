@@ -122,10 +122,10 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T1
 - **Cubre:** CA1, CA12 (núcleo), D4
 - **Subtareas:**
-  - [ ] T2.1 `ProviderSampling { temperature: Option<f32>, top_p: Option<f32>, top_k: Option<u32>, min_p: Option<f32>, repeat_penalty: Option<f32> }` con `Default`, `Serialize`, `Deserialize` e `is_empty()`.
-  - [ ] T2.2 `ProviderSampling::from_generation(&GenerationDefaults) -> ProviderSampling`. Convierte de `f64` a `f32` y descarta lo que no pasa las funciones de rango de T1.3 (D4). `max_new_tokens` y `do_sample` no se usan.
-  - [ ] T2.3 `ProviderSampling::validated(self) -> ProviderSampling` aplica los mismos filtros a valores que vienen de otra fuente (GGUF, caché).
-  - [ ] T2.4 `ModelHints` gana `sampling: ProviderSampling`. `default_profile` aplica cada campo presente y deja el valor de la app en los ausentes.
+  - [x] T2.1 `ProviderSampling { temperature: Option<f32>, top_p: Option<f32>, top_k: Option<u32>, min_p: Option<f32>, repeat_penalty: Option<f32> }` con `Default`, `Serialize`, `Deserialize` e `is_empty()`.
+  - [x] T2.2 `ProviderSampling::from_generation(&GenerationDefaults) -> ProviderSampling`. Convierte de `f64` a `f32` y descarta lo que no pasa las funciones de rango de T1.3 (D4). `max_new_tokens` y `do_sample` no se usan.
+  - [x] T2.3 `ProviderSampling::validated(self) -> ProviderSampling` aplica los mismos filtros a valores que vienen de otra fuente (GGUF, caché).
+  - [x] T2.4 `ModelHints` gana `sampling: ProviderSampling`. `default_profile` aplica cada campo presente y deja el valor de la app en los ausentes.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

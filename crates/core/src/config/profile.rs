@@ -1,6 +1,8 @@
 //! Perfil de ejecución por modelo: tipos, valores por defecto y validación.
 use serde::{Deserialize, Serialize};
 
+use super::provider::ProviderSampling;
+
 const DEFAULT_CTX_SIZE: u32 = 4096;
 const CTX_SIZE_CAP: u32 = 8192;
 /// Contexto mínimo que acepta `validate`.
@@ -72,11 +74,12 @@ impl Default for ModelProfile {
 
 /// Metadatos del modelo que condicionan los valores por defecto y los rangos.
 /// `config` no depende de `gguf`: quien lee el GGUF los traduce a esta forma.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ModelHints {
     pub context_length: Option<u32>,
     pub block_count: Option<u32>,
     pub has_chat_template: bool,
+    pub sampling: ProviderSampling,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,7 +103,18 @@ pub fn default_profile(hints: &ModelHints) -> ModelProfile {
             .context_length
             .map_or(DEFAULT_CTX_SIZE, |len| len.min(CTX_SIZE_CAP)),
         chat_template: (!hints.has_chat_template).then(|| FALLBACK_CHAT_TEMPLATE.to_string()),
-        ..ModelProfile::default()
+        ..apply_sampling(ModelProfile::default(), &hints.sampling)
+    }
+}
+
+fn apply_sampling(profile: ModelProfile, sampling: &ProviderSampling) -> ModelProfile {
+    ModelProfile {
+        temperature: sampling.temperature.unwrap_or(profile.temperature),
+        top_p: sampling.top_p.unwrap_or(profile.top_p),
+        top_k: sampling.top_k.unwrap_or(profile.top_k),
+        min_p: sampling.min_p.unwrap_or(profile.min_p),
+        repeat_penalty: sampling.repeat_penalty.unwrap_or(profile.repeat_penalty),
+        ..profile
     }
 }
 
@@ -238,6 +252,7 @@ mod tests {
             context_length,
             block_count: Some(32),
             has_chat_template,
+            sampling: ProviderSampling::default(),
         }
     }
 
@@ -305,6 +320,69 @@ mod tests {
         assert_eq!(profile.ctx_size, 4096);
         assert_eq!(profile.chat_template, None);
         assert_common_defaults(&profile);
+    }
+
+    #[test]
+    fn defecto_aplica_valores_del_proveedor() {
+        let h = ModelHints {
+            sampling: ProviderSampling {
+                temperature: Some(0.6),
+                top_p: Some(0.9),
+                top_k: Some(20),
+                min_p: Some(0.1),
+                repeat_penalty: Some(1.05),
+            },
+            ..hints(None, true)
+        };
+        let profile = default_profile(&h);
+        assert_eq!(profile.temperature, 0.6);
+        assert_eq!(profile.top_p, 0.9);
+        assert_eq!(profile.top_k, 20);
+        assert_eq!(profile.min_p, 0.1);
+        assert_eq!(profile.repeat_penalty, 1.05);
+    }
+
+    #[test]
+    fn defecto_conserva_valores_de_la_app_si_el_proveedor_no_los_da() {
+        let h = ModelHints {
+            sampling: ProviderSampling {
+                temperature: Some(0.6),
+                ..ProviderSampling::default()
+            },
+            ..hints(None, true)
+        };
+        let profile = default_profile(&h);
+        assert_eq!(profile.top_p, 0.95);
+        assert_eq!(profile.top_k, 40);
+        assert_eq!(profile.min_p, 0.05);
+        assert_eq!(profile.repeat_penalty, 1.0);
+    }
+
+    #[test]
+    fn defecto_sin_valores_del_proveedor_igual_que_hoy() {
+        let h = hints(Some(2048), true);
+        assert_eq!(
+            default_profile(&h),
+            ModelProfile {
+                ctx_size: 2048,
+                ..ModelProfile::default()
+            }
+        );
+    }
+
+    #[test]
+    fn defecto_con_proveedor_es_valido() {
+        let h = ModelHints {
+            sampling: ProviderSampling {
+                temperature: Some(2.0),
+                top_p: Some(0.9),
+                top_k: Some(1000),
+                min_p: Some(0.0),
+                repeat_penalty: Some(1.05),
+            },
+            ..hints(None, true)
+        };
+        assert_eq!(validate(&default_profile(&h), &h), Ok(()));
     }
 
     #[test]

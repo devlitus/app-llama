@@ -28,6 +28,7 @@ fn hints_from_summary(summary: Option<&GgufSummary>) -> ModelHints {
             .and_then(|summary| summary.block_count)
             .map(saturate),
         has_chat_template: summary.is_some_and(|summary| summary.chat_template.is_some()),
+        ..ModelHints::default()
     }
 }
 
@@ -180,6 +181,7 @@ mod tests {
                 context_length: Some(32768),
                 block_count: Some(32),
                 has_chat_template: true,
+                ..ModelHints::default()
             }
         );
     }
@@ -199,6 +201,7 @@ mod tests {
                 context_length: None,
                 block_count: None,
                 has_chat_template: false,
+                ..ModelHints::default()
             }
         );
     }
@@ -376,6 +379,7 @@ mod tests {
             context_length: Some(32768),
             block_count: Some(32),
             has_chat_template: true,
+            ..ModelHints::default()
         })
     }
 
