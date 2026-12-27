@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "W:\\app-llama\\docs\\architect\\arquitectura.architecture.json",
-    "sha256": "6a4dbcac1c2ae99a5a3ae0b4cffdbcb013cfee1e731dc1621af843e134cc8db5",
-    "bytes": 11317
+    "path": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.architecture.json",
+    "sha256": "a1c07381233e9a7bb2329daee9a08d60ca89a5faf58c2d881e657b8212ffb512",
+    "bytes": 16269
   },
   "artifact": {
-    "path": "W:\\app-llama\\docs\\architect\\arquitectura.html",
-    "sha256": "3ff9eb0b0b378a63677d36c21cd78137a8f20cd54863728e701ffe285b9397e4",
-    "bytes": 982391
+    "path": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.html",
+    "sha256": "160d5097b5b8bf14001e1e1312a42ab89a66348e450735a1b8aaf168a15c13df",
+    "bytes": 1002810
   },
   "gates": {
     "validate": "pass",
@@ -28,14 +28,14 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "W:\\app-llama\\docs\\architect\\arquitectura.finalize.json",
-    "summaryReceipt": "W:\\app-llama\\docs\\architect\\arquitectura.finalize-summary.json",
-    "browserCheckReceipt": "W:\\app-llama\\docs\\architect\\arquitectura.browser-check.json"
+    "receipt": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.finalize.json",
+    "summaryReceipt": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.finalize-summary.json",
+    "browserCheckReceipt": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.browser-check.json"
   },
   "repositoryReferences": {
     "status": "verified",
-    "revision": "283b83ef46631dfa50076e5d15e332fadb4ef716",
-    "count": 29
+    "revision": "42c1b73d6357a097d3d2657283e416eebde1445f",
+    "count": 42
   },
   "codeAnalysisOffer": {
     "action": "offer-code-analysis",
@@ -46,12 +46,12 @@
     "quality": "showcase",
     "start": {
       "argv": [
-        "C:\\nvm4w\\nodejs\\node.exe",
-        "W:\\app-llama\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "W:\\node-tmp-archify\\node.exe",
+        "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\.claude\\skills\\archify\\bin\\archify.mjs",
         "start",
-        "W:\\app-llama",
+        "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf",
         "--ir",
-        "W:\\app-llama\\docs\\architect\\arquitectura.architecture.json",
+        "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.architecture.json",
         "--quality",
         "showcase"
       ]
@@ -59,153 +59,22 @@
     "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
   },
   "update": {
-    "status": "current",
+    "status": "update_available",
     "installedVersion": "3.3.5",
-    "availableVersion": "3.3.5",
-    "releaseNotes": null,
-    "checkedAt": "2026-12-10T20:39:45.328Z",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
+    "severity": "normal",
+    "summary": "Ships offline Direct Edit, four hand-drawn presets, Direction 1 icons, .pptx/.excalidraw export, Big-3 layout upgrades, and Kotlin/TS fixes.",
+    "checkedAt": "2026-12-27T15:27:34.982Z",
     "source": "cache",
-    "noticeRequired": false,
-    "noticeText": null
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.5 → 3.4.0. A previous check at 2026-12-27T15:27:34.982Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 4945,
+  "durationMs": 4238,
   "browserCheck": {
     "requested": true,
     "ran": true
-  },
-  "visualReviewRecommendation": {
-    "action": "inspect-route-readability",
-    "signals": {
-      "resolvedCrossovers": 5
-    },
-    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
-    "affectedRoutes": {
-      "crossings": [
-        {
-          "left": {
-            "id": "tauri-hf",
-            "from": "tauri",
-            "to": "hf",
-            "label": "buscar",
-            "collectionIndex": 2,
-            "artifactIndex": 3
-          },
-          "right": {
-            "id": "tauri-downloads",
-            "from": "tauri",
-            "to": "downloads",
-            "label": "encolar",
-            "collectionIndex": 3,
-            "artifactIndex": 4
-          },
-          "point": [
-            280,
-            256
-          ],
-          "sharedNode": "tauri"
-        },
-        {
-          "left": {
-            "id": "tauri-hf",
-            "from": "tauri",
-            "to": "hf",
-            "label": "buscar",
-            "collectionIndex": 2,
-            "artifactIndex": 3
-          },
-          "right": {
-            "id": "tauri-library",
-            "from": "tauri",
-            "to": "library",
-            "label": "listar",
-            "collectionIndex": 4,
-            "artifactIndex": 5
-          },
-          "point": [
-            280,
-            322
-          ],
-          "sharedNode": "tauri"
-        },
-        {
-          "left": {
-            "id": "runtime-github",
-            "from": "runtime",
-            "to": "github",
-            "label": "releases",
-            "collectionIndex": 14,
-            "artifactIndex": 15
-          },
-          "right": {
-            "id": "llama-models",
-            "from": "llama",
-            "to": "models",
-            "label": "carga modelo",
-            "collectionIndex": 19,
-            "artifactIndex": 20
-          },
-          "point": [
-            745,
-            510
-          ]
-        },
-        {
-          "left": {
-            "id": "runtime-appdata",
-            "from": "runtime",
-            "to": "appdata",
-            "label": "instala binario",
-            "collectionIndex": 15,
-            "artifactIndex": 16
-          },
-          "right": {
-            "id": "llama-models",
-            "from": "llama",
-            "to": "models",
-            "label": "carga modelo",
-            "collectionIndex": 19,
-            "artifactIndex": 20
-          },
-          "point": [
-            745,
-            412
-          ]
-        },
-        {
-          "left": {
-            "id": "profiles-appdata",
-            "from": "profiles",
-            "to": "appdata",
-            "label": "JSON",
-            "collectionIndex": 16,
-            "artifactIndex": 17
-          },
-          "right": {
-            "id": "llama-models",
-            "from": "llama",
-            "to": "models",
-            "label": "carga modelo",
-            "collectionIndex": 19,
-            "artifactIndex": 20
-          },
-          "point": [
-            745,
-            398
-          ]
-        }
-      ],
-      "detours": [],
-      "truncated": false
-    },
-    "hints": [
-      "tauri has 7 relationships facing its right side, which fits 3 ports: make that side at least 116px, or move some of those neighbours so they face another side of tauri.",
-      "tauri → hf and tauri → downloads cross next to tauri: move node hf or downloads so the two reach tauri from different sides (for example one level with it, one directly above or below it).",
-      "tauri → hf and tauri → library cross next to tauri: move node hf or library so the two reach tauri from different sides (for example one level with it, one directly above or below it).",
-      "runtime → github crosses llama → models: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
-      "runtime → appdata crosses llama → models: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
-      "profiles → appdata crosses llama → models: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor."
-    ],
-    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
   }
 }

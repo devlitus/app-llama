@@ -212,6 +212,100 @@ describe("TokenSettings", () => {
     expect(onStatusChange.mock.calls).toEqual([[CONNECTED]]);
   });
 
+  it("token_fallo_inicial_tardio_no_pisa", async () => {
+    let fail: (failure: unknown) => void = () => {};
+    const pending = new Promise((_, reject) => (fail = reject));
+    mockIPC((cmd) => {
+      if (cmd === "hf_token_status") return pending;
+      if (cmd === "hf_token_save") return { name: "ana", role: "read" };
+      return undefined;
+    });
+    render(TokenSettings);
+
+    await typeAndSave(TOKEN);
+    await screen.findByText("Conectado como ana");
+    fail({ code: "Network", message: "Sin conexión" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText("Conectado como ana")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("token_fallo_inicial_durante_guardado_no_deja_alerta", async () => {
+    let fail: (failure: unknown) => void = () => {};
+    const initial = new Promise((_, reject) => (fail = reject));
+    let release: (value: unknown) => void = () => {};
+    const saving = new Promise((resolve) => (release = resolve));
+    mockIPC((cmd) => {
+      if (cmd === "hf_token_status") return initial;
+      if (cmd === "hf_token_save") return saving;
+      return undefined;
+    });
+    render(TokenSettings);
+
+    await typeAndSave(TOKEN);
+    fail({ code: "Network", message: "Sin conexión" });
+    await screen.findByRole("alert");
+    release({ name: "ana", role: "read" });
+
+    expect(await screen.findByText("Conectado como ana")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  async function expectAlertToSurviveInitialStatus(value: string, message: string): Promise<void> {
+    let release: (value: unknown) => void = () => {};
+    const initial = new Promise((resolve) => (release = resolve));
+    mockIPC((cmd) => {
+      if (cmd === "hf_token_status") return initial;
+      if (cmd === "hf_token_save") throw { code: "Unauthorized", message: "Acceso denegado: revisa tu token" };
+      return undefined;
+    });
+    render(TokenSettings);
+
+    await typeAndSave(value);
+    await screen.findByRole("alert");
+    release(NO_TOKEN);
+    await screen.findByText("Sin token");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+  }
+
+  it("token_guardado_rechazado_conserva_alerta_al_llegar_estado_inicial", async () => {
+    await expectAlertToSurviveInitialStatus(TOKEN, "Token no válido");
+  });
+
+  it("token_aviso_de_formato_sobrevive_al_estado_inicial", async () => {
+    await expectAlertToSurviveInitialStatus(
+      "abc",
+      "El token debe empezar por hf_ y tener al menos 30 caracteres alfanuméricos más",
+    );
+  });
+
+  it.each([
+    ["token_guardado_rechazado_conserva_alerta_si_falla_la_carga", TOKEN, "Token no válido"],
+    [
+      "token_aviso_de_formato_sobrevive_si_falla_la_carga",
+      "abc",
+      "El token debe empezar por hf_ y tener al menos 30 caracteres alfanuméricos más",
+    ],
+  ])("%s", async (_name, value, message) => {
+    let fail: (failure: unknown) => void = () => {};
+    const initial = new Promise((_, reject) => (fail = reject));
+    mockIPC((cmd) => {
+      if (cmd === "hf_token_status") return initial;
+      if (cmd === "hf_token_save") throw { code: "Unauthorized", message: "Acceso denegado: revisa tu token" };
+      return undefined;
+    });
+    render(TokenSettings);
+
+    await typeAndSave(value);
+    await screen.findByRole("alert");
+    fail({ code: "Network", message: "Sin conexión" });
+
+    expect(await screen.findByText("No se pudo comprobar el token")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+  });
+
   it("token_se_reactiva_tras_guardado_fallido", async () => {
     mockHf(CONNECTED, {
       hf_token_save: () => {

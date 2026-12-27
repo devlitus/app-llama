@@ -14,6 +14,7 @@ import type {
 
 const LOCALE = "es-ES";
 const BYTES_PER_GIB = 1024 ** 3;
+const HUNDRED = 100;
 const THOUSAND = 1_000;
 const MILLION = 1_000_000;
 
@@ -33,12 +34,12 @@ export function formatGiB(bytes: number): string {
   return `${oneDecimal.format(bytes / BYTES_PER_GIB)} GiB`;
 }
 
-// Se decide la escala con el valor ya redondeado a un decimal en miles, para no mostrar «1000 mil».
-const ROUNDED_THOUSANDS_PER_MILLION = 10_000;
+// La escala se decide tras redondear: si no, 999 950 se mostraría como «1000 mil».
+const TENTHS_OF_THOUSAND_PER_MILLION = 10_000;
 
 export function formatCount(count: number): string {
-  const tenthsOfThousand = Math.round(count / (THOUSAND / 10));
-  if (tenthsOfThousand >= ROUNDED_THOUSANDS_PER_MILLION) return `${compact.format(count / MILLION)} M`;
+  const tenthsOfThousand = Math.round(count / HUNDRED);
+  if (tenthsOfThousand >= TENTHS_OF_THOUSAND_PER_MILLION) return `${compact.format(count / MILLION)} M`;
   if (count >= THOUSAND) return `${compact.format(count / THOUSAND)} mil`;
   return compact.format(count);
 }
@@ -134,6 +135,20 @@ export function hiddenLabel({ no_fit, unknown_size }: HiddenCounts): string | nu
   const hidden = no_fit + unknown_size;
   if (hidden === 0) return null;
   return hidden === 1 ? "1 oculto" : `${hidden} ocultos`;
+}
+
+export interface EmptyListState {
+  settled: boolean;
+  hiddenText: string | null;
+  hasNext: boolean;
+}
+
+export function emptyListMessage({ settled, hiddenText, hasNext }: EmptyListState): string | null {
+  if (!settled) return null;
+  if (hiddenText === null) {
+    return hasNext ? "Ningún modelo de texto entre los resultados revisados" : "Sin resultados";
+  }
+  return hasNext ? "Ninguno de los modelos revisados cabe en tu equipo" : "Ningún resultado cabe en tu equipo";
 }
 
 export function hiddenExplanation({ unknown_size }: HiddenCounts): string {

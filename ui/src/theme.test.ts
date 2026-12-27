@@ -165,11 +165,15 @@ function tableCellSelectors(): string[] {
 }
 
 function selectorsDeclaringDisplay(css: string): string[] {
-  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-    .filter(([, , body]) => /(^|[\s;])display\s*:/.test(body))
-    .flatMap(([, selector]) => selector.split(","))
-    .map((selector) => selector.trim());
+  return selectorsDeclaring(css, /(^|[\s;])display\s*:/);
 }
+
+describe("selectorsDeclaringDisplay", () => {
+  it("display_en_la_primera_regla_de_una_at_rule", () => {
+    const css = "@container c (max-width: 1rem) { .variant-fit { display: flex; } } .y { color: red; }";
+    expect(selectorsDeclaringDisplay(css)).toEqual([".variant-fit"]);
+  });
+});
 
 describe("tabla de variantes", () => {
   it("celdas_sin_display_propio", () => {
@@ -181,8 +185,41 @@ describe("tabla de variantes", () => {
   });
 
   it("celdas_con_clases_literales", () => {
-    expect(variantRowSource.match(/<td[^>]*class=\{/g)).toBeNull();
-    expect(variantRowSource.match(/<td[^>]*class:/g)).toBeNull();
+    expect(hasDynamicCellClass(variantRowSource)).toBe(false);
+  });
+});
+
+// Una regex no vale: el ">" de "=>" dentro de llaves cortaría la etiqueta antes de tiempo.
+function openingTag(source: string, start: number): string {
+  let depth = 0;
+  let quote = "";
+  for (let i = start; i < source.length; i++) {
+    const char = source[i];
+    if (quote) {
+      if (char === quote) quote = "";
+    } else if (char === '"' || char === "'" || char === "`") quote = char;
+    else if (char === "{") depth++;
+    else if (char === "}") depth--;
+    else if (char === ">" && depth === 0) return source.slice(start, i + 1);
+  }
+  return source.slice(start);
+}
+
+function hasDynamicCellClass(source: string): boolean {
+  return [...source.matchAll(/<td\b/g)].some((match) => /\sclass(=\{|:)/.test(openingTag(source, match.index)));
+}
+
+describe("hasDynamicCellClass", () => {
+  it("celda_dinamica_tras_atributo_con_flecha", () => {
+    expect(hasDynamicCellClass("<td onclick={() => f()} class={x}>a</td>")).toBe(true);
+  });
+
+  it("celda_dinamica_con_directiva_class", () => {
+    expect(hasDynamicCellClass("<td class:on={x}>a</td>")).toBe(true);
+  });
+
+  it("celda_literal_no_es_dinamica", () => {
+    expect(hasDynamicCellClass('<td class="variant-size">a</td><span class={x}></span>')).toBe(false);
   });
 });
 
@@ -200,19 +237,23 @@ function extractAtBlock(css: string, headerPattern: RegExp): AtBlock | null {
   const match = headerPattern.exec(css);
   if (!match) return null;
   const open = css.indexOf("{", match.index);
+  const close = closingBrace(css, open);
+  if (close === -1) return null;
+  return {
+    header: normalizeSpaces(css.slice(match.index, open)),
+    content: css.slice(open + 1, close),
+    rest: css.slice(0, match.index) + css.slice(close + 1),
+  };
+}
+
+function closingBrace(css: string, open: number): number {
   let depth = 0;
   for (let i = open; i < css.length; i++) {
     if (css[i] === "{") depth++;
     if (css[i] === "}") depth--;
-    if (depth === 0) {
-      return {
-        header: normalizeSpaces(css.slice(match.index, open)),
-        content: css.slice(open + 1, i),
-        rest: css.slice(0, match.index) + css.slice(i + 1),
-      };
-    }
+    if (depth === 0) return i;
   }
-  return null;
+  return -1;
 }
 
 function ruleBody(css: string, selector: string): string {
@@ -700,18 +741,45 @@ function withoutComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
+interface CssRule {
+  selectors: string[];
+  body: string;
+}
+
+// El resto de at-rules (p. ej. @keyframes) no contiene selectores.
+const GROUPING_AT_RULE = /^@(media|container|supports|layer)\b/;
+
+function cssRules(css: string): CssRule[] {
+  const source = withoutComments(css);
+  const rules: CssRule[] = [];
+  let start = 0;
+  let open = source.indexOf("{");
+  while (open !== -1) {
+    const close = closingBrace(source, open);
+    if (close === -1) break;
+    const statement = source.slice(start, open);
+    const prelude = statement.slice(statement.lastIndexOf(";") + 1).trim();
+    const body = source.slice(open + 1, close);
+    if (GROUPING_AT_RULE.test(prelude)) rules.push(...cssRules(body));
+    else if (!prelude.startsWith("@")) rules.push({ selectors: prelude.split(",").map(normalizeSpaces), body });
+    start = close + 1;
+    open = source.indexOf("{", start);
+  }
+  return rules;
+}
+
 function ruleSelectors(css: string): string[] {
-  return [...withoutComments(css).matchAll(/([^{}]*)\{/g)]
-    .map(([, prelude]) => prelude.trim())
-    .filter((prelude) => !prelude.startsWith("@"))
-    .flatMap((prelude) => prelude.split(",").map(normalizeSpaces));
+  return cssRules(css).flatMap((rule) => rule.selectors);
+}
+
+function selectorsDeclaring(css: string, property: RegExp): string[] {
+  return cssRules(css)
+    .filter((rule) => property.test(rule.body))
+    .flatMap((rule) => rule.selectors);
 }
 
 function selectorsDeclaringOverflow(css: string): string[] {
-  return [...withoutComments(css).matchAll(/([^{}]+)\{([^}]*)\}/g)]
-    .filter(([, , body]) => /\boverflow(-[xy])?\s*:/.test(body))
-    .flatMap(([, selectors]) => selectors.split(",").map(normalizeSpaces))
-    .sort();
+  return selectorsDeclaring(css, /(?<![\w-])overflow(-[xy])?\s*:/).sort();
 }
 
 describe("ruleSelectors", () => {
@@ -726,6 +794,32 @@ describe("ruleSelectors", () => {
 
   it("rule_selectors_sin_comentarios", () => {
     expect(ruleSelectors("/* nota */ .library-grid { a: b; }")).toEqual([".library-grid"]);
+  });
+
+  it("rule_selectors_ignora_keyframes", () => {
+    const css = "@keyframes spin { from { a: b; } 50% { c: d; } to { e: f; } } .x { g: h; }";
+    expect(ruleSelectors(css)).toEqual([".x"]);
+  });
+
+  it("rule_selectors_tras_sentencia_con_punto_y_coma", () => {
+    expect(ruleSelectors('@import "a.css"; .a { b: c; }')).toEqual([".a"]);
+  });
+});
+
+describe("selectorsDeclaringOverflow", () => {
+  it("overflow_en_at_rule_anidada", () => {
+    const css = "@media (min-width: 1px) { .a { overflow: auto; } } .b { color: red; }";
+    expect(selectorsDeclaringOverflow(css)).toEqual([".a"]);
+  });
+
+  it("overflow_ignora_text_overflow", () => {
+    const css = ".a { text-overflow: ellipsis; } .b { overflow: auto; }";
+    expect(selectorsDeclaringOverflow(css)).toEqual([".b"]);
+  });
+
+  it("overflow_ignora_keyframes", () => {
+    const css = "@keyframes k { from { overflow: hidden; } } .c { overflow-y: auto; }";
+    expect(selectorsDeclaringOverflow(css)).toEqual([".c"]);
   });
 });
 

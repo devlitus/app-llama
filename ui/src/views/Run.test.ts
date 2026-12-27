@@ -257,13 +257,52 @@ describe("Ejecutar: perfil", () => {
 
     expect(await screen.findByText("No se pudo cargar el perfil")).toBeInTheDocument();
     expect(screen.queryByText("Cargando perfil…")).not.toBeInTheDocument();
-    expect(await screen.findByRole("alert")).toHaveTextContent("x");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^x$/);
 
     await fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
 
     expect(await screen.findByRole("button", { name: "Guardar perfil" })).toBeInTheDocument();
     expect(tauri.callsTo("profile_get")).toHaveLength(2);
     expect(screen.queryByText("No se pudo cargar el perfil")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("reintento_de_perfil_muestra_cargando", async () => {
+    let attempts = 0;
+    mount({
+      overrides: {
+        profile_get: () => {
+          attempts += 1;
+          return attempts === 1 ? Promise.reject(DISK_FAILURE) : deferred().promise;
+        },
+      },
+    });
+    await screen.findByRole("option", { name: "mistral-7b-Q4_K_M" });
+    await fireEvent.change(modelSelector(), { target: { value: MODEL_ID } });
+    await screen.findByText("No se pudo cargar el perfil");
+
+    await click("Reintentar");
+    await settle();
+
+    expect(screen.getByText("Cargando perfil…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    expect(screen.queryByText("No se pudo cargar el perfil")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("reintento_de_perfil_fallido_vuelve_a_ofrecer_reintentar", async () => {
+    const tauri = mount({ overrides: { profile_get: () => Promise.reject(DISK_FAILURE) } });
+    await screen.findByRole("option", { name: "mistral-7b-Q4_K_M" });
+    await fireEvent.change(modelSelector(), { target: { value: MODEL_ID } });
+    await screen.findByText("No se pudo cargar el perfil");
+
+    await click("Reintentar");
+    await settle();
+
+    expect(screen.getByText("No se pudo cargar el perfil")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(DISK_FAILURE.message);
+    expect(tauri.callsTo("profile_get")).toHaveLength(2);
   });
 
   it("guardar_con_campo_invalido_no_llama_al_backend", async () => {
@@ -328,6 +367,32 @@ describe("Ejecutar: perfil", () => {
     await waitFor(() => expect(screen.getByLabelText("Modelo")).toBeDisabled());
     finishSave([]);
     await waitFor(() => expect(screen.getByLabelText("Modelo")).toBeEnabled());
+  });
+
+  it("cambiar_modelo_durante_el_guardado_no_carga_otro_perfil", async () => {
+    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
+    const saving = deferred<FieldError[]>();
+    const tauri = mount({
+      models: [readyEntry(), other],
+      overrides: {
+        profile_get: (args) =>
+          profileView({ profile: defaultProfile({ ctx_size: args.modelId === MODEL_ID ? 1111 : 2222 }) }),
+        profile_save: () => saving.promise,
+      },
+    });
+    await chooseModel();
+    await click("Guardar perfil");
+
+    await fireEvent.change(modelSelector(), { target: { value: other.id } });
+    await settle();
+    saving.resolve([]);
+    await settle();
+
+    expect(tauri.callsTo("profile_get")).toHaveLength(1);
+    expect(screen.getByLabelText("Contexto")).toHaveValue(1111);
+    // El valor del `<select>` lo fuerza el propio evento: el modelo elegido se ve en a quién se guarda.
+    await click("Guardar perfil");
+    expect(saveCalls(tauri).map((call) => call.args.modelId)).toEqual([MODEL_ID, MODEL_ID]);
   });
 
   it("perfil_obsoleto_no_pisa_al_del_modelo_elegido", async () => {
