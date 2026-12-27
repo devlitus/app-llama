@@ -188,13 +188,13 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** —
 - **Cubre:** CA5
 - **Subtareas:**
-  - [ ] T4.1 `cargando_proceso_termina` compara el mensaje entero.
-  - [ ] T4.2 Doc de `transition`:
+  - [x] T4.1 `cargando_proceso_termina` compara el mensaje entero.
+  - [x] T4.2 Doc de `transition`:
     - `Start` se admite desde `Stopped` y `Error`;
     - `Fail` solo desde `Stopped`, `Starting` y `Ready`;
     - `ProcessExited` durante `Stopping` deja el estado igual;
     - en `Error` se rechazan `Fail`, `StopRequested` y `ProcessExited`.
-  - [ ] T4.3 `LogBuffer::new` según D1, con doc-comment.
+  - [x] T4.3 `LogBuffer::new` según D1, con doc-comment.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

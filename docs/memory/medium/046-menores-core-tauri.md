@@ -32,3 +32,26 @@ estado: abierto
 ### Errores
 
 - **comentario-inexacto** — El comentario del test de la carpeta dice que el reintento vuelve a fallar, pero falla remove_file y no hay reintento; ver #100 (C1 · #100)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ab669fc44d80cf0ff | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 (#115, #116) LogBuffer eleva sus mínimos, transition documentada y asertos de estado exactos
+- C1 · reviewer · T4 aprobada sin hallazgos: mínimos de LogBuffer según D1, doc de transition fiel al match y aserto completo del mensaje
+
+### Decisiones
+
+- **aserto-por-identidad** — el mensaje de salida del proceso se compara entero y no por caracteres sueltos (C1)
+- **limitacion-documentada** — LogBuffer::new eleva capacity a 1 y max_line_bytes a la elipsis en vez de rechazarlos (D1) (C1)
+- **valor-degenerado-elevado** — LogBuffer::new eleva capacity a 1 y max_line_bytes a los 3 bytes de la elipsis en lugar de rechazarlos (D1, #116) (C1)
+
+### Errores
+
+- (ninguno)
