@@ -302,11 +302,11 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** —
 - **Cubre:** CA11
 - **Subtareas:**
-  - [ ] T10.1 `IndexStore::remove_all` y su uso en `forget_references` (D12).
-  - [ ] T10.2 `delete_local` quita del índice las rutas borradas, también si el índice las guarda escritas de otra forma (`..`, otras mayúsculas en Windows): se comparan por ruta canónica, calculada antes de borrar (hallazgo de la revisión de T9).
-  - [ ] T10.3 `NotFound` como ya borrado en `ensure_within` y `remove_files`.
-  - [ ] T10.4 Doc TOCTOU en `ensure_within`.
-  - [ ] T10.5 `Display` de `MissingShards`.
+  - [x] T10.1 `IndexStore::remove_all` y su uso en `forget_references` (D12).
+  - [x] T10.2 `delete_local` quita del índice las rutas borradas, también si el índice las guarda escritas de otra forma (`..`, otras mayúsculas en Windows): se comparan por ruta canónica, calculada antes de borrar (hallazgo de la revisión de T9).
+  - [x] T10.3 `NotFound` como ya borrado en `ensure_within` y `remove_files`.
+  - [x] T10.4 Doc TOCTOU en `ensure_within`.
+  - [x] T10.5 `Display` de `MissingShards`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

@@ -177,3 +177,32 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ad50bf1e274ccd6f8 | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | ae04db5f1250f88cb | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · borrar un modelo local quita sus referencias del índice, tolera shards ya borrados y MissingShards se lee bien
+- C1 · reviewer · T10 aprobada: borrado coherente con el índice, NotFound como ya borrado y mensaje de shards según P4; un menor de test (issue #104)
+- C2 · developer · ciclo 2: test de fallo al escribir el índice tras borrar en delete_model; producción sin cambios
+- C2 · reviewer · ciclo 2 de T10 aprobado: el fallo del índice tras borrar ya tiene test y producción no cambia
+
+### Decisiones
+
+- **condicion-sin-test** — result.and(forgotten) queda cubierto: library.json.tmp como carpeta fuerza el Err(Io) (C1, C2)
+- **fuera-de-alcance-respetado** — la tarjeta de la UI dice "2 y 3" y core "2, 3" como fija P4; no se toca la UI (C1)
+- **limitacion-documentada** — con borrado parcial y fallo del índice gana PartialDelete: la referencia sobrante sale como Missing y se puede quitar (C1)
+- **refactor-equivalente** — canonical_paths y resolves_to_any de scan.rs se reutilizan en delete.rs; IndexStore::remove se sustituye por remove_all (C1)
+- **ruta-canonica-para-identidad** — delete_local reutiliza resolves_to_any de scan; las otras mayúsculas ya las cubre referencia_con_otras_mayusculas_sale_como_local (C1)
+- **tdd-verificado-por-mutacion** — en una copia fuera del repo, descartar forgotten rompe solo el test nuevo (123 ok, 1 fallo) (C1, C2)
+
+### Errores
+
+- **condicion-sin-test** — nada prueba que un fallo al escribir el índice tras borrar llegue como Io: tragarse el error deja los tests en verde (minor, #104) (C1 · #104)

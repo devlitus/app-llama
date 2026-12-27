@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use super::LibraryError;
 use super::entry::Origin;
-use super::index::IndexStore;
-use super::scan::scan;
+use super::index::{IndexStore, LibraryIndex};
+use super::scan::{canonical_paths, resolves_to_any, scan};
 
 /// Solo actúa sobre un `id` que aparece en un escaneo nuevo, así que la UI no
 /// puede pedir que se borre una ruta cualquiera.
@@ -20,36 +20,57 @@ pub fn delete_model(
         .find(|entry| entry.id == id)
         .ok_or(LibraryError::UnknownModel)?;
     match entry.origin {
-        Origin::Local => delete_local(&entry.files, models_dir),
+        Origin::Local => delete_local(&entry.files, models_dir, index_store),
         Origin::Referenced => forget_references(&entry.files, index_store),
     }
 }
 
-fn delete_local(files: &[PathBuf], models_dir: &Path) -> Result<(), LibraryError> {
+fn delete_local(
+    files: &[PathBuf],
+    models_dir: &Path,
+    index_store: &mut IndexStore,
+) -> Result<(), LibraryError> {
     ensure_within(models_dir, files)?;
+    // Antes de borrar: un fichero que ya no existe no tiene ruta canónica.
+    let mut references = references_to(files, index_store.index());
     let result = remove_files(files, |path| fs::remove_file(path));
     for file in files {
         prune_empty_dirs(models_dir, file);
     }
-    result
+    references.retain(|reference| !reference.exists());
+    let forgotten = forget_references(&references, index_store);
+    result.and(forgotten)
+}
+
+/// Referencias del índice a alguno de `files`, aunque estén escritas de otra forma.
+fn references_to(files: &[PathBuf], index: &LibraryIndex) -> Vec<PathBuf> {
+    let targets = canonical_paths(files);
+    index
+        .references
+        .iter()
+        .filter(|reference| files.contains(reference) || resolves_to_any(reference, &targets))
+        .cloned()
+        .collect()
 }
 
 /// El índice puede guardar cualquier shard del grupo, no solo el primero.
 fn forget_references(files: &[PathBuf], index_store: &mut IndexStore) -> Result<(), LibraryError> {
-    for file in files {
-        if index_store.index().references.contains(file) {
-            index_store.remove(file)?;
-        }
-    }
+    index_store.remove_all(files)?;
     Ok(())
 }
 
-/// Cada fichero, ya con enlaces y `..` resueltos, debe colgar de `models_dir`.
+/// Cada fichero, ya con enlaces y `..` resueltos, debe colgar de `models_dir`. Uno que ya no
+/// existe se da por borrado.
+///
+/// Limitación aceptada (TOCTOU): si entre esta comprobación y el borrado se cambia una
+/// subcarpeta por una *junction* o un enlace, se borra fuera de `models_dir`.
 fn ensure_within(models_dir: &Path, files: &[PathBuf]) -> Result<(), LibraryError> {
     let root = fs::canonicalize(models_dir)?;
     for file in files {
-        if !fs::canonicalize(file)?.starts_with(&root) {
-            return Err(LibraryError::OutsideModelsDir);
+        match fs::canonicalize(file) {
+            Ok(path) if !path.starts_with(&root) => return Err(LibraryError::OutsideModelsDir),
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
         }
     }
     Ok(())
@@ -60,7 +81,10 @@ fn remove_files(
     files: &[PathBuf],
     remove: impl Fn(&Path) -> io::Result<()>,
 ) -> Result<(), LibraryError> {
-    let remaining = files.iter().filter(|file| remove(file).is_err()).count();
+    let remaining = files
+        .iter()
+        .filter(|file| remove(file).is_err_and(|error| error.kind() != io::ErrorKind::NotFound))
+        .count();
     if remaining == 0 {
         Ok(())
     } else {
@@ -241,6 +265,89 @@ mod tests {
         assert!(!first.exists() && !third.exists());
     }
 
+    fn reloaded_references(fx: &Fixture) -> Vec<PathBuf> {
+        let reloaded = IndexStore::load(fx.base.path().join("data")).unwrap();
+        reloaded.index().references.clone()
+    }
+
+    #[test]
+    fn borrar_local_que_estaba_referenciado_lo_quita_del_indice() {
+        let mut fx = fixture();
+        let model = write(&fx.models, "m.gguf", &valid_model());
+        fx.store.add(&model).unwrap();
+        delete_model(&id_of(&model), &fx.models, &mut fx.store).unwrap();
+        assert!(!model.exists());
+        assert!(reloaded_references(&fx).is_empty());
+    }
+
+    #[test]
+    fn borrar_local_quita_su_referencia_escrita_de_otra_forma() {
+        let mut fx = fixture();
+        let model = write(&fx.models, "m.gguf", &valid_model());
+        fs::create_dir_all(fx.models.join("x")).unwrap();
+        fx.store
+            .add(&fx.models.join("x").join("..").join("m.gguf"))
+            .unwrap();
+        delete_model(&id_of(&model), &fx.models, &mut fx.store).unwrap();
+        assert!(!model.exists());
+        assert!(reloaded_references(&fx).is_empty());
+    }
+
+    #[test]
+    fn shard_desaparecido_no_impide_borrar_los_demas() {
+        let mut fx = fixture();
+        let present = write(&fx.models, "a.gguf", b"a");
+        let gone = fx.models.join("b.gguf");
+        fx.store.add(&gone).unwrap();
+        delete_local(&[present.clone(), gone], &fx.models, &mut fx.store).unwrap();
+        assert!(!present.exists());
+        assert!(reloaded_references(&fx).is_empty());
+    }
+
+    #[test]
+    fn un_fallo_al_escribir_el_indice_tras_borrar_es_error_de_io() {
+        let mut fx = fixture();
+        let model = write(&fx.models, "m.gguf", &valid_model());
+        fx.store.add(&model).unwrap();
+        // Una carpeta donde va el temporal impide reescribir el índice en cualquier sistema.
+        fs::create_dir(fx.base.path().join("data").join("library.json.tmp")).unwrap();
+        let result = delete_model(&id_of(&model), &fx.models, &mut fx.store);
+        assert!(matches!(result, Err(LibraryError::Io(_))));
+        assert!(!model.exists());
+        assert_eq!(fx.store.index().references, vec![model]);
+    }
+
+    /// `remove_file` no borra carpetas: fuerza un borrado parcial en cualquier sistema.
+    #[test]
+    fn borrado_parcial_conserva_la_referencia_de_lo_que_queda() {
+        let mut fx = fixture();
+        let file = write(&fx.models, "a.gguf", b"a");
+        let undeletable = fx.models.join("b.gguf");
+        fs::create_dir_all(&undeletable).unwrap();
+        fx.store.add(&file).unwrap();
+        fx.store.add(&undeletable).unwrap();
+        let result = delete_local(&[file, undeletable.clone()], &fx.models, &mut fx.store);
+        assert!(matches!(
+            result,
+            Err(LibraryError::PartialDelete { remaining: 1 })
+        ));
+        assert_eq!(reloaded_references(&fx), vec![undeletable]);
+    }
+
+    #[test]
+    fn borra_split_en_org_repo_y_poda_carpetas() {
+        let mut fx = fixture();
+        let shards = [1, 2, 3].map(|index| {
+            let name = format!("org/repo/m-0000{index}-of-00003.gguf");
+            write(&fx.models, &name, &valid_model())
+        });
+        delete_model(&id_of(&shards[0]), &fx.models, &mut fx.store).unwrap();
+        assert!(shards.iter().all(|shard| !shard.exists()));
+        assert!(!fx.models.join("org").join("repo").exists());
+        assert!(!fx.models.join("org").exists());
+        assert!(fx.models.is_dir());
+    }
+
     #[test]
     fn fuera_de_models_dir_se_rechaza_con_un_dotdot() {
         let fx = fixture();
@@ -281,9 +388,17 @@ mod tests {
     }
 
     #[test]
-    fn un_fichero_inexistente_es_error_de_io() {
+    fn un_fichero_inexistente_se_da_por_borrado() {
         let fx = fixture();
         let result = ensure_within(&fx.models, &[fx.models.join("no-existe.gguf")]);
+        assert!(result.is_ok());
+    }
+
+    /// Un NUL en la ruta es un fallo distinto de «no existe» en Windows y en Unix.
+    #[test]
+    fn un_error_distinto_de_no_existir_es_error_de_io() {
+        let fx = fixture();
+        let result = ensure_within(&fx.models, &[fx.models.join("a\0.gguf")]);
         assert!(matches!(result, Err(LibraryError::Io(_))));
     }
 

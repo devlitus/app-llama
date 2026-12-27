@@ -75,11 +75,15 @@ pub fn scan(models_dir: &Path, index: &LibraryIndex) -> Vec<LibraryEntry> {
         .into_iter()
         .filter_map(|group| build_entry(group, Origin::Local))
         .collect();
-    let local_paths = canonical_paths(&entries);
+    let local_paths = canonical_paths(entries.iter().flat_map(|entry| &entry.files));
     let mut seen: HashSet<String> = entries.iter().map(|entry| entry.id.clone()).collect();
     // Una referencia que ya sale como `Local` se descarta: gana la local.
     for entry in referenced_entries(index) {
-        if !starts_at_any(&entry, &local_paths) && seen.insert(entry.id.clone()) {
+        let is_local = entry
+            .files
+            .first()
+            .is_some_and(|first| resolves_to_any(first, &local_paths));
+        if !is_local && seen.insert(entry.id.clone()) {
             entries.push(entry);
         }
     }
@@ -88,20 +92,17 @@ pub fn scan(models_dir: &Path, index: &LibraryIndex) -> Vec<LibraryEntry> {
 }
 
 /// La ruta canónica identifica un fichero aunque se escriba con `..` u otras mayúsculas.
-fn canonical_paths(entries: &[LibraryEntry]) -> HashSet<PathBuf> {
-    entries
-        .iter()
-        .flat_map(|entry| &entry.files)
+pub(super) fn canonical_paths<'a>(
+    files: impl IntoIterator<Item = &'a PathBuf>,
+) -> HashSet<PathBuf> {
+    files
+        .into_iter()
         .filter_map(|file| fs::canonicalize(file).ok())
         .collect()
 }
 
-fn starts_at_any(entry: &LibraryEntry, canonical_paths: &HashSet<PathBuf>) -> bool {
-    entry
-        .files
-        .first()
-        .and_then(|first| fs::canonicalize(first).ok())
-        .is_some_and(|path| canonical_paths.contains(&path))
+pub(super) fn resolves_to_any(file: &Path, canonical_paths: &HashSet<PathBuf>) -> bool {
+    fs::canonicalize(file).is_ok_and(|path| canonical_paths.contains(&path))
 }
 
 fn referenced_entries(index: &LibraryIndex) -> Vec<LibraryEntry> {
