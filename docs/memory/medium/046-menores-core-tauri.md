@@ -153,3 +153,27 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a2b9050c9d298d234 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T9 (#103) deduplica referencias por ruta canónica y el split sin shard 1 cita el nombre del shard en los errores
+- C1 · reviewer · T9 aprobada: deduplicación Local/Referenced por ruta canónica y split sin shard 1 según P2, sin hallazgos
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — El borrado Local compara el índice por ruta exacta: se avisa para T10 (#104), no se exige en T9 (C1)
+- **limitacion-documentada** — Si canonicalize falla se compara por id, como fija D8 (C1)
+- **respuesta-usuario-sobre-plan** — P2 sustituye a D9: se conserva el resumen del primer shard presente, no summary None (C1)
+- **ruta-canonica-para-identidad** — una referencia cuyo primer fichero es un fichero Local (canonicalize) se descarta; si falla, se compara por id (C1)
+
+### Errores
+
+- (ninguno)

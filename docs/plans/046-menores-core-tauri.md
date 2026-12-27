@@ -100,7 +100,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **D8 — #103.2: deduplicación por ruta canónica.** `scan` construye el conjunto de rutas canónicas (`fs::canonicalize`) de los ficheros de las entradas `Local`. Una entrada `Referenced` cuyo primer fichero tiene la misma ruta canónica que alguno de ese conjunto no se añade. Si `canonicalize` falla (referencia `Missing`), se sigue comparando por `id` como hoy. Los enlaces de la caché de HF se resuelven a su blob, que nunca está entre los ficheros `Local` (`Links::Skip`), así que no hay falsos positivos.
 - **D9 — #103.3: split sin el shard 1.** Si `group.missing` contiene el 1:
   - el `id` y el nombre siguen saliendo del primer fichero presente, como hoy;
-  - el estado es `Incomplete { missing }` con `summary: None`, porque los metadatos de un shard intermedio no describen el modelo (sin arquitectura ni nombre);
+  - el estado es `Incomplete { missing }` y se conserva el resumen del primer shard presente (P2, sustituye a la propuesta inicial `summary: None`);
   - los ficheros se siguen leyendo para detectar corrupción, y el `reason` de `Invalid` cita el nombre de **cualquier** shard que no sea el 1, incluido el primero presente.
 
   `summarize` recibe el primer fichero y el resto por separado (#103.1).
@@ -129,7 +129,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **CA10 — Biblioteca (#102, #103, #107).**
   - Con `m-00001-of-00002.gguf`, `m-00001-of-00002.GGUF` y `m-00002-of-00002.gguf` en la misma carpeta, `group_files` da 2 grupos y ninguno tiene dos ficheros con el mismo índice.
   - Con una referencia a `models/x/../m.gguf` y `models/m.gguf`, `scan` da 1 entrada `Local`.
-  - Con solo `m-00002-of-00003.gguf` y `m-00003-of-00003.gguf`, la entrada es `Incomplete { missing: [1] }` con `summary: None`.
+  - Con solo `m-00002-of-00003.gguf` y `m-00003-of-00003.gguf`, la entrada es `Incomplete { missing: [1] }` con el resumen del shard 2 (P2).
 - **CA11 — Borrado (#104).**
   - Dado `models/m.gguf` que también está en `library.json`, cuando se borra, entonces el fichero desaparece y `library.json` queda sin la ruta.
   - Dado un shard que ya no existe, cuando se borra el modelo, entonces los demás shards se borran y el resultado es `Ok(())`.
@@ -285,15 +285,15 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** T8
 - **Cubre:** CA10 (puntos segundo y tercero)
 - **Subtareas:**
-  - [ ] T9.1 Deduplicación Local/Referenced por ruta canónica (D8).
-  - [ ] T9.2 Split sin shard 1: `summary: None` y `reason` con el nombre del shard (D9).
+  - [x] T9.1 Deduplicación Local/Referenced por ruta canónica (D8).
+  - [x] T9.2 Split sin shard 1: resumen del primer shard presente (P2) y `reason` con el nombre del shard (D9).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
   | `referencia_escrita_con_dotdot_sale_como_local` | `models/m.gguf`, carpeta `models/x`, índice con `models/x/../m.gguf` | 1 entrada, `origin Local`, `id` = `models/m.gguf` |
   | `referencia_con_otras_mayusculas_sale_como_local` (`#[cfg(windows)]`) | `models/m.gguf`, índice con la misma ruta en mayúsculas | 1 entrada `Local` |
   | `referencia_desaparecida` (sin cambios) | ruta inexistente | sigue saliendo como `Missing` |
-  | `split_sin_primer_shard_no_tiene_resumen` | `m-00002-of-00003.gguf` y `m-00003-of-00003.gguf` válidos | `Incomplete { missing: [1] }`, `summary None`, `shards 2` |
+  | `split_sin_primer_shard_resume_el_primero_presente` | `m-00002-of-00003.gguf` y `m-00003-of-00003.gguf` válidos | `Incomplete { missing: [1] }`, resumen del shard 2 con los parámetros sumados, `shards 2` |
   | `split_sin_primer_shard_corrupto_cita_el_nombre` | `m-00002-of-00003.gguf` truncado y `m-00003…` válido | `Invalid { reason }` con `reason` que contiene `"m-00002-of-00003.gguf"` |
   | `primer_shard_corrupto_no_cita_el_nombre` (sin cambios) | shard 1 truncado | `reason` sin `"m-0000"` |
 
@@ -303,7 +303,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Cubre:** CA11
 - **Subtareas:**
   - [ ] T10.1 `IndexStore::remove_all` y su uso en `forget_references` (D12).
-  - [ ] T10.2 `delete_local` quita del índice las rutas borradas.
+  - [ ] T10.2 `delete_local` quita del índice las rutas borradas, también si el índice las guarda escritas de otra forma (`..`, otras mayúsculas en Windows): se comparan por ruta canónica, calculada antes de borrar (hallazgo de la revisión de T9).
   - [ ] T10.3 `NotFound` como ya borrado en `ensure_within` y `remove_files`.
   - [ ] T10.4 Doc TOCTOU en `ensure_within`.
   - [ ] T10.5 `Display` de `MissingShards`.
@@ -314,6 +314,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
   | `remove_all_sin_cambios_no_escribe` | índice `[p]`; `library.json.tmp` creado como **directorio** (fuerza el fallo de cualquier escritura); `remove_all([otro])` | `Ok(())` |
   | `remove_all_con_fallo_no_cambia_la_memoria` | ídem, `remove_all([p])` | `Err`; `index().references == [p]` |
   | `borrar_local_que_estaba_referenciado_lo_quita_del_indice` | `models/m.gguf` con `store.add(models/m.gguf)` | borrado `Ok`; fichero inexistente; índice recargado vacío |
+  | `borrar_local_quita_su_referencia_escrita_de_otra_forma` | `models/m.gguf`, carpeta `models/x`, índice con `models/x/../m.gguf` | borrado `Ok`; índice recargado vacío |
   | `shard_desaparecido_no_impide_borrar_los_demas` | `delete_local([models/a.gguf (existe), models/b.gguf (no existe)], models, store)` | `Ok(())`; `a.gguf` borrado |
   | `borra_split_en_org_repo_y_poda_carpetas` | 3 shards en `models/org/repo` | `Ok`; ningún shard; ni `org/repo` ni `org`; `models` existe |
   | `fuera_de_models_dir_se_rechaza_con_un_dotdot` (sin cambios) | — | `OutsideModelsDir` |
@@ -380,7 +381,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 | `link_or_skip` con `CI` hace fallar la CI de Windows si el runner no puede crear enlaces simbólicos. | Es justo lo que pide #107: que no pase en silencio. Los runners de GitHub se ejecutan con privilegios de administrador. Si fallara, se ve en la CI del PR y se decide con el usuario (no se silencia). |
 | El lint `undocumented_unsafe_blocks` marca código que no es de este plan. | Hoy solo hay `unsafe` en `windows_job.rs`, y todo lo demás ya lleva `// SAFETY:`. T5.4 documenta lo que aparezca. |
 | La deduplicación canónica oculta una referencia legítima. | Solo se oculta si la ruta canónica coincide con un fichero `Local`, es decir, si es el mismo fichero. Las referencias a la caché de HF se resuelven a su blob, que nunca es `Local`. |
-| `summary: None` en un split sin shard 1 cambia lo que muestra la Biblioteca para ese caso. | Ya es `Incomplete`, no se puede ejecutar y la UI ya maneja `summary` nulo (entradas `Invalid` y `Missing`). Ver P2. |
+| ~~`summary: None` en un split sin shard 1 cambia lo que muestra la Biblioteca para ese caso.~~ | Ya no aplica: P2 conserva el resumen. |
 | El `run_id` de T7 cambia el resultado de una parada que hoy «funciona por casualidad». | Solo cambia el caso de la carrera. Los tests `parar_*` y `shutdown_*` existentes deben seguir en verde. |
 
 ## Preguntas abiertas
