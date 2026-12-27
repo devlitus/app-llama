@@ -240,7 +240,10 @@ pub async fn server_endpoint(
 
 #[cfg(test)]
 mod tests {
+    use super::super::library::{LibraryAppState, write_minimal_gguf};
     use super::*;
+    use app_llama_core::config::ProviderSampling;
+    use app_llama_core::config::provider_store::{CachedDefaults, ProviderDefaultsStore};
     use app_llama_core::library::Origin;
     use app_llama_core::server::{ErrorKind, Stream};
     use serde_json::json;
@@ -429,6 +432,11 @@ mod tests {
 
     /// Cadena de estados real sobre un `mock_app` y un directorio temporal, sin red ni procesos.
     fn server_state_in(base: &Path) -> ServerAppState {
+        production_states_in(base).1
+    }
+
+    /// Como `server_state_in`, con la biblioteca que comparten los perfiles y el servidor.
+    fn production_states_in(base: &Path) -> (LibraryAppState, ServerAppState) {
         let app = tauri::test::mock_app();
         let runtime = super::super::runtime::production_state(base).expect("runtime");
         let hf = super::super::hf::production_state().expect("hf");
@@ -443,8 +451,40 @@ mod tests {
         let settings = app_llama_core::config::SettingsStore::load(base).expect("ajustes");
         let library = super::super::library::production_state(base, settings, downloads.manager())
             .expect("biblioteca");
-        let profiles = super::super::profiles::production_state(base, library).expect("perfiles");
-        production_state(runtime.manager(), profiles, app.handle().clone()).expect("servidor")
+        let profiles =
+            super::super::profiles::production_state(base, library.clone()).expect("perfiles");
+        let server =
+            production_state(runtime.manager(), profiles, app.handle().clone()).expect("servidor");
+        (library, server)
+    }
+
+    #[test]
+    fn el_perfil_que_se_lanza_usa_la_cache_y_el_directorio_de_modelos_actual() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let models_dir = base.path().join("otra");
+        let model = models_dir.join("o").join("r").join("m.gguf");
+        write_minimal_gguf(&model);
+        let model_id = model.to_string_lossy().into_owned();
+        let cached = CachedDefaults {
+            repo: "o/r".to_owned(),
+            values: ProviderSampling {
+                temperature: Some(0.7),
+                ..ProviderSampling::default()
+            },
+        };
+        ProviderDefaultsStore::load(base.path())
+            .expect("caché")
+            .put(&model_id, cached)
+            .expect("cachea");
+
+        let (library, server) = production_states_in(base.path());
+        library.change_models_dir(&models_dir);
+        let (_, profile) = server
+            .profiles
+            .entry_and_profile(&model_id)
+            .expect("modelo conocido");
+
+        assert_eq!(profile.temperature, 0.7);
     }
 
     fn start_error(base: &Path) -> ErrorPayload {

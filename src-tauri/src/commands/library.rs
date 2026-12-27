@@ -196,13 +196,32 @@ pub struct LibraryAppState {
 }
 
 impl LibraryAppState {
-    fn models_dir(&self) -> PathBuf {
+    pub(super) fn models_dir(&self) -> PathBuf {
         lock(&self.settings).models_dir()
     }
 
     pub(crate) fn find_entry(&self, id: &str) -> Result<LibraryEntry, LibraryError> {
         find_entry_in(id, &self.models_dir(), &self.index)
     }
+
+    /// El cambio de Ajustes, sin avisar al gestor de descargas.
+    #[cfg(test)]
+    pub(super) fn change_models_dir(&self, path: &Path) {
+        lock(&self.settings)
+            .set_models_dir(path)
+            .expect("cambia el directorio");
+    }
+}
+
+/// Un GGUF v3 válido sin tensores ni metadatos.
+#[cfg(test)]
+pub(super) fn write_minimal_gguf(path: &Path) {
+    let mut bytes = b"GGUF".to_vec();
+    bytes.extend_from_slice(&3u32.to_le_bytes());
+    bytes.extend_from_slice(&0u64.to_le_bytes());
+    bytes.extend_from_slice(&0u64.to_le_bytes());
+    std::fs::create_dir_all(path.parent().expect("padre")).expect("crea");
+    std::fs::write(path, bytes).expect("escribe");
 }
 
 pub fn production_state(
@@ -318,6 +337,7 @@ pub async fn library_import<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use app_llama_core::config::ProviderSampling;
     use app_llama_core::gguf::{GgufError, GgufSummary, SplitMeta};
     use app_llama_core::library::Origin;
     use serde_json::json;
@@ -413,6 +433,7 @@ mod tests {
                 tensors_count: 10,
             }),
             tensor_count: 291,
+            sampling: ProviderSampling::default(),
         }
     }
 
@@ -698,17 +719,13 @@ mod tests {
     }
 
     const GIB: u64 = 1024 * 1024 * 1024;
-    const MIB: usize = 1024 * 1024;
+    const MIB: u64 = 1024 * 1024;
 
     /// Cabecera GGUF v3 sin tensores ni metadatos, rellena hasta `len` bytes.
-    fn write_valid_gguf(path: &Path, len: usize) {
-        let mut bytes = b"GGUF".to_vec();
-        bytes.extend_from_slice(&3u32.to_le_bytes());
-        bytes.extend_from_slice(&0u64.to_le_bytes());
-        bytes.extend_from_slice(&0u64.to_le_bytes());
-        bytes.resize(len, 0);
-        fs::create_dir_all(path.parent().expect("padre")).expect("crea");
-        fs::write(path, bytes).expect("escribe");
+    fn write_valid_gguf(path: &Path, len: u64) {
+        write_minimal_gguf(path);
+        let file = fs::OpenOptions::new().write(true).open(path).expect("abre");
+        file.set_len(len).expect("rellena");
     }
 
     fn run_import(

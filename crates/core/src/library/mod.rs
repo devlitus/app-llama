@@ -5,6 +5,7 @@ mod error;
 mod group;
 mod import;
 mod index;
+mod origin_repo;
 mod scan;
 #[cfg(test)]
 mod test_support;
@@ -18,4 +19,5 @@ pub use import::{
     resolve_import_set,
 };
 pub use index::{IndexStore, LibraryIndex};
+pub use origin_repo::origin_repo;
 pub use scan::{list_gguf_files, scan};

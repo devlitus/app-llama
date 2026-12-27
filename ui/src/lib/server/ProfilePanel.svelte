@@ -1,9 +1,15 @@
 <script lang="ts">
   import ProfileForm from "./ProfileForm.svelte";
-  import type { FieldError, ModelProfile } from "./types";
+  import ProviderNote from "./ProviderNote.svelte";
+  import type { FieldError, ModelProfile, ProviderView } from "./types";
 
   interface Props {
     draft: ModelProfile | null;
+    /** `null` mientras no hay perfil cargado. */
+    provider: ProviderView | null;
+    providerFailed: boolean;
+    onApplyProvider: () => void;
+    onRefreshProvider: () => void;
     modelSelected: boolean;
     errors: readonly FieldError[];
     busy: boolean;
@@ -24,6 +30,10 @@
     onSave,
     onReset,
     onRetry,
+    provider,
+    providerFailed,
+    onApplyProvider,
+    onRefreshProvider,
   }: Props = $props();
 </script>
 
@@ -44,6 +54,9 @@
     <p class="empty-state">Cargando perfil…</p>
   {:else}
     <ProfileForm bind:draft {errors} {busy} {onSave} />
+    {#if provider !== null}
+      <ProviderNote {provider} failed={providerFailed} {draft} onApply={onApplyProvider} onRefresh={onRefreshProvider} />
+    {/if}
     {#if restartNotice}
       <p class="run-profile-notice">Los cambios se aplicarán al reiniciar el servidor</p>
     {/if}
