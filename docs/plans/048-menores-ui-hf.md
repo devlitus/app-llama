@@ -178,9 +178,9 @@ Orden previsto: T1 → (T2, T3, T4, T5, T6, T8 en cualquier orden) → T7 (tras 
 - **Depende de:** T1 y **merge del plan 044 en `main` + rebase de la rama** (ver «Solape con el plan 044»)
 - **Cubre:** CA13, CA14 · `Closes #259`
 - **Subtareas:**
-  - [ ] T7.1 Tests en rojo: el reintento pendiente muestra «Cargando perfil…» y el reintento con éxito quita la alerta.
-  - [ ] T7.2 `retryProfile` pone `profileLoadFailed = false` además de `error = null`, adaptado a la forma de `loadProfile` que deje el 044.
-  - [ ] T7.3 Aserto exacto en `perfil_que_falla_ofrece_reintentar` (`toHaveTextContent(/^x$/)`) y test de la guarda `profileBusy` de `selectModel`.
+  - [x] T7.1 Tests en rojo: el reintento pendiente muestra «Cargando perfil…» y el reintento con éxito quita la alerta.
+  - [x] T7.2 `retryProfile` pone `profileLoadFailed = false` además de `error = null`, adaptado a la forma de `loadProfile` que deje el 044.
+  - [x] T7.3 Aserto exacto en `perfil_que_falla_ofrece_reintentar` (`toHaveTextContent(/^x$/)`) y test de la guarda `profileBusy` de `selectModel`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

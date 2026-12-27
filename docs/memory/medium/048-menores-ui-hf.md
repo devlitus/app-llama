@@ -125,3 +125,26 @@ estado: abierto
 ### Errores
 
 - **regex-plana-residual** — minor: selectorsDeclaringDisplay sigue con regex plana y atribuye a la cabecera la primera regla de un @container; hoy no afecta a ninguna celda (C1)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ac0fdbfe571c511da | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 (#259): el reintento del perfil muestra «Cargando perfil…»; tests de reintento y de la guarda del selector al guardar
+- C1 · reviewer · Revisión de T7 (#259): CA13 y CA14 cubiertos, gate verde, sin hallazgos
+
+### Decisiones
+
+- **aserto-por-identidad** — el test comprueba el modelo elegido por el destino de profile_save: fireEvent fuerza el valor del select (C1)
+- **limitacion-documentada** — CA14 se comprueba por el modelId del segundo guardado: fireEvent.change fuerza el valor del select desactivado (C1)
+- **tdd-verificado-por-mutacion** — sin la guarda profileBusy de selectModel falla el test nuevo de cambio de modelo durante el guardado (C1)
+
+### Errores
+
+- (ninguno)

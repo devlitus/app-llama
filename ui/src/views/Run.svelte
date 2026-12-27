@@ -182,6 +182,7 @@
   }
 
   async function retryProfile(): Promise<void> {
+    profileLoadFailed = false;
     error = null;
     await loadProfile(profileGet);
   }
