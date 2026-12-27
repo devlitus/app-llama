@@ -236,6 +236,15 @@ describe("Explore", () => {
     expect(screen.queryByRole("button", { name: "Cargar más" })).toBeNull();
   });
 
+  it("explorar_pagina_sin_texto_ofrece_cargar_mas", async () => {
+    record(() => page([], "https://huggingface.co/next"));
+    render(Explore);
+
+    expect(await screen.findByText("Ningún modelo de texto entre los resultados revisados")).toBeInTheDocument();
+    expect(screen.queryByText("Sin resultados")).toBeNull();
+    expect(screen.getByRole("button", { name: "Cargar más" })).toBeInTheDocument();
+  });
+
   it("franja_hardware", async () => {
     record(() => page([]));
     render(Explore);

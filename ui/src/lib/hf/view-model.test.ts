@@ -5,6 +5,7 @@ import {
   budgetLegend,
   detailTags,
   detailTitle,
+  emptyListMessage,
   estimateLabel,
   fitHintBadge,
   fitHintTitle,
@@ -404,6 +405,36 @@ describe("hiddenLabel y hiddenExplanation", () => {
 
   it("hidden_explanation_solo_no_fit", () => {
     expect(hiddenExplanation({ no_fit: 2, unknown_size: 0 })).not.toContain("no publican");
+  });
+});
+
+describe("emptyListMessage", () => {
+  const HIDDEN = "2 ocultos";
+
+  it("vacio_sin_ocultos_con_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: null, hasNext: true })).toBe(
+      "Ningún modelo de texto entre los resultados revisados",
+    );
+  });
+
+  it("vacio_sin_ocultos_sin_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: null, hasNext: false })).toBe("Sin resultados");
+  });
+
+  it("vacio_con_ocultos_con_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: HIDDEN, hasNext: true })).toBe(
+      "Ninguno de los modelos revisados cabe en tu equipo",
+    );
+  });
+
+  it("vacio_con_ocultos_sin_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: HIDDEN, hasNext: false })).toBe(
+      "Ningún resultado cabe en tu equipo",
+    );
+  });
+
+  it("vacio_no_asentado", () => {
+    expect(emptyListMessage({ settled: false, hiddenText: null, hasNext: true })).toBeNull();
   });
 });
 

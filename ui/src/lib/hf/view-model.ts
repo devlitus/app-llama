@@ -137,6 +137,20 @@ export function hiddenLabel({ no_fit, unknown_size }: HiddenCounts): string | nu
   return hidden === 1 ? "1 oculto" : `${hidden} ocultos`;
 }
 
+export interface EmptyListState {
+  settled: boolean;
+  hiddenText: string | null;
+  hasNext: boolean;
+}
+
+export function emptyListMessage({ settled, hiddenText, hasNext }: EmptyListState): string | null {
+  if (!settled) return null;
+  if (hiddenText === null) {
+    return hasNext ? "Ningún modelo de texto entre los resultados revisados" : "Sin resultados";
+  }
+  return hasNext ? "Ninguno de los modelos revisados cabe en tu equipo" : "Ningún resultado cabe en tu equipo";
+}
+
 export function hiddenExplanation({ unknown_size }: HiddenCounts): string {
   const why =
     "Se ocultan los modelos que no caben en tu equipo: se estima una cuantización Q4_K_M típica con hasta 8192 tokens de contexto y se usa el 80 % de la memoria.";

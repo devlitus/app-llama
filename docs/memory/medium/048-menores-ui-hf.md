@@ -148,3 +148,24 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ad6ee10c3e6de0321 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · Explorar distingue páginas sin modelos de texto con «Cargar más» mediante la función pura emptyListMessage (#307)
+- C1 · reviewer · T8 revisada: emptyListMessage reúne los textos del estado vacío de Explorar y CA15 queda cubierto, sin hallazgos
+
+### Decisiones
+
+- **refactor-equivalente** — emptyListMessage conserva los tres textos previos y solo cambia el caso sin ocultos con next (C1)
+
+### Errores
+
+- (ninguno)

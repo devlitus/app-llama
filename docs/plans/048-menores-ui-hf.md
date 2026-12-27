@@ -194,8 +194,8 @@ Orden previsto: T1 → (T2, T3, T4, T5, T6, T8 en cualquier orden) → T7 (tras 
 - **Depende de:** T1, T3 (mismo fichero de tests)
 - **Cubre:** CA15 · `Closes #307`
 - **Subtareas:**
-  - [ ] T8.1 Función pura `emptyListMessage({ settled, hiddenText, hasNext })`, que devuelve el texto del estado vacío o `null`. Reúne la lógica que hoy está repartida entre `noneFitMessage` y `showNoResults`.
-  - [ ] T8.2 `Explore.svelte` la usa; «Cargar más» se sigue mostrando si hay `next`.
+  - [x] T8.1 Función pura `emptyListMessage({ settled, hiddenText, hasNext })`, que devuelve el texto del estado vacío o `null`. Reúne la lógica que hoy está repartida entre `noneFitMessage` y `showNoResults`.
+  - [x] T8.2 `Explore.svelte` la usa; «Cargar más» se sigue mostrando si hay `next`.
 - **Tests unitarios** (texto aprobado: «Ningún modelo de texto entre los resultados revisados»):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
