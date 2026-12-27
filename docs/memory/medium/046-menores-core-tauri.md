@@ -6,6 +6,29 @@ estado: abierto
 
 # Memoria del plan 046-menores-core-tauri
 
+## T2
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | aa8f1232013816da5 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T2 (#99) la tabla GGML comprueba con literales los 36 ids Known y el builder desbordado se define una sola vez
+- C1 · reviewer · T2 (#99) aprobada; los 36 ids Known quedan fijados con literales y el builder desbordado se define una vez
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — PTQ1_0 (id 143) confirmado en ggml master; va a la issue #350 y no a esta tarea (C1)
+- **limitacion-documentada** — ggml master ya tiene PTQ1_0 (id 143, COUNT 144); la tabla llega al 43 y lo da como Unknown (C1)
+- **tdd-verificado-por-mutacion** — 72 mutaciones en copia externa (bloque y tamaño de los 36 ids) y el id 10 a 85 hacen fallar tabla_ggml_con_literales (C1)
+
+### Errores
+
+- (ninguno)
+
 ## T3
 
 ### Ciclos

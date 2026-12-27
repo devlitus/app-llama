@@ -155,13 +155,12 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Tests unitarios:** ninguno (no hay código). Se comprueba con `gh issue view 208 --json state` → `CLOSED`.
 
 ### T2 — GGUF: tabla GGML completa y builder sin duplicar (#99)
-> **Bloqueada (D11)** hasta que el plan 044 esté integrado en `main` y la rama se rebase. Se hace junto a T12, al final.
 - **Ficheros/módulos:** `crates/core/src/gguf/ggml_type.rs`, `crates/core/src/gguf/summary.rs` (solo tests).
 - **Depende de:** integración del plan 044 en `main` (D11: su T3 toca `summary.rs`).
 - **Cubre:** CA14
 - **Subtareas:**
-  - [ ] T2.1 `tabla_ggml_con_literales` comprueba con literales los 36 ids `Known` (0–3, 6–30, 34, 35 y 39–43), con el tamaño de bloque y de tipo escritos como números, sin la constante `QK_K`.
-  - [ ] T2.2 `relleno_mas_datos_desbordado_es_corrupt` construye el builder una sola vez, con una función local `overflowing_builder()` que se llama dos veces.
+  - [x] T2.1 `tabla_ggml_con_literales` comprueba con literales los 36 ids `Known` (0–3, 6–30, 34, 35 y 39–43), con el tamaño de bloque y de tipo escritos como números, sin la constante `QK_K`.
+  - [x] T2.2 `relleno_mas_datos_desbordado_es_corrupt` construye el builder una sola vez, con una función local `overflowing_builder()` que se llama dos veces.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
