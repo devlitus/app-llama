@@ -272,7 +272,8 @@ mod tests {
 
     #[tokio::test]
     async fn whoami_network_error() {
-        let client = HfClient::new(reqwest::Client::new(), closed_port_base(), None);
+        let (_closed, base) = closed_port_base();
+        let client = HfClient::new(reqwest::Client::new(), base, None);
         let result = client.whoami(&token()).await;
         assert!(matches!(result, Err(HfError::Network)));
     }
@@ -545,7 +546,8 @@ mod tests {
 
     #[tokio::test]
     async fn client_maps_connection_refused() {
-        let client = HfClient::new(reqwest::Client::new(), closed_port_base(), None);
+        let (_closed, base) = closed_port_base();
+        let client = HfClient::new(reqwest::Client::new(), base, None);
         assert!(matches!(
             client.search(&params()).await,
             Err(HfError::Network)
@@ -669,7 +671,8 @@ mod tests {
 
     #[tokio::test]
     async fn raw_file_red_caida() {
-        let client = HfClient::new(reqwest::Client::new(), closed_port_base(), None);
+        let (_closed, base) = closed_port_base();
+        let client = HfClient::new(reqwest::Client::new(), base, None);
         let file = client.raw_file(&repo_ab(), "main", "README.md", 10).await;
         assert!(matches!(file, Err(HfError::Network)));
     }

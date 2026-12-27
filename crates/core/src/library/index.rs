@@ -71,6 +71,9 @@ mod tests {
     use std::fs;
 
     use super::*;
+    use crate::config::json_file::test_support::{
+        assert_still_corrupt, corrupt_with_blocked_backup,
+    };
 
     fn store_in(dir: &Path) -> IndexStore {
         IndexStore::load(dir).unwrap()
@@ -137,5 +140,13 @@ mod tests {
             .unwrap();
         assert!(base.path().join("library.json").is_file());
         assert!(!base.path().join("library.json.tmp").exists());
+    }
+
+    #[test]
+    fn indice_bak_fallido_es_error() {
+        let base = tempfile::tempdir().unwrap();
+        corrupt_with_blocked_backup(base.path(), "library.json");
+        assert!(IndexStore::load(base.path()).is_err());
+        assert_still_corrupt(base.path(), "library.json");
     }
 }

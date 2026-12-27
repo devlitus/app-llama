@@ -22,10 +22,35 @@ pub fn file_spec(url: String, dest: &Path, expected_size: usize) -> FileSpec {
     }
 }
 
-/// Puerto en el que nadie escucha: el `TcpListener` se suelta al salir.
-pub fn closed_port() -> u16 {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("puerto efímero");
-    listener.local_addr().expect("dirección local").port()
+/// Puerto en el que nadie escucha y que nadie más puede obtener mientras el
+/// guard viva: el socket está enlazado pero sin `listen`, así que las
+/// conexiones se rechazan. Soltar el puerto antes de tiempo dejaría que otro
+/// test lo reciba como puerto efímero y reciba las peticiones de este.
+pub struct ClosedPort {
+    port: u16,
+    _socket: tokio::net::TcpSocket,
+}
+
+impl ClosedPort {
+    pub fn reserve() -> Self {
+        let socket = tokio::net::TcpSocket::new_v4().expect("socket TCP");
+        socket
+            .bind("127.0.0.1:0".parse().expect("dirección literal"))
+            .expect("puerto efímero");
+        let port = socket.local_addr().expect("dirección local").port();
+        Self {
+            port,
+            _socket: socket,
+        }
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    pub fn url(&self, path: &str) -> String {
+        format!("http://127.0.0.1:{}{path}", self.port)
+    }
 }
 
 /// Servidor TCP mínimo que puede cortar el cuerpo a mitad, algo que wiremock
@@ -229,5 +254,50 @@ impl FakeTokens {
 impl TokenProvider for FakeTokens {
     fn token(&self) -> Option<HfToken> {
         self.0.lock().expect("token de prueba").clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::ErrorKind;
+
+    use super::*;
+
+    #[test]
+    fn puerto_cerrado_rechaza_conexion() {
+        let closed = ClosedPort::reserve();
+
+        let error =
+            std::net::TcpStream::connect(("127.0.0.1", closed.port())).expect_err("nadie escucha");
+
+        assert_eq!(error.kind(), ErrorKind::ConnectionRefused);
+    }
+
+    #[test]
+    fn puerto_cerrado_no_se_reasigna_mientras_vive() {
+        let closed = ClosedPort::reserve();
+
+        let error = std::net::TcpListener::bind(("127.0.0.1", closed.port()))
+            .expect_err("puerto reservado");
+
+        assert_eq!(error.kind(), ErrorKind::AddrInUse);
+    }
+
+    #[test]
+    fn puertos_cerrados_distintos() {
+        let first = ClosedPort::reserve();
+        let second = ClosedPort::reserve();
+
+        assert_ne!(first.port(), second.port());
+    }
+
+    #[test]
+    fn puerto_cerrado_url() {
+        let closed = ClosedPort::reserve();
+
+        assert_eq!(
+            closed.url("/f"),
+            format!("http://127.0.0.1:{}/f", closed.port())
+        );
     }
 }

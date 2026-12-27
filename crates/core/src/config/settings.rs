@@ -129,6 +129,9 @@ fn ensure_writable(dir: &Path) -> Result<(), SettingsError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::json_file::test_support::{
+        assert_still_corrupt, corrupt_with_blocked_backup,
+    };
 
     fn store_in(dir: &Path) -> SettingsStore {
         SettingsStore::load(dir).unwrap()
@@ -396,5 +399,14 @@ mod tests {
         fs::create_dir(&chosen).unwrap();
         store_in(base.path()).set_models_dir(&chosen).unwrap();
         assert_eq!(store_in(base.path()).models_dir(), chosen);
+    }
+
+    #[test]
+    fn settings_bak_fallido_es_error() {
+        let base = tempfile::tempdir().unwrap();
+        corrupt_with_blocked_backup(base.path(), "settings.json");
+        let result = SettingsStore::load(base.path());
+        assert!(matches!(result, Err(SettingsError::Io(_))));
+        assert_still_corrupt(base.path(), "settings.json");
     }
 }

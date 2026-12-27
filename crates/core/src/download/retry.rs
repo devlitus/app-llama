@@ -206,7 +206,7 @@ mod tests {
     use crate::download::model::FailureKind;
     use crate::download::paths::part_path;
     use crate::download::test_support::{
-        FakeTokens, closed_port, cutting_server, file_spec, hf_token, pattern_bytes,
+        ClosedPort, FakeTokens, cutting_server, file_spec, hf_token, pattern_bytes,
     };
     use crate::hf::HfToken;
 
@@ -378,6 +378,23 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn reintento_estado_inesperado_una_peticion() {
+        let server = serve_status(400).await;
+        let dir = tempfile::tempdir().expect("tmp");
+        let spec = file_spec(format!("{}/f", server.uri()), &dest_in(&dir), 10);
+        let sleeper = FakeSleeper::new();
+
+        let outcome = run(&spec, &sleeper).await;
+
+        assert_eq!(
+            failure(outcome),
+            FailureKind::UnexpectedStatus { status: 400 }
+        );
+        assert_eq!(request_count(&server).await, 1);
+        assert!(sleeper.slept_secs().is_empty());
+    }
+
+    #[tokio::test]
     async fn reintenta_503() {
         let body = pattern_bytes(KIB);
         let server = MockServer::start().await;
@@ -532,7 +549,8 @@ mod tests {
 
     #[tokio::test]
     async fn conexion_rechazada_es_transitoria() {
-        let url = format!("http://127.0.0.1:{}/f", closed_port());
+        let closed = ClosedPort::reserve();
+        let url = closed.url("/f");
         let dir = tempfile::tempdir().expect("tmp");
         let spec = file_spec(url, &dest_in(&dir), 10);
         let sleeper = FakeSleeper::new();
@@ -545,8 +563,9 @@ mod tests {
 
     #[tokio::test]
     async fn fallo_red_agotado_no_filtra_url_firmada() {
-        let port = closed_port();
-        let url = format!("http://127.0.0.1:{port}/x?X-Amz-Signature=secreto123");
+        let closed = ClosedPort::reserve();
+        let port = closed.port();
+        let url = closed.url("/x?X-Amz-Signature=secreto123");
         let dir = tempfile::tempdir().expect("tmp");
         let spec = file_spec(url, &dest_in(&dir), 10);
         let sleeper = FakeSleeper::new();
