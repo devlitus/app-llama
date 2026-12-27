@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryEntry } from "../lib/library/types";
 import { mockTauri, type Routes, settle, type TauriMock } from "../lib/library/test-support";
-import { defaultProfile, profileView } from "../lib/server/test-support";
+import { defaultProfile, profileView, providerSampling, providerView } from "../lib/server/test-support";
 import type { ActiveRuntime } from "../lib/runtime/types";
-import type { FieldError, LogLine, LogsDto, ProfileView, ServerState } from "../lib/server/types";
+import type { FieldError, LogLine, LogsDto, ProfileView, ProviderStatus, ServerState } from "../lib/server/types";
 import Run from "./Run.svelte";
 
 const MODEL_ID = "C:\\models\\mistral-7b-Q4_K_M.gguf";
@@ -717,5 +717,515 @@ describe("Ejecutar: consola", () => {
     await waitFor(() => expect(screen.queryByText("línea 3")).not.toBeInTheDocument());
     expect(screen.getByText("línea 4")).toBeInTheDocument();
     expect(screen.queryByText(/descartadas/)).not.toBeInTheDocument();
+  });
+});
+
+const RECOMMENDED = providerSampling({ temperature: 0.7 });
+const REPO = "o/r";
+
+function hfView(overrides: Partial<ProfileView> = {}): ProfileView {
+  return profileView({
+    profile: defaultProfile({ temperature: 0.7 }),
+    provider: providerView({ status: "hugging_face", repo: REPO, values: RECOMMENDED }),
+    ...overrides,
+  });
+}
+
+function statusOnlyView(status: ProviderStatus): ProfileView {
+  return profileView({ provider: providerView({ status, repo: REPO }) });
+}
+
+const pendingView = () => statusOnlyView("pending");
+
+interface Deferred {
+  promise: Promise<ProfileView>;
+  resolve: (view: ProfileView) => void;
+  reject: (failure: unknown) => void;
+}
+
+function deferred(): Deferred {
+  let resolve: Deferred["resolve"] = () => undefined;
+  let reject: Deferred["reject"] = () => undefined;
+  const promise = new Promise<ProfileView>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}
+
+const SEARCHING = "Buscando los valores del proveedor…";
+const QUERY_FAILED = "No se pudieron consultar los valores del proveedor";
+const NONE_TEXT = "El proveedor no publica ajustes recomendados: se usan los de la app";
+const RESTRICTED_TEXT =
+  "El repositorio del proveedor está restringido: añade tu token de Hugging Face en Ajustes";
+
+const temperature = () => screen.getByLabelText("Temperatura");
+const port = () => screen.getByLabelText("Puerto");
+const applyButton = () => screen.queryByRole("button", { name: "Usar valores del proveedor" });
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const refreshCalls = (tauri: TauriMock) => tauri.callsTo("profile_provider_refresh");
+
+async function choosePending(overrides: Routes): Promise<TauriMock> {
+  const tauri = mount({ overrides: { profile_get: pendingView, ...overrides } });
+  await chooseModel();
+  await settle();
+  return tauri;
+}
+
+const NETWORK_FAILURE = { code: "Network", message: "sin red" };
+const OTHER_VALUES = hfView({
+  profile: defaultProfile({ temperature: 0.2 }),
+  provider: providerView({ status: "hugging_face", repo: REPO, values: providerSampling({ temperature: 0.2 }) }),
+});
+
+function inOrder(queries: readonly Deferred[]): () => Promise<ProfileView> {
+  let served = 0;
+  return () => {
+    served += 1;
+    return queries[served - 1].promise;
+  };
+}
+
+/** «Restablecer» devuelve «none» de la caché y deja lanzar otra consulta con la primera en vuelo. */
+async function launchTwoQueries(): Promise<{ first: Deferred; second: Deferred }> {
+  const [first, second] = [deferred(), deferred()];
+  const tauri = await choosePending({
+    profile_get: () => statusOnlyView("none"),
+    profile_reset: () => statusOnlyView("none"),
+    profile_provider_refresh: inOrder([first, second]),
+  });
+  await click("Volver a consultar");
+  await click("Restablecer");
+  await settle();
+  await click("Volver a consultar");
+  expect(refreshCalls(tauri)).toHaveLength(2);
+  return { first, second };
+}
+
+function expectRecommendedShown(): void {
+  expect(temperature()).toHaveValue(0.7);
+  expect(screen.getByText(/Hugging Face · o\/r\): temperatura 0,7/)).toBeInTheDocument();
+  expect(screen.queryByText(QUERY_FAILED)).not.toBeInTheDocument();
+  expect(applyButton()).not.toBeInTheDocument();
+}
+
+describe("Ejecutar: valores del proveedor", () => {
+  it("nota_gguf_sin_consulta", async () => {
+    const gguf = profileView({ provider: providerView({ status: "gguf", values: RECOMMENDED }) });
+    const tauri = mount({ overrides: { profile_get: () => gguf } });
+    await chooseModel();
+    await settle();
+
+    expect(screen.getByText(/metadatos del GGUF/)).toBeInTheDocument();
+    expect(refreshCalls(tauri)).toHaveLength(0);
+  });
+
+  it("pendiente_consulta_y_adopta", async () => {
+    const tauri = await choosePending({ profile_provider_refresh: () => hfView() });
+
+    expect(refreshCalls(tauri).map((call) => call.args)).toEqual([{ modelId: MODEL_ID }]);
+    expect(temperature()).toHaveValue(0.7);
+    expect(screen.getByText(/Hugging Face · o\/r/)).toBeInTheDocument();
+  });
+
+  it("cache_no_consulta", async () => {
+    const tauri = mount({ overrides: { profile_get: () => hfView() } });
+    await chooseModel();
+    await settle();
+
+    expect(refreshCalls(tauri)).toHaveLength(0);
+    expect(applyButton()).not.toBeInTheDocument();
+  });
+
+  it("guardado_muestra_boton_y_no_pisa", async () => {
+    const saved = hfView({ profile: defaultProfile({ temperature: 0.3 }), saved: true });
+    mount({ overrides: { profile_get: () => saved } });
+    await chooseModel();
+    await settle();
+
+    expect(temperature()).toHaveValue(0.3);
+    expect(applyButton()).toBeInTheDocument();
+  });
+
+  it("usar_valores_no_guarda", async () => {
+    const saved = hfView({ profile: defaultProfile({ temperature: 0.3, port: 9000 }), saved: true });
+    const tauri = mount({ overrides: { profile_get: () => saved, profile_save: () => [] } });
+    await chooseModel();
+
+    await click("Usar valores del proveedor");
+    await settle();
+
+    expect(temperature()).toHaveValue(0.7);
+    expect(port()).toHaveValue(9000);
+    expect(tauri.callsTo("profile_save")).toHaveLength(0);
+    expect(applyButton()).not.toBeInTheDocument();
+  });
+
+  it("restablecer_usa_valores_del_proveedor", async () => {
+    const saved = hfView({ profile: defaultProfile({ temperature: 0.3 }), saved: true });
+    mount({ overrides: { profile_get: () => saved, profile_reset: () => hfView() } });
+    await chooseModel();
+
+    await click("Restablecer");
+    await settle();
+
+    expect(temperature()).toHaveValue(0.7);
+  });
+
+  it("error_de_red_muestra_reintentar", async () => {
+    const retry = deferred();
+    let attempts = 0;
+    const tauri = await choosePending({
+      profile_provider_refresh: () => {
+        attempts += 1;
+        return attempts === 1 ? Promise.reject({ code: "Network", message: "sin red" }) : retry.promise;
+      },
+    });
+
+    expect(screen.getByText(QUERY_FAILED)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(temperature()).toHaveValue(0.8);
+
+    await click("Reintentar");
+    expect(screen.getByText(SEARCHING)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+
+    retry.resolve(hfView());
+    await settle();
+    expect(temperature()).toHaveValue(0.7);
+    expect(refreshCalls(tauri)).toHaveLength(2);
+  });
+
+  it("sin_ajustes_volver_a_consultar", async () => {
+    const tauri = await choosePending({ profile_provider_refresh: () => statusOnlyView("none") });
+    expect(screen.getByText(NONE_TEXT)).toBeInTheDocument();
+
+    await click("Volver a consultar");
+    await settle();
+
+    expect(refreshCalls(tauri)).toHaveLength(2);
+  });
+
+  it("restringido_muestra_texto", async () => {
+    await choosePending({ profile_provider_refresh: () => statusOnlyView("restricted") });
+
+    expect(screen.getByText(RESTRICTED_TEXT)).toBeInTheDocument();
+  });
+
+  it("sin_proveedor_unavailable", async () => {
+    const tauri = mount();
+    await chooseModel();
+    await settle();
+
+    expect(screen.getByText("Modelo sin proveedor conocido: se usan los valores de la app")).toBeInTheDocument();
+    expect(refreshCalls(tauri)).toHaveLength(0);
+  });
+
+  it("borrador_editado_no_se_pisa", async () => {
+    const refresh = deferred();
+    await choosePending({ profile_provider_refresh: () => refresh.promise });
+
+    await fireEvent.input(port(), { target: { value: "9000" } });
+    refresh.resolve(hfView());
+    await settle();
+
+    expect(port()).toHaveValue(9000);
+    expect(temperature()).toHaveValue(0.8);
+    expect(applyButton()).toBeInTheDocument();
+  });
+
+  it.each([
+    ["resuelve", (query: Deferred) => query.resolve(hfView())],
+    ["falla", (query: Deferred) => query.reject({ code: "Network", message: "x" })],
+  ])("respuesta_tardia_de_otro_modelo_que_%s", async (_name, finish) => {
+    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
+    const otherView = profileView({
+      profile: defaultProfile({ ctx_size: 2222 }),
+      provider: providerView({ status: "gguf", values: providerSampling({ top_k: 20 }) }),
+    });
+    const query = deferred();
+    mount({
+      models: [readyEntry(), other],
+      overrides: {
+        profile_get: (args) => (args.modelId === MODEL_ID ? pendingView() : otherView),
+        profile_provider_refresh: () => query.promise,
+      },
+    });
+    await chooseModel();
+    await chooseModel(other.id);
+    await waitFor(() => expect(screen.getByLabelText("Contexto")).toHaveValue(2222));
+
+    finish(query);
+    await settle();
+
+    expect(temperature()).toHaveValue(0.8);
+    expect(screen.getByText(/metadatos del GGUF/)).toBeInTheDocument();
+    expect(screen.queryByText(QUERY_FAILED)).not.toBeInTheDocument();
+  });
+
+  it("guardado_terminado_durante_la_consulta_no_se_pisa", async () => {
+    const refresh = deferred();
+    await choosePending({ profile_provider_refresh: () => refresh.promise, profile_save: () => [] });
+
+    await click("Guardar perfil");
+    await settle();
+    refresh.resolve(hfView());
+    await settle();
+
+    expect(temperature()).toHaveValue(0.8);
+    expect(applyButton()).toBeInTheDocument();
+  });
+
+  it("respuesta_durante_un_guardado_no_cambia_el_borrador_enviado", async () => {
+    const refresh = deferred();
+    let finishSave: (errors: FieldError[]) => void = () => undefined;
+    await choosePending({
+      profile_provider_refresh: () => refresh.promise,
+      profile_save: () => new Promise<FieldError[]>((resolve) => (finishSave = resolve)),
+    });
+
+    await click("Guardar perfil");
+    refresh.resolve(hfView());
+    await settle();
+    finishSave([]);
+    await settle();
+
+    expect(temperature()).toHaveValue(0.8);
+    expect(applyButton()).toBeInTheDocument();
+  });
+
+  it("guardado_con_errores_de_campo_permite_adoptar", async () => {
+    const refresh = deferred();
+    await choosePending({
+      profile_provider_refresh: () => refresh.promise,
+      profile_save: () => [{ field: "port", reason: "puerto no válido" }],
+    });
+
+    await click("Guardar perfil");
+    await settle();
+    refresh.resolve(hfView());
+    await settle();
+
+    expect(temperature()).toHaveValue(0.7);
+  });
+
+  it("restablecer_durante_la_consulta_no_la_duplica_ni_la_pierde", async () => {
+    const refresh = deferred();
+    const tauri = await choosePending({
+      profile_provider_refresh: () => refresh.promise,
+      profile_reset: pendingView,
+    });
+
+    await click("Restablecer");
+    await settle();
+    refresh.resolve(hfView());
+    await settle();
+
+    expect(refreshCalls(tauri)).toHaveLength(1);
+    expect(temperature()).toHaveValue(0.7);
+  });
+
+  it("restablecer_tras_la_consulta_conserva_su_resultado", async () => {
+    const tauri = await choosePending({
+      profile_provider_refresh: () => statusOnlyView("restricted"),
+      profile_reset: pendingView,
+    });
+
+    await click("Restablecer");
+    await settle();
+
+    expect(screen.getByText(RESTRICTED_TEXT)).toBeInTheDocument();
+    expect(refreshCalls(tauri)).toHaveLength(1);
+  });
+
+  it("restablecer_con_estado_definitivo_sustituye_el_fallo", async () => {
+    await choosePending({
+      profile_provider_refresh: () => Promise.reject({ code: "Network", message: "sin red" }),
+      profile_reset: () => hfView(),
+    });
+
+    await click("Restablecer");
+    await settle();
+
+    expect(temperature()).toHaveValue(0.7);
+    expect(screen.getByText(/Hugging Face · o\/r/)).toBeInTheDocument();
+    expect(screen.queryByText(QUERY_FAILED)).not.toBeInTheDocument();
+  });
+
+  it("restablecer_tras_un_fallo_conserva_el_aviso", async () => {
+    await choosePending({
+      profile_provider_refresh: () => Promise.reject({ code: "Network", message: "sin red" }),
+      profile_reset: pendingView,
+    });
+
+    await click("Restablecer");
+    await settle();
+
+    expect(screen.getByText(QUERY_FAILED)).toBeInTheDocument();
+  });
+
+  it("fallo_posterior_a_un_estado_definitivo_no_lo_oculta", async () => {
+    const refresh = deferred();
+    await choosePending({
+      profile_provider_refresh: () => refresh.promise,
+      profile_reset: () => hfView(),
+    });
+
+    await click("Restablecer");
+    await settle();
+    refresh.reject({ code: "Network", message: "sin red" });
+    await settle();
+
+    expect(screen.getByText(/Hugging Face · o\/r/)).toBeInTheDocument();
+    expect(screen.queryByText(QUERY_FAILED)).not.toBeInTheDocument();
+  });
+
+  it("el_fallo_de_un_modelo_no_pasa_al_siguiente", async () => {
+    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
+    const otherView = profileView({ provider: providerView({ status: "gguf", values: RECOMMENDED }) });
+    mount({
+      models: [readyEntry(), other],
+      overrides: {
+        profile_get: (args) => (args.modelId === MODEL_ID ? pendingView() : otherView),
+        profile_provider_refresh: () => Promise.reject({ code: "Network", message: "sin red" }),
+      },
+    });
+    await chooseModel();
+    await settle();
+    expect(screen.getByText(QUERY_FAILED)).toBeInTheDocument();
+
+    await chooseModel(other.id);
+    await settle();
+
+    expect(screen.getByText(/metadatos del GGUF/)).toBeInTheDocument();
+    expect(screen.queryByText(QUERY_FAILED)).not.toBeInTheDocument();
+  });
+
+  it("volver_a_consultar_muestra_la_busqueda_y_no_se_duplica", async () => {
+    const retry = deferred();
+    let attempts = 0;
+    const tauri = await choosePending({
+      profile_provider_refresh: () => {
+        attempts += 1;
+        return attempts === 1 ? statusOnlyView("none") : retry.promise;
+      },
+    });
+    const button = screen.getByRole("button", { name: "Volver a consultar" });
+
+    await fireEvent.click(button);
+    await fireEvent.click(button);
+    await settle();
+
+    expect(screen.getByText(SEARCHING)).toBeInTheDocument();
+    expect(refreshCalls(tauri)).toHaveLength(2);
+  });
+
+  it("fallo_de_una_consulta_antigua_no_tapa_el_acierto_de_la_ultima", async () => {
+    const { first, second } = await launchTwoQueries();
+
+    first.reject(NETWORK_FAILURE);
+    await settle();
+    expect(screen.getByText(SEARCHING)).toBeInTheDocument();
+    second.resolve(hfView());
+    await settle();
+
+    expectRecommendedShown();
+  });
+
+  it("acierto_de_una_consulta_antigua_no_cierra_la_ultima", async () => {
+    const { first, second } = await launchTwoQueries();
+
+    first.resolve(OTHER_VALUES);
+    await settle();
+    expect(screen.getByText(SEARCHING)).toBeInTheDocument();
+    second.resolve(hfView());
+    await settle();
+
+    expectRecommendedShown();
+  });
+
+  it.each([
+    ["falla", (query: Deferred) => query.reject(NETWORK_FAILURE)],
+    ["resuelve_con_otros_valores", (query: Deferred) => query.resolve(OTHER_VALUES)],
+  ])("consulta_antigua_que_%s_despues_de_la_ultima_se_descarta", async (_name, finish) => {
+    const { first, second } = await launchTwoQueries();
+
+    second.resolve(hfView());
+    await settle();
+    finish(first);
+    await settle();
+
+    expectRecommendedShown();
+  });
+
+  it("volver_al_mismo_modelo_descarta_su_consulta_anterior", async () => {
+    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
+    const [first, second] = [deferred(), deferred()];
+    mount({
+      models: [readyEntry(), other],
+      overrides: {
+        profile_get: (args) => (args.modelId === MODEL_ID ? pendingView() : profileView()),
+        profile_provider_refresh: inOrder([first, second]),
+      },
+    });
+    await chooseModel();
+    await settle();
+    await chooseModel(other.id);
+    await settle();
+    await chooseModel();
+    await settle();
+
+    first.reject(NETWORK_FAILURE);
+    await settle();
+    expect(screen.getByText(SEARCHING)).toBeInTheDocument();
+    second.resolve(hfView());
+    await settle();
+
+    expectRecommendedShown();
+  });
+
+  it.each<ProviderStatus>(["pending", "none"])(
+    "consulta_que_responde_durante_restablecer_no_la_pisa_un_%s_anterior",
+    async (status) => {
+      const [query, resetting] = [deferred(), deferred()];
+      await choosePending({
+        profile_provider_refresh: () => query.promise,
+        profile_reset: () => resetting.promise,
+      });
+
+      await click("Restablecer");
+      query.resolve(hfView());
+      await settle();
+      resetting.resolve(statusOnlyView(status));
+      await settle();
+
+      expectRecommendedShown();
+    },
+  );
+
+  it("cambiar_de_modelo_durante_la_espera_al_restablecer_descarta_la_consulta", async () => {
+    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
+    const [query, resetting] = [deferred(), deferred()];
+    mount({
+      models: [readyEntry(), other],
+      overrides: {
+        profile_get: (args) => (args.modelId === MODEL_ID ? pendingView() : profileView()),
+        profile_provider_refresh: () => query.promise,
+        profile_reset: () => resetting.promise,
+      },
+    });
+    await chooseModel();
+    await settle();
+
+    await click("Restablecer");
+    query.resolve(hfView());
+    await settle();
+    await chooseModel(other.id);
+    await settle();
+    resetting.resolve(pendingView());
+    await settle();
+
+    expect(temperature()).toHaveValue(0.8);
+    expect(screen.queryByText(/Hugging Face · o\/r/)).not.toBeInTheDocument();
   });
 });

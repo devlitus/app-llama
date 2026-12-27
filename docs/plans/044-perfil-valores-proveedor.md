@@ -301,10 +301,10 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T8, T9
 - **Cubre:** CA1, CA2, CA3, CA5, CA6, CA7, CA8, CA9, CA10, CA11, CA14, CA15
 - **Subtareas:**
-  - [ ] T10.1 `ProviderNote` muestra el texto de `providerNote` y, según `action`, el botón «Usar valores del proveedor», «Volver a consultar» o «Reintentar». La zona va en `aria-live="polite"` para anunciar el cambio de «Buscando…» al resultado.
-  - [ ] T10.2 `ProfilePanel` recibe `provider`, `providerFailed`, `onApplyProvider` y `onRefreshProvider`, y coloca la nota bajo el formulario.
-  - [ ] T10.3 `Run.svelte` guarda `loaded: ProfileView` y en `loadProfile` usa el `ProfileView`. Si `status === "pending"`, lanza `refreshProvider()` una vez, protegido por `latestProfileRequest`. La respuesta se aplica con `shouldAdoptRefreshed`; si no, solo actualiza `provider`. Un error pone `providerFailed = true` y no se muestra en `RunNotices`: la nota ya lo explica. `save()` con éxito pone `loaded.saved = true`.
-  - [ ] T10.4 «Usar valores del proveedor» → `draft = applyProviderValues(draft, provider.values)` sin llamar a `profile_save`.
+  - [x] T10.1 `ProviderNote` muestra el texto de `providerNote` y, según `action`, el botón «Usar valores del proveedor», «Volver a consultar» o «Reintentar». La zona va en `aria-live="polite"` para anunciar el cambio de «Buscando…» al resultado.
+  - [x] T10.2 `ProfilePanel` recibe `provider`, `providerFailed`, `onApplyProvider` y `onRefreshProvider`, y coloca la nota bajo el formulario.
+  - [x] T10.3 `Run.svelte` guarda `loaded: ProfileView` y en `loadProfile` usa el `ProfileView`. Si `status === "pending"`, lanza `refreshProvider()` una vez, protegido por `latestProfileRequest`. La respuesta se aplica con `shouldAdoptRefreshed`; si no, solo actualiza `provider`. Un error pone `providerFailed = true` y no se muestra en `RunNotices`: la nota ya lo explica. `save()` con éxito pone `loaded.saved = true`.
+  - [x] T10.4 «Usar valores del proveedor» → `draft = applyProviderValues(draft, provider.values)` sin llamar a `profile_save`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

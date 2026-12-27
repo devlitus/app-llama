@@ -1,12 +1,18 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProfilePanel from "./ProfilePanel.svelte";
-import { defaultProfile } from "./test-support";
+import { defaultProfile, providerSampling, providerView } from "./test-support";
 
 afterEach(cleanup);
 
 function renderPanel(overrides: Record<string, unknown> = {}) {
-  const callbacks = { onSave: vi.fn(), onReset: vi.fn(), onRetry: vi.fn() };
+  const callbacks = {
+    onSave: vi.fn(),
+    onReset: vi.fn(),
+    onRetry: vi.fn(),
+    onApplyProvider: vi.fn(),
+    onRefreshProvider: vi.fn(),
+  };
   render(ProfilePanel, {
     draft: defaultProfile(),
     modelSelected: true,
@@ -14,6 +20,8 @@ function renderPanel(overrides: Record<string, unknown> = {}) {
     busy: false,
     restartNotice: false,
     loadFailed: false,
+    provider: providerView(),
+    providerFailed: false,
     ...callbacks,
     ...overrides,
   });
@@ -179,6 +187,35 @@ describe("ProfilePanel", () => {
     expect(callbacks.onSave).toHaveBeenCalledTimes(1);
   });
 
+  it("nota_del_proveedor_se_anuncia_bajo_el_formulario", () => {
+    renderPanel();
+
+    const note = screen.getByText("Modelo sin proveedor conocido: se usan los valores de la app");
+    expect(note.closest("[aria-live='polite']")).not.toBeNull();
+    const save = screen.getByRole("button", { name: "Guardar perfil" });
+    expect(save.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("nota_aplica_los_valores_del_proveedor", async () => {
+    const values = providerSampling({ temperature: 0.6 });
+    const callbacks = renderPanel({ provider: providerView({ status: "gguf", values }) });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Usar valores del proveedor" }));
+
+    expect(callbacks.onApplyProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [false, "Volver a consultar"],
+    [true, "Reintentar"],
+  ])("nota_vuelve_a_consultar_con_fallo_%s", async (providerFailed, name) => {
+    const callbacks = renderPanel({ provider: providerView({ status: "none" }), providerFailed });
+
+    await fireEvent.click(screen.getByRole("button", { name }));
+
+    expect(callbacks.onRefreshProvider).toHaveBeenCalledTimes(1);
+  });
+
   it("panel_sin_style", () => {
     const { container } = render(ProfilePanel, {
       draft: defaultProfile(),
@@ -187,9 +224,13 @@ describe("ProfilePanel", () => {
       busy: false,
       restartNotice: true,
       loadFailed: false,
+      provider: providerView({ status: "none" }),
+      providerFailed: false,
       onSave: vi.fn(),
       onReset: vi.fn(),
       onRetry: vi.fn(),
+      onApplyProvider: vi.fn(),
+      onRefreshProvider: vi.fn(),
     });
 
     expect(container.querySelectorAll("[style]")).toHaveLength(0);

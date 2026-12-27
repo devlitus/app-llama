@@ -235,3 +235,43 @@ estado: abierto
 ### Errores
 
 - **step-bloquea-guardado** — el form sin novalidate cancelaba el envío de valores válidos no múltiplos del step; #329 (C1, C2 · #329)
+
+## T10
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a0cf718ea6008e0a5 | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | a8320d1f713c76de4 | verde | CHANGES_REQUESTED |
+| 3 | 2026-12-27 | 1 | a327bfe41cffd4c26 | verde | APPROVED |
+| 4 | 2026-12-27 | 1 | a7a3e939e350b8d9b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T10 del plan 044, nota del proveedor, acciones y consulta en segundo plano en Ejecución; gate en verde
+- C1 · reviewer · T10 aprobada en el ciclo 1 con tres menores en alcance; gate verde y carreras de selección, reset y guardado comprobadas
+- C2 · developer · corregidos los 3 menores del ciclo 1 de T10 (estado definitivo al restablecer, tests de limpieza y pending, sin structuredClone)
+- C2 · reviewer · T10 ciclo 2: los 3 menores del ciclo 1 están corregidos; queda un fallo de consultas solapadas en la nota del proveedor
+- C3 · developer · T10 ciclo 3: solo cuenta la última consulta al proveedor y su respuesta no se pierde si llega durante «Restablecer»
+- C3 · reviewer · T10 ciclo 3 aprobada: #331 corregida y la espera al reset es correcta; queda un minor de test
+- C4 · developer · test del cambio de modelo mientras la consulta al proveedor espera al reset; sin cambios de producción
+- C4 · reviewer · T10 ciclo 4 aprobada: el test nuevo cubre el cambio de modelo durante la espera al reset; sin hallazgos y gate verde
+
+### Decisiones
+
+- **condicion-sin-test** — resuelto: el test recorre la carrera y la comprobación del contador sigue después de await resetting (C2, C4)
+- **consulta-por-seleccion** — un único contador, latestProviderRequest, que incrementan cada consulta y cada cambio de modelo (C1, C3)
+- **estado-proveedor-estable** — se acepta conservar el estado del proveedor tras Restablecer, con el matiz de no tapar una respuesta definitiva (C1)
+- **limitacion-documentada** — si la consulta antigua acierta y la última falla, el arranque usa la caché hasta reintentar: aceptado (C3)
+- **no-adoptar-guardando** — se acepta no adoptar la respuesta con un guardado en vuelo; tiene test que falla sin la condición (C1)
+- **tdd-verificado-por-mutacion** — quitar cada incremento del contador o la espera al reset rompe tests de Run.test.ts (C2, C3)
+
+### Errores
+
+- **comentario-inexacto** — menor: structuredClone sobra con $state.raw y el comentario dice que la copia es necesaria (Run.svelte:50 y 95) (C1)
+- **condicion-sin-test** — ningún test cubre el cambio de modelo mientras refreshProvider espera al reset (minor) (C1, C3)
+- **consulta-antigua-marca-fallo** — el fallo de una consulta superada dejaba la nota en error aunque la última acertase (#331) (C2, C3 · #331)
+- **estado-proveedor-obsoleto** — menor: Restablecer descarta un estado definitivo del backend y la nota puede contradecir al perfil (Run.svelte:83) (C1)
+- **guardar-durante-restablecer** — «Guardar perfil» con «Restablecer» en vuelo envía el borrador antiguo; anterior a T10 (#332) (C3 · #332)
+- **respuesta-tardia-pisa-estado** — la respuesta de «Restablecer», leída antes de cachear la consulta, pisaba los valores del proveedor (C3)

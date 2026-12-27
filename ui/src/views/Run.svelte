@@ -7,14 +7,29 @@
   import { sectionLabel, type SectionId } from "../lib/navigation";
   import { runtimeStatus } from "../lib/runtime/api";
   import type { RuntimeStatus } from "../lib/runtime/types";
-  import { profileGet, profileReset, profileSave, serverStart, serverStop } from "../lib/server/api";
+  import {
+    profileGet,
+    profileProviderRefresh,
+    profileReset,
+    profileSave,
+    serverStart,
+    serverStop,
+  } from "../lib/server/api";
   import LogConsole from "../lib/server/LogConsole.svelte";
   import ProfilePanel from "../lib/server/ProfilePanel.svelte";
   import RunBar from "../lib/server/RunBar.svelte";
   import RunNotices from "../lib/server/RunNotices.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
   import type { FieldError, ModelProfile, ProfileView } from "../lib/server/types";
-  import { endpointUrl, serverFailureOf, statusView, suggestedPortFor, validateProfile } from "../lib/server/view-model";
+  import {
+    applyProviderValues,
+    endpointUrl,
+    serverFailureOf,
+    shouldAdoptRefreshed,
+    statusView,
+    suggestedPortFor,
+    validateProfile,
+  } from "../lib/server/view-model";
 
   interface Props {
     onNavigate?: (id: SectionId) => void;
@@ -32,6 +47,10 @@
   let runtime = $state<RuntimeStatus | null>(null);
   let modelId = $state("");
   let draft = $state<ModelProfile | null>(null);
+  // Referencia sin editar del borrador. `raw`: sin proxy propio, así que el de `draft` guarda lo
+  // editado sin escribir en este objeto.
+  let loaded = $state.raw<ProfileView | null>(null);
+  let providerFailed = $state(false);
   let fieldErrors = $state<FieldError[]>([]);
   let restartNotice = $state(false);
   let error = $state<string | null>(null);
@@ -39,6 +58,9 @@
   let profileBusy = $state(false);
   let profileLoadFailed = $state(false);
   let latestProfileRequest = 0;
+  // Aparte de `latestProfileRequest`: «Restablecer» no debe descartar la consulta al proveedor en curso.
+  let latestProviderRequest = 0;
+  let resetting: Promise<void> = Promise.resolve();
 
   const view = $derived(statusView(server.state));
   const serverFailure = $derived(serverFailureOf(server.state));
@@ -56,10 +78,15 @@
     latestProfileRequest += 1;
     const request = latestProfileRequest;
     try {
-      const { profile } = await load(modelId);
+      const fetched = await load(modelId);
       if (request !== latestProfileRequest) return;
-      draft = profile;
+      const isFirstLoad = loaded === null;
+      // «pending» solo dice que no hay resultado en caché: lo que ya sepa la consulta vale más.
+      const isPending = fetched.provider.status === "pending";
+      showProfile({ ...fetched, provider: isPending ? (loaded?.provider ?? fetched.provider) : fetched.provider });
+      if (!isPending) providerFailed = false;
       profileLoadFailed = false;
+      if (isFirstLoad && isPending) void refreshProvider();
     } catch (failure) {
       if (request !== latestProfileRequest) return;
       profileLoadFailed = true;
@@ -67,10 +94,50 @@
     }
   }
 
+  function showProfile(next: ProfileView): void {
+    loaded = next;
+    draft = next.profile;
+  }
+
+  // Solo cuenta la última consulta: con el estado en caché, «Restablecer» deja lanzar otra con una en vuelo.
+  async function refreshProvider(): Promise<void> {
+    if (loaded === null) return;
+    latestProviderRequest += 1;
+    const request = latestProviderRequest;
+    loaded = { ...loaded, provider: { ...loaded.provider, status: "pending" } };
+    providerFailed = false;
+    try {
+      const refreshed = await profileProviderRefresh(modelId);
+      // «Restablecer» pudo leer la caché antes que esta consulta: su respuesta no debe pisarla.
+      await resetting;
+      if (request === latestProviderRequest) applyRefreshed(refreshed);
+    } catch {
+      // La nota del proveedor ya explica el fallo: no se repite en los avisos.
+      // Si mientras tanto llegó un estado definitivo, el fallo ya no describe lo que se ve.
+      if (request === latestProviderRequest && loaded?.provider.status === "pending") providerFailed = true;
+    }
+  }
+
+  function applyRefreshed(refreshed: ProfileView): void {
+    if (loaded === null || draft === null) return;
+    // Un guardado en vuelo ya envió el borrador: cambiarlo mostraría valores que no se han guardado.
+    if (!profileBusy && shouldAdoptRefreshed(loaded, draft, refreshed)) showProfile(refreshed);
+    else loaded = { ...loaded, provider: refreshed.provider };
+  }
+
+  function useProviderValues(): void {
+    if (draft === null || loaded === null) return;
+    draft = applyProviderValues(draft, loaded.provider.values);
+  }
+
   async function selectModel(id: string): Promise<void> {
     if (profileBusy) return;
     modelId = id;
+    // El modelo nuevo puede no lanzar consulta: la del anterior se descarta igualmente.
+    latestProviderRequest += 1;
     draft = null;
+    loaded = null;
+    providerFailed = false;
     profileLoadFailed = false;
     fieldErrors = [];
     restartNotice = false;
@@ -97,6 +164,7 @@
     try {
       fieldErrors = await profileSave(modelId, draft);
       restartNotice = fieldErrors.length === 0 && view.canStop;
+      if (fieldErrors.length === 0 && loaded !== null) loaded = { ...loaded, saved: true };
     } catch (failure) {
       report(failure);
     } finally {
@@ -114,7 +182,8 @@
     fieldErrors = [];
     restartNotice = false;
     error = null;
-    await loadProfile(profileReset);
+    resetting = loadProfile(profileReset);
+    await resetting;
   }
 
   // El estado Error ya muestra estos fallos de `server_start`: no se duplica el mensaje.
@@ -199,6 +268,10 @@
       onSave={save}
       onReset={reset}
       onRetry={retryProfile}
+      provider={loaded?.provider ?? null}
+      {providerFailed}
+      onApplyProvider={useProviderValues}
+      onRefreshProvider={() => void refreshProvider()}
     />
   </div>
 </div>
