@@ -35,7 +35,7 @@ Aplicación de escritorio multiplataforma (Windows y macOS), escrita en Rust, pa
 - Ocultación por encaje: se ocultan los modelos que no caben en el equipo (estimación con Q4_K_M típica y hasta 8192 tokens de contexto) o que no publican su tamaño. Un contador «N ocultos» con el botón «por qué» explica el criterio; si no se detecta la memoria, se muestran todos sin filtrar. «Cargar más» suma los contadores.
 - Franja de hardware con la GPU/VRAM y la RAM del equipo.
 - Ficha del modelo: tarjeta «Recomendado para tu equipo» con la mayor cuantización que cabe (encaje, tamaño, uso de memoria y botón «Descargar»), y debajo, desplegable, la lista de archivos `.gguf` con cuantización (Q4_K_M, Q8_0…), tamaño y estimación de RAM/VRAM.
-- Ficha técnica con pestañas, cargada aparte del detalle: **Entrenamiento** (para qué se entrenó, extraído de la ficha del proveedor sin LLM y en su idioma original), **Ajustes recomendados** (temperatura, top_p, etc. desde `generation_config.json`; todavía no se aplican al ejecutar) y **Proveedor** (autor, licencia, acceso, modelo base y enlace a Hugging Face).
+- Ficha técnica con pestañas, cargada aparte del detalle: **Entrenamiento** (para qué se entrenó, extraído de la ficha del proveedor sin LLM y en su idioma original), **Ajustes recomendados** (temperatura, top_p, etc. desde `generation_config.json`; los que admite el perfil se aplican al perfil por defecto cuando el GGUF no trae ninguno: ver la sección D) y **Proveedor** (autor, licencia, acceso, modelo base y enlace a Hugging Face).
 - Descarga con barra de progreso, pausa/reanudación y cancelación, incluidos los **modelos divididos** (`-00001-of-0000N.gguf`).
 - Token de HF para modelos con acceso restringido (gated).
 
@@ -45,7 +45,10 @@ Aplicación de escritorio multiplataforma (Windows y macOS), escrita en Rust, pa
 - Importar un `.gguf` que ya exista en disco.
 
 ### D. Ejecución y configuración
-- Perfil por modelo con los parámetros principales: `ctx-size`, `n-gpu-layers`, `threads`, `batch-size`, puerto, `flash-attn`, plantilla de chat, temperatura y top-p.
+- Perfil por modelo con los parámetros principales: `ctx-size`, `n-gpu-layers`, `threads`, `batch-size`, puerto, `flash-attn`, plantilla de chat, temperatura, top-p, top-k, min-p y penalización por repetición.
+- El perfil por defecto (modelo sin perfil guardado, o tras «Restablecer») parte de los valores de muestreo del proveedor, por este orden y sin mezclar fuentes: metadatos del GGUF, Hugging Face y valores de la app. Un campo que la fuente no publica, o que queda fuera del rango del perfil, usa el valor de la app.
+- Si el GGUF no trae ninguno y el modelo se descargó de un repositorio, la app consulta Hugging Face sola la primera vez y guarda el resultado en local, también si el repositorio no publica ajustes o no existe; los demás errores y los repositorios restringidos no se guardan. Si el proveedor no publica ajustes o no hay acceso al repositorio, se usan los valores de la app, y la nota enlaza al modelo en Hugging Face y avisa si falta el token en Ajustes.
+- Un perfil guardado nunca se sobrescribe. «Usar valores del proveedor» copia los que haya al borrador, sin guardar.
 - Botones de iniciar y parar `llama-server`, con estado visible (cargando / listo / error).
 - Consola de logs en tiempo real.
 - URL del endpoint compatible con OpenAI (`http://127.0.0.1:8080/v1`) para usarlo desde otras apps.

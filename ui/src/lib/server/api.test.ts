@@ -6,6 +6,7 @@ import {
   onServerLog,
   onServerStatus,
   profileGet,
+  profileProviderRefresh,
   profileReset,
   profileSave,
   serverLogs,
@@ -55,6 +56,7 @@ describe("api del servidor", () => {
     ["profile_get", () => profileGet("m"), { modelId: "m" }],
     ["profile_save", () => profileSave("m", defaultProfile()), { modelId: "m", profile: defaultProfile() }],
     ["profile_reset", () => profileReset("m"), { modelId: "m" }],
+    ["profile_provider_refresh", () => profileProviderRefresh("m"), { modelId: "m" }],
   ] as const)("api_comandos_del_perfil %s", async (command, call, args) => {
     const calls: [string, unknown][] = [];
     mockIPC((cmd, payload) => {

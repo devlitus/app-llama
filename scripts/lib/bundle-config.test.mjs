@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkBundleConfig, mergePatch, pngDimensions } from "./bundle-config.mjs";
+import { checkBundleConfig, mergePatch, parseConfigJson, pngDimensions } from "./bundle-config.mjs";
 
 const ICONS = [
   "icons/32x32.png",
@@ -109,7 +109,9 @@ test("identificador_acabado_en_app_rechazado", () => {
 });
 
 test("nombre_con_barra_rechazado", () => {
-  assertSingleRule(errorsOf((c) => (c.base.productName = "app/llama")), "nombre");
+  assert.deepEqual(errorsOf((c) => (c.base.productName = "app/llama")), [
+    "[nombre] productName 'app/llama' con caracteres no válidos en un nombre de fichero",
+  ]);
 });
 
 test("nombre_con_barra_invertida_rechazado", () => {
@@ -193,4 +195,69 @@ test("varios_errores_acumulados", () => {
   assert.equal(errors.length, 2);
   assert.ok(errors.some((e) => e.startsWith("[identificador]")));
   assert.ok(errors.some((e) => e.startsWith("[version]")));
+});
+
+const prefixesOf = (errors) => errors.map((error) => error.slice(0, error.indexOf("]") + 1));
+
+test("plataforma_windows_ausente_no_lanza", () => {
+  const errors = errorsOf((c) => (c.windows = undefined));
+  assert.deepEqual(prefixesOf(errors), ["[targets]", "[upgrade-code]"]);
+  assert.match(errors[0], /Windows/);
+});
+
+test("plataforma_macos_null_no_lanza", () => {
+  const errors = errorsOf((c) => (c.macos = null));
+  assert.deepEqual(prefixesOf(errors), ["[targets]", "[firma-mac]", "[firma-mac]"]);
+  assert.match(errors[0], /macOS/);
+});
+
+const IDENTIFIER_MISSING = "[identificador] falta `identifier` o no es una cadena";
+const NAME_MISSING = "[nombre] falta `productName` o no es una cadena";
+
+test("identificador_ausente_mensaje_explicito", () => {
+  assert.deepEqual(errorsOf((c) => delete c.base.identifier), [IDENTIFIER_MISSING]);
+});
+
+test("identificador_no_cadena_mensaje_explicito", () => {
+  assert.deepEqual(errorsOf((c) => (c.base.identifier = 5)), [IDENTIFIER_MISSING]);
+});
+
+test("nombre_ausente_mensaje_explicito", () => {
+  assert.deepEqual(errorsOf((c) => delete c.base.productName), [NAME_MISSING]);
+});
+
+test("categoria_incorrecta_rechazada", () => {
+  assertSingleRule(errorsOf((c) => (c.base.bundle.category = "Utility")), "categoria");
+});
+
+test("categoria_ausente_rechazada", () => {
+  assertSingleRule(errorsOf((c) => delete c.base.bundle.category), "categoria");
+});
+
+test("parse_config_json_objeto", () => {
+  assert.deepEqual(parseConfigJson("tauri.conf.json", '{"a":1}'), { a: 1 });
+});
+
+test("parse_config_json_null_nombra_fichero", () => {
+  assert.throws(() => parseConfigJson("tauri.windows.conf.json", "null"), {
+    message: "tauri.windows.conf.json: debe contener un objeto JSON",
+  });
+});
+
+test("parse_config_json_array_rechazado", () => {
+  assert.throws(() => parseConfigJson("tauri.macos.conf.json", "[]"), {
+    message: "tauri.macos.conf.json: debe contener un objeto JSON",
+  });
+});
+
+test("parse_config_json_numero_rechazado", () => {
+  assert.throws(() => parseConfigJson("tauri.conf.json", "5"), {
+    message: "tauri.conf.json: debe contener un objeto JSON",
+  });
+});
+
+test("parse_config_json_invalido", () => {
+  assert.throws(() => parseConfigJson("tauri.macos.conf.json", "{"), {
+    message: /^tauri\.macos\.conf\.json: no se pudo leer como JSON \(/,
+  });
 });

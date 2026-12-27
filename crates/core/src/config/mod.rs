@@ -2,6 +2,8 @@
 pub mod json_file;
 pub mod profile;
 pub mod profiles;
+pub mod provider;
+pub mod provider_store;
 pub mod settings;
 
 pub use profile::{
@@ -9,4 +11,5 @@ pub use profile::{
     validate,
 };
 pub use profiles::{ProfileStore, ProfilesFile};
+pub use provider::ProviderSampling;
 pub use settings::{Settings, SettingsError, SettingsStore, default_models_dir};

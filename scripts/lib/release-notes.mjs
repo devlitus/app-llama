@@ -20,15 +20,31 @@ function sectionKey(parsed) {
   return parsed.breaking ? "breaking" : parsed.type;
 }
 
-const CODE_SPAN = /(`[^`]*`)/;
+// Primera alternativa: tramo de código CommonMark (abre y cierra con rachas de igual longitud).
+// Segunda: racha sin pareja, que se queda sin grupo delimitador.
+const CODE_SPAN_OR_LONE_RUN = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)|`+/g;
 const MENTION = /(^|[^A-Za-z0-9_])@([A-Za-z0-9][A-Za-z0-9-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.-]*)?)/g;
+
+function quoteMentions(text) {
+  return text.replace(MENTION, "$1`@$2`");
+}
+
+// Sin la barra, una racha sin pareja se emparejaría con las comillas que añade el escapado.
+function escapeBackticks(run) {
+  return run.replaceAll("`", "\\`");
+}
 
 // Las menciones van como código para que GitHub no notifique a desconocidos.
 export function escapeMentions(text) {
-  return text
-    .split(CODE_SPAN)
-    .map((part, index) => (index % 2 === 1 ? part : part.replace(MENTION, "$1`@$2`")))
-    .join("");
+  let escaped = "";
+  let end = 0;
+  for (const match of text.matchAll(CODE_SPAN_OR_LONE_RUN)) {
+    const [token, spanDelimiter] = match;
+    escaped += quoteMentions(text.slice(end, match.index));
+    escaped += spanDelimiter ? token : escapeBackticks(token);
+    end = match.index + token.length;
+  }
+  return escaped + quoteMentions(text.slice(end));
 }
 
 function formatEntry({ sha, parsed }) {

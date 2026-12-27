@@ -4,18 +4,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkBundleConfig } from "./lib/bundle-config.mjs";
+import { checkBundleConfig, parseConfigJson } from "./lib/bundle-config.mjs";
 
 const TAURI_DIR = join(fileURLToPath(import.meta.url), "..", "..", "src-tauri");
 
 function readJson(name, { optional }) {
   const path = join(TAURI_DIR, name);
   if (optional && !existsSync(path)) return {};
-  try {
-    return JSON.parse(readFileSync(path, "utf8"));
-  } catch (error) {
-    throw new Error(`${name}: no se pudo leer como JSON (${error.message})`);
-  }
+  return parseConfigJson(name, readFileSync(path, "utf8"));
 }
 
 function loadConfigs() {

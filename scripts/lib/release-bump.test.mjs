@@ -197,18 +197,18 @@ test("bump_nivel_invalido", () => {
   }
 });
 
-const sinSeparador = (fragment) => new Error(`entrada de git log sin separador NUL: "${fragment}"`);
+const missingNulError = (fragment) => new Error(`entrada de git log sin separador NUL: "${fragment}"`);
 
 test("git_log_trozo_sin_nul_error", () => {
-  assert.throws(() => parseGitLog("sinnul\x1e"), sinSeparador("sinnul"));
+  assert.throws(() => parseGitLog("sinnul\x1e"), missingNulError("sinnul"));
 });
 
 test("git_log_trozo_sin_nul_entre_validos", () => {
-  assert.throws(() => parseGitLog("aaa\x00feat: x\x1e\nsinnul\n\x1e"), sinSeparador("sinnul"));
+  assert.throws(() => parseGitLog("aaa\x00feat: x\x1e\nsinnul\n\x1e"), missingNulError("sinnul"));
 });
 
 test("git_log_trozo_sin_nul_largo_recortado", () => {
-  assert.throws(() => parseGitLog(`${"x".repeat(100)}\x1e`), sinSeparador("x".repeat(40)));
+  assert.throws(() => parseGitLog(`${"x".repeat(100)}\x1e`), missingNulError("x".repeat(40)));
 });
 
 const plan = (reachableTags, allTags, messages, baseVersion = "0.1.0") =>

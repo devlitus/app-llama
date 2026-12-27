@@ -49,17 +49,28 @@ const sameSet = (actual, expected) => {
   return normalized.length === expected.length && normalized.every((item, i) => item === expected[i]);
 };
 
+export function parseConfigJson(name, text) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${name}: no se pudo leer como JSON (${error.message})`);
+  }
+  if (!isPlainObject(parsed)) throw new Error(`${name}: debe contener un objeto JSON`);
+  return parsed;
+}
+
 function checkIdentifier({ base }) {
   const id = base.identifier;
-  const valid = typeof id === "string" && IDENTIFIER.test(id) && id !== "com.tauri.dev" && !id.endsWith(".app");
+  if (typeof id !== "string") return ["[identificador] falta `identifier` o no es una cadena"];
+  const valid = IDENTIFIER.test(id) && id !== "com.tauri.dev" && !id.endsWith(".app");
   return valid ? [] : [`[identificador] '${id}' debe tener forma de dominio inverso, no ser com.tauri.dev ni acabar en .app`];
 }
 
 function checkName({ base }) {
   const name = base.productName;
-  return typeof name === "string" && PRODUCT_NAME.test(name)
-    ? []
-    : [`[nombre] productName '${name}' ausente o con caracteres no válidos en un nombre de fichero`];
+  if (typeof name !== "string") return ["[nombre] falta `productName` o no es una cadena"];
+  return PRODUCT_NAME.test(name) ? [] : [`[nombre] productName '${name}' con caracteres no válidos en un nombre de fichero`];
 }
 
 function checkVersion({ base, windows, macos }) {
@@ -144,7 +155,10 @@ const RULES = [
   checkNoUpdater,
 ];
 
-export function checkBundleConfig({ base, windows, macos }, io) {
+// Una plataforma ausente cuenta como un fichero vacío.
+export function checkBundleConfig({ base, windows: windowsFile, macos: macosFile }, io) {
+  const windows = windowsFile ?? {};
+  const macos = macosFile ?? {};
   const files = {
     base,
     windows,

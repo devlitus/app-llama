@@ -250,6 +250,16 @@ main:has(> .run) {
   color: var(--color-warning-text);
 }
 
+.run-provider-note {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.run-provider-note button {
+  min-height: 44px;
+}
+
 @container content (max-width: 43.5rem) {
   .run-body {
     flex-direction: column;
