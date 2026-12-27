@@ -175,7 +175,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** —
 - **Cubre:** CA12
 - **Subtareas:**
-  - [ ] T3.1 `ensure_writable` según D13 (borra la prueba huérfana y reintenta una vez solo con `AlreadyExists`).
+  - [x] T3.1 `ensure_writable` según D13 (borra la prueba huérfana y reintenta una vez solo con `AlreadyExists`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

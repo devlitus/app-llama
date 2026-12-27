@@ -1,6 +1,6 @@
 //! Ajustes del usuario (`settings.json`): por ahora, el directorio de modelos.
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -117,13 +117,28 @@ fn validate_models_dir(path: &Path) -> Result<(), SettingsError> {
 
 fn ensure_writable(dir: &Path) -> Result<(), SettingsError> {
     let probe = dir.join(WRITE_TEST_FILE);
-    fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&probe)
-        .map_err(|_| SettingsError::InvalidModelsDir("no se puede escribir"))?;
+    create_probe(&probe).map_err(|_| SettingsError::InvalidModelsDir("no se puede escribir"))?;
     fs::remove_file(&probe)?;
     Ok(())
+}
+
+/// Un cierre a medias puede dejar la prueba huérfana: se borra y se reintenta una sola vez para
+/// que no bloquee la carpeta.
+fn create_probe(probe: &Path) -> io::Result<()> {
+    let create = || {
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(probe)
+            .map(drop)
+    };
+    match create() {
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+            fs::remove_file(probe)?;
+            create()
+        }
+        result => result,
+    }
 }
 
 #[cfg(test)]
@@ -257,16 +272,29 @@ mod tests {
     }
 
     #[test]
-    fn directorio_no_escribible_se_rechaza_sin_borrar_nada() {
+    fn prueba_de_escritura_huerfana_no_bloquea_la_carpeta() {
         let base = tempfile::tempdir().unwrap();
         let chosen = base.path().join("x");
         fs::create_dir(&chosen).unwrap();
-        // Un fichero con el nombre de la prueba hace fallar `create_new` de forma determinista.
-        let blocker = chosen.join(".app-llama-write-test");
-        fs::write(&blocker, b"mio").unwrap();
+        let orphan = chosen.join(WRITE_TEST_FILE);
+        fs::write(&orphan, b"huerfana").unwrap();
+        let mut store = store_in(base.path());
+        store.set_models_dir(&chosen).unwrap();
+        assert!(!orphan.exists());
+        assert_eq!(store.models_dir(), chosen);
+    }
+
+    #[test]
+    fn prueba_de_escritura_que_es_carpeta_no_se_puede_escribir() {
+        let base = tempfile::tempdir().unwrap();
+        let chosen = base.path().join("x");
+        fs::create_dir(&chosen).unwrap();
+        // Un directorio no se borra con `remove_file`: el error de borrado se traduce a "no se puede escribir".
+        let blocker = chosen.join(WRITE_TEST_FILE);
+        fs::create_dir(&blocker).unwrap();
         let result = store_in(base.path()).set_models_dir(&chosen);
         assert_invalid(result, "no se puede escribir");
-        assert_eq!(fs::read(&blocker).unwrap(), b"mio");
+        assert!(blocker.is_dir());
         assert!(!base.path().join("settings.json").exists());
     }
 
