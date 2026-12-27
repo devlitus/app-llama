@@ -70,3 +70,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ac9fc8e0d32786161 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 implementada: installerFileName, parsePathsArg, parseSha256SumsLine, selectArtifacts y mergeSums en la lib; CLI solo delega; gate verde
+- C1 · reviewer · T5 aprobada en el ciclo 1; CA9 y CA10 cubiertos, gate verde y sin hallazgos dentro del alcance
+
+### Decisiones
+
+- **limitacion-documentada** — el select del CLI con array valido queda sin ejecutar de punta a punta por el hook R11; cableado revisado por lectura (#335) (C1)
+- **refactor-equivalente** — merge da salida identica a HEAD por CLI; en select, mismo orden seleccion, mkdir, copia y sumas (C1)
+- **tdd-verificado-por-mutacion** — 14 mutaciones sobre una copia temporal, todas detectadas por los tests (C1)
+
+### Errores
+
+- (ninguno)

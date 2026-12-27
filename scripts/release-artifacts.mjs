@@ -3,17 +3,12 @@
 // Uso: node scripts/release-artifacts.mjs select --platform <p> --paths '<json>' --out <dir>
 //      node scripts/release-artifacts.mjs merge <dir>
 
-import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  formatSha256Sums,
-  selectInstallers,
-  sha256File,
+  mergeSums,
+  parsePathsArg,
+  selectArtifacts,
 } from "./lib/release-artifacts.mjs";
-
-const PLATFORM_SUMS = /^SHA256SUMS-.+\.txt$/;
-const MERGED_SUMS = "SHA256SUMS.txt";
 
 async function runSelect(args) {
   const { values } = parseArgs({
@@ -28,33 +23,12 @@ async function runSelect(args) {
   if (!platform || !paths || !out) {
     throw new Error("uso: select --platform <p> --paths '<json>' --out <dir>");
   }
-  const installers = selectInstallers(JSON.parse(paths), platform);
-  await mkdir(out, { recursive: true });
-  const entries = [];
-  for (const source of installers) {
-    const name = basename(source.replaceAll("\\", "/"));
-    await copyFile(source, join(out, name));
-    entries.push({ name, sha256: await sha256File(source) });
-  }
-  await writeFile(join(out, `SHA256SUMS-${platform}.txt`), formatSha256Sums(entries));
-}
-
-function parseSumsLine(line) {
-  const match = /^(\S+) {2}(.+)$/.exec(line);
-  if (!match) throw new Error(`línea de sumas con formato inválido: ${line}`);
-  return { sha256: match[1], name: match[2] };
+  await selectArtifacts({ platform, paths: parsePathsArg(paths), out });
 }
 
 async function runMerge(dir) {
   if (!dir) throw new Error("uso: merge <dir>");
-  const files = (await readdir(dir)).filter((file) => PLATFORM_SUMS.test(file));
-  if (files.length === 0) throw new Error(`no hay SHA256SUMS-*.txt en ${dir}`);
-  const entries = [];
-  for (const file of files) {
-    const lines = (await readFile(join(dir, file), "utf8")).split("\n");
-    entries.push(...lines.filter(Boolean).map(parseSumsLine));
-  }
-  await writeFile(join(dir, MERGED_SUMS), formatSha256Sums(entries));
+  await mergeSums(dir);
 }
 
 async function main([command, ...args]) {

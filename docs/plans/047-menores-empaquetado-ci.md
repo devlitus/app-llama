@@ -161,11 +161,11 @@ Las tareas T2 a T7 no dependen entre sí. Se ejecutan en orden en el worktree de
 - **Depende de:** —
 - **Cubre:** CA9, CA10. Cierra #154 (`Closes #154`).
 - **Subtareas:**
-  - [ ] T5.1 Tests rojos y `installerFileName` exportada (D5). `pickOne` la usa.
-  - [ ] T5.2 Tests rojos y `parsePathsArg`.
-  - [ ] T5.3 Mover `parseSumsLine` a la lib como `parseSha256SumsLine`, con sus tests.
-  - [ ] T5.4 Tests rojos y `selectArtifacts` / `mergeSums` en la lib. El CLI pasa a delegar y deja de importar `basename`.
-  - [ ] T5.5 `release.yml` no cambia: la interfaz del CLI (`select --platform --paths --out`, `merge <dir>`) sigue igual. Para comprobarlo: `rg -n "release-artifacts.mjs" .github/workflows/release.yml` muestra las mismas invocaciones que antes.
+  - [x] T5.1 Tests rojos y `installerFileName` exportada (D5). `pickOne` la usa.
+  - [x] T5.2 Tests rojos y `parsePathsArg`.
+  - [x] T5.3 Mover `parseSumsLine` a la lib como `parseSha256SumsLine`, con sus tests.
+  - [x] T5.4 Tests rojos y `selectArtifacts` / `mergeSums` en la lib. El CLI pasa a delegar y deja de importar `basename`.
+  - [x] T5.5 `release.yml` no cambia: la interfaz del CLI (`select --platform --paths --out`, `merge <dir>`) sigue igual. Para comprobarlo: `rg -n "release-artifacts.mjs" .github/workflows/release.yml` muestra las mismas invocaciones que antes.
 - **Tests unitarios** (en `release-artifacts.test.mjs`, con el `workDir` temporal que ya existe, `mkdtemp` y un subdirectorio por test; `hex(c) = c.repeat(64)`; `SHA_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"`, `SHA_VACIO = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
