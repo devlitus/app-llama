@@ -55,3 +55,26 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a28e20e986da63331 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 (#119, #120): spawn_error, output_channel testeable, contrato de take_output y lint undocumented_unsafe_blocks
+- C1 · reviewer · T5 aprobada en el ciclo 1: spawn_error, output_channel, contrato de take_output y lint de unsafe cumplen D2-D4, CA6 y CA7
+
+### Decisiones
+
+- **condicion-sin-test** — CA7 verificado por mutacion: sin el SAFETY de CreateJobObjectW clippy falla en windows_job.rs:27 y restaurado queda en verde (C1)
+- **limitacion-documentada** — el uso de spawn_error dentro de TokioSpawner::spawn no tiene test: la carrera is_file/spawn no se reproduce de forma determinista (C1)
+- **tdd-verificado-por-mutacion** — en una copia temporal, quitar cualquiera de los 9 comentarios SAFETY de windows_job.rs hace fallar clippy con -D warnings (C1)
+
+### Errores
+
+- (ninguno)

@@ -36,6 +36,11 @@ pub trait ProcessSpawner: Send + Sync {
 #[async_trait]
 pub trait ServerProcess: Send {
     /// Entrega el receptor de líneas de salida; solo la primera llamada devuelve `Some`.
+    ///
+    /// Quien lo toma debe drenarlo de forma continua (si el canal se llena, `llama-server`
+    /// se bloquea al escribir) y conservarlo mientras viva el proceso (si lo suelta, se deja
+    /// de leer la salida y en macOS el hijo recibiría SIGPIPE). `ProcessOwner`, en el
+    /// supervisor, cumple ambas cosas.
     fn take_output(&mut self) -> Option<mpsc::Receiver<(Stream, String)>>;
     /// Espera a que el proceso termine; `None` si no hay código de salida (p. ej. señal o `kill`).
     async fn wait(&mut self) -> Option<i32>;
@@ -98,10 +103,44 @@ impl ProcessSpawner for TokioSpawner {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         crate::runtime::hide_console_async(&mut command);
-        let child = command.spawn().map_err(SpawnError::Io)?;
+        let child = command
+            .spawn()
+            .map_err(|error| spawn_error(program, error))?;
         let startup_note = self.assign_to_job(&child);
         Ok(Box::new(TokioProcess::new(child, startup_note)))
     }
+}
+
+/// El binario puede desaparecer entre la comprobación previa y el lanzamiento.
+fn spawn_error(program: &Path, error: io::Error) -> SpawnError {
+    match error.kind() {
+        io::ErrorKind::NotFound => SpawnError::NotFound(program.to_path_buf()),
+        _ => SpawnError::Io(error),
+    }
+}
+
+/// Canal con la salida del proceso; `startup_note` se emite como primera línea de stderr.
+fn output_channel<O, E>(
+    startup_note: Option<String>,
+    stdout: Option<O>,
+    stderr: Option<E>,
+) -> mpsc::Receiver<(Stream, String)>
+where
+    O: AsyncRead + Unpin + Send + 'static,
+    E: AsyncRead + Unpin + Send + 'static,
+{
+    let (tx, rx) = mpsc::channel(OUTPUT_CHANNEL_CAPACITY);
+    if let Some(note) = startup_note {
+        // El canal está vacío y recién creado: no puede estar lleno ni cerrado.
+        let _ = tx.try_send((Stream::Stderr, note));
+    }
+    if let Some(stdout) = stdout {
+        tokio::spawn(pump_lines(stdout, Stream::Stdout, tx.clone()));
+    }
+    if let Some(stderr) = stderr {
+        tokio::spawn(pump_lines(stderr, Stream::Stderr, tx));
+    }
+    rx
 }
 
 struct TokioProcess {
@@ -110,22 +149,11 @@ struct TokioProcess {
 }
 
 impl TokioProcess {
-    /// `startup_note` se emite como primera línea de stderr, antes que la salida del proceso.
     fn new(mut child: Child, startup_note: Option<String>) -> Self {
-        let (tx, rx) = mpsc::channel(OUTPUT_CHANNEL_CAPACITY);
-        if let Some(note) = startup_note {
-            // El canal está vacío y recién creado: no puede estar lleno ni cerrado.
-            let _ = tx.try_send((Stream::Stderr, note));
-        }
-        if let Some(stdout) = child.stdout.take() {
-            tokio::spawn(pump_lines(stdout, Stream::Stdout, tx.clone()));
-        }
-        if let Some(stderr) = child.stderr.take() {
-            tokio::spawn(pump_lines(stderr, Stream::Stderr, tx));
-        }
+        let output = output_channel(startup_note, child.stdout.take(), child.stderr.take());
         Self {
             child,
-            output: Some(rx),
+            output: Some(output),
         }
     }
 }
@@ -298,6 +326,44 @@ mod tests {
     #[tokio::test]
     async fn utf8_invalido_se_reemplaza() {
         assert_eq!(pump(b"ok\xff\n").await, ["ok\u{fffd}"]);
+    }
+
+    #[test]
+    fn error_not_found_del_spawn_es_not_found() {
+        let error = io::Error::from(io::ErrorKind::NotFound);
+        let result = spawn_error(Path::new("srv"), error);
+        assert!(matches!(result, SpawnError::NotFound(ref p) if p == Path::new("srv")));
+    }
+
+    #[test]
+    fn otro_error_del_spawn_es_io() {
+        let error = io::Error::from(io::ErrorKind::PermissionDenied);
+        let result = spawn_error(Path::new("srv"), error);
+        assert!(
+            matches!(result, SpawnError::Io(ref e) if e.kind() == io::ErrorKind::PermissionDenied)
+        );
+    }
+
+    #[tokio::test]
+    async fn nota_de_arranque_sale_la_primera() {
+        let mut rx = output_channel(Some("nota".into()), Some(&b"x\n"[..]), Some(&b"e\n"[..]));
+        let received = collect(&mut rx).await;
+        assert_eq!(received.len(), 3);
+        assert_eq!(received[0], (Stream::Stderr, "nota".to_string()));
+        assert_eq!(lines_of(&received, Stream::Stdout), ["x"]);
+        assert_eq!(lines_of(&received, Stream::Stderr), ["nota", "e"]);
+    }
+
+    #[tokio::test]
+    async fn sin_nota_solo_salida_del_proceso() {
+        let mut rx = output_channel(None, Some(&b"x\n"[..]), None::<&[u8]>);
+        assert_eq!(collect(&mut rx).await, [(Stream::Stdout, "x".to_string())]);
+    }
+
+    #[tokio::test]
+    async fn sin_flujos_el_canal_se_cierra() {
+        let mut rx = output_channel(Some("n".into()), None::<&[u8]>, None::<&[u8]>);
+        assert_eq!(collect(&mut rx).await, [(Stream::Stderr, "n".to_string())]);
     }
 
     #[tokio::test]

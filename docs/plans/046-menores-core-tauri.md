@@ -210,10 +210,10 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** —
 - **Cubre:** CA6, CA7
 - **Subtareas:**
-  - [ ] T5.1 `spawn_error` (D2) y su uso en `TokioSpawner::spawn`.
-  - [ ] T5.2 `output_channel` (D3). `TokioProcess::new` la usa con `child.stdout.take()` y `child.stderr.take()`.
-  - [ ] T5.3 Doc del contrato de `take_output` (D3).
-  - [ ] T5.4 `// SAFETY:` en `windows_job.rs:89` y lint `undocumented_unsafe_blocks` (D4). Si el lint marca otros bloques del workspace, se documentan en esta tarea. Hoy no hay más `unsafe` que los de `windows_job.rs`.
+  - [x] T5.1 `spawn_error` (D2) y su uso en `TokioSpawner::spawn`.
+  - [x] T5.2 `output_channel` (D3). `TokioProcess::new` la usa con `child.stdout.take()` y `child.stderr.take()`.
+  - [x] T5.3 Doc del contrato de `take_output` (D3).
+  - [x] T5.4 `// SAFETY:` en `windows_job.rs:89` y lint `undocumented_unsafe_blocks` (D4). Si el lint marca otros bloques del workspace, se documentan en esta tarea. Hoy no hay más `unsafe` que los de `windows_job.rs`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
