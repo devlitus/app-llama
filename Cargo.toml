@@ -6,7 +6,7 @@ exclude = [".claude/skills/archify/modules/code-analysis/extract/rust"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-license = ""
+license = "MIT"
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "warn"
