@@ -1,7 +1,7 @@
 # 046 — Menores de core y Tauri: perfil, servidor, GGUF, ajustes, biblioteca y comandos
 
 - **Tipo:** chore
-- **Estado:** aprobado (2026-12-17; ver respuestas en Preguntas abiertas)
+- **Estado:** hecho (2026-12-27; aprobado el 2026-12-17, ver respuestas en Preguntas abiertas)
 - **Rama:** chore/046-menores-core-tauri
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidades A–D completas). Resuelve los hallazgos `minor` antiguos de `core` (config, server, gguf, library) y de `src-tauri` que dejaron las revisiones de los planes 005, 006, 007, 008 y 018: #44, #90, #99, #100, #102, #103, #104, #107, #108, #112, #113, #114, #115, #116, #118, #119, #120, #122 y #208.
 
@@ -346,11 +346,11 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** integración del plan 044 en `main` y rebase de la rama (D11).
 - **Cubre:** CA3, CA4
 - **Subtareas:**
-  - [ ] T12.1 Tests de límites de `validate` (#112.1).
-  - [ ] T12.2 Comprobar que no queda `check_unit_range`. Si queda (044 sin integrar o con otro diseño), renombrarla a `check_float_range` (#112.2).
-  - [ ] T12.3 Quitar `Deserialize` del derive de `FieldError` (#112.3).
-  - [ ] T12.4 Test de `ProfilesFile` sin `profiles` (#113).
-  - [ ] T12.5 El módulo de tests de `args.rs` importa solo lo que no llega con `use super::*`: `ModelHints`, `default_profile` y `PathBuf` (más lo que añada el 044 y no esté en `super`) (#114).
+  - [x] T12.1 Tests de límites de `validate` (#112.1).
+  - [x] T12.2 Comprobar que no queda `check_unit_range`. Si queda (044 sin integrar o con otro diseño), renombrarla a `check_float_range` (#112.2).
+  - [x] T12.3 Quitar `Deserialize` del derive de `FieldError` (#112.3).
+  - [x] T12.4 Test de `ProfilesFile` sin `profiles` (#113).
+  - [x] T12.5 El módulo de tests de `args.rs` importa solo lo que no llega con `use super::*`: `ModelHints`, `default_profile` y `PathBuf` (más lo que añada el 044 y no esté en `super`) (#114).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
