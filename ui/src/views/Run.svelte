@@ -190,8 +190,18 @@
     fieldErrors = [];
     restartNotice = false;
     error = null;
-    resetting = loadProfile(profileReset);
+    resetting = runReset();
     await resetting;
+  }
+
+  async function runReset(): Promise<void> {
+    profileBusy = true;
+    try {
+      await loadProfile(profileReset);
+    } finally {
+      // Dentro de la promesa: quien espere a `resetting` debe encontrar el perfil ya libre.
+      profileBusy = false;
+    }
   }
 
   // El estado Error ya muestra estos fallos de `server_start`: no se duplica el mensaje.
