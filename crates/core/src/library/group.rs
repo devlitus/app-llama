@@ -1,5 +1,5 @@
 //! Agrupación de ficheros GGUF en modelos (un fichero o los shards de un split).
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use crate::hf::quant::{parse_valid_split_suffix, strip_gguf_extension};
@@ -34,19 +34,46 @@ pub fn group_files(paths: &[PathBuf]) -> Vec<FileGroup> {
                 .entry(shard.key)
                 .or_default()
                 .push((shard.index, path.clone())),
-            None => groups.push(FileGroup {
-                files: vec![path.clone()],
-                missing: Vec::new(),
-            }),
+            None => groups.push(single_file(path)),
         }
     }
-    groups.extend(
-        splits
-            .into_iter()
-            .map(|(key, shards)| split_group(key.total, shards)),
-    );
+    for (key, shards) in splits {
+        let (model, repeated) = split_group(key.total, shards);
+        groups.push(model);
+        groups.extend(repeated);
+    }
     groups.sort_by(|a, b| a.files[0].cmp(&b.files[0]));
     groups
+}
+
+/// El grupo en el que cae `reference` junto a los `candidates` de su mismo modelo.
+/// `reference` cuenta aunque no esté entre ellos: si su carpeta no se pudo listar,
+/// un shard sale como grupo incompleto y no como fichero único.
+pub(crate) fn group_of(reference: &Path, candidates: &[PathBuf]) -> FileGroup {
+    let Some(shard) = parse_shard(reference) else {
+        return single_file(reference);
+    };
+    let mut shards: Vec<(u32, PathBuf)> = candidates
+        .iter()
+        .filter(|path| path.as_path() != reference)
+        .filter_map(|path| {
+            let sibling = parse_shard(path).filter(|sibling| sibling.key == shard.key)?;
+            Some((sibling.index, path.clone()))
+        })
+        .collect();
+    shards.push((shard.index, reference.to_path_buf()));
+    let (model, repeated) = split_group(shard.key.total, shards);
+    repeated
+        .into_iter()
+        .find(|group| group.files.iter().any(|file| file == reference))
+        .unwrap_or(model)
+}
+
+fn single_file(path: &Path) -> FileGroup {
+    FileGroup {
+        files: vec![path.to_path_buf()],
+        missing: Vec::new(),
+    }
 }
 
 fn parse_shard(path: &Path) -> Option<Shard> {
@@ -63,15 +90,34 @@ fn parse_shard(path: &Path) -> Option<Shard> {
     })
 }
 
-fn split_group(total: u32, mut shards: Vec<(u32, PathBuf)>) -> FileGroup {
+/// El modelo, con el primer fichero de cada índice, y un grupo aparte por cada
+/// fichero que repite índice: así se ve y se puede borrar, pero no se suma al modelo.
+fn split_group(total: u32, mut shards: Vec<(u32, PathBuf)>) -> (FileGroup, Vec<FileGroup>) {
     shards.sort();
-    let missing = (1..=total)
-        .filter(|index| shards.iter().all(|(present, _)| present != index))
-        .collect();
-    FileGroup {
-        files: shards.into_iter().map(|(_, path)| path).collect(),
-        missing,
+    let mut present = BTreeSet::new();
+    let mut files = Vec::new();
+    let mut repeated = Vec::new();
+    for (index, path) in shards {
+        if present.insert(index) {
+            files.push(path);
+        } else {
+            repeated.push(FileGroup {
+                files: vec![path],
+                missing: missing_indices(total, &BTreeSet::from([index])),
+            });
+        }
     }
+    let model = FileGroup {
+        files,
+        missing: missing_indices(total, &present),
+    };
+    (model, repeated)
+}
+
+fn missing_indices(total: u32, present: &BTreeSet<u32>) -> Vec<u32> {
+    (1..=total)
+        .filter(|index| !present.contains(index))
+        .collect()
 }
 
 #[cfg(test)]
@@ -224,5 +270,82 @@ mod tests {
         ));
         assert_eq!(groups[0].files[0], dir.join("m-00001-of-00002.gguf"));
         assert_eq!(groups[0].files[1], dir.join("m-00002-of-00002.gguf"));
+    }
+
+    #[test]
+    fn shard_repetido_sale_como_grupo_propio() {
+        let dir = Path::new("d");
+        let input = paths(
+            dir,
+            &[
+                "m-00001-of-00002.gguf",
+                "m-00001-of-00002.GGUF",
+                "m-00002-of-00002.gguf",
+            ],
+        );
+        assert_eq!(
+            group_files(&input),
+            vec![
+                FileGroup {
+                    files: paths(dir, &["m-00001-of-00002.GGUF", "m-00002-of-00002.gguf"]),
+                    missing: vec![],
+                },
+                FileGroup {
+                    files: paths(dir, &["m-00001-of-00002.gguf"]),
+                    missing: vec![2],
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn grupo_de_un_fichero_suelto() {
+        let dir = Path::new("d");
+        let candidates = paths(dir, &["m.gguf", "otro.gguf"]);
+        assert_eq!(
+            group_of(&dir.join("m.gguf"), &candidates),
+            FileGroup {
+                files: paths(dir, &["m.gguf"]),
+                missing: vec![],
+            }
+        );
+    }
+
+    #[test]
+    fn grupo_de_un_shard_con_sus_hermanos() {
+        let dir = Path::new("d");
+        let candidates = paths(dir, &["m-00001-of-00002.gguf", "a.gguf"]);
+        assert_eq!(
+            group_of(&dir.join("m-00002-of-00002.gguf"), &candidates),
+            FileGroup {
+                files: paths(dir, &["m-00001-of-00002.gguf", "m-00002-of-00002.gguf"]),
+                missing: vec![],
+            }
+        );
+    }
+
+    #[test]
+    fn grupo_de_un_shard_no_listado() {
+        let dir = Path::new("d");
+        assert_eq!(
+            group_of(&dir.join("m-00002-of-00003.gguf"), &[]),
+            FileGroup {
+                files: paths(dir, &["m-00002-of-00003.gguf"]),
+                missing: vec![1, 3],
+            }
+        );
+    }
+
+    #[test]
+    fn grupo_de_un_shard_repetido_es_el_suyo() {
+        let dir = Path::new("d");
+        let candidates = paths(dir, &["m-00001-of-00002.GGUF", "m-00002-of-00002.gguf"]);
+        assert_eq!(
+            group_of(&dir.join("m-00001-of-00002.gguf"), &candidates),
+            FileGroup {
+                files: paths(dir, &["m-00001-of-00002.gguf"]),
+                missing: vec![2],
+            }
+        );
     }
 }

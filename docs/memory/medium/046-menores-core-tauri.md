@@ -130,3 +130,26 @@ estado: abierto
 ### Errores
 
 - **aserto-sin-ceder-control** — el test de CA9 comprueba killed() sin settle() previo: una orden de kill enviada pero aún no procesada no se detectaría (minor) (C1)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a9b90622e29544d8a | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 (#102, #107) group_of y shards repetidos como grupo propio, summarize(first, rest) y enlaces que fallan en CI
+- C1 · reviewer · T8 aprobada en el ciclo 1: agrupación sin índices repetidos, group_of sin rama muerta y link_file con panic en CI; gate en verde
+
+### Decisiones
+
+- **condicion-sin-test** — se añade test de group_of con la referencia repetida, que devuelve su propio grupo y no el del modelo (C1)
+- **fuera-de-alcance-respetado** — una referencia cuya extensión cambió de caja en disco (.gguf a .GGUF) sale como repetida e incompleta; se deriva de D7 y queda como observación minor (C1)
+- **limitacion-documentada** — con CI=true en un Windows sin privilegio de enlaces fallan 5 tests de library; es lo que pide D14 y el runner de GitHub corre como runneradmin, a confirmar en la CI del PR (C1)
+
+### Errores
+
+- (ninguno)

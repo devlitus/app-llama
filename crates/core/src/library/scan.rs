@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::entry::{LibraryEntry, ModelStatus, Origin};
-use super::group::{FileGroup, group_files};
+use super::group::{FileGroup, group_files, group_of};
 use super::index::LibraryIndex;
 use crate::download::display_name;
 use crate::gguf::{GgufSummary, read_summary};
@@ -102,23 +102,12 @@ fn referenced_entries(index: &LibraryIndex) -> Vec<LibraryEntry> {
 
 /// El índice guarda solo el primer shard: el resto se busca en su carpeta, que está
 /// fuera de `models_dir` y puede ser una carpeta de enlaces.
-/// La referencia se añade siempre a los candidatos: si la carpeta no se pudo listar,
-/// un shard sale como grupo incompleto y no como fichero único.
 pub(super) fn group_with_siblings(reference: &Path) -> FileGroup {
     let mut candidates = Vec::new();
     if let Some(dir) = reference.parent() {
         collect_gguf_files(dir, 0, Links::Follow, &mut candidates);
     }
-    if !candidates.iter().any(|file| file == reference) {
-        candidates.push(reference.to_path_buf());
-    }
-    group_files(&candidates)
-        .into_iter()
-        .find(|group| group.files.iter().any(|file| file == reference))
-        .unwrap_or_else(|| FileGroup {
-            files: vec![reference.to_path_buf()],
-            missing: Vec::new(),
-        })
+    group_of(reference, &candidates)
 }
 
 fn missing_entry(reference: &Path) -> Option<LibraryEntry> {
@@ -141,8 +130,9 @@ fn id_and_display_name(first: &Path) -> Option<(String, String)> {
 }
 
 fn build_entry(group: FileGroup, origin: Origin) -> Option<LibraryEntry> {
-    let (id, display_name) = id_and_display_name(group.files.first()?)?;
-    let (summary, status) = match summarize(&group.files) {
+    let (first, rest) = group.files.split_first()?;
+    let (id, display_name) = id_and_display_name(first)?;
+    let (summary, status) = match summarize(first, rest) {
         Err(reason) => (None, ModelStatus::Invalid { reason }),
         Ok(summary) if group.missing.is_empty() => (Some(summary), ModelStatus::Ready),
         Ok(summary) => (
@@ -166,8 +156,7 @@ fn build_entry(group: FileGroup, origin: Origin) -> Option<LibraryEntry> {
 
 /// Resumen del primer fichero con los parámetros de todos los shards sumados.
 /// El error es el motivo que verá el usuario: cita el shard si no es el primero.
-fn summarize(files: &[PathBuf]) -> Result<GgufSummary, String> {
-    let (first, rest) = files.split_first().ok_or("grupo sin ficheros")?;
+fn summarize(first: &Path, rest: &[PathBuf]) -> Result<GgufSummary, String> {
     let mut summary = read_summary(first).map_err(|error| error.to_string())?;
     for shard in rest {
         let parameters = read_summary(shard)
@@ -198,7 +187,6 @@ mod tests {
 
     use super::*;
     use crate::gguf::test_support::{GgufBuilder, TestValue};
-    use crate::library::entry::{ModelStatus, Origin};
     use crate::library::test_support::{link_blobs, link_file};
 
     const TENSOR_BYTES: usize = 16;

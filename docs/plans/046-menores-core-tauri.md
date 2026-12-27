@@ -263,11 +263,11 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** —
 - **Cubre:** CA10 (primer punto)
 - **Subtareas:**
-  - [ ] T8.1 `split_group` deduplica por índice y crea `group_of` (D7).
-  - [ ] T8.2 `group_with_siblings` usa `group_of`, sin `.unwrap_or_else` (#107.2).
-  - [ ] T8.3 `summarize(first: &Path, rest: &[PathBuf])`. `build_entry` hace el `split_first` y desaparece `ok_or("grupo sin ficheros")` (#103.1).
-  - [ ] T8.4 Quitar `use crate::library::entry::{ModelStatus, Origin};` de los tests de `scan.rs` (#103.4).
-  - [ ] T8.5 `link_or_skip` (D14) en `test_support.rs`.
+  - [x] T8.1 `split_group` deduplica por índice y crea `group_of` (D7).
+  - [x] T8.2 `group_with_siblings` usa `group_of`, sin `.unwrap_or_else` (#107.2).
+  - [x] T8.3 `summarize(first: &Path, rest: &[PathBuf])`. `build_entry` hace el `split_first` y desaparece `ok_or("grupo sin ficheros")` (#103.1).
+  - [x] T8.4 Quitar `use crate::library::entry::{ModelStatus, Origin};` de los tests de `scan.rs` (#103.4).
+  - [x] T8.5 `link_or_skip` (D14) en `test_support.rs`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
