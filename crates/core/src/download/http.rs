@@ -100,10 +100,9 @@ pub fn classify(info: ResponseInfo<'_>, offset: u64, expected: u64) -> ResponseA
         // intento vuelve a pedir `/resolve/` y obtiene una URL nueva.
         401 | 403 | 408 | 429 | 500..=599 => ResponseAction::Retry,
         404 => ResponseAction::Fail(FailureKind::NotFound),
-        // Estados no previstos (400, 410, 3xx sin redirección…): no se
-        // reintentan y se notifican como `Network`, porque `FailureKind` no
-        // tiene variante para un estado HTTP y añadirla cambia la UI.
-        _ => ResponseAction::Fail(FailureKind::Network),
+        // Estados no previstos (400, 410, 3xx sin redirección…): repetir la
+        // petición daría la misma respuesta, así que no se reintentan.
+        status => ResponseAction::Fail(FailureKind::UnexpectedStatus { status }),
     }
 }
 
@@ -526,13 +525,28 @@ mod tests {
 
     #[test]
     fn classify_estado_inesperado_falla_sin_reintento() {
-        for status in [204, 301, 400, 410] {
+        for status in [204, 301, 400, 405, 410] {
             let action = classify(info(status, None, true), 0, 1000);
             assert_eq!(
                 action,
-                ResponseAction::Fail(FailureKind::Network),
+                ResponseAction::Fail(FailureKind::UnexpectedStatus { status }),
                 "{status}"
             );
         }
+    }
+
+    #[test]
+    fn classify_estado_inesperado_fuera_de_hf() {
+        let action = classify(info(400, None, false), 0, 1000);
+        assert_eq!(
+            action,
+            ResponseAction::Fail(FailureKind::UnexpectedStatus { status: 400 })
+        );
+    }
+
+    #[test]
+    fn classify_404_sigue_not_found() {
+        let action = classify(info(404, None, true), 0, 1000);
+        assert_eq!(action, ResponseAction::Fail(FailureKind::NotFound));
     }
 }

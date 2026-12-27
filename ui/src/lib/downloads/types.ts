@@ -16,7 +16,8 @@ export type FailureKind =
   | "DestinationExists"
   | { SizeMismatch: { expected: number; actual: number } }
   | { InsufficientSpace: { needed: number; available: number } }
-  | { Io: { message: string } };
+  | { Io: { message: string } }
+  | { UnexpectedStatus: { status: number } };
 
 export type UnitState =
   | "Queued"

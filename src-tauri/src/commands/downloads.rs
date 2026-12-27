@@ -122,6 +122,7 @@ fn failure_code(kind: &FailureKind) -> &'static str {
         FailureKind::UnexpectedContentRange => "UnexpectedContentRange",
         FailureKind::DestinationExists => "DestinationExists",
         FailureKind::Io { .. } => "Io",
+        FailureKind::UnexpectedStatus { .. } => "UnexpectedStatus",
     }
 }
 
@@ -249,6 +250,10 @@ mod tests {
                 "UnexpectedContentRange",
             ),
             (
+                DownloadError::Failed(FailureKind::UnexpectedStatus { status: 400 }),
+                "UnexpectedStatus",
+            ),
+            (
                 DownloadError::Failed(FailureKind::DestinationExists),
                 "DestinationExists",
             ),
@@ -330,6 +335,22 @@ mod tests {
                     {"relative_path": "m-00002-of-00002.gguf", "size": 20, "status": "Pending"}
                 ]
             })
+        );
+    }
+
+    #[test]
+    fn failure_code_estado_inesperado() {
+        let kind = FailureKind::UnexpectedStatus { status: 400 };
+        assert_eq!(failure_code(&kind), "UnexpectedStatus");
+    }
+
+    #[test]
+    fn json_download_snapshot_estado_inesperado() {
+        let state = UnitState::Failed(FailureKind::UnexpectedStatus { status: 410 });
+        let value = serde_json::to_value(snapshot(state)).expect("serializa");
+        assert_eq!(
+            value["state"],
+            json!({"Failed": {"UnexpectedStatus": {"status": 410}}})
         );
     }
 

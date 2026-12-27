@@ -246,7 +246,7 @@ mod tests {
     use super::*;
     use crate::download::model::FailureKind;
     use crate::download::paths::part_path;
-    use crate::download::test_support::{closed_port, file_spec, pattern_bytes};
+    use crate::download::test_support::{ClosedPort, file_spec, pattern_bytes};
 
     const KIB: usize = 1024;
 
@@ -631,8 +631,9 @@ mod tests {
 
     #[tokio::test]
     async fn error_reqwest_no_filtra_url_firmada() {
-        let port = closed_port();
-        let url = format!("http://127.0.0.1:{port}/x?X-Amz-Signature=secreto123");
+        let closed = ClosedPort::reserve();
+        let port = closed.port();
+        let url = closed.url("/x?X-Amz-Signature=secreto123");
         let error = reqwest::Client::new()
             .get(&url)
             .send()
