@@ -3,6 +3,7 @@ pub mod json_file;
 pub mod profile;
 pub mod profiles;
 pub mod provider;
+pub mod provider_store;
 pub mod settings;
 
 pub use profile::{

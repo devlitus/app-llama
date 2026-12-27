@@ -96,3 +96,29 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-17 | 1 | a19ce999b9c8ea8d4 | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | a45232a05bbd8db16 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 caché provider_defaults.json, ProviderStatus/resolve_provider y cache_entry_for con sus tests
+- C1 · reviewer · T5 caché provider_defaults.json, resolve_provider y cache_entry_for correctos; gate verde, todos los tests del plan presentes
+- C2 · developer · T5 ciclo 2, resolve_provider valida con validated() los valores de la caché; test resolver_cache_fuera_de_rango.
+- C2 · reviewer · T5 C2: resolve_provider valida la caché leída de disco, con test resolver_cache_fuera_de_rango; resto del diff sin hallazgos
+
+### Decisiones
+
+- **analizador-null-ante-duda** — un valor de la caché fuera de rango se descarta y, si no queda ninguno, el estado es None (C2)
+- **fuente-unica-por-bloque** — La caché del proveedor pasa por validated() igual que GGUF y HF; fuera de rango da estado None. (C1, C2)
+- **fuera-de-alcance-respetado** — CacheDecision sin Skip aceptado: el mapeo de T5.4 nunca produce Skip y T7.2 solo usa Store/Restricted (C1)
+
+### Errores
+
+- **condicion-sin-test** — minor: resolve_provider no aplica validated() a los valores de la caché leídos de disco, aunque el doc de validated() lo prevé (C1)

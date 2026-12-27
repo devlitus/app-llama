@@ -180,15 +180,15 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T2
 - **Cubre:** CA3, CA9, CA10, CA11, D8
 - **Subtareas:**
-  - [ ] T5.1 `ProviderDefaultsStore::load(local_data_dir)`, `get(model_id) -> Option<CachedDefaults>`, `put(model_id, CachedDefaults)` y `remove(model_id)` sobre `provider_defaults.json` (esquema 1, `json_file`). `CachedDefaults { repo: String, values: ProviderSampling }`.
-  - [ ] T5.2 `ProviderStatus` (`Gguf | HuggingFace | Pending | None | Restricted | Unavailable`, `serde(rename_all = "snake_case")`) y `ProviderResolution { status, repo: Option<String>, values: ProviderSampling }`.
-  - [ ] T5.3 Función pura `resolve_provider(gguf: &ProviderSampling, repo: Option<&RepoId>, cached: Option<&CachedDefaults>) -> ProviderResolution`, en este orden:
+  - [x] T5.1 `ProviderDefaultsStore::load(local_data_dir)`, `get(model_id) -> Option<CachedDefaults>`, `put(model_id, CachedDefaults)` y `remove(model_id)` sobre `provider_defaults.json` (esquema 1, `json_file`). `CachedDefaults { repo: String, values: ProviderSampling }`.
+  - [x] T5.2 `ProviderStatus` (`Gguf | HuggingFace | Pending | None | Restricted | Unavailable`, `serde(rename_all = "snake_case")`) y `ProviderResolution { status, repo: Option<String>, values: ProviderSampling }`.
+  - [x] T5.3 Función pura `resolve_provider(gguf: &ProviderSampling, repo: Option<&RepoId>, cached: Option<&CachedDefaults>) -> ProviderResolution`, en este orden:
     - GGUF no vacío → `Gguf`;
     - sin repo → `Unavailable`;
     - caché del mismo repo con valores → `HuggingFace`;
     - caché del mismo repo vacía → `None`;
     - si no (no hay caché o es de otro repo) → `Pending`.
-  - [ ] T5.4 `cache_entry_for(settings: &SettingsSheet) -> CacheDecision` (`Store(ProviderSampling)` | `Restricted` | `Skip`): `Ok` → `Store(from_generation(values).validated())`, vacío si no hay valores; `Missing` → `Store(vacío)`; `Restricted` → `Restricted`.
+  - [x] T5.4 `cache_entry_for(settings: &SettingsSheet) -> CacheDecision` (`Store(ProviderSampling)` | `Restricted`; sin `Skip`, que el mapeo nunca produce, aceptado en la revisión): `Ok` → `Store(from_generation(values).validated())`, vacío si no hay valores; `Missing` → `Store(vacío)`; `Restricted` → `Restricted`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
