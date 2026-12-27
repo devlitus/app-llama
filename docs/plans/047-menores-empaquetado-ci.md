@@ -128,8 +128,8 @@ Las tareas T2 a T7 no dependen entre sí. Se ejecutan en orden en el worktree de
 - **Depende de:** —
 - **Cubre:** CA5, CA6, CA7. Cierra #151 y #152 (`Closes #151`, `Closes #152`).
 - **Subtareas:**
-  - [ ] T3.1 Añadir y ajustar los tests de la tabla. El código de `release-version.mjs` no cambia: ya se comporta bien. El reviewer verifica cada test con su mutación.
-  - [ ] T3.2 Añadir `stdio: ["ignore", "pipe", "pipe"]` al `execFileSync` de `readAllTags` (D4). Para comprobarlo: `rg -n 'stdio' scripts/check-release-tag.mjs` devuelve la línea, y `node scripts/check-release-tag.mjs v0.0.0` lanzado desde otro directorio sigue validando contra los tags del repo.
+  - [x] T3.1 Añadir y ajustar los tests de la tabla. El código de `release-version.mjs` no cambia: ya se comporta bien. El reviewer verifica cada test con su mutación.
+  - [x] T3.2 Añadir `stdio: ["ignore", "pipe", "pipe"]` al `execFileSync` de `readAllTags` (D4). Para comprobarlo: `rg -n 'stdio' scripts/check-release-tag.mjs` devuelve la línea, y `node scripts/check-release-tag.mjs v0.0.0` lanzado desde otro directorio sigue validando contra los tags del repo.
 - **Tests unitarios** (en `release-version.test.mjs`):
   | Test | Entrada | Resultado esperado (mutación que detecta) |
   |---|---|---|

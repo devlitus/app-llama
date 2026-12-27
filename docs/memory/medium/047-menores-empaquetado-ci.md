@@ -27,3 +27,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-17 | 1 | a5078f9b2163fd6ce | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 del plan 047: tests de release-version (minor, ceros iniciales, mensajes, prefijo de tag) y stdio con stderr capturado en readAllTags.
+- C1 · reviewer · T3 aprobada; 7 tests de release-version verificados por mutacion en copia y stdio pipe en readAllTags
+
+### Decisiones
+
+- **aserto-por-identidad** — los tests de metadata pasan de Error a regex del mensaje exacto (C1)
+- **tdd-verificado-por-mutacion** — cada test nuevo o ajustado falla con su mutacion de la tabla (MAX_MINOR, grupos minor/patch, includes, mensajes de metadata) (C1)
+
+### Errores
+
+- (ninguno)

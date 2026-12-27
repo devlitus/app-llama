@@ -24,7 +24,7 @@ test("version_de_metadata_ignora_core", () => {
 
 test("version_de_metadata_sin_app", () => {
   const metadata = metadataOf({ name: "app-llama-core", version: "0.9.0" });
-  assert.throws(() => appVersionFromMetadata(metadata), Error);
+  assert.throws(() => appVersionFromMetadata(metadata), /no contiene el paquete "app-llama"/);
 });
 
 test("version_de_metadata_duplicada", () => {
@@ -32,7 +32,7 @@ test("version_de_metadata_duplicada", () => {
     { name: "app-llama", version: "0.1.0" },
     { name: "app-llama", version: "0.2.0" },
   );
-  assert.throws(() => appVersionFromMetadata(metadata), Error);
+  assert.throws(() => appVersionFromMetadata(metadata), /varios paquetes "app-llama"/);
 });
 
 test("version_valida", () => {
@@ -56,6 +56,22 @@ test("version_cero_inicial_rechazada", () => {
   assert.equal(typeof checkReleaseVersion("01.0.0"), "string");
 });
 
+test("version_minor_excede_msi", () => {
+  assert.equal(checkReleaseVersion("0.256.0"), "minor 256 excede el máximo de MSI (255)");
+});
+
+test("version_cero_inicial_en_minor_rechazada", () => {
+  const result = checkReleaseVersion("1.01.0");
+  assert.equal(typeof result, "string");
+  assert.match(result, /ceros iniciales/);
+});
+
+test("version_cero_inicial_en_patch_rechazada", () => {
+  const result = checkReleaseVersion("1.0.01");
+  assert.equal(typeof result, "string");
+  assert.match(result, /ceros iniciales/);
+});
+
 test("borrador_reutilizado", () => {
   const releases = [{ id: 7, tag_name: "v0.1.0", draft: true }];
   assert.deepEqual(pickDraftRelease(releases, "v0.1.0"), { action: "reuse", id: 7 });
@@ -63,6 +79,16 @@ test("borrador_reutilizado", () => {
 
 test("borrador_creado_si_no_existe", () => {
   const releases = [{ id: 1, tag_name: "v0.0.9", draft: false }];
+  assert.deepEqual(pickDraftRelease(releases, "v0.1.0"), { action: "create" });
+});
+
+test("borrador_no_confunde_tag_con_prefijo", () => {
+  const releases = [{ id: 9, tag_name: "v0.1.0-rc", draft: false }];
+  assert.deepEqual(pickDraftRelease(releases, "v0.1.0"), { action: "create" });
+});
+
+test("borrador_con_prefijo_no_se_reutiliza", () => {
+  const releases = [{ id: 8, tag_name: "v0.1.0-rc", draft: true }];
   assert.deepEqual(pickDraftRelease(releases, "v0.1.0"), { action: "create" });
 });
 

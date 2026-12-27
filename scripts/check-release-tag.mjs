@@ -13,7 +13,12 @@ import { parsePaginatedReleases, pickDraftRelease } from "./lib/release-version.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function readAllTags() {
-  const output = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8", cwd: ROOT });
+  // stderr capturado: ya viaja en error.message, y heredarlo lo imprimiría dos veces.
+  const output = execFileSync("git", ["tag", "--list", "v*"], {
+    encoding: "utf8",
+    cwd: ROOT,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   return output.split("\n").filter(Boolean);
 }
 
