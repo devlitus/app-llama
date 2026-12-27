@@ -146,7 +146,7 @@ Las tareas T2 a T7 no dependen entre sí. Se ejecutan en orden en el worktree de
 - **Depende de:** —
 - **Cubre:** CA8. Cierra #153 (`Closes #153`).
 - **Subtareas:**
-  - [ ] T4.1 Añadir y ajustar los tests de la tabla. `signing-env.mjs` no cambia. El reviewer aplica cada mutación y comprueba que falla al menos un test.
+  - [x] T4.1 Añadir y ajustar los tests de la tabla. `signing-env.mjs` no cambia. El reviewer aplica cada mutación y comprueba que falla al menos un test.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado (mutación que detecta) |
   |---|---|---|

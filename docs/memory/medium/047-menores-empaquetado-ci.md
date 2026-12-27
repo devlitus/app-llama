@@ -49,3 +49,24 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | abdeca4151bb30c7c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 del plan 047: cinco tests de signing-env (3 nuevos de regex, 1 nuevo mac, 1 ampliado) sin tocar el código; gate en verde
+- C1 · reviewer · T4 aprobada sin hallazgos: CA8 cubierto, 5 mutaciones detectadas sobre copia temporal, signing-env.mjs sin cambios y gate en verde
+
+### Decisiones
+
+- **tdd-verificado-por-mutacion** — cada mutación de la tabla de T4 hace fallar el test previsto; sin mutar pasan los 24 tests de signing-env (C1)
+
+### Errores
+
+- (ninguno)

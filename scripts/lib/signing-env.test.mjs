@@ -81,6 +81,18 @@ test("mac_notarizacion_incompleta_error", () => {
   assert.equal(result.notarize, false);
 });
 
+test("mac_firma_a_medias_con_notarizacion_completa", () => {
+  const env = { APPLE_CERTIFICATE: "cert-falso", ...NOTARIZE };
+  assert.deepEqual(resolveSigning(env, "macos"), {
+    mode: "adhoc",
+    notarize: false,
+    exports: {},
+    errors: [
+      "firma de macOS: faltan APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY",
+    ],
+  });
+});
+
 test("error_no_revela_valores", () => {
   const result = resolveSigning({ APPLE_CERTIFICATE: "cert-falso" }, "macos");
   assert.ok(result.errors.length > 0);
@@ -101,6 +113,7 @@ test("valor_con_retorno_de_carro_rechazado", () => {
   const result = resolveSigning(env, "windows");
   assert.equal(result.errors.length, 1);
   assert.match(result.errors[0], /WINDOWS_CERTIFICATE\b/);
+  assert.equal(result.mode, "unsigned");
 });
 
 test("windows_sin_secretos_unsigned", () => {
@@ -145,6 +158,9 @@ test("github_env_ordenado", () => {
 });
 
 const THUMBPRINT = "ab".repeat(20);
+const THUMBPRINT_ERROR = {
+  message: "el thumbprint debe tener 40 caracteres hexadecimales",
+};
 
 test("config_windows_valida", () => {
   const spaced = THUMBPRINT.match(/.{1,4}/g).join(" ");
@@ -171,4 +187,24 @@ test("config_windows_thumbprint_invalido", () => {
 
 test("config_windows_url_invalida", () => {
   assert.throws(() => windowsSigningConfig(THUMBPRINT, "ftp://x"), Error);
+});
+
+test("config_windows_thumbprint_demasiado_largo", () => {
+  assert.throws(
+    () => windowsSigningConfig("ab".repeat(21)),
+    THUMBPRINT_ERROR,
+  );
+});
+
+test("config_windows_thumbprint_con_prefijo", () => {
+  assert.throws(
+    () => windowsSigningConfig(`zz${THUMBPRINT}`),
+    THUMBPRINT_ERROR,
+  );
+});
+
+test("config_windows_url_con_prefijo_rechazada", () => {
+  assert.throws(() => windowsSigningConfig(THUMBPRINT, "xhttp://a"), {
+    message: "timestampUrl debe empezar por http:// o https://",
+  });
 });
