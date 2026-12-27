@@ -86,7 +86,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **D4 — #120.1: lint obligatorio.** Se añade al `Cargo.toml` del workspace `[workspace.lints.clippy] undocumented_unsafe_blocks = "warn"`, y `[lints] workspace = true` a `crates/core/Cargo.toml` y a `src-tauri/Cargo.toml`. Con `-D warnings` del gate, un `unsafe` sin `// SAFETY:` hace fallar `clippy` (también en tests, por `--all-targets`). Se añade el comentario que falta en `windows_job.rs:89`.
 - **D5 — #118: comprobar el puerto sin escuchar fuera del bucle local (propuesta por defecto, ver P1).** `TcpPortChecker::is_free(port)` hace dos comprobaciones:
   - `TcpListener::bind(("127.0.0.1", port))`, como hoy (escuchar en el bucle local no dispara el Firewall);
-  - un `bind` **sin `listen`** a `0.0.0.0:port` con `socket2` (`Socket::new(Domain::IPV4, Type::STREAM, None)`, sin `SO_REUSEADDR`), que detecta a quien ya escucha en el comodín.
+  - un `bind` **sin `listen`** a `0.0.0.0:port` con `socket2` (`Socket::new(Domain::IPV4, Type::STREAM, None)`; `SO_REUSEADDR` solo en Unix, como hace `std`, para no dar por ocupado un puerto en TIME_WAIT, #340; en Windows no, porque permitiría compartir un puerto en uso), que detecta a quien ya escucha en el comodín.
 
   `socket2` 0.6 ya está en `Cargo.lock` como dependencia transitiva: se declara en `[workspace.dependencies]` con `"0.6"` y no se descarga nada nuevo. La prueba final es manual (CA8).
 - **D6 — #122: identificador de ejecución.** `Inner` gana `run_id: u64`, que se incrementa en cada `Start` aceptado. `stop()` lee el `run_id` **antes** de esperar el turno de `stop_in_progress`. Si, con el turno ya obtenido, el `run_id` es otro, devuelve `Err(StopError::NotRunning)` sin tocar el estado. `shutdown` no cambia: trata `NotRunning` como «nada que hacer».
@@ -231,8 +231,8 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** P1 (si se elige «solo comprobación manual», la tarea se reduce a T6.3).
 - **Cubre:** CA8
 - **Subtareas:**
-  - [ ] T6.1 `fn bound_without_listening(address: Ipv4Addr, port: u16) -> io::Result<Socket>` con `socket2` (D5).
-  - [ ] T6.2 `TcpPortChecker::is_free` = `TcpListener::bind(127.0.0.1:port).is_ok() && bound_without_listening(0.0.0.0, port).is_ok()`. Se actualiza el comentario de `PROBED_ADDRESSES` (o se sustituye la constante).
+  - [x] T6.1 `fn bound_without_listening(address: Ipv4Addr, port: u16) -> io::Result<Socket>` con `socket2` (D5).
+  - [x] T6.2 `TcpPortChecker::is_free` = `TcpListener::bind(127.0.0.1:port).is_ok() && bound_without_listening(0.0.0.0, port).is_ok()`. Se actualiza el comentario de `PROBED_ADDRESSES` (o se sustituye la constante).
   - [ ] T6.3 Comprobación manual de CA8 en la build instalada de Windows. El resultado (fecha, versión y si apareció el diálogo) se anota en esta tarea.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
@@ -375,7 +375,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 | Riesgo | Mitigación |
 |---|---|
 | T2 y T12 chocan con el plan 044 (`summary.rs`, `profile.rs`, `profiles.rs` y `args.rs`). | D11: se hacen al final, tras integrar el 044 y rebasar. Si llegan antes, se bloquean y se sigue con las demás. |
-| El `bind` sin `listen` también dispara el diálogo del Firewall, o no detecta a un oyente en el comodín en macOS. | `reserva_sin_escuchar_choca_con_un_oyente` lo prueba en las dos CI (Windows y macOS). CA8 es manual. Si el diálogo sigue apareciendo, se anota en T6.3 y se abre una issue con el resultado en lugar de alargar el plan. |
+| El `bind` sin `listen` también dispara el diálogo del Firewall, o no detecta a un oyente en el comodín en macOS. | `reserva_sin_escuchar_choca_con_un_oyente` lo prueba en la CI de Windows; la CI de PR no ejecuta macOS, y la parte de Unix se comprueba a mano en Linux (WSL). CA8 es manual. Si el diálogo sigue apareciendo, se anota en T6.3 y se abre una issue con el resultado en lugar de alargar el plan. |
 | `reserva_sin_escuchar_no_acepta_conexiones` tarda en Windows (un `connect` rechazado en el bucle local tarda ~1–2 s por los reintentos de SYN). | Es un solo test. Ya hay precedente de tests de rechazo de conexión más largos (plan 037, #70). |
 | `link_or_skip` con `CI` hace fallar la CI de Windows si el runner no puede crear enlaces simbólicos. | Es justo lo que pide #107: que no pase en silencio. Los runners de GitHub se ejecutan con privilegios de administrador. Si fallara, se ve en la CI del PR y se decide con el usuario (no se silencia). |
 | El lint `undocumented_unsafe_blocks` marca código que no es de este plan. | Hoy solo hay `unsafe` en `windows_job.rs`, y todo lo demás ya lleva `// SAFETY:`. T5.4 documenta lo que aparezca. |

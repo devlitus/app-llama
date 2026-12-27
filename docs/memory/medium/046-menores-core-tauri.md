@@ -78,3 +78,30 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ad61282a0eaf5398a | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-27 | 1 | abcf40c2a591ad02c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 (#118) T6.1 y T6.2: el puerto se comprueba en 0.0.0.0 con un bind sin listen (socket2), sin disparar el Firewall
+- C1 · reviewer · T6.1 y T6.2 cumplen D5 y sus tests, pero el bind sin SO_REUSEADDR es una regresión en macOS con TIME_WAIT
+- C2 · developer · Ciclo 2 de T6, SO_REUSEADDR solo en Unix en el bind sin listen, con test de TIME_WAIT verificado en WSL
+- C2 · reviewer · SO_REUSEADDR solo en Unix resuelve #340, con test que falla sin el arreglo en Linux; gate verde y D5 y Riesgos coherentes
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — CA8 (T6.3) queda como comprobación manual del usuario en la build instalada (C1)
+- **limitacion-documentada** — la rama Unix se comprueba en Linux (WSL), no en un Mac; CA8 sigue como comprobación manual (T6.3) (C1, C2)
+- **tdd-verificado-por-mutacion** — al quitar set_reuse_address en una copia en WSL solo falla puerto_con_conexiones_en_time_wait_esta_libre (C2)
+
+### Errores
+
+- **paridad-std-socket** — sustituir TcpListener::bind por socket2 perdió el SO_REUSEADDR de std en Unix, #340 (C2 · #340)
+- **reuseaddr-perdido-en-unix** — bound_without_listening no activa SO_REUSEADDR en Unix y un puerto en TIME_WAIT sale ocupado al reiniciar (#340) (C1 · #340)
