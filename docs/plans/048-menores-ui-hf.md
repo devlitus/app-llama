@@ -114,9 +114,9 @@ Orden previsto: T1 → (T2, T3, T4, T5, T6, T8 en cualquier orden) → T7 (tras 
 - **Depende de:** T1
 - **Cubre:** CA5, CA6, CA7 · `Closes #260`, `Closes #271`
 - **Subtareas:**
-  - [ ] T3.1 Test de rechazo obsoleto en `ExploreState`. Si falla, corregir `fetch` (hoy el código ya lo cumple: el test fija el comportamiento).
-  - [ ] T3.2 Test de vista: tras el fallo de «llama», escribir «qwen» y pulsar «Reintentar» → el `searchbox` vale «llama».
-  - [ ] T3.3 Reescribir `explorar_detalle_se_conserva_tras_cambiar_orden`: la respuesta con `sort: "likes"` trae `item("c/new")` y se espera con `findByRole("button", { name: /^c\/new,/ })` antes de los asertos.
+  - [x] T3.1 Test de rechazo obsoleto en `ExploreState`. Si falla, corregir `fetch` (hoy el código ya lo cumple: el test fija el comportamiento).
+  - [x] T3.2 Test de vista: tras el fallo de «llama», escribir «qwen» y pulsar «Reintentar» → el `searchbox` vale «llama».
+  - [x] T3.3 Reescribir `explorar_detalle_se_conserva_tras_cambiar_orden`: la respuesta con `sort: "likes"` trae `item("c/new")` y se espera con `findByRole("button", { name: /^c\/new,/ })` antes de los asertos.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

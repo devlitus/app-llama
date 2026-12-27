@@ -97,6 +97,32 @@ describe("ExploreState", () => {
     expect(state.items.map((i) => i.model.id)).toEqual(["fresh/model"]);
   });
 
+  it("explore_state_ignora_rechazo_obsoleto", async () => {
+    const calls: string[] = [];
+    let rejectFirst: (reason: unknown) => void = () => undefined;
+    mockIPC((cmd) => {
+      calls.push(cmd);
+      if (calls.length > 1) return page(["b/1"]);
+      return new Promise<SearchPage>((_resolve, reject) => {
+        rejectFirst = reject;
+      });
+    });
+    const state = new ExploreState();
+
+    state.query = "a";
+    const first = state.search();
+    state.query = "b";
+    await state.search();
+    rejectFirst({ code: "Network", message: "Sin conexión" });
+    await first;
+    await state.retry();
+
+    expect(state.error).toBeNull();
+    expect(state.items.map((i) => i.model.id)).toEqual(["b/1"]);
+    expect(state.loading).toBe(false);
+    expect(calls).toHaveLength(2);
+  });
+
   it("explore_state_reintenta_la_busqueda_fallida", async () => {
     const calls: Array<[string, unknown]> = [];
     let failing = true;

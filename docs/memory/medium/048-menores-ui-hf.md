@@ -27,3 +27,25 @@ estado: abierto
 ### Errores
 
 - **artefactos-corruptos** — target/ del worktree con .rlib a ceros (fallo de disco 2026-12-17); resuelto con cargo clean (C1)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | abe132b3a5f7beceb | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · tests de rechazo obsoleto, campo restaurado al reintentar (#260) y orden con respuesta nueva (#271)
+- C1 · reviewer · T3 aprobada en ciclo 1; CA5, CA6 y CA7 cubiertos con tests deterministas y sin cambios de producción
+
+### Decisiones
+
+- **condicion-sin-test** — El rechazo obsoleto y la restauración del campo tras reintentar ya se cumplían; los tests fijan el comportamiento (C1)
+- **tdd-verificado-por-mutacion** — cada test se vio fallar al mutar temporalmente la guarda, el retry o la selección (C1)
+
+### Errores
+
+- (ninguno)
