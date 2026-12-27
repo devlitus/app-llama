@@ -1,0 +1,47 @@
+name: Tengo un problema con la app
+description: Cuéntanos qué ha fallado. No hace falta saber programar.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Lo que escribas aquí será público: cualquiera puede leerlo.**
+        No pegues tokens, contraseñas ni rutas que lleven tu nombre de usuario, tampoco en capturas de pantalla.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de la app
+      description: La encuentras en Ajustes > Acerca de. Si la app no se abre, escribe el nombre del instalador que descargaste.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Sistema
+      options:
+        - Windows 11
+        - Windows 10
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: ¿Qué estabas haciendo?
+      description: "Por ejemplo: en Descargas, pausé un modelo y pulsé reanudar."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: ¿Qué ocurrió?
+      description: Copia el mensaje de error si lo hay. Puedes arrastrar una captura.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacidad
+      options:
+        - label: He comprobado que no incluyo tokens, contraseñas ni rutas personales.
+          required: true
