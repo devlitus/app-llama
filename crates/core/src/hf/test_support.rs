@@ -9,7 +9,6 @@ pub(crate) fn closed_port_base() -> Url {
     Url::parse(&format!("http://127.0.0.1:{port}/")).unwrap()
 }
 
-#[cfg(test)]
 mod tests {
     use super::*;
 

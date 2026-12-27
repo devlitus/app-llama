@@ -476,6 +476,14 @@ describe("memoryUsage", () => {
     });
   });
 
+  it("memory_usage_unified", () => {
+    const b = budget({ gpu_bytes: 13_743_895_347, ram_bytes: 13_743_895_347, unified: true });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 48,
+      label: "48 % de la memoria utilizable",
+    });
+  });
+
   it("memory_usage_unified_usa_la_gpu", () => {
     const b = budget({ gpu_bytes: 10_000, ram_bytes: 20_000, unified: true });
     expect(memoryUsage(estimate(5_000), b)).toEqual({
