@@ -1401,4 +1401,50 @@ describe("Ejecutar: restablecer el perfil", () => {
 
     expect(port()).toHaveValue(8080);
   });
+
+  it.each([
+    ["restablecer", "Restablecer", "profile_reset", profileView()],
+    ["guardar", "Guardar perfil", "profile_save", []],
+  ])("iniciar_desactivado_durante_%s", async (_name, action, command, response) => {
+    const operation = deferred<unknown>();
+    const tauri = mount({ overrides: { [command]: () => operation.promise, server_start: () => undefined } });
+    await chooseModel();
+    await settle();
+
+    await click(action);
+    // `click()` y no `fireEvent`: como un usuario, no llega al manejador de un botón desactivado.
+    startButton().click();
+    await settle();
+
+    expect(startButton()).toBeDisabled();
+    expect(tauri.callsTo("server_start")).toHaveLength(0);
+    operation.resolve(response);
+    await settle();
+    expect(startButton()).toBeEnabled();
+    startButton().click();
+    await settle();
+    expect(tauri.callsTo("server_start").map((call) => call.args)).toEqual([{ modelId: MODEL_ID }]);
+  });
+
+  it("iniciar_activo_tras_un_restablecer_fallido", async () => {
+    mount({ overrides: { profile_reset: () => Promise.reject(DISK_FAILURE) } });
+    await chooseModel();
+    await settle();
+
+    await click("Restablecer");
+    await settle();
+
+    expect(startButton()).toBeEnabled();
+  });
+
+  it("parar_disponible_durante_restablecer", async () => {
+    mount({ state: { Ready: { port: 8080 } }, overrides: { profile_reset: () => deferred().promise } });
+    await chooseModel();
+    await waitFor(() => expect(stopButton()).toBeEnabled());
+
+    await click("Restablecer");
+    await settle();
+
+    expect(stopButton()).toBeEnabled();
+  });
 });

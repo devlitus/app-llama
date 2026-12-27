@@ -1,7 +1,7 @@
 # 049 — Ejecución: no guardar ni iniciar mientras se restablece el perfil
 
 - **Tipo:** bug
-- **Estado:** aprobado (2026-12-27)
+- **Estado:** hecho (aprobado el 2026-12-27)
 - **Rama:** fix/049-guardar-durante-restablecer
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidad D «Ejecución y configuración»). Corrige la issue [#332](https://github.com/devlitus/app-llama/issues/332), detectada en la revisión de T10 del [plan 044](044-perfil-valores-proveedor.md).
 
@@ -97,8 +97,8 @@ Activarlo en `reset()` y liberarlo tras su propio `await resetting` funcionaría
 - **Depende de:** T1
 - **Cubre:** CA7 y la parte de «Iniciar» de CA4
 - **Subtareas:**
-  - [ ] T2.1 Escribir los tests de la tabla y comprobar los «rojo».
-  - [ ] T2.2 Añadir `!profileBusy` a `canStart`. `canStop` no cambia.
+  - [x] T2.1 Escribir los tests de la tabla y comprobar los «rojo».
+  - [x] T2.2 Añadir `!profileBusy` a `canStart`. `canStop` no cambia.
 - **Tests unitarios:**
   | Test | Hoy | Entrada | Resultado esperado |
   |---|---|---|---|

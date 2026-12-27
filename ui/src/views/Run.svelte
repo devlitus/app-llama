@@ -67,7 +67,8 @@
   const serverFailure = $derived(serverFailureOf(server.state));
   const runtimeReady = $derived(typeof runtime === "object" && runtime !== null && "Ready" in runtime);
   const runtimeMissing = $derived(runtime !== null && !runtimeReady);
-  const canStart = $derived(view.canStart && runtimeReady && modelId !== "" && !commandBusy);
+  // `server_start` lee el perfil guardado: no se arranca mientras se está cambiando.
+  const canStart = $derived(view.canStart && runtimeReady && modelId !== "" && !commandBusy && !profileBusy);
   const canStop = $derived(view.canStop && !commandBusy);
 
   function report(failure: unknown): void {
