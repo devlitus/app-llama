@@ -111,6 +111,9 @@ fn runtime_error(error: DownloadError) -> RuntimeError {
         DownloadError::Failed(FailureKind::NotFound) => RuntimeError::HttpStatus(404),
         DownloadError::Failed(FailureKind::Unauthorized) => RuntimeError::HttpStatus(401),
         DownloadError::Failed(FailureKind::Gated) => RuntimeError::HttpStatus(403),
+        DownloadError::Failed(FailureKind::UnexpectedStatus { status }) => {
+            RuntimeError::HttpStatus(status)
+        }
         DownloadError::Failed(FailureKind::Network | FailureKind::UnexpectedContentRange) => {
             RuntimeError::Network
         }
@@ -282,6 +285,48 @@ mod tests {
 
         assert!(matches!(result, Err(RuntimeError::HttpStatus(404))));
         assert_no_files(&dest);
+    }
+
+    async fn fetch_from_status(status: u16) {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(status))
+            .mount(&server)
+            .await;
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("a.zip");
+        let req = request(&server, dest.clone(), 1, None);
+
+        let result = run(req, &CancelToken::default()).await;
+
+        assert!(matches!(result, Err(RuntimeError::HttpStatus(got)) if got == status));
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        assert_no_files(&dest);
+    }
+
+    #[tokio::test]
+    async fn fetch_400_es_http_status() {
+        fetch_from_status(400).await;
+    }
+
+    #[tokio::test]
+    async fn fetch_405_es_http_status() {
+        fetch_from_status(405).await;
+    }
+
+    #[tokio::test]
+    async fn fetch_410_es_http_status() {
+        fetch_from_status(410).await;
+    }
+
+    #[test]
+    fn runtime_error_estado_inesperado() {
+        let error = DownloadError::Failed(FailureKind::UnexpectedStatus { status: 405 });
+
+        assert!(matches!(
+            runtime_error(error),
+            RuntimeError::HttpStatus(405)
+        ));
     }
 
     #[tokio::test]

@@ -49,6 +49,7 @@ mod tests {
                 available: 1,
             }),
             DownloadError::Failed(FailureKind::UnexpectedContentRange),
+            DownloadError::Failed(FailureKind::UnexpectedStatus { status: 400 }),
             DownloadError::Failed(FailureKind::DestinationExists),
             DownloadError::Failed(FailureKind::Io {
                 message: "disco lleno".to_string(),

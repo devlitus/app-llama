@@ -160,12 +160,12 @@ Orden: T1 → T2 → (T3 y T4, independientes entre sí) → T5. T2 va primero p
 - **Cubre:** CA7, CA8, CA9
 - **Cierra:** #96 (`Closes #96`)
 - **Subtareas:**
-  - [ ] T4.1 Tests rojos de core (tabla).
-  - [ ] T4.2 `FailureKind::UnexpectedStatus { status: u16 }` con su `#[error]` (D3).
-  - [ ] T4.3 `classify`: la rama `_` devuelve `Fail(UnexpectedStatus { status: info.status })`. Se actualiza el comentario de las líneas 103-105.
-  - [ ] T4.4 `runtime_error`: `Failed(UnexpectedStatus { status })` → `RuntimeError::HttpStatus(status)`.
-  - [ ] T4.5 `failure_code` → `"UnexpectedStatus"`, y test de JSON del snapshot.
-  - [ ] T4.6 UI: tipo, mensaje y test. `npm --prefix ui run check` (o el paso equivalente del gate) en verde.
+  - [x] T4.1 Tests rojos de core (tabla).
+  - [x] T4.2 `FailureKind::UnexpectedStatus { status: u16 }` con su `#[error]` (D3).
+  - [x] T4.3 `classify`: la rama `_` devuelve `Fail(UnexpectedStatus { status: info.status })`. Se actualiza el comentario de las líneas 103-105.
+  - [x] T4.4 `runtime_error`: `Failed(UnexpectedStatus { status })` → `RuntimeError::HttpStatus(status)`.
+  - [x] T4.5 `failure_code` → `"UnexpectedStatus"`, y test de JSON del snapshot.
+  - [x] T4.6 UI: tipo, mensaje y test. `npm --prefix ui run check` (o el paso equivalente del gate) en verde.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

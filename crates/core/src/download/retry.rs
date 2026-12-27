@@ -378,6 +378,23 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn reintento_estado_inesperado_una_peticion() {
+        let server = serve_status(400).await;
+        let dir = tempfile::tempdir().expect("tmp");
+        let spec = file_spec(format!("{}/f", server.uri()), &dest_in(&dir), 10);
+        let sleeper = FakeSleeper::new();
+
+        let outcome = run(&spec, &sleeper).await;
+
+        assert_eq!(
+            failure(outcome),
+            FailureKind::UnexpectedStatus { status: 400 }
+        );
+        assert_eq!(request_count(&server).await, 1);
+        assert!(sleeper.slept_secs().is_empty());
+    }
+
+    #[tokio::test]
     async fn reintenta_503() {
         let body = pattern_bytes(KIB);
         let server = MockServer::start().await;

@@ -50,6 +50,9 @@ export function failureMessage(kind: FailureKind): string {
     const { expected, actual } = kind.SizeMismatch;
     return `El fichero descargado no tiene el tamaño esperado (${expected} B esperados, ${actual} B recibidos).`;
   }
+  if ("UnexpectedStatus" in kind) {
+    return `El servidor respondió con un estado HTTP inesperado (${kind.UnexpectedStatus.status}).`;
+  }
   return `Error al escribir en disco: ${kind.Io.message}`;
 }
 

@@ -69,4 +69,11 @@ describe("formato de descargas", () => {
     expect(failureMessage("UnexpectedContentRange")).not.toBe("");
     expect(failureMessage("DestinationExists")).not.toBe("");
   });
+
+  it("failureMessage_estado_inesperado", () => {
+    const message = failureMessage({ UnexpectedStatus: { status: 410 } });
+
+    expect(message).toContain("410");
+    expect(message).not.toBe(failureMessage("Network"));
+  });
 });

@@ -51,3 +51,30 @@ estado: abierto
 ### Errores
 
 - **test-orden-peticiones-paralelas** — los tests de respaldo de la ficha asumen el orden de peticiones lanzadas con join!; fallo intermitente 3 de 30 (#338) (C1 · #338)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a348dfb35cf36d4bc | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | ab8125755e5a5b60b | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T4 (#96): variante FailureKind::UnexpectedStatus en core, runtime, IPC y UI; los estados HTTP no previstos ya no salen como error de red
+- C1 · reviewer · UnexpectedStatus cumple D3, CA7, CA8 y CA9; gate verde y ningún consumidor de FailureKind sin tratar
+- C2 · developer · T4 ciclo 2: UnexpectedStatus añadida a las listas de error_payload_download_codes y error_display_sin_token; gate verde
+- C2 · reviewer · los dos minor del C1 quedan resueltos; UnexpectedStatus añadido a error_payload_download_codes y error_display_sin_token; gate verde
+
+### Decisiones
+
+- **fixture-ampliado** — los tests que enumeran FailureKind incluyen UnexpectedStatus; error.rs autorizado por el orchestrator (C2)
+- **fuera-de-alcance-respetado** — error.rs no está en los ficheros de T4; tocarlo lo autorizó el orchestrator y solo cambia un test (C2)
+- **limitacion-documentada** — una versión anterior de la app no lee una cola con la variante nueva; aceptado en D3 y aparta el fichero como .bak (C1)
+- **tdd-verificado-por-mutacion** — rojo comprobado antes de implementar (core no compila, vitest falla en el mensaje); gate verde despues (C1)
+
+### Errores
+
+- **condicion-sin-test** — minor: error_payload_download_codes y error_display_sin_token enumeran todas las variantes de FailureKind y no incluyen UnexpectedStatus (C1)
