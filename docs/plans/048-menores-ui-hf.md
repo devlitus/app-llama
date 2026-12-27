@@ -144,8 +144,8 @@ Orden previsto: T1 → (T2, T3, T4, T5, T6, T8 en cualquier orden) → T7 (tras 
 - **Depende de:** T1
 - **Cubre:** CA10, CA11 · `Closes #262`, `Closes #263`
 - **Subtareas:**
-  - [ ] T5.1 `tarjeta_iconos_ocultos`: comprobar que el total de `svg` es 2 (`Ready`) o 3 (`Incomplete`) y que `svg:not([aria-hidden="true"])` da 0.
-  - [ ] T5.2 `error_de_orden_desaparece_con_snapshot_nuevo`: usar `unit("Queued")` y «Pausar modelo-Q4_K_M», como dice la tabla del plan 024.
+  - [x] T5.1 `tarjeta_iconos_ocultos`: comprobar que el total de `svg` es 2 (`Ready`) o 3 (`Incomplete`) y que `svg:not([aria-hidden="true"])` da 0.
+  - [x] T5.2 `error_de_orden_desaparece_con_snapshot_nuevo`: usar `unit("Queued")` y «Pausar modelo-Q4_K_M», como dice la tabla del plan 024.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

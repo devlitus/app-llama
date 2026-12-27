@@ -78,3 +78,24 @@ estado: abierto
 ### Errores
 
 - **alerta-legitima-borrada** — corregido: la carga inicial borraba la alerta de un guardado fallido o de formato #339 (C1, C2 · #339)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | af7461763220f992c | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 (#262, #263): asertos de iconos de LibraryCard endurecidos y error de orden de QueueItem probado con Pausar sobre Queued
+- C1 · reviewer · revisión de T5 (#262, #263) sin hallazgos; solo cambian dos ficheros de test y el gate está en verde
+
+### Decisiones
+
+- **tdd-verificado-por-mutacion** — cada svg de LibraryCard con aria-hidden="false" y visibleActionError sin comparar version hacen fallar su test, mutando en memoria con un plugin de Vite (C1)
+
+### Errores
+
+- (ninguno)
