@@ -236,6 +236,15 @@ describe("Explore", () => {
     expect(screen.queryByRole("button", { name: "Cargar más" })).toBeNull();
   });
 
+  it("explorar_pagina_sin_texto_ofrece_cargar_mas", async () => {
+    record(() => page([], "https://huggingface.co/next"));
+    render(Explore);
+
+    expect(await screen.findByText("Ningún modelo de texto entre los resultados revisados")).toBeInTheDocument();
+    expect(screen.queryByText("Sin resultados")).toBeNull();
+    expect(screen.getByRole("button", { name: "Cargar más" })).toBeInTheDocument();
+  });
+
   it("franja_hardware", async () => {
     record(() => page([]));
     render(Explore);
@@ -416,6 +425,26 @@ describe("Explore", () => {
     expect(searches[2].args).toEqual(searches[1].args);
   });
 
+  it("explorar_reintento_restaura_el_texto_buscado", async () => {
+    let failing = true;
+    const calls = record((_cmd, args) => {
+      if ((args as { query: string }).query !== "llama") return page([]);
+      if (failing) throw { code: "Network", message: "Sin conexión con Hugging Face" };
+      return page([item("a/ok")]);
+    });
+    render(Explore);
+
+    await search("llama");
+    const retry = await screen.findByRole("button", { name: "Reintentar" });
+    await fireEvent.input(screen.getByRole("searchbox"), { target: { value: "qwen" } });
+    failing = false;
+    await fireEvent.click(retry);
+
+    expect(await screen.findByRole("button", { name: /^a\/ok,/ })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("llama");
+    expect(callsTo(calls, "hf_search").at(-1)?.args).toEqual({ query: "llama", sort: "downloads" });
+  });
+
   it("explorar_reintentar_tras_cargar_mas", async () => {
     let nextFails = true;
     const calls = record((cmd) => {
@@ -541,14 +570,17 @@ describe("Explore", () => {
   });
 
   it("explorar_detalle_se_conserva_tras_cambiar_orden", async () => {
-    const calls = record((cmd) => (cmd === "hf_model_detail" ? detailFor("a/open") : page([item("a/open")])));
+    const calls = record((cmd, args) => {
+      if (cmd === "hf_model_detail") return detailFor("a/open");
+      return page((args as { sort: string }).sort === "likes" ? [item("c/new")] : [item("a/open")]);
+    });
     render(Explore);
 
     await search("llama");
     await fireEvent.click(await screen.findByRole("button", { name: /^a\/open,/ }));
     await screen.findByRole("heading", { level: 2 });
     await fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "likes" } });
-    await waitFor(() => expect(callsTo(calls, "hf_search")).toHaveLength(3));
+    await screen.findByRole("button", { name: /^c\/new,/ });
 
     const panel = screen.getByRole("region", { name: "Detalle del modelo" });
     expect(within(panel).getByRole("heading", { level: 2 })).toHaveTextContent(/^open$/);

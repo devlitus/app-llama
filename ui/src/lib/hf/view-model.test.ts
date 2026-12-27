@@ -5,6 +5,7 @@ import {
   budgetLegend,
   detailTags,
   detailTitle,
+  emptyListMessage,
   estimateLabel,
   fitHintBadge,
   fitHintTitle,
@@ -407,6 +408,36 @@ describe("hiddenLabel y hiddenExplanation", () => {
   });
 });
 
+describe("emptyListMessage", () => {
+  const HIDDEN = "2 ocultos";
+
+  it("vacio_sin_ocultos_con_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: null, hasNext: true })).toBe(
+      "Ningún modelo de texto entre los resultados revisados",
+    );
+  });
+
+  it("vacio_sin_ocultos_sin_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: null, hasNext: false })).toBe("Sin resultados");
+  });
+
+  it("vacio_con_ocultos_con_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: HIDDEN, hasNext: true })).toBe(
+      "Ninguno de los modelos revisados cabe en tu equipo",
+    );
+  });
+
+  it("vacio_con_ocultos_sin_siguiente", () => {
+    expect(emptyListMessage({ settled: true, hiddenText: HIDDEN, hasNext: false })).toBe(
+      "Ningún resultado cabe en tu equipo",
+    );
+  });
+
+  it("vacio_no_asentado", () => {
+    expect(emptyListMessage({ settled: false, hiddenText: null, hasNext: true })).toBeNull();
+  });
+});
+
 describe("hardwareStrip", () => {
   const GIB = 1024 ** 3;
   const hardware = (overrides: Partial<HardwareInfo>): HardwareInfo => ({
@@ -473,6 +504,14 @@ describe("memoryUsage", () => {
     expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
       percent: 24,
       label: "24 % de la RAM utilizable",
+    });
+  });
+
+  it("memory_usage_unified", () => {
+    const b = budget({ gpu_bytes: 13_743_895_347, ram_bytes: 13_743_895_347, unified: true });
+    expect(memoryUsage(estimate(6_530_612_736), b)).toEqual({
+      percent: 48,
+      label: "48 % de la memoria utilizable",
     });
   });
 

@@ -13,7 +13,6 @@ pub(crate) fn closed_port_base() -> (ClosedPort, Url) {
     (closed, base)
 }
 
-#[cfg(test)]
 mod tests {
     use super::*;
 

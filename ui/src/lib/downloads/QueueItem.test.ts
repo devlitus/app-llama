@@ -137,12 +137,12 @@ describe("QueueItem", () => {
     mockIPC(() => {
       throw { code: "UnknownDownload", message: "X" };
     });
-    const { rerender } = render(QueueItem, { unit: paused() });
+    const { rerender } = render(QueueItem, { unit: unit("Queued") });
 
-    await fireEvent.click(screen.getByRole("button", { name: "Reanudar modelo-Q4_K_M" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Pausar modelo-Q4_K_M" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("X");
 
-    await rerender({ unit: { ...paused(), version: 2 } });
+    await rerender({ unit: unit("Queued", { version: 2 }) });
 
     expect(screen.queryByRole("alert")).toBeNull();
   });

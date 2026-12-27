@@ -6,7 +6,14 @@
   import ModelCard from "../lib/hf/ModelCard.svelte";
   import ModelDetail from "../lib/hf/ModelDetail.svelte";
   import type { DownloadRequest, Fit, SortBy } from "../lib/hf/types";
-  import { fitLabel, fitTone, hardwareStrip, hiddenExplanation, hiddenLabel } from "../lib/hf/view-model";
+  import {
+    emptyListMessage,
+    fitLabel,
+    fitTone,
+    hardwareStrip,
+    hiddenExplanation,
+    hiddenLabel,
+  } from "../lib/hf/view-model";
   import { runtimeHardware } from "../lib/runtime/api";
   import { sectionLabel, type SectionId } from "../lib/navigation";
   import "../lib/hf/explore.css";
@@ -36,13 +43,9 @@
   const settled = $derived(
     explore.searched && explore.items.length === 0 && !explore.loading && explore.error === null,
   );
-  const noneFitMessage = $derived.by(() => {
-    if (!settled || hiddenText === null) return null;
-    return explore.next !== null
-      ? "Ninguno de los modelos revisados cabe en tu equipo"
-      : "Ningún resultado cabe en tu equipo";
-  });
-  const showNoResults = $derived(settled && noneFitMessage === null);
+  const emptyMessage = $derived(
+    emptyListMessage({ settled, hiddenText, hasNext: explore.next !== null }),
+  );
 
   onMount(() => {
     void explore.start();
@@ -146,10 +149,8 @@
     {#if explore.error}
       <p role="alert" class="error-text">{explore.error}</p>
       <button type="button" class="button-secondary" onclick={() => explore.retry()}>Reintentar</button>
-    {:else if showNoResults}
-      <p class="empty-state">Sin resultados</p>
-    {:else if noneFitMessage !== null}
-      <p class="empty-state">{noneFitMessage}</p>
+    {:else if emptyMessage !== null}
+      <p class="empty-state">{emptyMessage}</p>
     {:else if explore.loading && explore.items.length === 0}
       <p class="empty-state">Buscando…</p>
     {/if}

@@ -104,10 +104,11 @@ describe("LibraryCard", () => {
       ["Ready", 2],
       [{ Incomplete: { missing: [2] } }, 3],
     ];
-    for (const [status, hiddenIcons] of cases) {
+    for (const [status, iconCount] of cases) {
       const { container, unmount } = renderCard({ status });
-      expect(container.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(hiddenIcons);
-      expect(container.querySelectorAll("svg:not([aria-hidden])")).toHaveLength(0);
+      expect(container.querySelectorAll("svg")).toHaveLength(iconCount);
+      expect(container.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(iconCount);
+      expect(container.querySelectorAll('svg:not([aria-hidden="true"])')).toHaveLength(0);
       expect(screen.getByRole("button", { name: `Abrir carpeta de ${NAME}` }).getAttribute("title")).toBe("Abrir carpeta");
       expect(screen.getByRole("button", { name: `Borrar ${NAME}` }).getAttribute("title")).toBe("Borrar");
       unmount();

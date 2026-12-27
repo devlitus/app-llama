@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "6a7a4340-0dc8-4b4e-a951-396a0cab4627",
+  "receiptId": "7040d26c-31b0-4744-9b82-83fa9cebcc83",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "W:\\app-llama\\docs\\architect\\arquitectura.architecture.json",
-  "output": "W:\\app-llama\\docs\\architect\\arquitectura.html",
+  "input": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.architecture.json",
+  "output": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.html",
   "specification": {
-    "sha256": "4b1a6304855b71a0980453a36f24fb18a28b8d0e520dd11e582a62ec360e5862",
-    "bytes": 11318
+    "sha256": "a1c07381233e9a7bb2329daee9a08d60ca89a5faf58c2d881e657b8212ffb512",
+    "bytes": 16269
   },
   "artifact": {
-    "sha256": "188787a0d11c943c894e0014395319de6d30aae91480912e50786f52acfd37c9",
-    "bytes": 982480
+    "sha256": "160d5097b5b8bf14001e1e1312a42ab89a66348e450735a1b8aaf168a15c13df",
+    "bytes": 1002810
   }
 }

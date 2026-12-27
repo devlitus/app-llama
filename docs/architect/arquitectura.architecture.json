@@ -6,170 +6,521 @@
     "output": "docs/architect/arquitectura.html",
     "quality_profile": "showcase",
     "locale": "es",
+    "legend": {
+      "entries": {
+        "database": {
+          "label": "Datos en disco"
+        }
+      }
+    },
     "repository": {
       "url": "https://github.com/devlitus/app-llama.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "283b83ef46631dfa50076e5d15e332fadb4ef716"
+      "revision": "42c1b73d6357a097d3d2657283e416eebde1445f"
     }
   },
   "layout": {
     "mode": "grid",
     "cols": 4,
-    "cellW": 190,
+    "cellW": 186,
     "cellH": 62,
-    "gapX": 120,
-    "gapY": 36
+    "gapX": 110,
+    "gapY": 44
   },
   "components": [
     {
-      "id": "user",
-      "type": "external",
-      "label": "Usuario",
-      "sublabel": "Escritorio Windows / macOS",
-      "row": 0,
+      "id": "sec-settings",
+      "type": "frontend",
+      "label": "Ajustes",
+      "sublabel": "runtime, token, carpeta",
       "col": 0,
+      "row": 0,
       "size": [
-        170,
+        186,
         62
+      ],
+      "sources": [
+        {
+          "path": "ui/src/views/Settings.svelte",
+          "line": 5,
+          "end_line": 7
+        },
+        {
+          "path": "ui/src/lib/runtime/api.ts",
+          "line": 16,
+          "end_line": 38
+        }
       ]
     },
     {
-      "id": "ui",
+      "id": "sec-explore",
       "type": "frontend",
-      "label": "UI Svelte",
-      "sublabel": "WebView de Tauri",
+      "label": "Explorar",
+      "sublabel": "buscar y elegir variante",
+      "col": 0,
+      "row": 1,
+      "size": [
+        186,
+        62
+      ],
       "sources": [
         {
-          "path": "ui/src/lib/api.ts",
-          "line": 1,
-          "end_line": 10
+          "path": "ui/src/views/Explore.svelte",
+          "line": 3,
+          "end_line": 5
         },
         {
-          "path": "ui/src/lib/chat/api.ts",
-          "line": 1,
-          "end_line": 1
+          "path": "ui/src/lib/hf/api.ts",
+          "line": 4,
+          "end_line": 22
+        }
+      ]
+    },
+    {
+      "id": "sec-downloads",
+      "type": "frontend",
+      "label": "Descargas",
+      "sublabel": "cola y progreso",
+      "col": 0,
+      "row": 2,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "ui/src/views/Downloads.svelte",
+          "line": 2,
+          "end_line": 9
+        },
+        {
+          "path": "ui/src/lib/downloads/api.ts",
+          "line": 9,
+          "end_line": 35
+        }
+      ]
+    },
+    {
+      "id": "sec-library",
+      "type": "frontend",
+      "label": "Biblioteca",
+      "sublabel": "modelos en disco",
+      "col": 0,
+      "row": 3,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "ui/src/views/Library.svelte",
+          "line": 2,
+          "end_line": 8
+        },
+        {
+          "path": "ui/src/lib/library/api.ts",
+          "line": 8,
+          "end_line": 31
+        }
+      ]
+    },
+    {
+      "id": "sec-run",
+      "type": "frontend",
+      "label": "Ejecutar",
+      "sublabel": "perfil y servidor",
+      "col": 0,
+      "row": 4,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "ui/src/views/Run.svelte",
+          "line": 5,
+          "end_line": 22
         },
         {
           "path": "ui/src/lib/server/api.ts",
-          "line": 1,
-          "end_line": 2
+          "line": 8,
+          "end_line": 40
         }
-      ],
-      "row": 1,
-      "col": 0,
-      "size": [
-        170,
-        62
       ]
     },
     {
-      "id": "tauri",
+      "id": "cmd-runtime",
       "type": "backend",
-      "label": "Comandos Tauri",
-      "sublabel": "IPC invoke_handler",
-      "explanation": "src-tauri registra los comandos IPC y, en setup, construye el estado de producción de cada módulo del núcleo. Al salir de la app detiene llama-server.",
+      "label": "commands/runtime",
+      "sublabel": "runtime_*",
+      "col": 1,
+      "row": 0,
+      "size": [
+        186,
+        62
+      ],
       "sources": [
         {
-          "path": "src-tauri/src/lib.rs",
-          "line": 7,
-          "end_line": 47
-        },
-        {
-          "path": "src-tauri/src/lib.rs",
-          "line": 57,
-          "end_line": 97
+          "path": "src-tauri/src/commands/runtime.rs",
+          "line": 142,
+          "end_line": 158
         }
-      ],
-      "row": 3,
-      "col": 0,
-      "size": [
-        170,
-        260
       ]
     },
     {
-      "id": "hf",
+      "id": "cmd-hf",
       "type": "backend",
-      "label": "Explorador HF",
-      "sublabel": "búsqueda y detalle",
+      "label": "commands/hf",
+      "sublabel": "hf_*",
+      "col": 1,
+      "row": 1,
+      "size": [
+        186,
+        62
+      ],
       "sources": [
         {
           "path": "src-tauri/src/commands/hf.rs",
-          "line": 58,
-          "end_line": 70
+          "line": 64,
+          "end_line": 75
         },
         {
-          "path": "crates/core/src/hf/service.rs",
-          "line": 170,
-          "end_line": 185
+          "path": "src-tauri/src/commands/hf.rs",
+          "line": 133,
+          "end_line": 217
         }
-      ],
-      "row": 0,
-      "col": 1,
-      "size": [
-        170,
-        62
       ]
     },
     {
-      "id": "downloads",
+      "id": "cmd-downloads",
       "type": "backend",
-      "label": "Gestor de descargas",
-      "sublabel": "cola, reanudar, verificar",
+      "label": "commands/downloads",
+      "sublabel": "downloads_*",
+      "col": 1,
+      "row": 2,
+      "size": [
+        186,
+        62
+      ],
       "sources": [
         {
           "path": "src-tauri/src/commands/downloads.rs",
           "line": 60,
-          "end_line": 80
-        },
-        {
-          "path": "crates/core/src/download/store.rs",
-          "line": 11,
-          "end_line": 13
+          "end_line": 87
         }
-      ],
-      "row": 1,
-      "col": 1,
-      "size": [
-        170,
-        62
       ]
     },
     {
-      "id": "library",
+      "id": "cmd-library",
       "type": "backend",
-      "label": "Biblioteca GGUF",
-      "sublabel": "escaneo e índice",
+      "label": "commands/library",
+      "sublabel": "library_*",
+      "col": 1,
+      "row": 3,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "src-tauri/src/commands/library.rs",
+          "line": 227,
+          "end_line": 239
+        }
+      ]
+    },
+    {
+      "id": "cmd-profiles",
+      "type": "backend",
+      "label": "commands/profiles",
+      "sublabel": "profile_*",
+      "col": 1,
+      "row": 4,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "src-tauri/src/commands/profiles.rs",
+          "line": 173,
+          "end_line": 182
+        },
+        {
+          "path": "src-tauri/src/commands/profiles/provider.rs",
+          "line": 84,
+          "end_line": 92
+        }
+      ],
+      "explanation": "profile_get nunca usa la red. profile_provider_refresh pide a Hugging Face, a través del módulo hf, los valores que publica el proveedor y los guarda en caché."
+    },
+    {
+      "id": "cmd-server",
+      "type": "backend",
+      "label": "commands/server",
+      "sublabel": "server_*",
+      "col": 1,
+      "row": 5,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "src-tauri/src/commands/server.rs",
+          "line": 189,
+          "end_line": 212
+        },
+        {
+          "path": "src-tauri/src/lib.rs",
+          "line": 49,
+          "end_line": 55
+        }
+      ],
+      "explanation": "server_start toma el binario activo del runtime y el perfil del modelo antes de arrancar. Al salir de la app se detiene llama-server."
+    },
+    {
+      "id": "core-runtime",
+      "type": "backend",
+      "label": "runtime",
+      "sublabel": "instala y elige binario",
+      "col": 2,
+      "row": 0,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "crates/core/src/runtime/manager.rs",
+          "line": 56,
+          "end_line": 109
+        },
+        {
+          "path": "crates/core/src/runtime/github.rs",
+          "line": 26,
+          "end_line": 55
+        }
+      ]
+    },
+    {
+      "id": "core-hf",
+      "type": "backend",
+      "label": "hf",
+      "sublabel": "búsqueda, ficha y token",
+      "col": 2,
+      "row": 1,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "crates/core/src/hf/service.rs",
+          "line": 142,
+          "end_line": 170
+        },
+        {
+          "path": "crates/core/src/hf/service.rs",
+          "line": 242,
+          "end_line": 320
+        }
+      ]
+    },
+    {
+      "id": "core-download",
+      "type": "backend",
+      "label": "download",
+      "sublabel": "cola, reanudar, verificar",
+      "col": 2,
+      "row": 2,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "crates/core/src/download/manager.rs",
+          "line": 140,
+          "end_line": 210
+        },
+        {
+          "path": "crates/core/src/download/transfer.rs",
+          "line": 175,
+          "end_line": 230
+        }
+      ]
+    },
+    {
+      "id": "core-library",
+      "type": "backend",
+      "label": "library + gguf",
+      "sublabel": "escanear, importar, borrar",
+      "col": 2,
+      "row": 3,
+      "size": [
+        186,
+        62
+      ],
       "sources": [
         {
           "path": "crates/core/src/library/scan.rs",
           "line": 72,
-          "end_line": 80
+          "end_line": 87
         },
         {
-          "path": "crates/core/src/library/scan.rs",
-          "line": 165,
-          "end_line": 180
+          "path": "crates/core/src/library/import.rs",
+          "line": 120,
+          "end_line": 135
         },
         {
-          "path": "crates/core/src/library/index.rs",
-          "line": 9,
-          "end_line": 9
+          "path": "crates/core/src/library/delete.rs",
+          "line": 13,
+          "end_line": 32
         }
-      ],
-      "row": 2,
-      "col": 1,
-      "size": [
-        170,
-        62
       ]
     },
     {
-      "id": "profiles",
+      "id": "core-config",
       "type": "backend",
-      "label": "Ajustes y perfiles",
-      "sublabel": "settings / profiles",
+      "label": "config",
+      "sublabel": "ajustes y perfiles",
+      "col": 2,
+      "row": 4,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "crates/core/src/config/settings.rs",
+          "line": 11,
+          "end_line": 14
+        },
+        {
+          "path": "crates/core/src/config/profiles.rs",
+          "line": 37,
+          "end_line": 60
+        },
+        {
+          "path": "crates/core/src/config/provider_store.rs",
+          "line": 45,
+          "end_line": 64
+        }
+      ]
+    },
+    {
+      "id": "core-server",
+      "type": "backend",
+      "label": "server",
+      "sublabel": "arranque, salud, logs",
+      "col": 2,
+      "row": 5,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "crates/core/src/server/supervisor.rs",
+          "line": 178,
+          "end_line": 270
+        },
+        {
+          "path": "crates/core/src/server/health.rs",
+          "line": 62,
+          "end_line": 75
+        }
+      ]
+    },
+    {
+      "id": "github",
+      "type": "external",
+      "label": "GitHub Releases",
+      "sublabel": "api.github.com",
+      "col": 3,
+      "row": 0,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "src-tauri/src/commands/runtime.rs",
+          "line": 18,
+          "end_line": 18
+        }
+      ]
+    },
+    {
+      "id": "keyring",
+      "type": "security",
+      "label": "Llavero del SO",
+      "sublabel": "token de HF",
+      "col": 3,
+      "row": 1,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "crates/core/src/hf/token.rs",
+          "line": 67,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "hfhub",
+      "type": "external",
+      "label": "Hugging Face",
+      "sublabel": "huggingface.co",
+      "col": 3,
+      "row": 2,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "src-tauri/src/commands/hf.rs",
+          "line": 20,
+          "end_line": 20
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "type": "database",
+      "label": "Carpeta de modelos",
+      "sublabel": "ficheros .gguf",
+      "col": 3,
+      "row": 3,
+      "size": [
+        186,
+        62
+      ],
+      "sources": [
+        {
+          "path": "crates/core/src/config/settings.rs",
+          "line": 43,
+          "end_line": 75
+        }
+      ]
+    },
+    {
+      "id": "appdata",
+      "type": "database",
+      "label": "Datos de la app",
+      "sublabel": "JSON locales",
+      "col": 3,
+      "row": 4,
+      "size": [
+        186,
+        62
+      ],
       "sources": [
         {
           "path": "crates/core/src/config/settings.rs",
@@ -180,85 +531,12 @@
           "path": "crates/core/src/config/profiles.rs",
           "line": 11,
           "end_line": 11
-        }
-      ],
-      "row": 3,
-      "col": 1,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "runtime",
-      "type": "backend",
-      "label": "Runtime llama.cpp",
-      "sublabel": "instalar y elegir binario",
-      "sources": [
-        {
-          "path": "src-tauri/src/commands/runtime.rs",
-          "line": 142,
-          "end_line": 158
         },
         {
-          "path": "crates/core/src/runtime/manager.rs",
-          "line": 81,
-          "end_line": 88
+          "path": "crates/core/src/config/provider_store.rs",
+          "line": 12,
+          "end_line": 12
         }
-      ],
-      "row": 4,
-      "col": 1,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "server",
-      "type": "backend",
-      "label": "Supervisor del servidor",
-      "sublabel": "arranque, salud, logs",
-      "sources": [
-        {
-          "path": "crates/core/src/server/supervisor.rs",
-          "line": 189,
-          "end_line": 212
-        },
-        {
-          "path": "src-tauri/src/commands/server.rs",
-          "line": 208,
-          "end_line": 221
-        }
-      ],
-      "row": 5,
-      "col": 1,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "chat",
-      "type": "backend",
-      "label": "Cliente de chat",
-      "sublabel": "streaming SSE",
-      "sources": [
-        {
-          "path": "src-tauri/src/commands/chat.rs",
-          "line": 155,
-          "end_line": 180
-        },
-        {
-          "path": "crates/core/src/chat/client.rs",
-          "line": 31,
-          "end_line": 60
-        }
-      ],
-      "row": 6,
-      "col": 1,
-      "size": [
-        170,
-        62
       ]
     },
     {
@@ -266,296 +544,230 @@
       "type": "backend",
       "label": "llama-server",
       "sublabel": "proceso hijo local",
+      "col": 3,
+      "row": 5,
+      "size": [
+        186,
+        62
+      ],
       "sources": [
         {
           "path": "crates/core/src/server/process.rs",
-          "line": 85,
-          "end_line": 100
+          "line": 84,
+          "end_line": 110
         },
         {
-          "path": "crates/core/src/server/health.rs",
-          "line": 1,
-          "end_line": 30
+          "path": "crates/core/src/server/args.rs",
+          "line": 6,
+          "end_line": 12
         }
-      ],
-      "row": 5,
-      "col": 2,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "hfhub",
-      "type": "external",
-      "label": "Hugging Face",
-      "sublabel": "huggingface.co",
-      "sources": [
-        {
-          "path": "src-tauri/src/commands/hf.rs",
-          "line": 18,
-          "end_line": 18
-        }
-      ],
-      "row": 1,
-      "col": 2,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "github",
-      "type": "external",
-      "label": "GitHub Releases",
-      "sublabel": "api.github.com",
-      "sources": [
-        {
-          "path": "src-tauri/src/commands/runtime.rs",
-          "line": 18,
-          "end_line": 18
-        }
-      ],
-      "row": 4,
-      "col": 3,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "keyring",
-      "type": "security",
-      "label": "Llavero del SO",
-      "sublabel": "token de HF",
-      "sources": [
-        {
-          "path": "crates/core/src/hf/token.rs",
-          "line": 56,
-          "end_line": 89
-        }
-      ],
-      "row": 0,
-      "col": 2,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "models",
-      "type": "database",
-      "label": "Carpeta de modelos",
-      "sublabel": "ficheros .gguf",
-      "sources": [
-        {
-          "path": "src-tauri/src/lib.rs",
-          "line": 67,
-          "end_line": 79
-        }
-      ],
-      "row": 2,
-      "col": 2,
-      "size": [
-        170,
-        62
-      ]
-    },
-    {
-      "id": "appdata",
-      "type": "database",
-      "label": "Datos de la app",
-      "sublabel": "JSON y binarios runtime",
-      "sources": [
-        {
-          "path": "crates/core/src/download/store.rs",
-          "line": 11,
-          "end_line": 13
-        },
-        {
-          "path": "crates/core/src/library/index.rs",
-          "line": 9,
-          "end_line": 9
-        },
-        {
-          "path": "src-tauri/src/commands/runtime.rs",
-          "line": 154,
-          "end_line": 158
-        }
-      ],
-      "row": 3,
-      "col": 3,
-      "size": [
-        170,
-        62
       ]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
+      "label": "UI Svelte (WebView)",
+      "wraps": [
+        "sec-settings",
+        "sec-explore",
+        "sec-downloads",
+        "sec-library",
+        "sec-run"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Comandos Tauri",
+      "wraps": [
+        "cmd-runtime",
+        "cmd-hf",
+        "cmd-downloads",
+        "cmd-library",
+        "cmd-profiles",
+        "cmd-server"
+      ]
+    },
+    {
+      "kind": "region",
       "label": "Núcleo app-llama-core",
       "wraps": [
-        "hf",
-        "downloads",
-        "library",
-        "profiles",
-        "runtime",
-        "server",
-        "chat"
+        "core-runtime",
+        "core-hf",
+        "core-download",
+        "core-library",
+        "core-config",
+        "core-server"
       ]
     }
   ],
   "connections": [
     {
-      "id": "user-ui",
-      "from": "user",
-      "to": "ui",
-      "label": "usa",
-      "variant": "emphasis"
-    },
-    {
-      "id": "ui-tauri",
-      "from": "ui",
-      "to": "tauri",
-      "label": "invoke / eventos",
-      "variant": "emphasis"
-    },
-    {
-      "id": "tauri-hf",
-      "from": "tauri",
-      "to": "hf",
-      "label": "buscar"
-    },
-    {
-      "id": "tauri-downloads",
-      "from": "tauri",
-      "to": "downloads",
-      "label": "encolar"
-    },
-    {
-      "id": "tauri-library",
-      "from": "tauri",
-      "to": "library",
-      "label": "listar"
-    },
-    {
-      "id": "tauri-profiles",
-      "from": "tauri",
-      "to": "profiles",
-      "label": "perfil"
-    },
-    {
-      "id": "tauri-runtime",
-      "from": "tauri",
-      "to": "runtime",
+      "id": "sec-settings--cmd-runtime",
+      "from": "sec-settings",
+      "to": "cmd-runtime",
       "label": "instalar"
     },
     {
-      "id": "tauri-server",
-      "from": "tauri",
-      "to": "server",
-      "label": "iniciar"
+      "id": "sec-settings--cmd-hf",
+      "from": "sec-settings",
+      "to": "cmd-hf",
+      "label": "token"
     },
     {
-      "id": "tauri-chat",
-      "from": "tauri",
-      "to": "chat",
-      "label": "enviar"
+      "id": "sec-explore--cmd-hf",
+      "from": "sec-explore",
+      "to": "cmd-hf",
+      "label": "buscar",
+      "variant": "emphasis"
     },
     {
-      "id": "hf-hub",
-      "from": "hf",
-      "to": "hfhub",
-      "label": "API HTTPS"
+      "id": "sec-explore--cmd-downloads",
+      "from": "sec-explore",
+      "to": "cmd-downloads",
+      "label": "encolar",
+      "variant": "emphasis"
     },
     {
-      "id": "hf-keyring",
-      "from": "hf",
+      "id": "sec-downloads--cmd-downloads",
+      "from": "sec-downloads",
+      "to": "cmd-downloads",
+      "label": "pausar"
+    },
+    {
+      "id": "sec-library--cmd-library",
+      "from": "sec-library",
+      "to": "cmd-library",
+      "label": "listar"
+    },
+    {
+      "id": "sec-run--cmd-profiles",
+      "from": "sec-run",
+      "to": "cmd-profiles",
+      "label": "perfil"
+    },
+    {
+      "id": "sec-run--cmd-server",
+      "from": "sec-run",
+      "to": "cmd-server",
+      "label": "iniciar",
+      "variant": "emphasis"
+    },
+    {
+      "id": "cmd-runtime--core-runtime",
+      "from": "cmd-runtime",
+      "to": "core-runtime"
+    },
+    {
+      "id": "cmd-hf--core-hf",
+      "from": "cmd-hf",
+      "to": "core-hf"
+    },
+    {
+      "id": "cmd-downloads--core-download",
+      "from": "cmd-downloads",
+      "to": "core-download"
+    },
+    {
+      "id": "cmd-library--core-library",
+      "from": "cmd-library",
+      "to": "core-library"
+    },
+    {
+      "id": "cmd-profiles--core-config",
+      "from": "cmd-profiles",
+      "to": "core-config"
+    },
+    {
+      "id": "cmd-server--core-server",
+      "from": "cmd-server",
+      "to": "core-server"
+    },
+    {
+      "id": "core-runtime--github",
+      "from": "core-runtime",
+      "to": "github",
+      "label": "releases"
+    },
+    {
+      "id": "core-hf--keyring",
+      "from": "core-hf",
       "to": "keyring",
       "label": "token",
       "variant": "security"
     },
     {
-      "id": "downloads-hub",
-      "from": "downloads",
+      "id": "core-hf--hfhub",
+      "from": "core-hf",
       "to": "hfhub",
-      "label": "descarga GGUF"
+      "label": "API"
     },
     {
-      "id": "downloads-models",
-      "from": "downloads",
+      "id": "core-download--hfhub",
+      "from": "core-download",
+      "to": "hfhub",
+      "label": "GET GGUF"
+    },
+    {
+      "id": "core-download--models",
+      "from": "core-download",
       "to": "models",
-      "label": "escribe .gguf"
+      "label": "escribe"
     },
     {
-      "id": "library-models",
-      "from": "library",
+      "id": "core-library--models",
+      "from": "core-library",
       "to": "models",
-      "label": "lee cabeceras"
+      "label": "gestiona"
     },
     {
-      "id": "runtime-github",
-      "from": "runtime",
-      "to": "github",
-      "label": "releases"
-    },
-    {
-      "id": "runtime-appdata",
-      "from": "runtime",
+      "id": "core-config--appdata",
+      "from": "core-config",
       "to": "appdata",
-      "label": "instala binario"
+      "label": "guarda"
     },
     {
-      "id": "profiles-appdata",
-      "from": "profiles",
-      "to": "appdata",
-      "label": "JSON"
-    },
-    {
-      "id": "server-llama",
-      "from": "server",
+      "id": "core-server--llama",
+      "from": "core-server",
       "to": "llama",
-      "label": "lanza + /health"
+      "label": "lanza"
     },
     {
-      "id": "chat-llama",
-      "from": "chat",
-      "to": "llama",
-      "label": "/v1/chat SSE"
-    },
-    {
-      "id": "llama-models",
+      "id": "llama--models",
       "from": "llama",
       "to": "models",
-      "label": "carga modelo"
+      "label": "carga",
+      "fromSide": "right",
+      "toSide": "right"
     }
   ],
   "cards": [
     {
       "dot": "cyan",
-      "title": "Capas",
+      "title": "Otras llamadas de la UI",
       "items": [
-        "UI Svelte en la WebView de Tauri",
-        "src-tauri expone comandos IPC",
-        "crates/core concentra la lógica"
+        "Ajustes cambia la carpeta de modelos (library_set_models_dir)",
+        "Explorar consulta el hardware (runtime_hardware)",
+        "Ejecutar lee library_list, runtime_status y hf_token_status, y abre la ficha del modelo (hf_open_model_page)"
       ]
     },
     {
       "dot": "emerald",
       "title": "Ejecución local",
       "items": [
-        "llama-server corre como proceso hijo",
-        "El chat habla con él por HTTP local",
+        "server_start usa el binario activo y el perfil del modelo",
+        "llama-server solo escucha en 127.0.0.1",
         "Se detiene al cerrar la app"
       ]
     },
     {
       "dot": "rose",
-      "title": "Red y secretos",
+      "title": "Red y datos",
       "items": [
         "Solo sale a Hugging Face y GitHub",
-        "El token de HF vive en el llavero del SO"
+        "profile_provider_refresh consulta Hugging Face desde hf",
+        "download, library y runtime también guardan su JSON en los datos de la app",
+        "runtime instala ahí los binarios de llama.cpp"
       ]
     }
   ]
