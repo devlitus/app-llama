@@ -250,7 +250,7 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** —
 - **Cubre:** CA9
 - **Subtareas:**
-  - [ ] T7.1 `run_id` en `Inner` y comprobación en `stop()` (D6).
+  - [x] T7.1 `run_id` en `Inner` y comprobación en `stop()` (D6).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

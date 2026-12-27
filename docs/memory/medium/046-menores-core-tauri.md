@@ -105,3 +105,28 @@ estado: abierto
 
 - **paridad-std-socket** — sustituir TcpListener::bind por socket2 perdió el SO_REUSEADDR de std en Unix, #340 (C2 · #340)
 - **reuseaddr-perdido-en-unix** — bound_without_listening no activa SO_REUSEADDR en Unix y un puerto en TIME_WAIT sale ocupado al reiniciar (#340) (C1 · #340)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a24b5e7ddf74a7557 | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | a14dc03051d59ddca | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T7 (#122): run_id de ejecución para que una parada en espera no corte un arranque posterior
+- C1 · reviewer · CA9 y D6 cumplidos; la parada tardía devuelve NotRunning y el arranque nuevo sigue en Starting (issue #122); solo menores
+- C2 · developer · Ciclo 2 de T7: el test de parada en espera cede el control antes de comprobar que no se mató el arranque posterior
+- C2 · reviewer · El minor del ciclo 1 queda resuelto; el test cede el control con settle() antes de mirar killed() y sigue siendo determinista (issue #122)
+
+### Decisiones
+
+- **limitacion-documentada** — shutdown trata como nada que hacer el NotRunning por cambio de run_id, según D6; un arranque colado justo al salir no se para (C1)
+- **tdd-verificado-por-mutacion** — settle() solo usa yield_now y el sondeo guionizado repite loading, así que el estado Starting es estable; 25 repeticiones en verde (C1, C2)
+
+### Errores
+
+- **aserto-sin-ceder-control** — el test de CA9 comprueba killed() sin settle() previo: una orden de kill enviada pero aún no procesada no se detectaría (minor) (C1)
