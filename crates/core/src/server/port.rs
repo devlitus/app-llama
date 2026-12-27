@@ -1,5 +1,8 @@
 //! Detección de puerto ocupado y sugerencia de un puerto alternativo.
-use std::net::TcpListener;
+use std::io;
+use std::net::{Ipv4Addr, SocketAddr, TcpListener};
+
+use socket2::{Domain, Socket, Type};
 
 const SUGGESTION_RANGE: u32 = 20;
 
@@ -7,19 +10,29 @@ pub trait PortChecker: Send + Sync {
     fn is_free(&self, port: u16) -> bool;
 }
 
-/// Direcciones a probar: en Windows y macOS un bind a 127.0.0.1 convive con
-/// un proceso que escucha en el comodín 0.0.0.0, así que hay que probar ambas.
-const PROBED_ADDRESSES: [&str; 2] = ["127.0.0.1", "0.0.0.0"];
-
-/// Comprueba el puerto intentando enlazarlo en bucle local y en todas las interfaces.
+/// Comprueba el puerto enlazándolo en el bucle local y en el comodín.
 pub struct TcpPortChecker;
 
 impl PortChecker for TcpPortChecker {
     fn is_free(&self, port: u16) -> bool {
-        PROBED_ADDRESSES
-            .iter()
-            .all(|address| TcpListener::bind((*address, port)).is_ok())
+        // En Windows y macOS un bind a 127.0.0.1 convive con un proceso que
+        // escucha en 0.0.0.0, así que hay que probar ambas direcciones.
+        TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok()
+            && bound_without_listening(Ipv4Addr::UNSPECIFIED, port).is_ok()
     }
+}
+
+/// Enlaza el puerto sin `listen`: escuchar fuera del bucle local hace que el
+/// Firewall de Windows pida permiso al usuario.
+fn bound_without_listening(address: Ipv4Addr, port: u16) -> io::Result<Socket> {
+    let socket = Socket::new(Domain::IPV4, Type::STREAM, None)?;
+    // Como `std`: sin esto, las conexiones en TIME_WAIT dan el puerto por
+    // ocupado. Solo en Unix, porque en Windows permite compartir un puerto en
+    // uso y rompería la detección.
+    #[cfg(unix)]
+    socket.set_reuse_address(true)?;
+    socket.bind(&SocketAddr::from((address, port)).into())?;
+    Ok(socket)
 }
 
 /// Primer puerto libre entre `start + 1` y `start + 20`, sin pasar de 65535.
@@ -36,6 +49,7 @@ pub fn suggest_free_port(start: u16, checker: &dyn PortChecker) -> Option<u16> {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+    use std::net::TcpStream;
     use std::sync::Mutex;
 
     struct FakeChecker {
@@ -96,6 +110,45 @@ mod tests {
         let port = held.local_addr().expect("addr").port();
         drop(held);
         assert!(TcpPortChecker.is_free(port));
+    }
+
+    // En Windows el bind no distingue TIME_WAIT: solo Unix puede regresar.
+    #[cfg(unix)]
+    #[test]
+    fn puerto_con_conexiones_en_time_wait_esta_libre() {
+        use std::io::Read;
+
+        let held = listener();
+        let port = held.local_addr().expect("addr").port();
+        let mut client = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("conexión de test");
+        let (server_side, _) = held.accept().expect("accept de test");
+        // Quien cierra primero se queda en TIME_WAIT: tiene que ser el servidor.
+        drop(server_side);
+        assert_eq!(client.read(&mut [0]).expect("EOF de test"), 0);
+        drop(client);
+        drop(held);
+        assert!(TcpPortChecker.is_free(port));
+    }
+
+    #[test]
+    fn reserva_sin_escuchar_no_acepta_conexiones() {
+        let reserved = bound_without_listening(Ipv4Addr::UNSPECIFIED, 0).expect("reserva de test");
+        let port = reserved
+            .local_addr()
+            .expect("addr")
+            .as_socket()
+            .expect("addr IP")
+            .port();
+        assert!(TcpStream::connect((Ipv4Addr::LOCALHOST, port)).is_err());
+    }
+
+    #[test]
+    fn reserva_sin_escuchar_choca_con_un_oyente() {
+        let held = TcpListener::bind(("0.0.0.0", 0)).expect("bind de test");
+        let port = held.local_addr().expect("addr").port();
+        let error = bound_without_listening(Ipv4Addr::UNSPECIFIED, port)
+            .expect_err("el puerto está ocupado");
+        assert_eq!(error.kind(), io::ErrorKind::AddrInUse);
     }
 
     #[test]

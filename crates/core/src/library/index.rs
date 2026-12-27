@@ -53,9 +53,13 @@ impl IndexStore {
         self.persist(updated)
     }
 
-    pub fn remove(&mut self, path: &Path) -> io::Result<()> {
+    /// Quita todas las rutas con una sola escritura; ninguna si no hay nada que quitar.
+    pub fn remove_all(&mut self, paths: &[PathBuf]) -> io::Result<()> {
         let mut updated = self.index.clone();
-        updated.references.retain(|known| known != path);
+        updated.references.retain(|known| !paths.contains(known));
+        if updated == self.index {
+            return Ok(());
+        }
         self.persist(updated)
     }
 
@@ -98,27 +102,45 @@ mod tests {
         assert_eq!(store_in(base.path()).index().references, vec![model]);
     }
 
-    #[test]
-    fn quitar_referencia() {
-        let base = tempfile::tempdir().unwrap();
-        let first = base.path().join("p.gguf");
-        let second = base.path().join("q.gguf");
-        let mut store = store_in(base.path());
-        store.add(&first).unwrap();
-        store.add(&second).unwrap();
-        store.remove(&first).unwrap();
-        assert_eq!(store.index().references, vec![second.clone()]);
-        assert_eq!(store_in(base.path()).index().references, vec![second]);
+    fn store_with(dir: &Path, references: &[PathBuf]) -> IndexStore {
+        let mut store = store_in(dir);
+        for reference in references {
+            store.add(reference).unwrap();
+        }
+        store
+    }
+
+    /// Con el temporal ocupado por una carpeta, cualquier escritura falla.
+    fn block_writes(dir: &Path) {
+        fs::create_dir(dir.join("library.json.tmp")).unwrap();
     }
 
     #[test]
-    fn quitar_referencia_inexistente_no_cambia_nada() {
+    fn quitar_varias_referencias_de_una_vez() {
+        let base = tempfile::tempdir().unwrap();
+        let [p, q, r] = ["p.gguf", "q.gguf", "r.gguf"].map(|name| base.path().join(name));
+        let mut store = store_with(base.path(), &[p.clone(), q.clone(), r.clone()]);
+        store.remove_all(&[p, q]).unwrap();
+        assert_eq!(store.index().references, vec![r.clone()]);
+        assert_eq!(store_in(base.path()).index().references, vec![r]);
+    }
+
+    #[test]
+    fn remove_all_sin_cambios_no_escribe() {
+        let base = tempfile::tempdir().unwrap();
+        let mut store = store_with(base.path(), &[base.path().join("p.gguf")]);
+        block_writes(base.path());
+        assert!(store.remove_all(&[base.path().join("otro.gguf")]).is_ok());
+    }
+
+    #[test]
+    fn remove_all_con_fallo_no_cambia_la_memoria() {
         let base = tempfile::tempdir().unwrap();
         let kept = base.path().join("p.gguf");
-        let mut store = store_in(base.path());
-        store.add(&kept).unwrap();
-        store.remove(&base.path().join("otro.gguf")).unwrap();
-        assert_eq!(store_in(base.path()).index().references, vec![kept]);
+        let mut store = store_with(base.path(), std::slice::from_ref(&kept));
+        block_writes(base.path());
+        assert!(store.remove_all(std::slice::from_ref(&kept)).is_err());
+        assert_eq!(store.index().references, vec![kept]);
     }
 
     #[test]

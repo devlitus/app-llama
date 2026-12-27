@@ -599,11 +599,11 @@ mod tests {
 
     #[test]
     fn relleno_mas_datos_desbordado_es_corrupt() {
-        let builder = GgufBuilder::v3().tensor_with("a", &[1], 1000, u64::MAX);
-        assert_ne!(position_after_infos(builder) % 32, 0);
-        let bytes = GgufBuilder::v3()
-            .tensor_with("a", &[1], 1000, u64::MAX)
-            .build();
+        fn overflowing_builder() -> GgufBuilder {
+            GgufBuilder::v3().tensor_with("a", &[1], 1000, u64::MAX)
+        }
+        assert_ne!(position_after_infos(overflowing_builder()) % 32, 0);
+        let bytes = overflowing_builder().build();
         assert_corrupt(summary_of(bytes, FILE_NAME));
     }
 

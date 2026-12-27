@@ -21,7 +21,7 @@ pub enum LibraryError {
     AlreadyExists(String),
     #[error("el modelo ya está en el directorio de modelos")]
     AlreadyInLibrary,
-    #[error("faltan los shards {0:?}")]
+    #[error("{}", missing_shards_message(.0))]
     MissingShards(Vec<u32>),
     #[error("no hay espacio suficiente en el disco")]
     InsufficientSpace { needed: u64, available: u64 },
@@ -35,9 +35,29 @@ pub enum LibraryError {
     Io(#[from] std::io::Error),
 }
 
+fn missing_shards_message(missing: &[u32]) -> String {
+    if let [only] = missing {
+        return format!("falta el shard {only}");
+    }
+    let list: Vec<String> = missing.iter().map(u32::to_string).collect();
+    format!("faltan los shards {}", list.join(", "))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mensaje_de_un_shard_que_falta() {
+        let message = LibraryError::MissingShards(vec![2]).to_string();
+        assert_eq!(message, "falta el shard 2");
+    }
+
+    #[test]
+    fn mensaje_de_varios_shards_que_faltan() {
+        let message = LibraryError::MissingShards(vec![2, 3]).to_string();
+        assert_eq!(message, "faltan los shards 2, 3");
+    }
 
     #[test]
     fn mensajes_de_error_sin_rutas() {

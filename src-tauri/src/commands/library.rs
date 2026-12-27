@@ -80,7 +80,9 @@ pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn list_entries(models_dir: &Path, index: &Mutex<IndexStore>) -> Vec<LibraryEntry> {
-    scan(models_dir, lock(index).index())
+    // Se escanea sobre una copia: recorrer el disco no debe retener el cerrojo del índice.
+    let snapshot = lock(index).index().clone();
+    scan(models_dir, &snapshot)
 }
 
 fn delete_entry(
@@ -284,7 +286,8 @@ pub async fn library_reveal(
 pub async fn library_models_dir(
     state: State<'_, LibraryAppState>,
 ) -> Result<ModelsDirDto, ErrorPayload> {
-    Ok(models_dir_dto(&state.models_dir(), &state.local_data_dir))
+    let state = state.inner().clone();
+    run_blocking(move || Ok(models_dir_dto(&state.models_dir(), &state.local_data_dir))).await
 }
 
 #[tauri::command]
