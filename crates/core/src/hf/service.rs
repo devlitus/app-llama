@@ -323,7 +323,9 @@ impl HfService {
 
     /// Sigue el cursor dentro de la misma llamada hasta reunir el objetivo de
     /// visibles o agotar el tope de páginas; no parte una página porque el
-    /// cursor es por página.
+    /// cursor es por página. Si falla una página posterior a la primera y ya hay
+    /// visibles, se devuelven con su cursor para que «Cargar más» la reintente;
+    /// sin visibles se propaga, porque una lista vacía sin aviso confundiría más.
     async fn collect_visible(
         &self,
         client: &HfClient,
@@ -337,7 +339,7 @@ impl HfService {
         let mut seen = HashSet::new();
         let mut page = first;
         let mut pages_read = 1;
-        loop {
+        let next = loop {
             let fresh = page
                 .items
                 .into_iter()
@@ -348,20 +350,23 @@ impl HfService {
             hidden.add(page_hidden);
             let full = items.len() >= policy.target_visible || pages_read >= policy.max_pages;
             match page.next {
-                Some(cursor) if !full => {
-                    page = client.search_next(&cursor).await?;
-                    pages_read += 1;
-                }
-                next => {
-                    return Ok(SearchResults {
-                        items,
-                        next,
-                        hidden,
-                        fit_filter,
-                    });
-                }
+                Some(cursor) if !full => match client.search_next(&cursor).await {
+                    Ok(following) => {
+                        page = following;
+                        pages_read += 1;
+                    }
+                    Err(_) if !items.is_empty() => break Some(cursor),
+                    Err(error) => return Err(error),
+                },
+                next => break next,
             }
-        }
+        };
+        Ok(SearchResults {
+            items,
+            next,
+            hidden,
+            fit_filter,
+        })
     }
 }
 
@@ -1295,6 +1300,131 @@ mod tests {
             .unwrap();
         assert_eq!(ids_of(&results), ["a/8b", "a/1b"]);
         assert_eq!(results.hidden, hidden(1, 0));
+    }
+
+    fn cursor_url(server: &MockServer, cursor: &str) -> Url {
+        Url::parse(&format!("{}/api/models?cursor={cursor}", server.uri())).unwrap()
+    }
+
+    fn failing_page(status: u16, cursor: &str) -> Mock {
+        Mock::given(method("GET"))
+            .and(path("/api/models"))
+            .and(query_param("cursor", cursor))
+            .respond_with(ResponseTemplate::new(status))
+    }
+
+    /// Primera página con `items` y un cursor `p2` que responde `status`.
+    async fn server_failing_second_page(items: Vec<serde_json::Value>, status: u16) -> MockServer {
+        let server = MockServer::start().await;
+        mount_page(&server, None, items, Some("p2")).await;
+        failing_page(status, "p2").mount(&server).await;
+        server
+    }
+
+    async fn search_with_policy(
+        server: &MockServer,
+        search_policy: SearchPolicy,
+    ) -> Result<SearchResults, HfError> {
+        service_for(server)
+            .with_search_policy(search_policy)
+            .search(&search_params(), &rtx_4070())
+            .await
+    }
+
+    #[tokio::test]
+    async fn search_fallo_intermedio_conserva_reunidos() {
+        let server = server_failing_second_page(vec![page_item(FITS_8B, "a/8b")], 500).await;
+        let results = search_with_policy(&server, policy(3, 3)).await.unwrap();
+        assert_eq!(ids_of(&results), ["a/8b"]);
+        assert_eq!(results.next, Some(cursor_url(&server, "p2")));
+        assert_eq!(request_count(&server).await, 2);
+    }
+
+    #[tokio::test]
+    async fn search_fallo_intermedio_suma_ocultos() {
+        let items = vec![page_item(FITS_8B, "a/8b"), page_item(NO_FIT_70B, "a/70b")];
+        let server = server_failing_second_page(items, 500).await;
+        let results = search_with_policy(&server, policy(3, 3)).await.unwrap();
+        assert_eq!(ids_of(&results), ["a/8b"]);
+        assert_eq!(results.hidden, hidden(1, 0));
+    }
+
+    #[tokio::test]
+    async fn search_fallo_tercera_pagina_conserva_dos() {
+        let server = MockServer::start().await;
+        mount_page(&server, None, vec![page_item(FITS_8B, "a/8b")], Some("p2")).await;
+        mount_page(
+            &server,
+            Some("p2"),
+            vec![page_item(FITS_1B, "a/1b")],
+            Some("p3"),
+        )
+        .await;
+        failing_page(503, "p3").mount(&server).await;
+        let results = search_with_policy(&server, policy(5, 4)).await.unwrap();
+        assert_eq!(ids_of(&results), ["a/8b", "a/1b"]);
+        assert_eq!(results.next, Some(cursor_url(&server, "p3")));
+        assert_eq!(request_count(&server).await, 3);
+    }
+
+    #[tokio::test]
+    async fn search_rate_limit_intermedio_conserva() {
+        let server = server_failing_second_page(vec![page_item(FITS_8B, "a/8b")], 429).await;
+        let results = search_with_policy(&server, policy(3, 3)).await.unwrap();
+        assert_eq!(ids_of(&results), ["a/8b"]);
+        assert_eq!(results.next, Some(cursor_url(&server, "p2")));
+    }
+
+    #[tokio::test]
+    async fn search_fallo_intermedio_sin_visibles_propaga() {
+        let server = server_failing_second_page(vec![page_item(NO_FIT_70B, "a/70b")], 500).await;
+        let result = search_with_policy(&server, policy(2, 3)).await;
+        assert!(matches!(result, Err(HfError::Status(500))));
+    }
+
+    #[tokio::test]
+    async fn search_fallo_primera_pagina_propaga() {
+        let server = MockServer::start().await;
+        mount_status(&server, "/api/models", 500, "").await;
+        let result = search_with_policy(&server, policy(3, 3)).await;
+        assert!(matches!(result, Err(HfError::Status(500))));
+        assert_eq!(request_count(&server).await, 1);
+    }
+
+    #[tokio::test]
+    async fn search_next_fallo_intermedio_conserva() {
+        let server = MockServer::start().await;
+        mount_page(
+            &server,
+            Some("abc"),
+            vec![page_item(FITS_8B, "a/8b")],
+            Some("p2"),
+        )
+        .await;
+        failing_page(500, "p2").mount(&server).await;
+        let results = service_for(&server)
+            .with_search_policy(policy(3, 3))
+            .search_next(&cursor_url(&server, "abc"), &rtx_4070())
+            .await
+            .unwrap();
+        assert_eq!(ids_of(&results), ["a/8b"]);
+        assert_eq!(results.next, Some(cursor_url(&server, "p2")));
+    }
+
+    #[tokio::test]
+    async fn cargar_mas_tras_fallo_reintenta_cursor() {
+        let server = MockServer::start().await;
+        mount_page(&server, None, vec![page_item(FITS_8B, "a/8b")], Some("p2")).await;
+        failing_page(500, "p2")
+            .up_to_n_times(1)
+            .mount(&server)
+            .await;
+        mount_page(&server, Some("p2"), vec![page_item(FITS_1B, "a/1b")], None).await;
+        let service = service_for(&server).with_search_policy(policy(3, 3));
+        let partial = service.search(&search_params(), &rtx_4070()).await.unwrap();
+        let next = partial.next.unwrap();
+        let retried = service.search_next(&next, &rtx_4070()).await.unwrap();
+        assert_eq!(ids_of(&retried), ["a/1b"]);
     }
 
     #[tokio::test]

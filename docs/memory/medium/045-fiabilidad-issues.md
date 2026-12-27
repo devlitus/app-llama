@@ -29,3 +29,25 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T3
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a232fd905b2994a5f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T3 (#301): la búsqueda HF devuelve lo reunido y el cursor si falla una página posterior; 8 tests nuevos, 6 en rojo antes del cambio
+- C1 · reviewer · T3 (#301) collect_visible conserva lo reunido y devuelve el cursor de la página fallida; CA4, CA5, CA6 y D2 cubiertos por 8 tests
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — el test inestable de la ficha es anterior a T3 y va en issue aparte, no bloquea la tarea (C1)
+- **resultado-parcial-con-cursor** — sin visibles reunidos el error se propaga; con visibles se devuelve el cursor de la página fallida (D2) (C1)
+
+### Errores
+
+- **test-orden-peticiones-paralelas** — los tests de respaldo de la ficha asumen el orden de peticiones lanzadas con join!; fallo intermitente 3 de 30 (#338) (C1 · #338)

@@ -138,9 +138,9 @@ Orden: T1 → T2 → (T3 y T4, independientes entre sí) → T5. T2 va primero p
 - **Cubre:** CA4, CA5, CA6
 - **Cierra:** #301 (`Closes #301`)
 - **Subtareas:**
-  - [ ] T3.1 Tests rojos de la tabla.
-  - [ ] T3.2 En `collect_visible`, sustituir el `?` de `search_next` por un `match`, según D2. El cursor se conserva para devolverlo como `next`.
-  - [ ] T3.3 Actualizar el comentario de `collect_visible` con el caso del fallo parcial.
+  - [x] T3.1 Tests rojos de la tabla.
+  - [x] T3.2 En `collect_visible`, sustituir el `?` de `search_next` por un `match`, según D2. El cursor se conserva para devolverlo como `next`.
+  - [x] T3.3 Actualizar el comentario de `collect_visible` con el caso del fallo parcial.
 - **Tests unitarios** (wiremock con `mount_page`, `policy(target, max)` y presupuesto `rtx_4070()`):
   | Test | Entrada | Resultado esperado |
   |---|---|---|
