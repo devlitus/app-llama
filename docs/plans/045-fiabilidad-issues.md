@@ -1,7 +1,7 @@
 # 045 — Fiabilidad: issues abiertas de tests inestables, persistencia, búsqueda y estados HTTP
 
 - **Tipo:** bug
-- **Estado:** aprobado (2026-12-17)
+- **Estado:** hecho (aprobado el 2026-12-17); ampliado con T6 (#338) el 2026-12-27, aprobado por el usuario
 - **Rama:** fix/045-fiabilidad-issues
 - **Fase del roadmap:** mantenimiento posterior al MVP ([docs/MVP.md](../MVP.md)). Agrupa issues abiertas de fiabilidad para reducir su número.
 
@@ -11,7 +11,7 @@ Que el usuario no pierda datos ni información útil cuando algo falla: la confi
 
 ## Contexto
 
-Este plan agrupa cuatro issues abiertas. Todas se han comprobado contra `main` en `f659a82` al escribir el plan y siguen vigentes (T1 lo confirma antes de tocar código):
+Este plan agrupa cinco issues abiertas. Las cuatro iniciales se comprobaron contra `main` en `f659a82` al escribir el plan y seguían vigentes (T1 lo confirma antes de tocar código). La quinta, #338, la encontró el reviewer de T3 y se añadió el 2026-12-27; se ha comprobado en esta rama, en `08cf61a`:
 
 | Issue | Área | Estado en `main` (`f659a82`) | Tarea |
 |---|---|---|---|
@@ -19,6 +19,7 @@ Este plan agrupa cuatro issues abiertas. Todas se han comprobado contra `main` e
 | #301 | La búsqueda HF pierde lo reunido si falla una página intermedia | Vigente: `collect_visible` hace `client.search_next(&cursor).await?` (`crates/core/src/hf/service.rs:352`) | T3 |
 | #96 | Un 4xx inesperado llega al runtime como «fallo de red» | Vigente: `classify` devuelve `Fail(FailureKind::Network)` para estados no previstos (`crates/core/src/download/http.rs:103-106`) y `runtime_error` lo convierte en `RuntimeError::Network` (`crates/core/src/runtime/fetch.rs:114-116`) | T4 |
 | #299 | `json_file` sin `sync_all` y con el fallo del `.bak` silencioso | Vigente: `save` usa `fs::write` + `fs::rename` (`crates/core/src/config/json_file.rs:30-36`) y `back_up` hace `let _ = fs::copy(...)` (líneas 46-49) | T5 |
+| #338 | Tests de la ficha HF que exigen un orden fijo entre peticiones paralelas | Vigente en `08cf61a`: `crates/core/src/hf/service.rs:1918` y `:2084`. Causa abajo | T6 |
 
 ### #315 — causa de la inestabilidad
 
@@ -48,9 +49,18 @@ En el plan 037 (D13), `download/store.rs` y `runtime/state.rs` pasaron a `persis
 
 Consecuencia aceptada, igual que en el 037: si `settings.json` está corrupto **y** no se puede crear el `.bak`, `SettingsStore::load` devuelve error y la app no arranca (`src-tauri/src/lib.rs:67` propaga con `?`). Es preferible a arrancar con valores por defecto y sobrescribir la configuración del usuario sin copia.
 
+### #338 — orden fijo entre peticiones paralelas
+
+`fetch_sheet_inputs` pide `config.json` y `generation_config.json` del repo GGUF con `tokio::join!` (`crates/core/src/hf/service.rs:422`), así que pueden llegar al servidor en cualquier orden. El helper de test `raw_requests_of` (`:1774`) devuelve las rutas en orden de llegada, y dos tests las comparan con una lista fija:
+
+- `ficha_base_restringido_respalda_con_sha_del_gguf` (`:2084`): falló en 3 de 30 repeticiones del reviewer.
+- `ficha_respaldo_pide_lo_que_falta` (`:1918`): mismo defecto, sin fallos observados.
+
+`ficha_usa_sha_del_base` ya ordena las rutas antes de comparar. Los demás usos de `raw_requests_of` comprueban un recuento, que esté vacío o una sola ruta, y no dependen del orden. En el resto de `hf` no hay más tests con este defecto. Producción es correcta: el orden no forma parte del contrato.
+
 ### Plan 044 en curso
 
-El plan 044 (`feat/044-perfil-valores-proveedor`, en su worktree) añade en su T5 `ProviderDefaultsStore` sobre `json_file`, en un fichero nuevo (`crates/core/src/config/provider_store.rs`). El 044 **no edita** `json_file.rs`, así que no se espera conflicto de texto. Sí hay acoplamiento de comportamiento: tras T5 de este plan, `ProviderDefaultsStore::load` también devolverá error si falla el `.bak`. Por eso T5 va la última y espera a que el 044 esté integrado (D4).
+El plan 044 (`feat/044-perfil-valores-proveedor`, en su worktree) añade en su T5 `ProviderDefaultsStore` sobre `json_file`, en un fichero nuevo (`crates/core/src/config/provider_store.rs`). El 044 **no edita** `json_file.rs`, así que no se espera conflicto de texto. Sí hay acoplamiento de comportamiento: tras T5 de este plan, `ProviderDefaultsStore::load` también devolverá error si falla el `.bak`. Por eso T5 va la última de las tareas iniciales y espera a que el 044 esté integrado (D4).
 
 ## Decisiones
 
@@ -70,7 +80,7 @@ El plan 044 (`feat/044-perfil-valores-proveedor`, en su worktree) añade en su T
   - Afecta también a las descargas de modelos, no solo al runtime: un 400 de HF deja de mostrarse como error de red. Es el comportamiento deseado (confirmado por el usuario el 2026-12-17).
   - Compatibilidad: un `downloads.json` antiguo se sigue leyendo (no contiene la variante nueva). Una versión anterior de la app no sabría leer una cola guardada con la variante nueva. Ver Riesgos.
 - **D4 — Orden y momento de T5 (#299).** T5 se ejecuta después de que el 044 esté fusionado en `main`. Antes de T5, el orchestrator integra `origin/main` en la rama (`git merge origin/main` o `rebase`, según la práctica del equipo). Así T5 se prueba también con `ProviderDefaultsStore`. Si T2–T4 acaban antes de que se integre el 044: se espera si el 044 está a pocos días de fusionarse; si no, se abre el PR con T2–T4 y T5 queda para después (decisión del usuario, 2026-12-17).
-- **D5 — Cierre de issues.** Cada tarea que resuelve una issue lleva `Closes #N` en el cuerpo del commit, y el PR lista los cuatro `Closes`. Las issues que T1 declare obsoletas las cierra el orchestrator con `gh issue close N --comment "<motivo>"`.
+- **D5 — Cierre de issues.** Cada tarea que resuelve una issue lleva `Closes #N` en el cuerpo del commit, y el PR lista los cinco `Closes`. Las issues que T1 declare obsoletas las cierra el orchestrator con `gh issue close N --comment "<motivo>"`.
 
 ## Criterios de aceptación
 
@@ -85,11 +95,12 @@ El plan 044 (`feat/044-perfil-valores-proveedor`, en su worktree) añade en su T
 - **CA9** — Dado un `downloads.json` del formato actual (sin la variante nueva), cuando se carga, entonces se lee igual que antes (los tests existentes de `download/store.rs` siguen en verde).
 - **CA10** — Dado un `settings.json`, `profiles.json` o `library.json` corrupto y un `.bak` que no se puede crear, cuando se carga el almacén, entonces `load` devuelve error y el fichero original queda intacto byte a byte.
 - **CA11** — Dado cualquier `json_file::save`, cuando termina, entonces no queda `<name>.tmp` y el contenido final es el último guardado. La implementación delega en `persist::write_atomic`, que hace `sync_all` antes del `rename` (lo comprueba el reviewer en el diff: no hay `fs::write` + `fs::rename` en `json_file.rs`).
-- **CA12** — Dado el plan terminado, cuando se ejecuta `node scripts/quality-gate.mjs`, entonces termina con código 0, y el PR contiene `Closes #315`, `Closes #301`, `Closes #96` y `Closes #299` (menos las que T1 haya cerrado como obsoletas).
+- **CA12** — Dado el plan terminado, cuando se ejecuta `node scripts/quality-gate.mjs`, entonces termina con código 0, y el PR contiene `Closes #315`, `Closes #301`, `Closes #96`, `Closes #299` y `Closes #338` (menos las que T1 haya cerrado como obsoletas).
+- **CA13** — Dadas dos peticiones que llegan al servidor en orden inverso al alfabético, cuando un test consulta `raw_requests_of`, entonces recibe las rutas ordenadas. Y dados los tests afectados por #338, cuando se ejecutan 30 veces seguidas (T6.4), entonces las 30 terminan en verde. El diff de T6 solo toca el módulo de tests de `hf/service.rs`.
 
 ## Tareas
 
-Orden: T1 → T2 → (T3 y T4, independientes entre sí) → T5. T2 va primero porque estabiliza el gate del que dependen los commits de las demás.
+Orden: T1 → T2 → (T3 y T4, independientes entre sí) → T5 → T6 (añadida el 2026-12-27). T2 va primero porque estabiliza el gate del que dependen los commits de las demás.
 
 ### T1 — Triaje de las cuatro issues
 - **Ejecuta:** el orchestrator, sin developer ni reviewer. No hay código.
@@ -210,9 +221,32 @@ Orden: T1 → T2 → (T3 y T4, independientes entre sí) → T5. T2 va primero p
   | `provider_store_bak_fallido_es_error` (solo si el 044 está integrado) | ídem con `provider_defaults.json` | `load` es `Err`; original intacto |
   | Tests actuales de `profiles.rs`, `settings.rs` e `index.rs` sobre `.bak` | sin cambios | siguen en verde |
 
+### T6 — Tests de la ficha sin orden fijo entre peticiones paralelas (#338)
+- **Ficheros/módulos:** `crates/core/src/hf/service.rs`, solo el módulo de tests.
+- **Depende de:** T3 (mismo fichero, ya hecha)
+- **Cubre:** CA13
+- **Cierra:** #338 (`Closes #338`)
+- **Subtareas:**
+  - [x] T6.1 Test rojo: `raw_requests_of_ordena_las_rutas`. Hace las peticiones de una en una, esperando cada respuesta, para que el orden de llegada sea siempre el inverso. Falla siempre sin el arreglo, así que demuestra el cambio sin depender de la carrera.
+  - [x] T6.2 `raw_requests_of` ordena las rutas antes de devolverlas, con un comentario que diga por qué (`tokio::join!` no garantiza el orden de llegada).
+  - [x] T6.3 Quitar el `paths.sort()` de `ficha_usa_sha_del_base`, ya redundante. Las listas esperadas de los tres tests no cambian: ya están en orden alfabético.
+  - [x] T6.4 Comprobar CA13: 30 ejecuciones seguidas, filtradas por nombre y con el binario ya compilado. Se para en el primer fallo. El developer anota el resultado en su memoria corta. En Bash:
+    ```bash
+    for i in $(seq 30); do cargo test -p app-llama-core --lib -- raw_requests_of_ordena_las_rutas ficha_respaldo_pide_lo_que_falta ficha_base_restringido_respalda_con_sha_del_gguf ficha_usa_sha_del_base || break; done
+    ```
+    Cada ejecución debe indicar `4 passed`; con otro número, el filtro no coincide y la comprobación no vale. Es una prueba complementaria: con un fallo del 10 %, 30 repeticiones pasarían por azar un 4 % de las veces. La prueba principal es T6.1.
+- **Tests unitarios:**
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `raw_requests_of_ordena_las_rutas` (nuevo) | `MockServer` sin mocks; GET secuenciales a `generation_config.json`, `config.json` y `README.md` de `REPO`, y uno a `config.json` de `BASE` | `raw_requests_of(&server, REPO)` = `[README.md, config.json, generation_config.json]`, sin la ruta de `BASE` |
+  | `ficha_base_restringido_respalda_con_sha_del_gguf` | sin cambios | en verde con cualquier orden de llegada |
+  | `ficha_respaldo_pide_lo_que_falta` | sin cambios | en verde con cualquier orden de llegada |
+  | `ficha_usa_sha_del_base` (sin su `sort`) | sin cambios | mismas tres rutas que hoy |
+
 ## Fuera de alcance
 
-- Cualquier otra issue abierta, aunque toque los mismos ficheros.
+- Cualquier otra issue abierta distinta de las cinco de la tabla, aunque toque los mismos ficheros.
+- Cambiar en producción el paralelismo o el orden de las peticiones de la ficha (#338): solo se corrigen los tests.
 - Indicar en la UI que la búsqueda devolvió un resultado parcial. Con D2, «Cargar más» basta para reintentar. Si se quiere un aviso visible, va en otro plan.
 - Cambiar la política de reintentos (`RetryPolicy`) o qué estados se reintentan.
 - Acelerar los tests de conexión rechazada en Windows (los reintentos SYN de Windows hacen que cada intento tarde alrededor de 1-2 s). Solo se corrige el determinismo.
@@ -223,7 +257,7 @@ Orden: T1 → T2 → (T3 y T4, independientes entre sí) → T5. T2 va primero p
 
 | Riesgo | Mitigación |
 |---|---|
-| T5 (#299) cambia el comportamiento de `json_file`, sobre el que el 044 construye `ProviderDefaultsStore` (T5 del 044). Si los dos avanzan a la vez, el 044 fija con su test `store_fichero_corrupto` un comportamiento que este plan cambia. | D4: T5 va la última y solo después de que el 044 se fusione. Antes de T5 se integra `origin/main`, y T5 añade `provider_store_bak_fallido_es_error`. El 044 no edita `json_file.rs`, así que no se esperan conflictos de texto; el riesgo es de comportamiento, y lo cubren los tests. |
+| T5 (#299) cambia el comportamiento de `json_file`, sobre el que el 044 construye `ProviderDefaultsStore` (T5 del 044). Si los dos avanzan a la vez, el 044 fija con su test `store_fichero_corrupto` un comportamiento que este plan cambia. | D4: T5 va la última de las tareas iniciales y solo después de que el 044 se fusione. Antes de T5 se integra `origin/main`, y T5 añade `provider_store_bak_fallido_es_error`. El 044 no edita `json_file.rs`, así que no se esperan conflictos de texto; el riesgo es de comportamiento, y lo cubren los tests. |
 | El plan 044 se retrasa y bloquea el cierre de este plan. | D4: si el retraso es de varios días, PR con T2–T4 y T5 después. |
 | En algún sistema, conectar a un puerto con `bind` y sin `listen` no da `ConnectionRefused`. | `puerto_cerrado_rechaza_conexion` lo detecta en local y en la CI de Windows y macOS. Plan B dentro de T2: un `tokio::net::TcpListener` vivo que acepta y cierra cada conexión sin responder. `reqwest` lo trata como error de red, sigue sin compartir puerto y no cambia los asertos de `Network`. |
 | Un guard de `ClosedPort` que se suelta antes de tiempo (`let _ = ...`) reintroduce la carrera sin que ningún test falle. | T2.4 exige variables con nombre. El reviewer busca `let _ = ClosedPort` y `ClosedPort::reserve().port()` encadenado en el diff. |

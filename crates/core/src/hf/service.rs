@@ -1774,11 +1774,37 @@ mod tests {
     async fn raw_requests_of(server: &MockServer, repo: &str) -> Vec<String> {
         let prefix = format!("/{repo}/raw/");
         let requests = server.received_requests().await.unwrap();
-        requests
+        let mut paths: Vec<String> = requests
             .iter()
             .map(|request| request.url.path().to_owned())
             .filter(|path| path.starts_with(&prefix))
-            .collect()
+            .collect();
+        // `tokio::join!` no garantiza el orden de llegada al servidor.
+        paths.sort();
+        paths
+    }
+
+    #[tokio::test]
+    async fn raw_requests_of_ordena_las_rutas() {
+        let server = MockServer::start().await;
+        let client = reqwest::Client::new();
+        for route in [
+            raw_route(REPO, "main", "generation_config.json"),
+            raw_route(REPO, "main", "config.json"),
+            raw_route(REPO, "main", "README.md"),
+            raw_route(BASE, "main", "config.json"),
+        ] {
+            let url = format!("{}{route}", server.uri());
+            client.get(url).send().await.unwrap();
+        }
+        assert_eq!(
+            raw_requests_of(&server, REPO).await,
+            [
+                raw_route(REPO, "main", "README.md"),
+                raw_route(REPO, "main", "config.json"),
+                raw_route(REPO, "main", "generation_config.json"),
+            ]
+        );
     }
 
     #[tokio::test]
@@ -1930,10 +1956,8 @@ mod tests {
         mount_json(&server, &format!("/api/models/{REPO}"), INFO_GGUF).await;
         mount_base_files(&server).await;
         service_for(&server).model_sheet(REPO).await.unwrap();
-        let mut paths = raw_requests_of(&server, BASE).await;
-        paths.sort();
         assert_eq!(
-            paths,
+            raw_requests_of(&server, BASE).await,
             [
                 raw_route(BASE, BASE_SHA, "README.md"),
                 raw_route(BASE, BASE_SHA, "config.json"),
