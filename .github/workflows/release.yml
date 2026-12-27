@@ -284,7 +284,7 @@ jobs:
           shopt -s nullglob
           apps=(target/universal-apple-darwin/release/bundle/macos/*.app)
           [ "${#apps[@]}" -eq 1 ] || { echo "se esperaba una .app, hay ${#apps[@]}"; exit 1; }
-          details="$(codesign -dv "${apps[0]}" 2>&1)"
+          details="$(codesign -dv "${apps[0]}" 2>&1)" || { echo "$details"; echo "codesign no pudo leer la firma de la .app"; exit 1; }
           echo "$details"
           grep -q "Authority=Developer ID Application" <<<"$details" \
             || { echo "la .app no está firmada con Developer ID Application"; exit 1; }
@@ -295,13 +295,13 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          dmgs=("$RUNNER_TEMP"/dist/*.dmg)
-          [ "${#dmgs[@]}" -eq 1 ] || { echo "se esperaba un .dmg, hay ${#dmgs[@]}"; exit 1; }
-          assessment="$(spctl -a -vv -t install "${dmgs[0]}" 2>&1)"
+          apps=(target/universal-apple-darwin/release/bundle/macos/*.app)
+          [ "${#apps[@]}" -eq 1 ] || { echo "se esperaba una .app, hay ${#apps[@]}"; exit 1; }
+          assessment="$(spctl -a -vv -t exec "${apps[0]}" 2>&1)" || { echo "$assessment"; echo "spctl rechaza la .app"; exit 1; }
           echo "$assessment"
-          grep -q "accepted" <<<"$assessment" || { echo "el .dmg no está aceptado"; exit 1; }
+          grep -q "accepted" <<<"$assessment" || { echo "la .app no está aceptada"; exit 1; }
           grep -q "source=Notarized Developer ID" <<<"$assessment" \
-            || { echo "el .dmg no está notarizado"; exit 1; }
+            || { echo "la .app no está notarizada"; exit 1; }
 
       - uses: actions/upload-artifact@v7
         with:

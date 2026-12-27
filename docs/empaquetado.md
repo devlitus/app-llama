@@ -114,7 +114,7 @@ La firma es opcional y se intenta fuera de los PR (tags `v*` y `workflow_run` de
 | Firma + notarización completa | `mode=signed`, notarizado | no aplica |
 | Grupo incompleto | el job falla | el job falla |
 
-En macOS firmado, el job comprueba `Authority=Developer ID Application` con `codesign -dv`. Si además hay notarización, comprueba con `spctl -a -vv -t install` que el `.dmg` es `accepted` con `source=Notarized Developer ID`.
+En macOS firmado, el job comprueba `Authority=Developer ID Application` con `codesign -dv`. Si además hay notarización, comprueba con `spctl -a -vv -t exec` que la `.app` es `accepted` con `source=Notarized Developer ID`.
 
 **Aviso:** la ruta firmada no se ha podido probar sin certificados reales. El build de macOS (universal, `lipo`, `codesign` ad hoc) solo se verifica en los tags `v*`; el ensayo de PR cubre solo Windows. El primer build firmado puede requerir ajustes; si `APPLE_SIGNING_IDENTITY` del entorno no sustituye al `"-"` de `tauri.macos.conf.json`, el plan alternativo es generar un `--config` con la identidad, como ya se hace en Windows.
 

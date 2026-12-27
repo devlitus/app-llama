@@ -1,7 +1,7 @@
 # 047 — Menores de empaquetado, release y CI
 
 - **Tipo:** chore
-- **Estado:** aprobado (2026-12-17; P1 = B)
+- **Estado:** hecho (aprobado el 2026-12-17; P1 = B)
 - **Rama:** chore/047-menores-empaquetado-ci
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md)). Agrupa los hallazgos `minor` de los scripts de empaquetado y release que dejó la revisión del plan 010 (#147, #148, #149, #150, #151, #152, #153, #154 y, solo macOS, #159 y #160) y los de CI que dejó el plan 036 (#296, #297).
 
@@ -214,12 +214,12 @@ Las tareas T2 a T7 no dependen entre sí. Se ejecutan en orden en el worktree de
 - **Depende de:** —
 - **Cubre:** CA14. Cierra #159 y #160 (`Closes #159`, `Closes #160`).
 - **Subtareas:**
-  - [ ] T7.1 Tests rojos de la tabla. Después, en `release.yml`:
+  - [x] T7.1 Tests rojos de la tabla. Después, en `release.yml`:
     - `details="$(codesign -dv "${apps[0]}" 2>&1)" || { echo "$details"; echo "codesign no pudo leer la firma de la .app"; exit 1; }`.
     - El paso «Verificar notarización (macOS)» evalúa la `.app` en vez del `.dmg`: misma búsqueda de la `.app` que en el paso anterior y `assessment="$(spctl -a -vv -t exec "${apps[0]}" 2>&1)" || { echo "$assessment"; echo "spctl rechaza la .app"; exit 1; }`. Las comprobaciones `accepted` y `source=Notarized Developer ID` se mantienen, con el texto de error «la .app no está …».
     - Los dos pasos siguen ejecutándose solo con `mode == 'signed'`. Las releases actuales, sin secretos de Apple, no los ejecutan.
-  - [ ] T7.2 En `docs/instalacion-sin-firma.md:40`, con el aviso «dañada» la única salida es la orden `xattr`, tras verificar el SHA256; Privacidad y seguridad no ofrece «Abrir igualmente».
-  - [ ] T7.3 En `docs/checklist-prueba-mac.md`:
+  - [x] T7.2 En `docs/instalacion-sin-firma.md:40`, con el aviso «dañada» la única salida es la orden `xattr`, tras verificar el SHA256; Privacidad y seguridad no ofrece «Abrir igualmente».
+  - [x] T7.3 En `docs/checklist-prueba-mac.md`:
     - El paso 8 añade «y en Ajustes la app muestra `Versión X.Y.Z` igual a la del tag».
     - La línea 43 enumera `settings.json`, `profiles.json`, `downloads.json`, `library.json` y sus copias `.bak` / `.tmp`.
 - **Tests unitarios** (`scripts/release-workflow.test.mjs`: lee `.github/workflows/release.yml` con ruta calculada desde `import.meta.url`, sin red):

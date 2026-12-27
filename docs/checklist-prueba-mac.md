@@ -21,7 +21,7 @@ Marca la casilla solo si se cumple el resultado esperado. Anota cualquier desvia
 - [ ] **5. Firma.** `codesign -dv /Applications/app-llama.app`. *Esperado:* `Signature=adhoc` (release sin certificado) o `Authority=Developer ID Application` (release firmada).
 - [ ] **6. Proceso nativo.** En Apple Silicon, Monitor de Actividad, columna Tipo. *Esperado:* "Apple", no "Intel".
 - [ ] **7. Icono.** Ver el Dock y el Finder. *Esperado:* el icono de app-llama, no el icono por defecto de Tauri.
-- [ ] **8. Versión.** En Finder, Obtener información sobre la app. *Esperado:* la versión coincide con la del tag.
+- [ ] **8. Versión.** En Finder, Obtener información sobre la app. *Esperado:* la versión coincide con la del tag y en Ajustes (apartado Acerca de) la app muestra `Versión X.Y.Z` igual a la del tag.
 - [ ] **9. Fase 1 (llama.cpp).** Dejar que la app detecte el hardware y descargue llama.cpp. *Esperado:* detecta Metal en Apple Silicon, descarga la release correcta y el binario arranca sin aviso de Gatekeeper (atributo de cuarentena retirado).
 - [ ] **10. Fase 2 (búsqueda).** Buscar un modelo pequeño (por ejemplo, menos de 1 GB). *Esperado:* aparecen resultados con sus ficheros GGUF.
 - [ ] **11. Fase 3 (descarga).** Descargar el modelo, pausar y reanudar. *Esperado:* la descarga continúa desde donde quedó y termina.
@@ -40,7 +40,7 @@ El identificador de la app es `io.github.devlitus.appllama`. En macOS, Tauri gua
 ~/Library/Application Support/io.github.devlitus.appllama
 ```
 
-Contiene `runtime/` (llama.cpp gestionado), `settings.json`, `profiles.json`, `downloads.json` y `models/` (los modelos descargados). Si en Ajustes se eligió otra carpeta de modelos, hay que borrarla aparte.
+Contiene `runtime/` (llama.cpp gestionado), `settings.json`, `profiles.json`, `downloads.json`, `library.json` y sus copias `.bak` / `.tmp`, y `models/` (los modelos descargados). Si en Ajustes se eligió otra carpeta de modelos, hay que borrarla aparte.
 
 Si se usó una versión anterior con chat, el directorio también puede contener `history.db`, `history.db-wal`, `history.db-shm` y sus copias `.bak`. La app actual ya no los usa; bórralos también.
 
