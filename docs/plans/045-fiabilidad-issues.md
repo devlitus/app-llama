@@ -189,11 +189,11 @@ Orden: T1 → T2 → (T3 y T4, independientes entre sí) → T5. T2 va primero p
 - **Cubre:** CA10, CA11
 - **Cierra:** #299 (`Closes #299`)
 - **Subtareas:**
-  - [ ] T5.1 Antes de empezar, el orchestrator integra `origin/main` en la rama (D4) y le pasa al developer la lista de usos de `json_file::load` (`rg "json_file::load" crates`).
-  - [ ] T5.2 Tests rojos de la tabla.
-  - [ ] T5.3 `save` serializa y llama a `persist::write_atomic(dir, &format!("{name}.tmp"), name, json.as_bytes())`.
-  - [ ] T5.4 `back_up` devuelve `io::Result<()>` y `load` lo propaga con `?`. El comentario de `back_up` y el doc de `load` dicen que, si la copia falla, se devuelve el error sin tocar nada.
-  - [ ] T5.5 Corregir el comentario de la línea 1: debe decir que comparte `persist::write_atomic` con `runtime/state.rs` y `download/store.rs`.
+  - [x] T5.1 Antes de empezar, el orchestrator integra `origin/main` en la rama (D4) y le pasa al developer la lista de usos de `json_file::load` (`rg "json_file::load" crates`).
+  - [x] T5.2 Tests rojos de la tabla.
+  - [x] T5.3 `save` serializa y llama a `persist::write_atomic(dir, &format!("{name}.tmp"), name, json.as_bytes())`.
+  - [x] T5.4 `back_up` devuelve `io::Result<()>` y `load` lo propaga con `?`. El comentario de `back_up` y el doc de `load` dicen que, si la copia falla, se devuelve el error sin tocar nada.
+  - [x] T5.5 Corregir el comentario de la línea 1: debe decir que comparte `persist::write_atomic` con `runtime/state.rs` y `download/store.rs`.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

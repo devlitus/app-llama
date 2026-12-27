@@ -77,6 +77,9 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+    use crate::config::json_file::test_support::{
+        assert_still_corrupt, corrupt_with_blocked_backup,
+    };
     use crate::config::profile::GpuLayers;
 
     fn store_in(dir: &Path) -> ProfileStore {
@@ -251,5 +254,13 @@ mod tests {
             .save(&model_id, profile.clone())
             .unwrap();
         assert_eq!(store_in(base.path()).get(&model_id), Some(profile));
+    }
+
+    #[test]
+    fn profiles_bak_fallido_es_error() {
+        let base = tempfile::tempdir().unwrap();
+        corrupt_with_blocked_backup(base.path(), "profiles.json");
+        assert!(ProfileStore::load(base.path()).is_err());
+        assert_still_corrupt(base.path(), "profiles.json");
     }
 }

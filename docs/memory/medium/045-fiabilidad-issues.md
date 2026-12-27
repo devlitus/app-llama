@@ -78,3 +78,32 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: error_payload_download_codes y error_display_sin_token enumeran todas las variantes de FailureKind y no incluyen UnexpectedStatus (C1)
+
+## T5
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a7aacccc4d075cda2 | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | a239df8d3b35a436f | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T5 (#299): json_file guarda con write_atomic y load devuelve error si falla la copia .bak; 11 tests nuevos, 5 en rojo antes del cambio
+- C1 · reviewer · T5 aprobada; json_file delega en write_atomic y propaga el fallo del .bak; CA10, CA11 y D4 cubiertos
+- C2 · developer · ciclo 2 de T5, el test de schema distinto incluye value para depender solo de la comprobación de schema (#299)
+- C2 · reviewer · ciclo 2 de T5, el minor del ciclo 1 queda corregido, sin hallazgos nuevos y gate en verde
+
+### Decisiones
+
+- **aserto-por-identidad** — los cuatro almacenes comprueban que el original queda igual byte a byte si falla el .bak (C1)
+- **condicion-sin-test** — schema_distinto_se_aparta usa un documento válido con schema 99, así que solo la comprobación de schema puede apartarlo (C2)
+- **fuente-unica-por-bloque** — helper de test compartido en json_file::test_support para el .bak bloqueado de los cinco almacenes (C1)
+- **limitacion-documentada** — con settings.json corrupto y .bak imposible la app no arranca; aceptado en el plan como en el 037 (C1)
+- **renombrado-final-atomico** — json_file::save reutiliza persist::write_atomic, sin fs::write + fs::rename propios (C1)
+- **tdd-verificado-por-mutacion** — sin la comprobación de schema, schema_distinto_se_aparta falla; mutación revertida (C2)
+
+### Errores
+
+- **test-no-discrimina** — minor: schema_distinto_se_aparta pasa aunque se quite la comprobación de schema, porque a la entrada le falta value (C1)
