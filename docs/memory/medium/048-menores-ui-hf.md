@@ -99,3 +99,29 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a543d840cda9e4eaf | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | ac09a54126369a254 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 (#266): helpers CSS de theme.test.ts con escáner de etiquetas <td> y recorrido único cssRules por llaves
+- C1 · reviewer · CA12 cubierto por los 7 tests nuevos y asertos sobre CSS reales sin cambios; gate en verde
+- C2 · developer · ciclo 2 de T6 (#266): selectorsDeclaringDisplay sobre cssRules y regex de overflow que ignora text-overflow
+- C2 · reviewer · Los dos minor del C1 están corregidos con el helper común selectorsDeclaring; mismos resultados sobre los CSS reales y gate en verde
+
+### Decisiones
+
+- **limitacion-documentada** — cssRules no separa reglas anidadas con &; ningún CSS del proyecto usa anidamiento, solo @container y @supports (C1)
+- **refactor-equivalente** — display y overflow comparten selectorsDeclaring sobre cssRules; comparado con las regex antiguas en los 6 CSS, solo cambian cabeceras @container por su selector real (C1, C2)
+- **tdd-verificado-por-mutacion** — los 2 tests nuevos fallaban con las regex anteriores antes del arreglo (C2)
+
+### Errores
+
+- **regex-plana-residual** — minor: selectorsDeclaringDisplay sigue con regex plana y atribuye a la cabecera la primera regla de un @container; hoy no afecta a ninguna celda (C1)

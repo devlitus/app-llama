@@ -157,9 +157,9 @@ Orden previsto: T1 → (T2, T3, T4, T5, T6, T8 en cualquier orden) → T7 (tras 
 - **Depende de:** T1
 - **Cubre:** CA12 · `Closes #266`
 - **Subtareas:**
-  - [ ] T6.1 Tests de los helpers en rojo (tabla).
-  - [ ] T6.2 Función `hasDynamicCellClass(source)`: detecta `class={` o `class:` en una etiqueta `<td>` aunque antes haya atributos con `>` dentro de llaves. `celdas_con_clases_literales` pasa a usarla.
-  - [ ] T6.3 Recorrido único `cssRules(css): { selectors: string[]; body: string }[]`, que sigue el anidamiento de llaves. Entra en `@media`, `@container`, `@supports` y `@layer`, salta el bloque de `@keyframes` y usa como preludio solo el texto posterior al último `;`. `ruleSelectors` y `selectorsDeclaringOverflow` se construyen sobre él.
+  - [x] T6.1 Tests de los helpers en rojo (tabla).
+  - [x] T6.2 Función `hasDynamicCellClass(source)`: detecta `class={` o `class:` en una etiqueta `<td>` aunque antes haya atributos con `>` dentro de llaves. `celdas_con_clases_literales` pasa a usarla.
+  - [x] T6.3 Recorrido único `cssRules(css): { selectors: string[]; body: string }[]`, que sigue el anidamiento de llaves. Entra en `@media`, `@container`, `@supports` y `@layer`, salta el bloque de `@keyframes` y usa como preludio solo el texto posterior al último `;`. `ruleSelectors` y `selectorsDeclaringOverflow` se construyen sobre él.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
