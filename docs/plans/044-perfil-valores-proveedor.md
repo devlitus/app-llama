@@ -212,10 +212,10 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T3, T4, T5
 - **Cubre:** CA1, CA3, CA4, CA5, CA7, CA11, D9
 - **Subtareas:**
-  - [ ] T6.1 `ProfilesAppState` gana `provider: Arc<Mutex<ProviderDefaultsStore>>`, que se carga en `production_state`.
-  - [ ] T6.2 `hints_for(entry, models_dir, provider_store) -> (ModelHints, ProviderResolution)`: resume el GGUF, aplica `origin_repo` y `resolve_provider`, y pone `hints.sampling = resolution.values`. Así lo usan `get_profile`, `reset_profile`, `save_profile` (para validar) y `entry_and_profile` (arranque).
-  - [ ] T6.3 DTO `ProfileView { profile, saved, provider: ProviderView }` con `ProviderView { status, repo, values }`. `profile_get` y `profile_reset` devuelven `ProfileView`. `saved` es `store.get(id).is_some()`.
-  - [ ] T6.4 Ninguno de estos caminos usa la red (D7): en los tests, la caché es la única fuente de HF.
+  - [x] T6.1 `ProfilesAppState` gana `provider: Arc<Mutex<ProviderDefaultsStore>>`, que se carga en `production_state`.
+  - [x] T6.2 `hints_for(entry, models_dir, provider_store) -> (ModelHints, ProviderResolution)`: resume el GGUF, aplica `origin_repo` y `resolve_provider`, y pone `hints.sampling = resolution.values`. Así lo usan `get_profile`, `reset_profile`, `save_profile` (para validar) y `entry_and_profile` (arranque).
+  - [x] T6.3 DTO `ProfileView { profile, saved, provider: ProviderView }` con `ProviderView { status, repo, values }`. `profile_get` y `profile_reset` devuelven `ProfileView`. `saved` es `store.get(id).is_some()`.
+  - [x] T6.4 Ninguno de estos caminos usa la red (D7): en los tests, la caché es la única fuente de HF.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

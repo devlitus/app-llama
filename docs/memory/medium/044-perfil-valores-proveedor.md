@@ -122,3 +122,34 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — minor: resolve_provider no aplica validated() a los valores de la caché leídos de disco, aunque el doc de validated() lo prevé (C1)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a8a970f5b94e49ed2 | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | ad751bd9a50e387da | verde | APPROVED |
+| 3 | 2026-12-27 | 1 | abff114ed04b5c5f4 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T6 plan 044: profile_get/profile_reset devuelven ProfileView con proveedor (GGUF o cache HF, sin red) y el arranque usa el mismo perfil; gate verde
+- C1 · reviewer · T6 ciclo 1: vista del proveedor y arranque comparten view_of; sin red ni bloqueos anidados; un menor en alcance
+- C2 · developer · ciclo 2 de T6, test del cableado de producción de ProfilesAppState (caché de proveedor y models_dir actual)
+- C2 · reviewer · T6 ciclo 2: el test del cableado de producción resuelve el menor del ciclo 1; accesos de test bajo cfg(test) y sin restos de mutaciones
+- C3 · developer · ciclo 3 de T6; write_valid_gguf reutiliza write_minimal_gguf y extiende el fichero con set_len, sin duplicar la cabecera GGUF
+- C3 · reviewer · T6 ciclo 3: write_valid_gguf reutiliza write_minimal_gguf y resuelve el menor del ciclo 2; sin hallazgos nuevos en el diff completo
+
+### Decisiones
+
+- **fuente-unica-por-bloque** — profile_get, profile_reset y el arranque resuelven el perfil con la misma view_of (C1)
+- **fuera-de-alcance-respetado** — el ciclo solo añade tests y helpers bajo cfg(test); producción sin cambios (C1, C2)
+- **refactor-equivalente** — write_valid_gguf extiende la cabecera con File::set_len; mismos bytes y mismos asertos en los 3 tests de importación (C2, C3)
+- **tdd-verificado-por-mutacion** — el test nuevo usa production_state real y distingue models_dir congelado y caché de otro directorio (C2)
+
+### Errores
+
+- **condicion-sin-test** — profiles.rs:146: ningún test ejercita with_sources ni la carga real de la caché; congelar models_dir pasaría en verde (menor) (C1)
+- **helper-de-test-duplicado** — library.rs:725: write_valid_gguf repite la cabecera de write_minimal_gguf (library.rs:218) en el mismo fichero (menor) (C2)
