@@ -478,6 +478,7 @@ mod tests {
             context_length: Some(32768),
             block_count: Some(32),
             has_chat_template: true,
+            ..ModelHints::default()
         })
     }
 

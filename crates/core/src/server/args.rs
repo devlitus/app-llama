@@ -27,6 +27,13 @@ pub fn build_args(model: &Path, profile: &ModelProfile) -> Vec<OsString> {
     }
     push_pair(&mut args, "--temp", profile.temperature.to_string());
     push_pair(&mut args, "--top-p", profile.top_p.to_string());
+    push_pair(&mut args, "--top-k", profile.top_k.to_string());
+    push_pair(&mut args, "--min-p", profile.min_p.to_string());
+    push_pair(
+        &mut args,
+        "--repeat-penalty",
+        profile.repeat_penalty.to_string(),
+    );
     args
 }
 
@@ -81,6 +88,7 @@ mod tests {
             context_length: Some(32768),
             block_count: None,
             has_chat_template: true,
+            ..ModelHints::default()
         };
         let args = build_args(Path::new("m.gguf"), &default_profile(&hints));
         assert_eq!(
@@ -99,7 +107,13 @@ mod tests {
                 "--temp",
                 "0.8",
                 "--top-p",
-                "0.95"
+                "0.95",
+                "--top-k",
+                "40",
+                "--min-p",
+                "0.05",
+                "--repeat-penalty",
+                "1"
             ])
         );
     }
@@ -116,6 +130,9 @@ mod tests {
             chat_template: Some("chatml".to_string()),
             temperature: 0.2,
             top_p: 0.9,
+            top_k: 20,
+            min_p: 0.0,
+            repeat_penalty: 1.05,
         };
         assert_eq!(
             build_args(Path::new("m.gguf"), &profile),
@@ -141,7 +158,13 @@ mod tests {
                 "--temp",
                 "0.2",
                 "--top-p",
-                "0.9"
+                "0.9",
+                "--top-k",
+                "20",
+                "--min-p",
+                "0",
+                "--repeat-penalty",
+                "1.05"
             ])
         );
     }

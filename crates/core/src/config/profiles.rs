@@ -194,6 +194,21 @@ mod tests {
     }
 
     #[test]
+    fn profiles_json_antiguo_se_carga() {
+        let base = tempfile::tempdir().unwrap();
+        fs::write(
+            base.path().join("profiles.json"),
+            br#"{"schema": 1, "profiles": {"a": {"ctx_size": 512, "temperature": 0.3, "top_p": 0.9}}}"#,
+        )
+        .unwrap();
+        let profile = store_in(base.path()).get("a").unwrap();
+        assert_eq!(profile.temperature, 0.3);
+        assert_eq!(profile.top_k, 40);
+        assert_eq!(profile.min_p, 0.05);
+        assert_eq!(profile.repeat_penalty, 1.0);
+    }
+
+    #[test]
     fn crea_directorio_de_datos() {
         let base = tempfile::tempdir().unwrap();
         let data_dir = base.path().join("x").join("y");

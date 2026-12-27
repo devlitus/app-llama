@@ -37,6 +37,7 @@ pub fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder
         commands::profiles::profile_get,
         commands::profiles::profile_save,
         commands::profiles::profile_reset,
+        commands::profiles::provider::profile_provider_refresh,
         commands::server::server_start,
         commands::server::server_stop,
         commands::server::server_status,
@@ -156,6 +157,7 @@ mod tests {
             "profile_get",
             "profile_save",
             "profile_reset",
+            "profile_provider_refresh",
         ];
         for command in commands {
             let error = invoke(command).expect_err("sin estado gestionado falla");

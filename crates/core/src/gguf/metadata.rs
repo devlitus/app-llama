@@ -37,6 +37,24 @@ impl MetaValue {
             Self::F32(_) | Self::F64(_) | Self::Bool(_) | Self::String(_) => None,
         }
     }
+
+    /// Flotantes y enteros como `f64`; `Bool` y `String` no son números.
+    pub fn as_f64(&self) -> Option<f64> {
+        match *self {
+            Self::F32(v) => Some(v.into()),
+            Self::F64(v) => Some(v),
+            Self::U8(v) => Some(v.into()),
+            Self::I8(v) => Some(v.into()),
+            Self::U16(v) => Some(v.into()),
+            Self::I16(v) => Some(v.into()),
+            Self::U32(v) => Some(v.into()),
+            Self::I32(v) => Some(v.into()),
+            // Pérdida de precisión por encima de 2^53: irrelevante para ajustes de muestreo.
+            Self::U64(v) => Some(v as f64),
+            Self::I64(v) => Some(v as f64),
+            Self::Bool(_) | Self::String(_) => None,
+        }
+    }
 }
 
 const MAX_KEY_BYTES: u64 = 65_535;
@@ -333,5 +351,15 @@ mod tests {
         assert_eq!(MetaValue::F64(1.0).as_u64(), None);
         assert_eq!(MetaValue::Bool(true).as_u64(), None);
         assert_eq!(MetaValue::String("1".to_string()).as_u64(), None);
+    }
+
+    #[test]
+    fn as_f64_flotantes_y_enteros() {
+        assert_eq!(MetaValue::F32(0.5).as_f64(), Some(0.5));
+        assert_eq!(MetaValue::F64(1.0).as_f64(), Some(1.0));
+        assert_eq!(MetaValue::I32(20).as_f64(), Some(20.0));
+        assert_eq!(MetaValue::U8(3).as_f64(), Some(3.0));
+        assert_eq!(MetaValue::Bool(true).as_f64(), None);
+        assert_eq!(MetaValue::String("1".to_string()).as_f64(), None);
     }
 }
