@@ -67,7 +67,8 @@
   const serverFailure = $derived(serverFailureOf(server.state));
   const runtimeReady = $derived(typeof runtime === "object" && runtime !== null && "Ready" in runtime);
   const runtimeMissing = $derived(runtime !== null && !runtimeReady);
-  const canStart = $derived(view.canStart && runtimeReady && modelId !== "" && !commandBusy);
+  // `server_start` lee el perfil guardado: no se arranca mientras se está cambiando.
+  const canStart = $derived(view.canStart && runtimeReady && modelId !== "" && !commandBusy && !profileBusy);
   const canStop = $derived(view.canStop && !commandBusy);
 
   function report(failure: unknown): void {
@@ -190,8 +191,18 @@
     fieldErrors = [];
     restartNotice = false;
     error = null;
-    resetting = loadProfile(profileReset);
+    resetting = runReset();
     await resetting;
+  }
+
+  async function runReset(): Promise<void> {
+    profileBusy = true;
+    try {
+      await loadProfile(profileReset);
+    } finally {
+      // Dentro de la promesa: quien espere a `resetting` debe encontrar el perfil ya libre.
+      profileBusy = false;
+    }
   }
 
   // El estado Error ya muestra estos fallos de `server_start`: no se duplica el mensaje.

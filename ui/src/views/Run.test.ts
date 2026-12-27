@@ -738,16 +738,16 @@ function statusOnlyView(status: ProviderStatus): ProfileView {
 
 const pendingView = () => statusOnlyView("pending");
 
-interface Deferred {
-  promise: Promise<ProfileView>;
-  resolve: (view: ProfileView) => void;
+interface Deferred<T = ProfileView> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
   reject: (failure: unknown) => void;
 }
 
-function deferred(): Deferred {
-  let resolve: Deferred["resolve"] = () => undefined;
-  let reject: Deferred["reject"] = () => undefined;
-  const promise = new Promise<ProfileView>((onResolve, onReject) => {
+function deferred<T = ProfileView>(): Deferred<T> {
+  let resolve: Deferred<T>["resolve"] = () => undefined;
+  let reject: Deferred<T>["reject"] = () => undefined;
+  const promise = new Promise<T>((onResolve, onReject) => {
     resolve = onResolve;
     reject = onReject;
   });
@@ -1227,30 +1227,224 @@ describe("Ejecutar: valores del proveedor", () => {
       expectRecommendedShown();
     },
   );
+});
 
-  it("cambiar_de_modelo_durante_la_espera_al_restablecer_descarta_la_consulta", async () => {
-    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
-    const [query, resetting] = [deferred(), deferred()];
-    mount({
-      models: [readyEntry(), other],
-      overrides: {
-        profile_get: (args) => (args.modelId === MODEL_ID ? pendingView() : profileView()),
-        profile_provider_refresh: () => query.promise,
-        profile_reset: () => resetting.promise,
-      },
+const DISK_FAILURE = { code: "Io", message: "Error de acceso al disco" };
+const PORT_BUSY: ServerState = {
+  Error: { kind: "PortBusy", message: "El puerto 8080 está ocupado", suggested_port: 8081 },
+};
+
+const saveButton = () => screen.getByRole("button", { name: "Guardar perfil" });
+const resetButton = () => screen.getByRole("button", { name: "Restablecer" });
+const modelSelector = () => screen.getByLabelText("Modelo");
+const savedOnPort9000 = () => profileView({ profile: defaultProfile({ port: 9000 }), saved: true });
+const saveCalls = (tauri: TauriMock) => tauri.callsTo("profile_save");
+
+describe("Ejecutar: restablecer el perfil", () => {
+  it("guardar_durante_restablecer_no_envia_el_borrador_antiguo", async () => {
+    const reset = deferred();
+    const tauri = mount({
+      overrides: { profile_get: savedOnPort9000, profile_reset: () => reset.promise, profile_save: () => [] },
     });
     await chooseModel();
+
+    await click("Restablecer");
+    await fireEvent.submit(port().closest("form") as HTMLFormElement);
     await settle();
+
+    expect(saveButton()).toBeDisabled();
+    expect(saveCalls(tauri)).toHaveLength(0);
+    reset.resolve(profileView());
+    await settle();
+    expect(port()).toHaveValue(8080);
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it("usar_puerto_sugerido_durante_restablecer_no_guarda", async () => {
+    const reset = deferred();
+    const tauri = mount({
+      state: PORT_BUSY,
+      overrides: { profile_reset: () => reset.promise, profile_save: () => [] },
+    });
+    await chooseModel();
+    await screen.findByRole("button", { name: "Usar puerto 8081" });
+
+    await Promise.all([click("Restablecer"), click("Usar puerto 8081")]);
+    await settle();
+
+    expect(saveCalls(tauri)).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Usar puerto 8081" })).toBeDisabled();
+    reset.resolve(profileView());
+    await settle();
+    expect(port()).toHaveValue(8080);
+  });
+
+  it("usar_puerto_sugerido_durante_un_restablecer_que_falla_no_cambia_el_puerto", async () => {
+    const reset = deferred();
+    const tauri = mount({
+      state: PORT_BUSY,
+      overrides: { profile_reset: () => reset.promise, profile_save: () => [] },
+    });
+    await chooseModel();
+    await screen.findByRole("button", { name: "Usar puerto 8081" });
+
+    await Promise.all([click("Restablecer"), click("Usar puerto 8081")]);
+    reset.reject(DISK_FAILURE);
+    await settle();
+
+    expect(port()).toHaveValue(8080);
+    expect(saveCalls(tauri)).toHaveLength(0);
+  });
+
+  it("restablecer_dos_veces_envia_una_peticion", async () => {
+    const tauri = mount({ overrides: { profile_reset: () => deferred().promise } });
+    await chooseModel();
+
+    await Promise.all([click("Restablecer"), click("Restablecer")]);
+    await settle();
+
+    expect(tauri.callsTo("profile_reset")).toHaveLength(1);
+  });
+
+  it("selector_bloqueado_durante_el_restablecimiento", async () => {
+    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
+    const reset = deferred();
+    const tauri = mount({ models: [readyEntry(), other], overrides: { profile_reset: () => reset.promise } });
+    await chooseModel();
+
+    await click("Restablecer");
+    await fireEvent.change(modelSelector(), { target: { value: other.id } });
+    await settle();
+
+    expect(modelSelector()).toBeDisabled();
+    expect(tauri.callsTo("profile_get")).toHaveLength(1);
+    reset.resolve(profileView());
+    await settle();
+    expect(modelSelector()).toBeEnabled();
+  });
+
+  it("restablecer_que_falla_conserva_el_borrador_y_desbloquea", async () => {
+    const reset = deferred();
+    const tauri = mount({
+      overrides: { profile_get: savedOnPort9000, profile_reset: () => reset.promise, profile_save: () => [] },
+    });
+    await chooseModel();
+    await fireEvent.input(temperature(), { target: { value: "0.3" } });
+
+    await click("Restablecer");
+    expect(saveButton()).toBeDisabled();
+    reset.reject(DISK_FAILURE);
+    await settle();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(DISK_FAILURE.message);
+    expect(port()).toHaveValue(9000);
+    expect(temperature()).toHaveValue(0.3);
+    expect(saveButton()).toBeEnabled();
+    expect(resetButton()).toBeEnabled();
+    expect(modelSelector()).toBeEnabled();
+    await click("Guardar perfil");
+    await settle();
+    expect(saveCalls(tauri).map((call) => call.args)).toEqual([
+      { modelId: MODEL_ID, profile: defaultProfile({ port: 9000, temperature: 0.3 }) },
+    ]);
+  });
+
+  it.each([
+    ["intacto", false],
+    ["editado", true],
+  ])("consulta_durante_un_restablecer_que_falla_con_borrador_%s", async (_name, edited) => {
+    const [query, reset] = [deferred(), deferred()];
+    const tauri = await choosePending({
+      profile_provider_refresh: () => query.promise,
+      profile_reset: () => reset.promise,
+    });
+    if (edited) await fireEvent.input(port(), { target: { value: "9000" } });
 
     await click("Restablecer");
     query.resolve(hfView());
     await settle();
-    await chooseModel(other.id);
-    await settle();
-    resetting.resolve(pendingView());
+    reset.reject(DISK_FAILURE);
     await settle();
 
-    expect(temperature()).toHaveValue(0.8);
-    expect(screen.queryByText(/Hugging Face · o\/r/)).not.toBeInTheDocument();
+    expect(port()).toHaveValue(edited ? 9000 : 8080);
+    expect(temperature()).toHaveValue(edited ? 0.8 : 0.7);
+    expect(applyButton() !== null).toBe(edited);
+    expect(refreshCalls(tauri)).toHaveLength(1);
+  });
+
+  it("restablecer_durante_un_guardado_no_se_envia", async () => {
+    const save = deferred<FieldError[]>();
+    const tauri = mount({
+      overrides: { profile_save: () => save.promise, profile_reset: () => profileView() },
+    });
+    await chooseModel();
+
+    await Promise.all([click("Guardar perfil"), click("Restablecer")]);
+    await settle();
+
+    expect(tauri.callsTo("profile_reset")).toHaveLength(0);
+    expect(resetButton()).toBeDisabled();
+    save.resolve([]);
+    await settle();
+    expect(resetButton()).toBeEnabled();
+  });
+
+  it("edicion_durante_restablecer_se_sustituye_por_el_resultado", async () => {
+    const reset = deferred();
+    mount({ overrides: { profile_reset: () => reset.promise } });
+    await chooseModel();
+
+    await click("Restablecer");
+    await fireEvent.input(port(), { target: { value: "9500" } });
+    reset.resolve(profileView());
+    await settle();
+
+    expect(port()).toHaveValue(8080);
+  });
+
+  it.each([
+    ["restablecer", "Restablecer", "profile_reset", profileView()],
+    ["guardar", "Guardar perfil", "profile_save", []],
+  ])("iniciar_desactivado_durante_%s", async (_name, action, command, response) => {
+    const operation = deferred<unknown>();
+    const tauri = mount({ overrides: { [command]: () => operation.promise, server_start: () => undefined } });
+    await chooseModel();
+    await settle();
+
+    await click(action);
+    // `click()` y no `fireEvent`: como un usuario, no llega al manejador de un botón desactivado.
+    startButton().click();
+    await settle();
+
+    expect(startButton()).toBeDisabled();
+    expect(tauri.callsTo("server_start")).toHaveLength(0);
+    operation.resolve(response);
+    await settle();
+    expect(startButton()).toBeEnabled();
+    startButton().click();
+    await settle();
+    expect(tauri.callsTo("server_start").map((call) => call.args)).toEqual([{ modelId: MODEL_ID }]);
+  });
+
+  it("iniciar_activo_tras_un_restablecer_fallido", async () => {
+    mount({ overrides: { profile_reset: () => Promise.reject(DISK_FAILURE) } });
+    await chooseModel();
+    await settle();
+
+    await click("Restablecer");
+    await settle();
+
+    expect(startButton()).toBeEnabled();
+  });
+
+  it("parar_disponible_durante_restablecer", async () => {
+    mount({ state: { Ready: { port: 8080 } }, overrides: { profile_reset: () => deferred().promise } });
+    await chooseModel();
+    await waitFor(() => expect(stopButton()).toBeEnabled());
+
+    await click("Restablecer");
+    await settle();
+
+    expect(stopButton()).toBeEnabled();
   });
 });
