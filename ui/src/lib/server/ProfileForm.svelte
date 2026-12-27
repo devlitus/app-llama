@@ -41,7 +41,9 @@
   }
 </script>
 
+<!-- Sin validación nativa: el step cancelaría el envío de valores válidos; valida validateProfile. -->
 <form
+  novalidate
   onsubmit={(event) => {
     event.preventDefault();
     onSave();
@@ -145,6 +147,24 @@
   <Field name="top_p" label="Top-p" error={errorFor("top_p")}>
     {#snippet control(attributes)}
       <input {...attributes} type="number" step="0.05" bind:value={draft.top_p} />
+    {/snippet}
+  </Field>
+
+  <Field name="top_k" label="Top-k" error={errorFor("top_k")}>
+    {#snippet control(attributes)}
+      <input {...attributes} type="number" step="1" bind:value={draft.top_k} />
+    {/snippet}
+  </Field>
+
+  <Field name="min_p" label="Min-p" error={errorFor("min_p")}>
+    {#snippet control(attributes)}
+      <input {...attributes} type="number" step="0.01" bind:value={draft.min_p} />
+    {/snippet}
+  </Field>
+
+  <Field name="repeat_penalty" label="Penalización por repetición" error={errorFor("repeat_penalty")}>
+    {#snippet control(attributes)}
+      <input {...attributes} type="number" step="0.05" bind:value={draft.repeat_penalty} />
     {/snippet}
   </Field>
 

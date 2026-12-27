@@ -288,7 +288,7 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T8
 - **Cubre:** CA13 (UI)
 - **Subtareas:**
-  - [ ] T9.1 Campos «Top-k» (`step="1"`), «Min-p» (`step="0.01"`) y «Penalización por repetición» (`step="0.05"`) con `Field` y `errorFor`, detrás de «Top-p». Sin `style=` (memoria `csp-estricta`).
+  - [x] T9.1 Campos «Top-k» (`step="1"`), «Min-p» (`step="0.01"`) y «Penalización por repetición» (`step="0.05"`) con `Field` y `errorFor`, detrás de «Top-p». Sin `style=` (memoria `csp-estricta`).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

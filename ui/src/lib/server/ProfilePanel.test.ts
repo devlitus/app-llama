@@ -71,6 +71,9 @@ describe("ProfilePanel", () => {
       "Plantilla",
       "Temperatura",
       "Top-p",
+      "Top-k",
+      "Min-p",
+      "Penalización por repetición",
     ]);
     const reset = screen.getByRole("button", { name: "Restablecer" });
     const title = screen.getByRole("heading", { name: "Perfil" });
@@ -136,6 +139,44 @@ describe("ProfilePanel", () => {
     const input = screen.getByLabelText(label);
     expect(input).toHaveAccessibleDescription("fuera de rango");
     expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("formulario_muestra_campos_nuevos", () => {
+    renderPanel({ draft: defaultProfile({ top_k: 20, min_p: 0.05, repeat_penalty: 1.1 }) });
+
+    expect(screen.getByLabelText("Top-k")).toHaveValue(20);
+    expect(screen.getByLabelText("Min-p")).toHaveValue(0.05);
+    expect(screen.getByLabelText("Penalización por repetición")).toHaveValue(1.1);
+  });
+
+  it("formulario_muestra_error_de_top_k", () => {
+    renderPanel({ errors: [{ field: "top_k", reason: "x" }] });
+
+    const topK = screen.getByLabelText("Top-k");
+    expect(topK).toHaveAttribute("aria-invalid", "true");
+    expect(topK).toHaveAccessibleDescription("x");
+  });
+
+  it("editar_top_k_actualiza_borrador", async () => {
+    const draft = defaultProfile();
+    renderPanel({ draft });
+
+    await fireEvent.input(screen.getByLabelText("Top-k"), { target: { value: "30" } });
+
+    expect(draft.top_k).toBe(30);
+  });
+
+  it.each([
+    ["temperature", 0.33],
+    ["top_p", 0.92],
+    ["min_p", 0.015],
+    ["repeat_penalty", 1.02],
+  ])("guardar_acepta_%s_fuera_del_step", async (field, value) => {
+    const callbacks = renderPanel({ draft: defaultProfile({ [field]: value }) });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    expect(callbacks.onSave).toHaveBeenCalledTimes(1);
   });
 
   it("panel_sin_style", () => {

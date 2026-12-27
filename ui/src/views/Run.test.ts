@@ -279,6 +279,20 @@ describe("Ejecutar: perfil", () => {
     expect(context).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("guardar_con_decimal_en_campo_entero_no_llama_al_backend", async () => {
+    const tauri = mount({ overrides: { profile_save: () => [] } });
+    await chooseModel();
+    await fireEvent.input(screen.getByLabelText("Top-k"), { target: { value: "1.5" } });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+    await settle();
+
+    expect(tauri.callsTo("profile_save")).toHaveLength(0);
+    const topK = screen.getByLabelText("Top-k");
+    expect(topK).toHaveAccessibleDescription("Introduce un número entero");
+    expect(topK).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("guardar_con_campo_invalido_limpia_el_error_ipc_previo", async () => {
     let attempts = 0;
     mount({

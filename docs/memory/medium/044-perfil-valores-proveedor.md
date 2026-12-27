@@ -209,3 +209,29 @@ estado: abierto
 ### Errores
 
 - **comentario-obsoleto** — types.ts:1: la cabecera dice «sin rename_all», pero ProviderStatus usa rename_all snake_case (menor) (C1)
+
+## T9
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | aa50f290d76acf93b | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-27 | 1 | a00d44ff3848ac087 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · ProfileForm muestra Top-k, Min-p y Penalización por repetición tras Top-p, con su error de campo
+- C1 · reviewer · campos, orden, step, etiquetas y aria correctos y gate verde, pero la validación nativa por step impide guardar valores válidos
+- C2 · developer · ProfileForm lleva novalidate para guardar valores fuera del step; los decimales en enteros los rechaza validateProfile
+- C2 · reviewer · Ciclo 2 de T9 aprobado; novalidate resuelve #329 y validateProfile cubre vacíos, no numéricos y decimales en enteros
+
+### Decisiones
+
+- **fuente-unica-por-bloque** — quitar la validación nativa no abre huecos: validateProfile comprueba los diez campos numéricos antes de profile_save (C2)
+- **fuera-de-alcance-respetado** — sin nota del proveedor ni cambios en ProfilePanel.svelte o Run.svelte; quedan para T10 (C1)
+- **tdd-verificado-por-mutacion** — sin novalidate fallan 5 tests: los cuatro fuera del step y el de Top-k 1.5 (C1, C2)
+
+### Errores
+
+- **step-bloquea-guardado** — el form sin novalidate cancelaba el envío de valores válidos no múltiplos del step; #329 (C1, C2 · #329)
