@@ -63,6 +63,7 @@ function mount(scenario: Scenario = {}, onNavigate: (id: string) => void = () =>
     server_status: () => scenario.state ?? "Stopped",
     server_logs: () => scenario.logs ?? { lines: [], dropped: 0 },
     profile_get: () => profileView(),
+    hf_token_status: () => ({ present: false, user: null, invalid: false }),
     ...scenario.overrides,
   });
   render(Run, { onNavigate });
@@ -756,8 +757,8 @@ function deferred(): Deferred {
 const SEARCHING = "Buscando los valores del proveedor…";
 const QUERY_FAILED = "No se pudieron consultar los valores del proveedor";
 const NONE_TEXT = "El proveedor no publica ajustes recomendados: se usan los de la app";
-const RESTRICTED_TEXT =
-  "El repositorio del proveedor está restringido: añade tu token de Hugging Face en Ajustes";
+const NO_TOKEN_TEXT =
+  "Sin acceso al repositorio del proveedor: se usan los valores de la app. Falta el token de Hugging Face en Ajustes";
 
 const temperature = () => screen.getByLabelText("Temperatura");
 const port = () => screen.getByLabelText("Puerto");
@@ -786,19 +787,18 @@ function inOrder(queries: readonly Deferred[]): () => Promise<ProfileView> {
   };
 }
 
-/** «Restablecer» devuelve «none» de la caché y deja lanzar otra consulta con la primera en vuelo. */
+/**
+ * Tras un fallo, dos pulsaciones de «Reintentar» sin `await` entre ellas llegan antes de que la nota
+ * se repinte, así que dejan dos consultas en vuelo.
+ */
 async function launchTwoQueries(): Promise<{ first: Deferred; second: Deferred }> {
-  const [first, second] = [deferred(), deferred()];
-  const tauri = await choosePending({
-    profile_get: () => statusOnlyView("none"),
-    profile_reset: () => statusOnlyView("none"),
-    profile_provider_refresh: inOrder([first, second]),
-  });
-  await click("Volver a consultar");
-  await click("Restablecer");
+  const [failed, first, second] = [deferred(), deferred(), deferred()];
+  const tauri = await choosePending({ profile_provider_refresh: inOrder([failed, first, second]) });
+  failed.reject(NETWORK_FAILURE);
   await settle();
-  await click("Volver a consultar");
-  expect(refreshCalls(tauri)).toHaveLength(2);
+  const retry = screen.getByRole("button", { name: "Reintentar" });
+  await Promise.all([fireEvent.click(retry), fireEvent.click(retry)]);
+  expect(refreshCalls(tauri)).toHaveLength(3);
   return { first, second };
 }
 
@@ -896,20 +896,64 @@ describe("Ejecutar: valores del proveedor", () => {
     expect(refreshCalls(tauri)).toHaveLength(2);
   });
 
-  it("sin_ajustes_volver_a_consultar", async () => {
+  it("sin_ajustes_no_ofrece_volver_a_consultar", async () => {
     const tauri = await choosePending({ profile_provider_refresh: () => statusOnlyView("none") });
+
     expect(screen.getByText(NONE_TEXT)).toBeInTheDocument();
-
-    await click("Volver a consultar");
-    await settle();
-
-    expect(refreshCalls(tauri)).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Volver a consultar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    expect(refreshCalls(tauri)).toHaveLength(1);
   });
 
   it("restringido_muestra_texto", async () => {
     await choosePending({ profile_provider_refresh: () => statusOnlyView("restricted") });
 
-    expect(screen.getByText(RESTRICTED_TEXT)).toBeInTheDocument();
+    expect(await screen.findByText(NO_TOKEN_TEXT)).toBeInTheDocument();
+  });
+
+  it.each(["Unauthorized", "Forbidden"])("acceso_denegado_se_muestra_como_sin_acceso %s", async (code) => {
+    const tauri = await choosePending({
+      profile_provider_refresh: () => Promise.reject({ code, message: "x" }),
+    });
+
+    expect(await screen.findByText(NO_TOKEN_TEXT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(temperature()).toHaveValue(0.8);
+    expect(refreshCalls(tauri)).toHaveLength(1);
+  });
+
+  it("restringido_se_consulta_al_volver_a_elegir", async () => {
+    const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
+    const tauri = mount({
+      models: [readyEntry(), other],
+      overrides: {
+        profile_get: (args) => (args.modelId === MODEL_ID ? pendingView() : profileView()),
+        profile_provider_refresh: () => statusOnlyView("restricted"),
+      },
+    });
+
+    for (const id of [MODEL_ID, other.id, MODEL_ID]) {
+      await chooseModel(id);
+      await settle();
+    }
+
+    expect(refreshCalls(tauri).map((call) => call.args)).toEqual([{ modelId: MODEL_ID }, { modelId: MODEL_ID }]);
+  });
+
+  it("reintentar_no_se_duplica", async () => {
+    const [failed, retried] = [deferred(), deferred()];
+    const tauri = await choosePending({ profile_provider_refresh: inOrder([failed, retried]) });
+    failed.reject(NETWORK_FAILURE);
+    await settle();
+    const button = screen.getByRole("button", { name: "Reintentar" });
+
+    await fireEvent.click(button);
+    await fireEvent.click(button);
+    await settle();
+
+    expect(screen.getByText(SEARCHING)).toBeInTheDocument();
+    expect(refreshCalls(tauri)).toHaveLength(2);
   });
 
   it("sin_proveedor_unavailable", async () => {
@@ -1034,7 +1078,7 @@ describe("Ejecutar: valores del proveedor", () => {
     await click("Restablecer");
     await settle();
 
-    expect(screen.getByText(RESTRICTED_TEXT)).toBeInTheDocument();
+    expect(await screen.findByText(NO_TOKEN_TEXT)).toBeInTheDocument();
     expect(refreshCalls(tauri)).toHaveLength(1);
   });
 
@@ -1099,25 +1143,6 @@ describe("Ejecutar: valores del proveedor", () => {
 
     expect(screen.getByText(/metadatos del GGUF/)).toBeInTheDocument();
     expect(screen.queryByText(QUERY_FAILED)).not.toBeInTheDocument();
-  });
-
-  it("volver_a_consultar_muestra_la_busqueda_y_no_se_duplica", async () => {
-    const retry = deferred();
-    let attempts = 0;
-    const tauri = await choosePending({
-      profile_provider_refresh: () => {
-        attempts += 1;
-        return attempts === 1 ? statusOnlyView("none") : retry.promise;
-      },
-    });
-    const button = screen.getByRole("button", { name: "Volver a consultar" });
-
-    await fireEvent.click(button);
-    await fireEvent.click(button);
-    await settle();
-
-    expect(screen.getByText(SEARCHING)).toBeInTheDocument();
-    expect(refreshCalls(tauri)).toHaveLength(2);
   });
 
   it("fallo_de_una_consulta_antigua_no_tapa_el_acierto_de_la_ultima", async () => {

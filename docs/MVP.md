@@ -47,7 +47,7 @@ Aplicación de escritorio multiplataforma (Windows y macOS), escrita en Rust, pa
 ### D. Ejecución y configuración
 - Perfil por modelo con los parámetros principales: `ctx-size`, `n-gpu-layers`, `threads`, `batch-size`, puerto, `flash-attn`, plantilla de chat, temperatura, top-p, top-k, min-p y penalización por repetición.
 - El perfil por defecto (modelo sin perfil guardado, o tras «Restablecer») parte de los valores de muestreo del proveedor, por este orden y sin mezclar fuentes: metadatos del GGUF, Hugging Face y valores de la app. Un campo que la fuente no publica, o que queda fuera del rango del perfil, usa el valor de la app.
-- Si el GGUF no trae ninguno y el modelo se descargó de un repositorio, la app consulta Hugging Face sola la primera vez y guarda el resultado en local, también si el repositorio no publica ajustes o no existe; los demás errores y los repositorios restringidos no se guardan.
+- Si el GGUF no trae ninguno y el modelo se descargó de un repositorio, la app consulta Hugging Face sola la primera vez y guarda el resultado en local, también si el repositorio no publica ajustes o no existe; los demás errores y los repositorios restringidos no se guardan. Si el proveedor no publica ajustes o no hay acceso al repositorio, se usan los valores de la app, y la nota enlaza al modelo en Hugging Face y avisa si falta el token en Ajustes.
 - Un perfil guardado nunca se sobrescribe. «Usar valores del proveedor» copia los que haya al borrador, sin guardar.
 - Botones de iniciar y parar `llama-server`, con estado visible (cargando / listo / error).
 - Consola de logs en tiempo real.

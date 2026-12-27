@@ -61,7 +61,7 @@ fn apply_decision(
     }
 }
 
-/// Consulta la fuente aunque ya haya caché: es lo que hace «Volver a consultar».
+/// Consulta la fuente aunque ya haya caché: la UI solo la llama con estado `pending`.
 async fn refresh_provider<H: SourcesHost>(
     id: String,
     host: H,

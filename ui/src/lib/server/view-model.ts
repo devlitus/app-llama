@@ -1,4 +1,6 @@
+import { isErrorPayload } from "../errors";
 import { formatSetting } from "../hf/sheet-format";
+import type { TokenStatus } from "../hf/types";
 import type {
   FieldError,
   LogLine,
@@ -171,8 +173,30 @@ export function providerValuesLabel(values: ProviderSampling): string {
 export interface ProviderNote {
   text: string;
   /** `apply` solo procede si además el borrador difiere del proveedor (`differsFromProvider`). */
-  action: "apply" | "retry" | null;
+  action: "apply" | "retry" | "open" | null;
 }
+
+/** `unknown`: el estado del token aún no se ha podido comprobar. */
+export type TokenAccess = "unknown" | "missing" | "invalid" | "present";
+
+export function tokenAccess(status: TokenStatus): TokenAccess {
+  if (!status.present) return "missing";
+  return status.invalid ? "invalid" : "present";
+}
+
+const ACCESS_DENIED_CODES: readonly string[] = ["Unauthorized", "Forbidden"];
+
+export function isAccessDenied(failure: unknown): boolean {
+  return isErrorPayload(failure) && ACCESS_DENIED_CODES.includes(failure.code);
+}
+
+const TOKEN_ADVICE: Record<TokenAccess, string> = {
+  unknown: "",
+  missing: ". Falta el token de Hugging Face en Ajustes",
+  invalid: ". Hugging Face no reconoce el token guardado: cámbialo en Ajustes",
+  present:
+    ". El token guardado no da acceso: puede que tengas que aceptar las condiciones en la página del modelo o en la de su modelo base",
+};
 
 function recommendedNote(source: string, values: ProviderSampling): ProviderNote {
   return {
@@ -182,7 +206,7 @@ function recommendedNote(source: string, values: ProviderSampling): ProviderNote
 }
 
 /** `failed`: la consulta a Hugging Face ha fallado; solo lo sabe la UI. */
-export function providerNote(view: ProviderView, failed: boolean): ProviderNote {
+export function providerNote(view: ProviderView, failed: boolean, token: TokenAccess): ProviderNote {
   if (failed) return { text: "No se pudieron consultar los valores del proveedor", action: "retry" };
   switch (view.status) {
     case "gguf":
@@ -192,11 +216,11 @@ export function providerNote(view: ProviderView, failed: boolean): ProviderNote 
     case "pending":
       return { text: "Buscando los valores del proveedor…", action: null };
     case "none":
-      return { text: "El proveedor no publica ajustes recomendados: se usan los de la app", action: "retry" };
+      return { text: "El proveedor no publica ajustes recomendados: se usan los de la app", action: "open" };
     case "restricted":
       return {
-        text: "El repositorio del proveedor está restringido: añade tu token de Hugging Face en Ajustes",
-        action: "retry",
+        text: `Sin acceso al repositorio del proveedor: se usan los valores de la app${TOKEN_ADVICE[token]}`,
+        action: "open",
       };
     case "unavailable":
       return { text: "Modelo sin proveedor conocido: se usan los valores de la app", action: null };

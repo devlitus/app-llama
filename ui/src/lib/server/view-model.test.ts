@@ -6,6 +6,7 @@ import {
   droppedLabel,
   emptyLogLabel,
   endpointUrl,
+  isAccessDenied,
   LOG_CAPACITY,
   logTone,
   mergeLogs,
@@ -15,10 +16,12 @@ import {
   shouldAdoptRefreshed,
   statusView,
   suggestedPortFor,
+  tokenAccess,
   validateProfile,
   visibleLines,
 } from "./view-model";
-import type { ServerFailure } from "./view-model";
+import type { ServerFailure, TokenAccess } from "./view-model";
+import type { TokenStatus } from "../hf/types";
 import { defaultProfile, profileView, providerSampling, providerView } from "./test-support";
 import type { LogLine, LogStream, ModelProfile, ProviderStatus, ServerState } from "./types";
 
@@ -387,30 +390,64 @@ describe("valores del proveedor en el borrador", () => {
 describe("nota del proveedor", () => {
   const values = providerSampling({ temperature: 0.6, top_p: 0.95, top_k: 20 });
   const LABEL = "temperatura 0,6 · top-p 0,95 · top-k 20";
-  const cases: [ProviderStatus, string, "apply" | "retry" | null][] = [
+  const cases: [ProviderStatus, string, "apply" | "open" | null][] = [
     ["gguf", `Recomendados por el proveedor (metadatos del GGUF): ${LABEL}`, "apply"],
     ["hugging_face", `Recomendados por el proveedor (Hugging Face · o/r): ${LABEL}`, "apply"],
     ["pending", "Buscando los valores del proveedor…", null],
-    ["none", "El proveedor no publica ajustes recomendados: se usan los de la app", "retry"],
-    [
-      "restricted",
-      "El repositorio del proveedor está restringido: añade tu token de Hugging Face en Ajustes",
-      "retry",
-    ],
+    ["none", "El proveedor no publica ajustes recomendados: se usan los de la app", "open"],
     ["unavailable", "Modelo sin proveedor conocido: se usan los valores de la app", null],
   ];
 
   it.each(cases)("nota_por_estado %s", (status, text, action) => {
     const provider = providerView({ status, repo: "o/r", values });
 
-    expect(providerNote(provider, false)).toEqual({ text, action });
+    expect(providerNote(provider, false, "unknown")).toEqual({ text, action });
   });
 
   it("nota_por_estado error_de_red", () => {
-    expect(providerNote(providerView({ status: "pending" }), true)).toEqual({
+    expect(providerNote(providerView({ status: "pending" }), true, "unknown")).toEqual({
       text: "No se pudieron consultar los valores del proveedor",
       action: "retry",
     });
+  });
+
+  const NO_ACCESS = "Sin acceso al repositorio del proveedor: se usan los valores de la app";
+  const restrictedCases: [TokenAccess, string][] = [
+    ["unknown", NO_ACCESS],
+    ["missing", `${NO_ACCESS}. Falta el token de Hugging Face en Ajustes`],
+    [
+      "invalid",
+      `${NO_ACCESS}. Hugging Face no reconoce el token guardado: cámbialo en Ajustes`,
+    ],
+    [
+      "present",
+      `${NO_ACCESS}. El token guardado no da acceso: puede que tengas que aceptar las condiciones en la página del modelo o en la de su modelo base`,
+    ],
+  ];
+
+  it.each(restrictedCases)("nota_restringida_segun_token %s", (token, text) => {
+    const provider = providerView({ status: "restricted", repo: "o/r" });
+
+    expect(providerNote(provider, false, token)).toEqual({ text, action: "open" });
+  });
+
+  it.each<[TokenStatus, TokenAccess]>([
+    [{ present: false, user: null, invalid: false }, "missing"],
+    [{ present: true, user: null, invalid: true }, "invalid"],
+    [{ present: true, user: "ana", invalid: false }, "present"],
+    [{ present: true, user: null, invalid: false }, "present"],
+  ])("acceso_del_token %o", (status, access) => {
+    expect(tokenAccess(status)).toBe(access);
+  });
+
+  it.each<[string, unknown, boolean]>([
+    ["Unauthorized", { code: "Unauthorized", message: "x" }, true],
+    ["Forbidden", { code: "Forbidden", message: "x" }, true],
+    ["Network", { code: "Network", message: "x" }, false],
+    ["RateLimited", { code: "RateLimited", message: "x" }, false],
+    ["Error", new Error("x"), false],
+  ])("acceso_denegado_por_codigo %s", (_name, failure, denied) => {
+    expect(isAccessDenied(failure)).toBe(denied);
   });
 
   it("etiqueta_de_valores", () => {

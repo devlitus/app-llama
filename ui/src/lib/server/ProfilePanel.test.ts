@@ -1,9 +1,20 @@
+import { clearMocks } from "@tauri-apps/api/mocks";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockTauri, type Routes, settle, type TauriMock } from "../library/test-support";
 import ProfilePanel from "./ProfilePanel.svelte";
 import { defaultProfile, providerSampling, providerView } from "./test-support";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearMocks();
+});
+
+const NO_TOKEN = { present: false, user: null, invalid: false };
+
+function mockPanel(routes: Routes = {}): TauriMock {
+  return mockTauri({ hf_token_status: () => NO_TOKEN, ...routes });
+}
 
 function renderPanel(overrides: Record<string, unknown> = {}) {
   const callbacks = {
@@ -13,7 +24,7 @@ function renderPanel(overrides: Record<string, unknown> = {}) {
     onApplyProvider: vi.fn(),
     onRefreshProvider: vi.fn(),
   };
-  render(ProfilePanel, {
+  const { rerender } = render(ProfilePanel, {
     draft: defaultProfile(),
     modelSelected: true,
     errors: [],
@@ -25,10 +36,16 @@ function renderPanel(overrides: Record<string, unknown> = {}) {
     ...callbacks,
     ...overrides,
   });
-  return callbacks;
+  return { ...callbacks, rerender };
 }
 
 const panel = () => screen.getByRole("complementary", { name: "Perfil" });
+const openButton = () => screen.queryByRole("button", { name: "Abrir en Hugging Face" });
+const restricted = () => providerView({ status: "restricted", repo: "o/r" });
+
+const NO_ACCESS = "Sin acceso al repositorio del proveedor: se usan los valores de la app";
+const TOKEN_WITHOUT_ACCESS =
+  "El token guardado no da acceso: puede que tengas que aceptar las condiciones en la página del modelo o en la de su modelo base";
 
 describe("ProfilePanel", () => {
   it("panel_sin_modelo", () => {
@@ -205,15 +222,122 @@ describe("ProfilePanel", () => {
     expect(callbacks.onApplyProvider).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    [false, "Volver a consultar"],
-    [true, "Reintentar"],
-  ])("nota_vuelve_a_consultar_con_fallo_%s", async (providerFailed, name) => {
-    const callbacks = renderPanel({ provider: providerView({ status: "none" }), providerFailed });
+  it("nota_reintenta_tras_un_fallo", async () => {
+    const callbacks = renderPanel({ provider: providerView({ status: "none" }), providerFailed: true });
 
-    await fireEvent.click(screen.getByRole("button", { name }));
+    await fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
 
     expect(callbacks.onRefreshProvider).toHaveBeenCalledTimes(1);
+    expect(openButton()).not.toBeInTheDocument();
+  });
+
+  it("nota_sin_ajustes_abre_el_modelo", async () => {
+    const tauri = mockPanel();
+    const callbacks = renderPanel({ provider: providerView({ status: "none", repo: "o/r" }) });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Abrir en Hugging Face" }));
+    await settle();
+
+    expect(tauri.callsTo("hf_open_model_page").map((call) => call.args)).toEqual([{ repoId: "o/r" }]);
+    expect(tauri.callsTo("hf_token_status")).toHaveLength(0);
+    expect(callbacks.onRefreshProvider).not.toHaveBeenCalled();
+  });
+
+  it("nota_sin_repo_no_ofrece_enlace", () => {
+    renderPanel({ provider: providerView({ status: "none", repo: null }) });
+
+    expect(openButton()).not.toBeInTheDocument();
+  });
+
+  it("nota_restringida_consulta_el_token_una_vez", async () => {
+    const tauri = mockPanel();
+    const { rerender } = renderPanel({ provider: restricted() });
+    await settle();
+
+    await rerender({ provider: restricted() });
+    await settle();
+
+    expect(tauri.callsTo("hf_token_status")).toHaveLength(1);
+  });
+
+  it("nota_restringida_con_token_no_pide_otro", async () => {
+    mockPanel({ hf_token_status: () => ({ present: true, user: "ana", invalid: false }) });
+    renderPanel({ provider: restricted() });
+
+    expect(await screen.findByText(`${NO_ACCESS}. ${TOKEN_WITHOUT_ACCESS}`)).toBeInTheDocument();
+    expect(screen.queryByText(/Falta el token/)).not.toBeInTheDocument();
+  });
+
+  it("nota_restringida_con_token_en_curso", async () => {
+    mockPanel({ hf_token_status: () => new Promise(() => undefined) });
+    renderPanel({ provider: restricted() });
+    await settle();
+
+    expect(screen.getByText(NO_ACCESS)).toBeInTheDocument();
+    expect(openButton()).toBeInTheDocument();
+  });
+
+  it("nota_restringida_con_fallo_del_llavero", async () => {
+    mockPanel({ hf_token_status: () => Promise.reject({ code: "Secret", message: "x" }) });
+    renderPanel({ provider: restricted() });
+    await settle();
+
+    expect(screen.getByText(NO_ACCESS)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("nota_ignora_el_token_de_un_estado_anterior", async () => {
+    let answerFirst: (status: typeof NO_TOKEN) => void = () => undefined;
+    const first = new Promise<typeof NO_TOKEN>((resolve) => {
+      answerFirst = resolve;
+    });
+    const second = new Promise(() => undefined);
+    const answers = [first, second];
+    mockPanel({ hf_token_status: () => answers.shift() });
+    const { rerender } = renderPanel({ provider: restricted() });
+    await rerender({ provider: providerView({ status: "none" }) });
+    await rerender({ provider: restricted() });
+
+    answerFirst(NO_TOKEN);
+    await settle();
+
+    expect(screen.getByText(NO_ACCESS)).toBeInTheDocument();
+  });
+
+  it("nota_olvida_el_token_al_cambiar_de_estado", async () => {
+    const answers = [Promise.resolve(NO_TOKEN), new Promise(() => undefined)];
+    mockPanel({ hf_token_status: () => answers.shift() });
+    const { rerender } = renderPanel({ provider: restricted() });
+    expect(await screen.findByText(/Falta el token/)).toBeInTheDocument();
+
+    await rerender({ provider: providerView({ status: "none" }) });
+    await rerender({ provider: restricted() });
+    await settle();
+
+    expect(screen.getByText(NO_ACCESS)).toBeInTheDocument();
+  });
+
+  it("nota_fallo_al_abrir_el_navegador", async () => {
+    const failure = { code: "OpenFailed", message: "No se pudo abrir el navegador" };
+    let attempts = 0;
+    mockPanel({
+      hf_open_model_page: () => {
+        attempts += 1;
+        return attempts === 1 ? Promise.reject(failure) : undefined;
+      },
+    });
+    renderPanel({ provider: providerView({ status: "none", repo: "o/r" }) });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Abrir en Hugging Face" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(failure.message);
+    expect(alert.closest("[aria-live]")).toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Abrir en Hugging Face" }));
+    await settle();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("panel_sin_style", () => {

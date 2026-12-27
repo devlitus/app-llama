@@ -20,10 +20,11 @@
   import RunBar from "../lib/server/RunBar.svelte";
   import RunNotices from "../lib/server/RunNotices.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
-  import type { FieldError, ModelProfile, ProfileView } from "../lib/server/types";
+  import type { FieldError, ModelProfile, ProfileView, ProviderStatus } from "../lib/server/types";
   import {
     applyProviderValues,
     endpointUrl,
+    isAccessDenied,
     serverFailureOf,
     shouldAdoptRefreshed,
     statusView,
@@ -99,23 +100,30 @@
     draft = next.profile;
   }
 
-  // Solo cuenta la última consulta: con el estado en caché, «Restablecer» deja lanzar otra con una en vuelo.
+  // Solo cuenta la última consulta: un cambio de modelo o dos «Reintentar» antes de repintar dejan otra en vuelo.
   async function refreshProvider(): Promise<void> {
     if (loaded === null) return;
     latestProviderRequest += 1;
     const request = latestProviderRequest;
-    loaded = { ...loaded, provider: { ...loaded.provider, status: "pending" } };
+    showProviderStatus("pending");
     providerFailed = false;
     try {
       const refreshed = await profileProviderRefresh(modelId);
       // «Restablecer» pudo leer la caché antes que esta consulta: su respuesta no debe pisarla.
       await resetting;
       if (request === latestProviderRequest) applyRefreshed(refreshed);
-    } catch {
+    } catch (failure) {
       // La nota del proveedor ya explica el fallo: no se repite en los avisos.
       // Si mientras tanto llegó un estado definitivo, el fallo ya no describe lo que se ve.
-      if (request === latestProviderRequest && loaded?.provider.status === "pending") providerFailed = true;
+      if (request !== latestProviderRequest || loaded?.provider.status !== "pending") return;
+      // Con el propio repo denegado, la consulta falla en vez de devolver «restricted», y reintentar no sirve.
+      if (isAccessDenied(failure)) showProviderStatus("restricted");
+      else providerFailed = true;
     }
+  }
+
+  function showProviderStatus(status: ProviderStatus): void {
+    if (loaded !== null) loaded = { ...loaded, provider: { ...loaded.provider, status } };
   }
 
   function applyRefreshed(refreshed: ProfileView): void {

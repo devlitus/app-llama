@@ -1,7 +1,7 @@
 # 044 — Ejecución: el perfil parte de los valores del proveedor
 
 - **Tipo:** feature
-- **Estado:** en curso (aprobado 2026-12-17)
+- **Estado:** hecho (aprobado 2026-12-17; T12 aprobada el 2026-12-27)
 - **Rama:** feat/044-perfil-valores-proveedor
 - **Fase del roadmap:** posterior al MVP ([docs/MVP.md](../MVP.md), funcionalidad D «Ejecución y configuración»). Es el plan aparte que anunciaban D16 y la P2 del [plan 038](038-explorar-ficha-tecnica.md).
 
@@ -54,19 +54,30 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
   | `gguf` | «Recomendados por el proveedor (metadatos del GGUF): temperatura 0,6 · top-p 0,95 · top-k 20» | «Usar valores del proveedor» si alguno difiere del borrador |
   | `hugging_face` | «Recomendados por el proveedor (Hugging Face · `owner/repo`): …» | Ídem |
   | `pending` | «Buscando los valores del proveedor…» | — |
-  | `none` | «El proveedor no publica ajustes recomendados: se usan los de la app» | «Volver a consultar» |
-  | `restricted` | «El repositorio del proveedor está restringido: añade tu token de Hugging Face en Ajustes» | «Volver a consultar» |
+  | `none` | «El proveedor no publica ajustes recomendados: se usan los de la app» | «Abrir en Hugging Face» |
+  | `restricted`, token sin comprobar (consulta en curso o fallida) | «Sin acceso al repositorio del proveedor: se usan los valores de la app» | «Abrir en Hugging Face» |
+  | `restricted`, sin token | «Sin acceso al repositorio del proveedor: se usan los valores de la app. Falta el token de Hugging Face en Ajustes» | «Abrir en Hugging Face» |
+  | `restricted`, con token | «Sin acceso al repositorio del proveedor: se usan los valores de la app. El token guardado no da acceso: puede que tengas que aceptar las condiciones en la página del modelo o en la de su modelo base» | «Abrir en Hugging Face» |
+  | `restricted`, con token rechazado por Hugging Face (`invalid`) | «Sin acceso al repositorio del proveedor: se usan los valores de la app. Hugging Face no reconoce el token guardado: cámbialo en Ajustes» | «Abrir en Hugging Face» |
   | `unavailable` | «Modelo sin proveedor conocido: se usan los valores de la app» | — |
-  | error de red (solo en la UI) | «No se pudieron consultar los valores del proveedor» | «Reintentar» |
+  | error de red o cualquier otro que no sea de acceso (solo en la UI) | «No se pudieron consultar los valores del proveedor» | «Reintentar» |
 
+  - **Sin «Volver a consultar» (decisión del usuario, 2026-12-27; T12).** Si el proveedor no publica ajustes o no hay acceso al repo, repetir la consulta no cambia nada: se usan los valores de la app y la nota ofrece el enlace al modelo. La #328 queda descartada. «Reintentar» se mantiene para los errores de red.
+  - **Estado del token.** Sale de `hf_token_status` (`TokenStatus { present, user, invalid }`), que se consulta solo cuando la nota está en `restricted`. `present` dice si hay token en el llavero; `invalid`, si Hugging Face lo rechazó con un 401. Sin red, el token cuenta como presente (`user: null`, `invalid: false`). Un fallo del llavero rechaza la promesa y deja el texto neutro, sin alerta.
+  - **«Sin acceso» en vez de «restringido».** Hugging Face responde 401 a una petición anónima tanto si el repo es privado como si no existe (comprobado el 2026-12-27). La app no puede distinguirlos y el texto no afirma ninguno de los dos.
+  - **Destino del enlace.** Es siempre `provider.repo`, el repo del GGUF. En `restricted`, el que no se puede leer suele ser el **base** (info pública y ficheros restringidos), pero `ProviderView` no lo trae y añadirlo obligaría a cambiar `core`, el DTO y sus tests. Se acepta lo más sencillo: el texto nombra también el modelo base, que la ficha de Explorar ya enlaza.
+  - **Repo inexistente.** `none` también cubre un 404, y entonces el enlace abre una página de error de Hugging Face. Se acepta: es el caso raro de D3 (fichero colocado a mano) y distinguirlo exigiría cambiar la caché.
+  - **Fallo al abrir el navegador.** Se muestra el mensaje del error («No se pudo abrir el navegador») con `role="alert"` junto a la nota, como en la ficha técnica. Se borra al volver a pulsar.
   - **«Usar valores del proveedor»** copia al **borrador** solo los campos de muestreo que trae el proveedor. No toca contexto, puerto ni el resto, y **no guarda**: el usuario confirma con «Guardar perfil», como cualquier otro cambio.
   - **«Restablecer»** no cambia de nombre: borra el perfil guardado y devuelve el defecto, que ya incluye los valores del proveedor.
   - Los números se formatean con `formatSetting` de `ui/src/lib/hf/sheet-format.ts`, el mismo formato que la ficha técnica.
 - **D7 — Consulta a HF fuera de `profile_get`.** `profile_get` **nunca usa la red**: responde enseguida con el perfil y el estado del proveedor. Si el estado es `pending`, la UI lanza `profile_provider_refresh(model_id)` en segundo plano, una vez por selección de modelo. Ese comando consulta HF, actualiza la caché (D8) y devuelve la vista recalculada. La UI aplica el perfil nuevo **solo si** el perfil no está guardado (`saved == false`) **y** el borrador sigue idéntico al que se cargó. Si el usuario ya lo ha tocado, solo se actualizan la nota y el botón. Una respuesta de otro modelo (selección cambiada mientras tanto) se descarta con el mismo contador `latestProfileRequest`.
+  - **Desviación aceptada en la revisión de T10.** La respuesta de la consulta no se protege con `latestProfileRequest`, sino con un contador propio, `latestProviderRequest`, que incrementan `refreshProvider` y `selectModel`. Así «Restablecer», que incrementa `latestProfileRequest`, no descarta la consulta en curso. Además, `refreshProvider` espera al «Restablecer» en curso antes de aplicar su respuesta, para que una lectura anterior de la caché no la pise.
 - **D8 — Caché persistente de lo consultado a HF.** Fichero `provider_defaults.json` en el directorio local de datos, con esquema 1 y escritura con `json_file` (como `profiles.json`). Clave: id del modelo. Valor: `{ repo, values }`, donde `values` vacío significa «consultado, sin ajustes».
   - **Se cachea:** `settings.status == Ok` con valores válidos (tras D4), o `Missing`, o `Ok` sin ningún valor válido. Estos dos últimos se guardan como «sin ajustes».
   - **No se cachea:** `Restricted` (depende del token) ni los errores (`Network`, `RateLimited`, `Status`…), igual que D13 del plan 038.
-  - **Invalidación:** «Volver a consultar» fuerza otra consulta y reescribe la entrada. Si el repo deducido ya no coincide con el guardado (el usuario cambió `models_dir`), la entrada se trata como ausente. Los valores del GGUF **no** se cachean porque se leen del fichero en cada escaneo.
+  - **Sin refresco desde la UI (T12):** un `none` queda en la caché y la app no vuelve a consultarlo, aunque el proveedor publique ajustes más tarde. Lo mismo pasa con los valores de `hugging_face`, como hasta ahora. Un `restricted` no se cachea: se consulta de nuevo al volver a elegir el modelo, por ejemplo tras guardar un token en Ajustes. «Restablecer» no repite la consulta.
+  - **Invalidación:** si el repo deducido ya no coincide con el guardado (el usuario cambió `models_dir`), la entrada se trata como ausente. Los valores del GGUF **no** se cachean porque se leen del fichero en cada escaneo.
   - Con esto, `server_start` resuelve el perfil por defecto **sin red** y con los mismos valores que vio la UI (CA4).
 - **D9 — Forma IPC.** `profile_get` y `profile_reset` pasan a devolver `ProfileView { profile, saved, provider: ProviderView }`, con `ProviderView { status, repo, values }`. `status` ∈ `gguf | hugging_face | pending | none | restricted | unavailable` (snake_case). `values` lleva los cinco campos opcionales (`null` si no vienen). `profile_save` no cambia. Se añade `profile_provider_refresh(model_id) -> ProfileView`, y sus errores usan el `ErrorPayload` de siempre. Esta forma la fijan los tests `json_*_para_la_ui`.
 
@@ -84,13 +95,18 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **CA6 — Aplicar al borrador.** Dado CA5, cuando se pulsa «Usar valores del proveedor», entonces en el borrador cambian solo los campos de muestreo que trae el proveedor, y `ctx_size`, `port` y el resto quedan igual. `profile_save` se llama 0 veces hasta pulsar «Guardar perfil». El botón desaparece cuando el borrador ya coincide con el proveedor.
 - **CA7 — Restablecer.** Dado CA5, cuando se pulsa «Restablecer», entonces el perfil guardado se borra y el formulario muestra el defecto con los valores del proveedor (temperatura 0.7).
 - **CA8 — Sin red.** Dado CA2, cuando `profile_provider_refresh` falla con un error de red, entonces el formulario conserva los valores de la app, la nota dice «No se pudieron consultar los valores del proveedor» con «Reintentar» y `provider_defaults.json` no cambia. Al pulsar «Reintentar» con red, se aplica CA2.
-- **CA9 — El proveedor no publica ajustes.** Dado un repo cuyo `generation_config.json` da 404 o no trae ningún campo válido, cuando termina la consulta, entonces `status = none` con el texto de D6, la entrada se cachea como «sin ajustes» y la siguiente selección no consulta HF.
-- **CA10 — Repo restringido.** Dado un base restringido y un repo GGUF sin ajustes (`settings.status = restricted`), cuando termina la consulta, entonces `status = restricted` con el texto de D6 y no se escribe nada en la caché.
+- **CA9 — El proveedor no publica ajustes.** Dado un repo cuyo `generation_config.json` da 404 o no trae ningún campo válido, cuando termina la consulta, entonces `status = none` con el texto de D6 y el botón «Abrir en Hugging Face», sin «Volver a consultar». La entrada se cachea como «sin ajustes» y la siguiente selección no consulta HF.
+- **CA10 — Repo restringido.** Dado un base restringido y un repo GGUF sin ajustes (`settings.status = restricted`), cuando termina la consulta, entonces `status = restricted` con el texto de D6 que corresponda al token (CA16–CA18), el formulario conserva los valores de la app y no se escribe nada en la caché. No hay «Volver a consultar»; al elegir de nuevo el modelo se consulta otra vez.
 - **CA11 — Sin proveedor conocido.** Dado un modelo importado por referencia, o uno dentro de `models_dir` pero con menos de tres niveles (`models_dir/m.gguf`), cuando se selecciona, entonces `status = unavailable`, se usan los valores de la app y no hay ninguna consulta.
 - **CA12 — Valor del proveedor fuera de rango.** Dada una fuente con `temperature 3.0` y `top_p 0.9`, cuando se calcula el defecto, entonces la temperatura es 0.8 (la de la app), el top-p es 0.9 y la nota no muestra la temperatura.
 - **CA13 — Campos nuevos.** Dado el formulario, cuando se introduce `top_k = 1001`, `min_p = 1.5` o `repeat_penalty = 0`, entonces `profile_save` devuelve el error del campo y no guarda. Un `profiles.json` sin esos campos se carga con 40, 0.05 y 1.0.
 - **CA14 — El borrador editado no se pisa.** Dado CA2, si el usuario cambia el puerto antes de que llegue la respuesta, cuando llega, entonces el borrador conserva el puerto editado y los valores de la app, y la nota muestra los de HF con el botón «Usar valores del proveedor».
 - **CA15 — Respuesta tardía.** Dado CA2, si el usuario elige otro modelo antes de que llegue la respuesta del primero, cuando llega, entonces no cambia ni el borrador ni la nota del segundo modelo.
+- **CA16 — Sin acceso y sin token.** Dado `status = restricted` y `hf_token_status` con `present: false`, cuando se muestra la nota, entonces el texto es el de D6 «sin token», con «Falta el token de Hugging Face en Ajustes».
+- **CA17 — Sin acceso con token.** Dado `status = restricted` y `present: true`, cuando se muestra la nota, entonces el texto es el de D6 «con token» y no pide añadir uno. Si además `invalid: true`, es el de «token rechazado».
+- **CA18 — Token sin comprobar.** Dado `status = restricted`, cuando `hf_token_status` está pendiente o falla, entonces la nota muestra el texto neutro de D6, no menciona el token y no hay ninguna alerta. Con cualquier otro estado, `hf_token_status` se llama **0 veces**.
+- **CA19 — Abrir el modelo.** Dada la nota en `none` o `restricted` con `repo = "o/r"`, cuando se pulsa «Abrir en Hugging Face», entonces se llama 1 vez a `hf_open_model_page` con `{ repoId: "o/r" }`. Si falla, aparece una alerta con «No se pudo abrir el navegador», que se borra al volver a pulsar.
+- **CA20 — Acceso denegado al repo del GGUF.** Dado CA2, cuando `profile_provider_refresh` falla con código `Unauthorized` o `Forbidden`, entonces la nota pasa a `restricted` (CA16–CA18) y no ofrece «Reintentar». Con cualquier otro código se aplica CA8.
 
 ## Tareas
 
@@ -255,6 +271,9 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
   | `ipc_comandos_de_servidor_y_perfil_registrados` (ampliado) | `profile_provider_refresh` | registrado |
 
 ### T8 — UI: tipos, API y modelo de vista
+
+> Nota (2026-12-27): T12 cambia la firma de `providerNote` y los textos y acciones de `none` y `restricted`.
+
 - **Ficheros/módulos:** `ui/src/lib/server/types.ts`, `api.ts`, `view-model.ts`, `test-support.ts`, `api.test.ts`, `view-model.test.ts`.
 - **Depende de:** T6, T7
 - **Cubre:** CA6, CA13 (UI), D6, D9
@@ -297,6 +316,9 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
   | `editar_top_k_actualiza_borrador` | escribir 30 en «Top-k» | `draft.top_k === 30` |
 
 ### T10 — UI: nota del proveedor, acciones y flujo en Ejecución
+
+> Nota (2026-12-27): T12 elimina «Volver a consultar». La protección real de la consulta es `latestProviderRequest`, no `latestProfileRequest` (ver la desviación aceptada en D7).
+
 - **Ficheros/módulos:** `ui/src/lib/server/ProviderNote.svelte` (nuevo), `ProfilePanel.svelte`, `ui/src/views/Run.svelte`, `ui/src/lib/server/run.css`, `ProfilePanel.test.ts`, `ui/src/views/Run.test.ts`.
 - **Depende de:** T8, T9
 - **Cubre:** CA1, CA2, CA3, CA5, CA6, CA7, CA8, CA9, CA10, CA11, CA14, CA15
@@ -329,6 +351,48 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
   - [x] T11.1 La sección D de MVP enumera los campos nuevos y explica que el perfil por defecto parte de los valores del proveedor (GGUF → HF → app).
 - **Tests unitarios:** ninguno (solo documentación). Lo comprueba el gate (lint de Markdown, si existe).
 
+### T12 — UI: sin «Volver a consultar», enlace al modelo y aviso según el token
+- **Ficheros/módulos:** `ui/src/lib/server/view-model.ts`, `ui/src/lib/server/ProviderNote.svelte`, `ui/src/views/Run.svelte` (solo el `catch` de `refreshProvider`), `ui/src/lib/server/view-model.test.ts`, `ui/src/lib/server/ProfilePanel.test.ts`, `ui/src/views/Run.test.ts`, `docs/MVP.md` (sección D) y `src-tauri/src/commands/profiles/provider.rs` (solo un comentario). `run.css` solo si la alerta necesita espaciado. `ProfilePanel.svelte` no cambia.
+- **Depende de:** T8, T10, T11
+- **Cubre:** CA9, CA10, CA16, CA17, CA18, CA19, CA20. No debe romper CA8.
+- **Subtareas:**
+  - [x] T12.1 `view-model.ts`: tipo `TokenAccess = "unknown" | "missing" | "invalid" | "present"` y función pura `tokenAccess(status: TokenStatus): TokenAccess` (`!present` → `missing`; `invalid` → `invalid`; si no → `present`).
+  - [x] T12.2 `providerNote(view, failed, token: TokenAccess)` con los textos exactos de D6. `action` pasa a ser `"apply" | "retry" | "open" | null`: `none` y `restricted` dan `"open"`, y `"retry"` queda solo para `failed`. `token` solo influye en `restricted`.
+  - [x] T12.3 `ProviderNote.svelte`: cuando el estado es `restricted` y no hay fallo, llama una vez a `hfTokenStatus()` y pasa el resultado por `tokenAccess`. Empieza en `"unknown"` y se queda ahí si la promesa se rechaza. El efecto depende de un `$derived` booleano, para no repetir la llamada cuando cambia el objeto `provider` sin cambiar el estado, e ignora la respuesta si el componente ya se desmontó o el estado cambió.
+  - [x] T12.4 `ProviderNote.svelte`: con `action === "open"` y `provider.repo !== null`, botón «Abrir en Hugging Face» (`button-secondary`, la misma etiqueta que en Explorar) que llama a `hfOpenModelPage(provider.repo)`. El fallo se muestra con `errorMessage` en un `<p role="alert">` **fuera** de la zona `aria-live`, para que no se anuncie dos veces. Sin `style=`.
+  - [x] T12.5 Se elimina la etiqueta «Volver a consultar»: el botón de `"retry"` dice siempre «Reintentar» y desaparece el ternario `failed ? … : …`. `onRefresh` y `onRefreshProvider` se conservan, porque los usa «Reintentar».
+  - [x] T12.6 `Run.svelte`: función pura `isAccessDenied(failure: unknown): boolean` en `view-model.ts` (con `isErrorPayload`; códigos `Unauthorized` y `Forbidden`). En el `catch` de `refreshProvider`, con las mismas condiciones de hoy (última consulta y estado `pending`), un acceso denegado pone `loaded.provider.status = "restricted"` en vez de `providerFailed = true`. Motivo: si el propio repo del GGUF responde 401 o 403, `model_sheet` devuelve un error y no `Restricted`, y hoy la nota ofrece un «Reintentar» que no puede funcionar.
+  - [x] T12.7 Código sobrante. Aparte de T12.5 no sobra ninguna rama de producción: `latestProviderRequest`, la espera a `resetting` y la condición `status === "pending"` del `catch` siguen protegiendo el cambio de modelo, «Restablecer» y dos pulsaciones seguidas de «Reintentar». En `provider.rs`, el comentario de `refresh_provider` («es lo que hace «Volver a consultar»») queda obsoleto y pasa a decir que la UI solo la llama con estado `pending`. Sin cambios de comportamiento en Rust.
+  - [x] T12.8 `docs/MVP.md`, sección D: una frase que diga que, si el proveedor no publica ajustes o no hay acceso al repositorio, se usan los valores de la app, la nota enlaza al modelo en Hugging Face y avisa si falta el token en Ajustes.
+- **Tests unitarios:** los nombres nuevos son únicos y todos los dobles son locales (R3). `mount` en `Run.test.ts` y `ProfilePanel.test.ts` añaden una ruta `hf_token_status` (por defecto, sin token).
+
+  Nuevos:
+  | Test | Entrada | Resultado esperado |
+  |---|---|---|
+  | `acceso_del_token` (`view-model.test.ts`) | `{present:false}` / `{present:true, invalid:true}` / `{present:true, user:"ana"}` / `{present:true, user:null, invalid:false}` | `missing` / `invalid` / `present` / `present` |
+  | `nota_restringida_segun_token` (`view-model.test.ts`) | `restricted` con `unknown`, `missing`, `invalid` y `present` | el texto exacto de D6 en cada caso y `action "open"` |
+  | `acceso_denegado_por_codigo` (`view-model.test.ts`) | códigos `Unauthorized`, `Forbidden`, `Network`, `RateLimited`; `new Error("x")` | `true`, `true`, `false`, `false`, `false` |
+  | `nota_sin_ajustes_abre_el_modelo` (`ProfilePanel.test.ts`) | `none`, `repo "o/r"`; pulsar «Abrir en Hugging Face» | 1 llamada a `hf_open_model_page` con `{ repoId: "o/r" }`; 0 a `hf_token_status`; `onRefreshProvider` sin llamadas |
+  | `nota_sin_repo_no_ofrece_enlace` (`ProfilePanel.test.ts`) | `none`, `repo null` | sin botón «Abrir en Hugging Face» |
+  | `nota_restringida_consulta_el_token_una_vez` (`ProfilePanel.test.ts`) | `restricted`; se vuelve a pasar otro objeto `provider` también `restricted` | 1 llamada a `hf_token_status` |
+  | `nota_restringida_con_token_no_pide_otro` (`ProfilePanel.test.ts`) | `restricted`, `{present:true, user:"ana", invalid:false}` | texto «con token»; no aparece «Falta el token» |
+  | `nota_restringida_con_token_en_curso` (`ProfilePanel.test.ts`) | `hf_token_status` sin resolver | texto neutro exacto y botón «Abrir en Hugging Face» |
+  | `nota_restringida_con_fallo_del_llavero` (`ProfilePanel.test.ts`) | `hf_token_status` rechaza `{code:"Secret", message:"x"}` | texto neutro exacto; ninguna `alert` |
+  | `nota_fallo_al_abrir_el_navegador` (`ProfilePanel.test.ts`) | `hf_open_model_page` rechaza `{code:"OpenFailed", message:"No se pudo abrir el navegador"}` la primera vez y resuelve la segunda | alerta con ese mensaje, fuera de `[aria-live]`; tras la segunda pulsación, sin alerta |
+  | `acceso_denegado_se_muestra_como_sin_acceso` (`Run.test.ts`, `it.each` con `Unauthorized` y `Forbidden`) | `refresh` rechaza con ese código; sin token | texto «sin token»; sin «Reintentar» ni `alert`; temperatura 0.8; 1 llamada a `refresh` |
+  | `restringido_se_consulta_al_volver_a_elegir` (`Run.test.ts`) | A (`restricted`) → B → A | 2 llamadas a `refresh` para A |
+  | `reintentar_no_se_duplica` (`Run.test.ts`) | `refresh` falla por red; dos pulsaciones con `await` entre ellas sobre el mismo botón; la segunda consulta queda pendiente | «Buscando…» y 2 llamadas a `refresh` en total |
+
+  Existentes que cambian o se borran:
+  | Test | Cambio |
+  |---|---|
+  | `nota_por_estado` (`view-model.test.ts`) | `none` pasa a `"open"`; `restricted` sale de la tabla (lo cubre `nota_restringida_segun_token`); se pasa el tercer argumento. `error_de_red` conserva texto y `"retry"` |
+  | `nota_vuelve_a_consultar_con_fallo_%s` (`ProfilePanel.test.ts`) | se borra el caso `false`; el caso `true` queda como `nota_reintenta_tras_un_fallo` |
+  | `sin_ajustes_volver_a_consultar` (`Run.test.ts`) | pasa a `sin_ajustes_no_ofrece_volver_a_consultar`: texto de `none`, sin «Volver a consultar» ni «Reintentar», 1 llamada a `refresh` |
+  | `restringido_muestra_texto` y `restablecer_tras_la_consulta_conserva_su_resultado` (`Run.test.ts`) | `RESTRICTED_TEXT` pasa a ser el texto «sin token»; se espera con `findByText` |
+  | `volver_a_consultar_muestra_la_busqueda_y_no_se_duplica` (`Run.test.ts`) | se borra; lo sustituye `reintentar_no_se_duplica` |
+  | `launchTwoQueries` y los tests que lo usan: `fallo_de_una_consulta_antigua_no_tapa_el_acierto_de_la_ultima`, `acierto_de_una_consulta_antigua_no_cierra_la_ultima` y `consulta_antigua_que_%s_despues_de_la_ultima_se_descarta` (`Run.test.ts`) | los tests se conservan (son la regresión de #331). El ayudante ya no puede usar el botón borrado: la primera consulta falla por red y se pulsa «Reintentar» dos veces **sin `await` entre ellas**, de modo que ambas quedan en vuelo (3 llamadas a `refresh` en total). Se actualiza su comentario |
+
 ## Fuera de alcance
 
 - `max_new_tokens` (sería `--n-predict`), `do_sample`, `penalty_last_n`, `xtc_*`, `mirostat*` y `general.sampling.sequence`.
@@ -338,6 +402,9 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - Limpiar las entradas de `provider_defaults.json` de modelos borrados: quedan huérfanas, pesan pocos bytes y no afectan a nada. Si hace falta, irá en una issue.
 - Timeout propio de la consulta a HF: el cliente actual no lo tiene, y la consulta no bloquea el formulario (ver Riesgos).
 - Mostrar los ajustes de muestreo del GGUF en la Biblioteca.
+- Refrescar desde la UI un resultado ya cacheado (`none` o `hugging_face`): consecuencia de quitar «Volver a consultar» (#328, descartada por el usuario).
+- Enlazar desde la nota al modelo base, o saber cuál de los dos repos está restringido (D6).
+- Un botón «Ir a Ajustes» en la nota: el texto ya dice dónde se guarda el token.
 
 ## Riesgos
 
@@ -350,6 +417,8 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 | La conversión de `f64` a `f32` da textos como `0.699999988` en los argumentos. | Ya pasa hoy con `temperature`, y `f32::to_string` da la representación más corta (`0.7`). El test de `args` con 0.7 y 1.05 lo fija. |
 | La temperatura del GGUF o de HF supera el máximo del perfil (2.0) y el usuario no entiende por qué no se aplica. | D4 la descarta y la nota no la muestra, así que no hay contradicción visible. P3 deja abierta la opción de ampliar el rango. |
 | `GgufSummary` gana un campo y hay literales en los tests de otros módulos. | T3 actualiza todos los literales. `#[serde(skip)]` evita cambiar la forma JSON de la biblioteca. |
+| Un proveedor publica ajustes después de que la app cacheara `none`, y el usuario no puede refrescarlo (T12). | Consecuencia de la decisión del usuario de quitar el botón. La nota enlaza al modelo y los valores se pueden escribir a mano en el perfil. |
+| `hf_token_status` consulta la red (`whoami`) y el llavero, y puede tardar. | Solo se llama en `restricted` y no bloquea nada: mientras tanto se ve el texto neutro, que es cierto en todos los casos. |
 
 ## Preguntas abiertas
 
