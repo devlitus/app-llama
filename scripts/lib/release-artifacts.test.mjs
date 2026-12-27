@@ -1,10 +1,15 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   formatSha256Sums,
+  installerFileName,
+  mergeSums,
+  parsePathsArg,
+  parseSha256SumsLine,
+  selectArtifacts,
   selectInstallers,
   sha256File,
 } from "./release-artifacts.mjs";
@@ -150,4 +155,154 @@ test("sha256_fichero_vacio", async () => {
     await sha256File(file),
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   );
+});
+
+test("nombre_instalador_separador_windows", () => {
+  assert.equal(installerFileName("C:\\t\\msi\\A.msi"), "A.msi");
+});
+
+test("nombre_instalador_separador_posix", () => {
+  assert.equal(installerFileName("/t/dmg/A.dmg"), "A.dmg");
+});
+
+test("nombre_instalador_separadores_mezclados", () => {
+  assert.equal(installerFileName("C:\\t/nsis\\A-setup.exe"), "A-setup.exe");
+});
+
+test("paths_arg_array_valido", () => {
+  assert.deepEqual(parsePathsArg('["a","b"]'), ["a", "b"]);
+});
+
+const NOT_PATH_ARRAY = {
+  message: "--paths debe ser un array JSON de rutas",
+};
+
+test("paths_arg_cadena_rechazada", () => {
+  assert.throws(() => parsePathsArg('"x"'), NOT_PATH_ARRAY);
+});
+
+test("paths_arg_objeto_rechazado", () => {
+  assert.throws(() => parsePathsArg('{"a":1}'), NOT_PATH_ARRAY);
+});
+
+test("paths_arg_elemento_no_cadena", () => {
+  assert.throws(() => parsePathsArg("[1]"), NOT_PATH_ARRAY);
+});
+
+test("paths_arg_json_invalido", () => {
+  assert.throws(() => parsePathsArg("["), /^Error: --paths no es JSON válido \(/);
+});
+
+test("linea_sumas_valida", () => {
+  assert.deepEqual(parseSha256SumsLine(`${hex("a")}  a.msi`), {
+    sha256: hex("a"),
+    name: "a.msi",
+  });
+});
+
+test("linea_sumas_nombre_con_espacios", () => {
+  assert.equal(parseSha256SumsLine(`${hex("a")}  App 1.msi`).name, "App 1.msi");
+});
+
+test("linea_sumas_un_solo_espacio_rechazada", () => {
+  assert.throws(
+    () => parseSha256SumsLine(`${hex("a")} a.msi`),
+    /formato inválido/,
+  );
+});
+
+const SHA_ABC =
+  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+const SHA_VACIO =
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+async function makeDir(files) {
+  const dir = await mkdtemp(join(workDir, "case-"));
+  for (const [name, content] of Object.entries(files)) {
+    await writeFile(join(dir, name), content);
+  }
+  return dir;
+}
+
+async function makeSelectCase(files) {
+  const dir = await makeDir({});
+  const src = join(dir, "src");
+  await mkdir(src);
+  for (const [name, content] of Object.entries(files)) {
+    await writeFile(join(src, name), content);
+  }
+  const paths = Object.keys(files).map((name) => join(src, name));
+  return { paths, out: join(dir, "out") };
+}
+
+const readMergedSums = (dir) => readFile(join(dir, "SHA256SUMS.txt"), "utf8");
+
+test("select_copia_instaladores_y_escribe_sumas", async () => {
+  const { paths, out } = await makeSelectCase({
+    "App_0.1.0_x64_en-US.msi": "abc",
+    "App_0.1.0_x64-setup.exe": "",
+    "App.exe": "x",
+  });
+  await selectArtifacts({ platform: "windows", paths, out });
+  assert.deepEqual((await readdir(out)).sort(), [
+    "App_0.1.0_x64-setup.exe",
+    "App_0.1.0_x64_en-US.msi",
+    "SHA256SUMS-windows.txt",
+  ]);
+  assert.equal(
+    await readFile(join(out, "SHA256SUMS-windows.txt"), "utf8"),
+    `${SHA_VACIO}  App_0.1.0_x64-setup.exe\n${SHA_ABC}  App_0.1.0_x64_en-US.msi\n`,
+  );
+});
+
+test("select_falta_instalador_no_crea_salida", async () => {
+  const { paths, out } = await makeSelectCase({
+    "App_0.1.0_x64_en-US.msi": "abc",
+  });
+  await assert.rejects(
+    selectArtifacts({ platform: "windows", paths, out }),
+    /-setup\.exe/,
+  );
+  await assert.rejects(readdir(out), { code: "ENOENT" });
+});
+
+test("merge_combina_plataformas", async () => {
+  const dir = await makeDir({
+    "SHA256SUMS-windows.txt": `${hex("b")}  b.msi\n`,
+    "SHA256SUMS-macos.txt": `${hex("a")}  a.dmg\n`,
+    "notas.txt": "x",
+  });
+  await mergeSums(dir);
+  assert.equal(
+    await readMergedSums(dir),
+    `${hex("a")}  a.dmg\n${hex("b")}  b.msi\n`,
+  );
+});
+
+test("merge_ignora_su_propia_salida", async () => {
+  const dir = await makeDir({
+    "SHA256SUMS.txt": `${hex("c")}  viejo.msi\n`,
+    "SHA256SUMS-windows.txt": `${hex("b")}  b.msi\n`,
+  });
+  await mergeSums(dir);
+  assert.equal(await readMergedSums(dir), `${hex("b")}  b.msi\n`);
+});
+
+test("merge_sin_sumas_error", async () => {
+  const dir = await makeDir({});
+  await assert.rejects(mergeSums(dir), /no hay SHA256SUMS-\*\.txt/);
+});
+
+test("merge_linea_invalida_error", async () => {
+  const dir = await makeDir({ "SHA256SUMS-windows.txt": "basura\n" });
+  await assert.rejects(mergeSums(dir), /formato inválido: basura/);
+});
+
+test("merge_nombre_repetido_entre_plataformas", async () => {
+  const line = `${hex("a")}  a.msi\n`;
+  const dir = await makeDir({
+    "SHA256SUMS-windows.txt": line,
+    "SHA256SUMS-macos.txt": line,
+  });
+  await assert.rejects(mergeSums(dir), /nombre repetido: a\.msi/);
 });

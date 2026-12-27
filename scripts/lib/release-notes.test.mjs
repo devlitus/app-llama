@@ -199,3 +199,46 @@ test("notas_escapan_menciones", () => {
   const notes = notesOf(["fix(ui): avisar a @octocat"]);
   assert.ok(notes.split("\n").includes("- **ui:** avisar a `@octocat` (abcdef1)"));
 });
+
+test("mencion_tras_comilla_sin_pareja", () => {
+  assert.equal(escapeMentions("usar ` y avisar a @octocat"), "usar \\` y avisar a `@octocat`");
+});
+
+test("comilla_sin_pareja_antes_de_mencion", () => {
+  assert.equal(escapeMentions("a ` @b"), "a \\` `@b`");
+});
+
+test("comilla_sin_pareja_tras_mencion", () => {
+  assert.equal(escapeMentions("@b y `"), "`@b` y \\`");
+});
+
+test("tramo_doble_intacto", () => {
+  assert.equal(
+    escapeMentions("usar ``npm i @scope/pkg`` y @otro"),
+    "usar ``npm i @scope/pkg`` y `@otro`",
+  );
+});
+
+test("tramo_doble_con_comilla_simple_dentro", () => {
+  assert.equal(escapeMentions("``a ` @b`` y @c"), "``a ` @b`` y `@c`");
+});
+
+test("rachas_de_distinta_longitud_sin_pareja", () => {
+  assert.equal(escapeMentions("`` @a `"), "\\`\\` `@a` \\`");
+});
+
+test("tramos_simples_emparejados_intactos", () => {
+  assert.equal(escapeMentions("`@a` y `x` y @b"), "`@a` y `x` y `@b`");
+});
+
+test("mencion_entre_tramos_simples_escapada", () => {
+  assert.equal(escapeMentions("`a` @x `b`"), "`a` `@x` `b`");
+});
+
+test("racha_mas_larga_no_cierra_tramo", () => {
+  assert.equal(escapeMentions("`a`` @b` y @c"), "`a`` @b` y `@c`");
+});
+
+test("texto_sin_comillas_ni_menciones_intacto", () => {
+  assert.equal(escapeMentions("cierra #12 sin cambios"), "cierra #12 sin cambios");
+});

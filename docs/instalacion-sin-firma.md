@@ -37,7 +37,7 @@ xattr -dr com.apple.quarantine "/Applications/app-llama.app"
 
 ### "app-llama está dañada y no puede abrirse"
 
-Este mensaje no significa que el fichero esté corrupto. Es la forma en que Gatekeeper rechaza una app descargada que no está notarizada, sobre todo cuando se copió o descargó de forma que conserva la marca de cuarentena. Primero verifica el SHA256: si coincide, el fichero es el correcto y puedes seguir los pasos de arriba o la orden `xattr`. Si no coincide, descarga de nuevo y no instales ese fichero.
+Este mensaje no significa que el fichero esté corrupto. Es la forma en que Gatekeeper rechaza una app descargada que no está notarizada, sobre todo cuando se copió o descargó de forma que conserva la marca de cuarentena. Primero verifica el SHA256: si coincide, el fichero es el correcto y la única salida es la [orden `xattr`](#alternativa-por-terminal), porque con este aviso Privacidad y seguridad no ofrece **Abrir igualmente**. Si no coincide, descarga de nuevo y no instales ese fichero.
 
 ## Windows
 
