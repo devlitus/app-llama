@@ -54,3 +54,7 @@ Cuéntalo en la [página de incidencias](https://github.com/devlitus/app-llama/i
 - La versión de la app (la verás en **Ajustes > Acerca de**).
 - Qué estabas haciendo.
 - Qué ocurrió.
+
+## Licencia
+
+app-llama se distribuye con la [licencia MIT](LICENSE).

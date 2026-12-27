@@ -1,7 +1,7 @@
 # 052 — README para usuarios
 
 - **Tipo:** chore (documentación)
-- **Estado:** aprobado (2026-12-27)
+- **Estado:** hecho (aprobado el 2026-12-27)
 - **Rama:** chore/052-readme
 - **Fase del roadmap:** 7. Empaquetado, posterior al MVP ([docs/MVP.md](../MVP.md)). No toca la app.
 
@@ -79,11 +79,11 @@ Quien llegue al repositorio entiende en unos segundos qué hace app-llama y desc
 - **Depende de:** T1
 - **Cubre:** CA8, CA9 (y mantiene CA3, CA4 y CA6 en el README)
 - **Subtareas:**
-  - [ ] T2.1 `LICENSE` con el texto de [SPDX](https://spdx.org/licenses/MIT.html) (el catálogo de referencia de licencias) y `Copyright (c) 2026 Llamaforja`.
-  - [ ] T2.2 `license = "MIT"` en `Cargo.toml:9`. Los crates no se tocan: lo heredan.
-  - [ ] T2.3 `"license": "MIT"` en `ui/package.json` y en `packages[""]` de `ui/package-lock.json`. El diff del lock es solo esa línea: no se actualizan dependencias.
-  - [ ] T2.4 Al final del README, «Licencia»: «app-llama se distribuye con la [licencia MIT](LICENSE)».
-  - [ ] T2.5 Pasar las comprobaciones de abajo y `node scripts/quality-gate.mjs`.
+  - [x] T2.1 `LICENSE` con el texto de [SPDX](https://spdx.org/licenses/MIT.html) (el catálogo de referencia de licencias) y `Copyright (c) 2026 Llamaforja`.
+  - [x] T2.2 `license = "MIT"` en `Cargo.toml:9`. Los crates no se tocan: lo heredan.
+  - [x] T2.3 `"license": "MIT"` en `ui/package.json` y en `packages[""]` de `ui/package-lock.json`. El diff del lock es solo esa línea: no se actualizan dependencias.
+  - [x] T2.4 Al final del README, «Licencia»: «app-llama se distribuye con la [licencia MIT](LICENSE)».
+  - [x] T2.5 Pasar las comprobaciones de abajo y `node scripts/quality-gate.mjs`.
 - **Tests unitarios:** ninguno. Son datos sin lógica y un test solo repetiría el valor. Es la misma excepción a R4 que en T1.
 - **Comprobaciones del developer, que repite el reviewer:**
 
