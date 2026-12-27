@@ -13,7 +13,7 @@
   import RunBar from "../lib/server/RunBar.svelte";
   import RunNotices from "../lib/server/RunNotices.svelte";
   import { ServerStore } from "../lib/server/store.svelte";
-  import type { FieldError, ModelProfile } from "../lib/server/types";
+  import type { FieldError, ModelProfile, ProfileView } from "../lib/server/types";
   import { endpointUrl, serverFailureOf, statusView, suggestedPortFor, validateProfile } from "../lib/server/view-model";
 
   interface Props {
@@ -52,11 +52,11 @@
   }
 
   // Solo la última petición actualiza el formulario: una respuesta tardía no pisa a la de otro modelo.
-  async function loadProfile(load: (id: string) => Promise<ModelProfile>): Promise<void> {
+  async function loadProfile(load: (id: string) => Promise<ProfileView>): Promise<void> {
     latestProfileRequest += 1;
     const request = latestProfileRequest;
     try {
-      const profile = await load(modelId);
+      const { profile } = await load(modelId);
       if (request !== latestProfileRequest) return;
       draft = profile;
       profileLoadFailed = false;

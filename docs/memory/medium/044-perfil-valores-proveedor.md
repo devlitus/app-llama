@@ -183,3 +183,29 @@ estado: abierto
 - **cache-de-sesion-oculta-consulta** — «Volver a consultar» recibe la ficha cacheada de la sesión y no repite la petición (menor) #328 (C1 · #328)
 - **condicion-sin-test** — #327 el 404 del proveedor se propagaba sin cachear (D3) (C1, C2 · #327)
 - **repo-404-no-cacheado** — provider.rs: HfError::NotFound del repo se propaga y no se cachea, contra D3 y Riesgos del plan #327 (C1 · #327)
+
+## T8
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ab74264ff4b75b4da | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | a64c93c448f68ab77 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T8 UI con tipos ProfileView, API de refresco del proveedor y funciones puras del modelo de vista
+- C1 · reviewer · T8 ciclo 1: tipos, API y funciones puras del proveedor coinciden con D6, D7 y D9; un menor en alcance
+- C2 · developer · corregida la cabecera de types.ts para indicar que ProviderStatus serializa en snake_case (hallazgo minor del ciclo 2)
+- C2 · reviewer · T8 ciclo 2: la cabecera de types.ts ya refleja el snake_case de ProviderStatus; sin hallazgos y sin otros cambios
+
+### Decisiones
+
+- **condicion-sin-test** — shouldAdoptRefreshed exige también !refreshed.saved, más estricto que el plan; es correcto y tiene test propio (C1)
+- **fuente-unica-por-bloque** — applyProviderValues y differsFromProvider comparten el filtrado de valores publicados (C1)
+- **limitacion-documentada** — providerNote devuelve apply sin ver el borrador, como fija T8.4; T10 combina con differsFromProvider y rotula retry según failed (C1)
+
+### Errores
+
+- **comentario-obsoleto** — types.ts:1: la cabecera dice «sin rename_all», pero ProviderStatus usa rename_all snake_case (menor) (C1)

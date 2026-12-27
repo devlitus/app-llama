@@ -259,10 +259,10 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T6, T7
 - **Cubre:** CA6, CA13 (UI), D6, D9
 - **Subtareas:**
-  - [ ] T8.1 Tipos `ProviderStatus`, `ProviderSampling`, `ProviderView` y `ProfileView`. `ModelProfile` con `top_k`, `min_p` y `repeat_penalty`. Se actualiza el comentario de cabecera con el test `json_profile_view_para_la_ui`.
-  - [ ] T8.2 `profileGet`/`profileReset` devuelven `ProfileView`. Nuevo `profileProviderRefresh(modelId)`.
-  - [ ] T8.3 `validateProfile` comprueba también `top_k` (entero), `min_p` y `repeat_penalty` (número), en el orden del formulario.
-  - [ ] T8.4 Funciones puras:
+  - [x] T8.1 Tipos `ProviderStatus`, `ProviderSampling`, `ProviderView` y `ProfileView`. `ModelProfile` con `top_k`, `min_p` y `repeat_penalty`. Se actualiza el comentario de cabecera con el test `json_profile_view_para_la_ui`.
+  - [x] T8.2 `profileGet`/`profileReset` devuelven `ProfileView`. Nuevo `profileProviderRefresh(modelId)`.
+  - [x] T8.3 `validateProfile` comprueba también `top_k` (entero), `min_p` y `repeat_penalty` (número), en el orden del formulario.
+  - [x] T8.4 Funciones puras:
     - `applyProviderValues(draft, values): ModelProfile` copia solo los campos no nulos;
     - `differsFromProvider(draft, values): boolean`;
     - `providerNote(view, failed): { text, action: "apply" | "retry" | null }` con los textos exactos de D6;

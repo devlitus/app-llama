@@ -1,4 +1,14 @@
-import type { FieldError, LogLine, LogsDto, ModelProfile, ServerState } from "./types";
+import { formatSetting } from "../hf/sheet-format";
+import type {
+  FieldError,
+  LogLine,
+  LogsDto,
+  ModelProfile,
+  ProfileView,
+  ProviderSampling,
+  ProviderView,
+  ServerState,
+} from "./types";
 
 export const LOG_CAPACITY = 2000;
 
@@ -114,7 +124,88 @@ export function validateProfile(draft: ModelProfile): FieldError[] {
     ...integerError("port", draft.port),
     ...decimalError("temperature", draft.temperature),
     ...decimalError("top_p", draft.top_p),
+    ...integerError("top_k", draft.top_k),
+    ...decimalError("min_p", draft.min_p),
+    ...decimalError("repeat_penalty", draft.repeat_penalty),
   ];
+}
+
+function publishedValues(values: ProviderSampling): Partial<ModelProfile> {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null));
+}
+
+export function applyProviderValues(draft: ModelProfile, values: ProviderSampling): ModelProfile {
+  return { ...draft, ...publishedValues(values) };
+}
+
+function isDeepEqual(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (typeof left !== "object" || typeof right !== "object" || left === null || right === null) return false;
+  const entries = Object.entries(left);
+  const other = right as Record<string, unknown>;
+  return (
+    entries.length === Object.keys(other).length &&
+    entries.every(([key, value]) => isDeepEqual(value, other[key]))
+  );
+}
+
+export function differsFromProvider(draft: ModelProfile, values: ProviderSampling): boolean {
+  return !isDeepEqual(applyProviderValues(draft, values), draft);
+}
+
+const SAMPLING_LABELS: readonly [keyof ProviderSampling, string][] = [
+  ["temperature", "temperatura"],
+  ["top_p", "top-p"],
+  ["top_k", "top-k"],
+  ["min_p", "min-p"],
+  ["repeat_penalty", "penalización"],
+];
+
+export function providerValuesLabel(values: ProviderSampling): string {
+  return SAMPLING_LABELS.flatMap(([field, label]) => {
+    const value = values[field];
+    return value === null ? [] : [`${label} ${formatSetting(value)}`];
+  }).join(" · ");
+}
+
+export interface ProviderNote {
+  text: string;
+  /** `apply` solo procede si además el borrador difiere del proveedor (`differsFromProvider`). */
+  action: "apply" | "retry" | null;
+}
+
+function recommendedNote(source: string, values: ProviderSampling): ProviderNote {
+  return {
+    text: `Recomendados por el proveedor (${source}): ${providerValuesLabel(values)}`,
+    action: "apply",
+  };
+}
+
+/** `failed`: la consulta a Hugging Face ha fallado; solo lo sabe la UI. */
+export function providerNote(view: ProviderView, failed: boolean): ProviderNote {
+  if (failed) return { text: "No se pudieron consultar los valores del proveedor", action: "retry" };
+  switch (view.status) {
+    case "gguf":
+      return recommendedNote("metadatos del GGUF", view.values);
+    case "hugging_face":
+      return recommendedNote(`Hugging Face · ${view.repo}`, view.values);
+    case "pending":
+      return { text: "Buscando los valores del proveedor…", action: null };
+    case "none":
+      return { text: "El proveedor no publica ajustes recomendados: se usan los de la app", action: "retry" };
+    case "restricted":
+      return {
+        text: "El repositorio del proveedor está restringido: añade tu token de Hugging Face en Ajustes",
+        action: "retry",
+      };
+    case "unavailable":
+      return { text: "Modelo sin proveedor conocido: se usan los valores de la app", action: null };
+  }
+}
+
+/** La vista refrescada solo sustituye al borrador si no hay nada del usuario que perder. */
+export function shouldAdoptRefreshed(loaded: ProfileView, draft: ModelProfile, refreshed: ProfileView): boolean {
+  return !loaded.saved && !refreshed.saved && isDeepEqual(draft, loaded.profile);
 }
 
 function trimToCapacity(lines: LogLine[], dropped: number, capacity: number): LogBuffer {

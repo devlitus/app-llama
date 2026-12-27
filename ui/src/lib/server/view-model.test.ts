@@ -1,21 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
   appendLog,
+  applyProviderValues,
+  differsFromProvider,
   droppedLabel,
   emptyLogLabel,
   endpointUrl,
   LOG_CAPACITY,
   logTone,
   mergeLogs,
+  providerNote,
+  providerValuesLabel,
   serverFailureOf,
+  shouldAdoptRefreshed,
   statusView,
   suggestedPortFor,
   validateProfile,
   visibleLines,
 } from "./view-model";
 import type { ServerFailure } from "./view-model";
-import { defaultProfile } from "./test-support";
-import type { LogLine, LogStream, ModelProfile, ServerState } from "./types";
+import { defaultProfile, profileView, providerSampling, providerView } from "./test-support";
+import type { LogLine, LogStream, ModelProfile, ProviderStatus, ServerState } from "./types";
 
 function line(seq: number, stream: LogStream = "Stdout"): LogLine {
   return { seq, stream, text: `línea ${seq}` };
@@ -324,5 +329,127 @@ describe("validación local del perfil", () => {
       { field: "temperature", reason: NUMBER },
       { field: "top_p", reason: NUMBER },
     ]);
+  });
+
+  it("valida_campos_nuevos_no_enteros", () => {
+    expect(validateProfile(withValues({ top_k: 1.5 }))).toEqual([{ field: "top_k", reason: INTEGER }]);
+  });
+
+  it("valida_min_p_y_penalizacion_no_numericos", () => {
+    expect(validateProfile(withValues({ min_p: Number.NaN, repeat_penalty: Number.NaN }))).toEqual([
+      { field: "min_p", reason: NUMBER },
+      { field: "repeat_penalty", reason: NUMBER },
+    ]);
+  });
+
+  it("valida_muestreo_en_el_orden_del_formulario", () => {
+    const draft = withValues({ top_p: null, top_k: null, min_p: null, repeat_penalty: null });
+
+    expect(validateProfile(draft).map((error) => error.field)).toEqual([
+      "top_p",
+      "top_k",
+      "min_p",
+      "repeat_penalty",
+    ]);
+  });
+});
+
+describe("valores del proveedor en el borrador", () => {
+  const values = providerSampling({ temperature: 0.7, top_k: 20 });
+
+  it("aplicar_solo_campos_presentes", () => {
+    const draft = defaultProfile({ port: 9000 });
+
+    expect(applyProviderValues(draft, values)).toEqual(
+      defaultProfile({ port: 9000, temperature: 0.7, top_k: 20 }),
+    );
+  });
+
+  it("aplicar_no_muta_el_borrador", () => {
+    const draft = defaultProfile({ port: 9000 });
+
+    applyProviderValues(draft, values);
+
+    expect(draft).toEqual(defaultProfile({ port: 9000 }));
+  });
+
+  it("aplicar_cero_no_se_confunde_con_ausente", () => {
+    expect(applyProviderValues(defaultProfile(), providerSampling({ min_p: 0 })).min_p).toBe(0);
+  });
+
+  it("difiere_del_proveedor", () => {
+    expect(differsFromProvider(defaultProfile({ temperature: 0.7, top_k: 20 }), values)).toBe(false);
+    expect(differsFromProvider(defaultProfile({ temperature: 0.7 }), values)).toBe(true);
+    expect(differsFromProvider(defaultProfile(), providerSampling())).toBe(false);
+  });
+});
+
+describe("nota del proveedor", () => {
+  const values = providerSampling({ temperature: 0.6, top_p: 0.95, top_k: 20 });
+  const LABEL = "temperatura 0,6 · top-p 0,95 · top-k 20";
+  const cases: [ProviderStatus, string, "apply" | "retry" | null][] = [
+    ["gguf", `Recomendados por el proveedor (metadatos del GGUF): ${LABEL}`, "apply"],
+    ["hugging_face", `Recomendados por el proveedor (Hugging Face · o/r): ${LABEL}`, "apply"],
+    ["pending", "Buscando los valores del proveedor…", null],
+    ["none", "El proveedor no publica ajustes recomendados: se usan los de la app", "retry"],
+    [
+      "restricted",
+      "El repositorio del proveedor está restringido: añade tu token de Hugging Face en Ajustes",
+      "retry",
+    ],
+    ["unavailable", "Modelo sin proveedor conocido: se usan los valores de la app", null],
+  ];
+
+  it.each(cases)("nota_por_estado %s", (status, text, action) => {
+    const provider = providerView({ status, repo: "o/r", values });
+
+    expect(providerNote(provider, false)).toEqual({ text, action });
+  });
+
+  it("nota_por_estado error_de_red", () => {
+    expect(providerNote(providerView({ status: "pending" }), true)).toEqual({
+      text: "No se pudieron consultar los valores del proveedor",
+      action: "retry",
+    });
+  });
+
+  it("etiqueta_de_valores", () => {
+    const published = providerSampling({ temperature: 0.6, top_p: 0.95, top_k: 20, repeat_penalty: 1.05 });
+
+    expect(providerValuesLabel(published)).toBe(
+      "temperatura 0,6 · top-p 0,95 · top-k 20 · penalización 1,05",
+    );
+  });
+
+  it("etiqueta_de_valores_muestra_el_cero", () => {
+    expect(providerValuesLabel(providerSampling({ min_p: 0 }))).toBe("min-p 0");
+  });
+});
+
+describe("adopción de la vista refrescada", () => {
+  const profile = () => defaultProfile({ n_gpu_layers: { Exact: 4 } });
+  const loaded = (saved: boolean) => profileView({ saved, profile: profile() });
+  const refreshed = profileView({ profile: defaultProfile({ temperature: 0.7 }) });
+
+  it("adoptar_si_intacto_y_sin_guardar", () => {
+    expect(shouldAdoptRefreshed(loaded(false), profile(), refreshed)).toBe(true);
+  });
+
+  it("no_adoptar_si_editado", () => {
+    expect(shouldAdoptRefreshed(loaded(false), { ...profile(), port: 9000 }, refreshed)).toBe(false);
+  });
+
+  it("no_adoptar_si_editado_un_campo_anidado", () => {
+    const draft = { ...profile(), n_gpu_layers: { Exact: 5 } };
+
+    expect(shouldAdoptRefreshed(loaded(false), draft, refreshed)).toBe(false);
+  });
+
+  it("no_adoptar_si_guardado", () => {
+    expect(shouldAdoptRefreshed(loaded(true), profile(), refreshed)).toBe(false);
+  });
+
+  it("no_adoptar_si_la_vista_refrescada_esta_guardada", () => {
+    expect(shouldAdoptRefreshed(loaded(false), profile(), { ...refreshed, saved: true })).toBe(false);
   });
 });

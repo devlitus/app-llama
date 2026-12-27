@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryEntry } from "../lib/library/types";
 import { mockTauri, type Routes, settle, type TauriMock } from "../lib/library/test-support";
-import { defaultProfile } from "../lib/server/test-support";
+import { defaultProfile, profileView } from "../lib/server/test-support";
 import type { ActiveRuntime } from "../lib/runtime/types";
-import type { FieldError, LogLine, LogsDto, ModelProfile, ServerState } from "../lib/server/types";
+import type { FieldError, LogLine, LogsDto, ProfileView, ServerState } from "../lib/server/types";
 import Run from "./Run.svelte";
 
 const MODEL_ID = "C:\\models\\mistral-7b-Q4_K_M.gguf";
@@ -62,7 +62,7 @@ function mount(scenario: Scenario = {}, onNavigate: (id: string) => void = () =>
     runtime_status: () => scenario.runtime ?? { Ready: RUNTIME },
     server_status: () => scenario.state ?? "Stopped",
     server_logs: () => scenario.logs ?? { lines: [], dropped: 0 },
-    profile_get: () => defaultProfile(),
+    profile_get: () => profileView(),
     ...scenario.overrides,
   });
   render(Run, { onNavigate });
@@ -111,7 +111,7 @@ describe("Ejecutar: perfil", () => {
       flash_attn: "On",
       chat_template: "llama3",
     });
-    mount({ overrides: { profile_get: () => profile } });
+    mount({ overrides: { profile_get: () => profileView({ profile }) } });
     await chooseModel();
 
     expect(screen.getByLabelText("Capas en GPU")).toHaveDisplayValue("número");
@@ -166,7 +166,7 @@ describe("Ejecutar: perfil", () => {
 
   it("volver_a_auto_y_a_la_del_modelo_envia_valores_nulos", async () => {
     const profile = defaultProfile({ n_gpu_layers: { Exact: 20 }, threads: 6, chat_template: "gemma" });
-    const tauri = mount({ overrides: { profile_get: () => profile, profile_save: () => [] } });
+    const tauri = mount({ overrides: { profile_get: () => profileView({ profile }), profile_save: () => [] } });
     await chooseModel();
     await fireEvent.change(screen.getByLabelText("Capas en GPU"), { target: { value: "All" } });
     await fireEvent.change(screen.getByLabelText("Hilos"), { target: { value: "Auto" } });
@@ -218,11 +218,11 @@ describe("Ejecutar: perfil", () => {
     let saved = defaultProfile({ ctx_size: 4096 });
     const tauri = mount({
       overrides: {
-        profile_get: () => saved,
+        profile_get: () => profileView({ profile: saved }),
         profile_save: () => [{ field: "top_p", reason: "top_p debe estar entre 0 y 1" }],
         profile_reset: () => {
           saved = defaultProfile();
-          return saved;
+          return profileView({ profile: saved });
         },
       },
     });
@@ -247,7 +247,7 @@ describe("Ejecutar: perfil", () => {
           attempts += 1;
           return attempts === 1
             ? Promise.reject({ code: "Io", message: "x" })
-            : defaultProfile();
+            : profileView();
         },
       },
     });
@@ -317,7 +317,7 @@ describe("Ejecutar: perfil", () => {
 
   it("perfil_obsoleto_no_pisa_al_del_modelo_elegido", async () => {
     const other = readyEntry({ id: "C:\\models\\otro.gguf", display_name: "otro" });
-    const resolvers = new Map<string, (profile: ModelProfile) => void>();
+    const resolvers = new Map<string, (view: ProfileView) => void>();
     mount({
       models: [readyEntry(), other],
       overrides: {
@@ -329,9 +329,9 @@ describe("Ejecutar: perfil", () => {
     await fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: other.id } });
     await waitFor(() => expect(resolvers.size).toBe(2));
 
-    resolvers.get(other.id)?.(defaultProfile({ ctx_size: 2222 }));
+    resolvers.get(other.id)?.(profileView({ profile: defaultProfile({ ctx_size: 2222 }) }));
     await waitFor(() => expect(screen.getByLabelText("Contexto")).toHaveValue(2222));
-    resolvers.get(MODEL_ID)?.(defaultProfile({ ctx_size: 1111 }));
+    resolvers.get(MODEL_ID)?.(profileView({ profile: defaultProfile({ ctx_size: 1111 }) }));
     await settle();
 
     expect(screen.getByLabelText("Contexto")).toHaveValue(2222);
