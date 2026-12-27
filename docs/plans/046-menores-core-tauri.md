@@ -233,7 +233,8 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Subtareas:**
   - [x] T6.1 `fn bound_without_listening(address: Ipv4Addr, port: u16) -> io::Result<Socket>` con `socket2` (D5).
   - [x] T6.2 `TcpPortChecker::is_free` = `TcpListener::bind(127.0.0.1:port).is_ok() && bound_without_listening(0.0.0.0, port).is_ok()`. Se actualiza el comentario de `PROBED_ADDRESSES` (o se sustituye la constante).
-  - [ ] T6.3 Comprobación manual de CA8 en la build instalada de Windows. El resultado (fecha, versión y si apareció el diálogo) se anota en esta tarea.
+  - [x] T6.3 Comprobación manual de CA8 en la build instalada de Windows. El resultado (fecha, versión y si apareció el diálogo) se anota en esta tarea.
+    - Resultado: el usuario la da por correcta el 2026-12-27. No indicó la versión probada.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|
@@ -326,12 +327,12 @@ Cada punto de cada issue se ha comprobado contra `main` (commit `f659a82`) y con
 - **Depende de:** —
 - **Cubre:** CA13
 - **Subtareas:**
-  - [ ] T11.1 `library_models_dir` con `run_blocking` (#108.1).
-  - [ ] T11.2 `list_entries` clona el `LibraryIndex` con el cerrojo tomado, lo suelta y después escanea (#108.2).
-  - [ ] T11.3 `USER_AGENT` como `pub(super) const` en `commands/hf.rs`, junto a `HF_BASE_URL`, y `downloads.rs` lo importa (#90.1).
-  - [ ] T11.4 Quitar de los tests de `downloads.rs` los imports que ya llegan con `use super::*` (`DownloadId`, `DownloadProgress`, `DownloadSnapshot`, `FailureKind` y `DownloadRequest`) (#90.2).
-  - [ ] T11.5 `json_search_item_without_hint` con `assert_eq!` sobre el JSON completo (#44).
-  - [ ] T11.6 Test de `TauriEventSink` (#90.3).
+  - [x] T11.1 `library_models_dir` con `run_blocking` (#108.1).
+  - [x] T11.2 `list_entries` clona el `LibraryIndex` con el cerrojo tomado, lo suelta y después escanea (#108.2).
+  - [x] T11.3 `USER_AGENT` como `pub(super) const` en `commands/hf.rs`, junto a `HF_BASE_URL`, y `downloads.rs` lo importa (#90.1).
+  - [x] T11.4 Quitar de los tests de `downloads.rs` los imports que ya llegan con `use super::*` (`DownloadId`, `DownloadProgress`, `DownloadSnapshot`, `FailureKind` y `DownloadRequest`) (#90.2).
+  - [x] T11.5 `json_search_item_without_hint` con `assert_eq!` sobre el JSON completo (#44).
+  - [x] T11.6 Test de `TauriEventSink` (#90.3).
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

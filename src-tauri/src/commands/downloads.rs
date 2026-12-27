@@ -14,11 +14,10 @@ use reqwest::Url;
 use tauri::{AppHandle, Emitter, Runtime, State};
 
 use super::error::ErrorPayload;
-use super::hf::HF_BASE_URL;
+use super::hf::{HF_BASE_URL, USER_AGENT};
 
 const STATE_EVENT: &str = "downloads://state";
 const PROGRESS_EVENT: &str = "downloads://progress";
-const USER_AGENT: &str = concat!("app-llama/", env!("CARGO_PKG_VERSION"));
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 // Sin timeout total (las descargas son largas): este solo corta una conexión colgada.
 const READ_TIMEOUT: Duration = Duration::from_secs(60);
@@ -197,12 +196,10 @@ pub async fn downloads_remove(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use app_llama_core::download::{
-        DownloadId, DownloadProgress, DownloadSnapshot, FailureKind, FileSnapshot, FileStatus,
-        ProgressPhase, UnitState,
-    };
-    use app_llama_core::hf::DownloadRequest;
+    use app_llama_core::download::{FileSnapshot, FileStatus, ProgressPhase, UnitState};
     use serde_json::json;
+    use std::sync::Mutex;
+    use tauri::Listener;
 
     fn payload(error: DownloadError) -> ErrorPayload {
         ErrorPayload::from(error)
@@ -373,6 +370,46 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&progress).expect("serializa"),
             r#"{"id":7,"downloaded_bytes":10,"total_bytes":20,"bytes_per_sec":5,"eta_secs":null,"phase":"Verify"}"#
+        );
+    }
+
+    #[test]
+    fn el_sink_de_descargas_emite_estado_y_progreso() {
+        let app = tauri::test::mock_app();
+        let received = Arc::new(Mutex::new(Vec::new()));
+        for event in ["downloads://state", "downloads://progress"] {
+            let received = Arc::clone(&received);
+            app.listen(event, move |e| {
+                received
+                    .lock()
+                    .expect("lock")
+                    .push((event, e.payload().to_owned()));
+            });
+        }
+        let snapshot = snapshot(UnitState::Paused);
+        let progress = DownloadProgress {
+            id: DownloadId(7),
+            downloaded_bytes: 10,
+            total_bytes: 20,
+            bytes_per_sec: 5,
+            eta_secs: Some(2),
+            phase: ProgressPhase::Verify,
+        };
+        let sink = TauriEventSink::new(app.handle().clone());
+        sink.state(&snapshot);
+        sink.progress(&progress);
+        assert_eq!(
+            *received.lock().expect("lock"),
+            vec![
+                (
+                    "downloads://state",
+                    serde_json::to_string(&snapshot).expect("serializa")
+                ),
+                (
+                    "downloads://progress",
+                    serde_json::to_string(&progress).expect("serializa")
+                ),
+            ]
         );
     }
 

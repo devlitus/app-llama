@@ -206,3 +206,25 @@ estado: abierto
 ### Errores
 
 - **condicion-sin-test** — nada prueba que un fallo al escribir el índice tras borrar llegue como Io: tragarse el error deja los tests en verde (minor, #104) (C1 · #104)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a8c230d73884a9bd6 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · T11 de 046: comandos de biblioteca sin trabajo en el hilo async ni cerrojo durante el escaneo, USER_AGENT único y tests de sink y JSON
+- C1 · reviewer · T11 aprobada sin hallazgos; CA13 cubierto y gate en verde
+
+### Decisiones
+
+- **refactor-equivalente** — library_models_dir en run_blocking y list_entries sin cerrojo durante el escaneo, comprobados leyendo el diff como prevé el plan (C1)
+- **tdd-verificado-por-mutacion** — Los tests de sink y JSON cubren código previo; fallan al mutar el nombre del evento y un campo del modelo (C1)
+
+### Errores
+
+- (ninguno)
