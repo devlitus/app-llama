@@ -49,3 +49,32 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T4
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ae4fbe396910c32e8 | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-27 | 1 | ad114afd270e4717d | verde | APPROVED |
+| 3 | 2026-12-27 | 1 | a53e0bd68e82f0520 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · publish limpia la alerta de la carga inicial del token y dos tests cubren el fallo tardío o durante un guardado (#261)
+- C1 · reviewer · CA8 y CA9 cumplidos y con test, pero limpiar el error en publish borra alertas legítimas al llegar la carga inicial
+- C2 · developer · submit y remove limpian la alerta al completarse; la carga inicial ya no borra alertas del guardado, con dos tests (#261, #339)
+- C2 · reviewer · resuelta la alerta borrada (#339): publish ya no la toca y solo la limpian los éxitos de guardar o borrar; CA8 y CA9 cubiertos
+- C3 · developer · el fallo de la carga inicial ya no sustituye la alerta de una acción del usuario y publishCompleted desaparece (#339)
+- C3 · reviewer · ciclo 3 de T4 sin hallazgos; la alerta de una acción del usuario prevalece sobre el fallo de la carga inicial y CA8, CA9 y #339 se cumplen
+
+### Decisiones
+
+- **condicion-sin-test** — remove no limpia el error al terminar: el botón solo existe con la carga ya resuelta, así que el fallo inicial no puede llegar durante el borrado (C1, C2, C3)
+- **refactor-equivalente** — remove publica directamente y la limpieza de error queda solo en submit, su único caso posible (C3)
+- **tdd-verificado-por-mutacion** — los dos tests nuevos fallaron con «Sin conexión» antes de usar error ??= en la carga inicial (C1, C2, C3)
+
+### Errores
+
+- **alerta-legitima-borrada** — corregido: la carga inicial borraba la alerta de un guardado fallido o de formato #339 (C1, C2 · #339)

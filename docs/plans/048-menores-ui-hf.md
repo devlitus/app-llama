@@ -129,8 +129,8 @@ Orden previsto: T1 → (T2, T3, T4, T5, T6, T8 en cualquier orden) → T7 (tras 
 - **Depende de:** T1
 - **Cubre:** CA8, CA9 · `Closes #261`
 - **Subtareas:**
-  - [ ] T4.1 Tests en rojo: `token_fallo_inicial_tardio_no_pisa` y `token_fallo_inicial_durante_guardado_no_deja_alerta`.
-  - [ ] T4.2 Corrección mínima: un guardado o borrado que termina bien deja `error = null` al publicar (por ejemplo, `exclusive` limpia `error` tras `await task()` con éxito). La alerta de un fallo del propio guardado se conserva.
+  - [x] T4.1 Tests en rojo: `token_fallo_inicial_tardio_no_pisa` y `token_fallo_inicial_durante_guardado_no_deja_alerta`.
+  - [x] T4.2 Corrección mínima: un guardado o borrado que termina bien deja `error = null` al publicar (por ejemplo, `exclusive` limpia `error` tras `await task()` con éxito). La alerta de un fallo del propio guardado se conserva.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

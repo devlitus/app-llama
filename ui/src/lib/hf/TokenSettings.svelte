@@ -46,7 +46,8 @@
       (failure) => {
         if (load.phase !== "loading") return;
         load = { phase: "failed" };
-        error = errorMessage(failure);
+        // Una alerta previa responde a una acción del usuario: tiene prioridad.
+        error ??= errorMessage(failure);
       },
     );
   }
@@ -71,6 +72,8 @@
     const candidate = trimToken(token);
     await exclusive(async () => {
       const identity = await api.hfTokenSave(candidate);
+      // La carga inicial pudo fallar mientras tanto: su alerta ya no vale.
+      error = null;
       publish({ present: true, user: identity.name, invalid: false });
       token = "";
     }, tokenSaveErrorMessage);
