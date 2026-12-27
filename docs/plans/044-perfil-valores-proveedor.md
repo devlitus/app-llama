@@ -234,12 +234,12 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T6
 - **Cubre:** CA2, CA8, CA9, CA10, D7, D8
 - **Subtareas:**
-  - [ ] T7.1 Trait `ProviderSettingsSource` (`async fn settings(&self, repo: &str) -> Result<SettingsSheet, HfError>`). La implementa `HfService`, que llama a `model_sheet(repo).settings`. Los tests usan un doble en memoria con contador de llamadas, sin red (R3).
-  - [ ] T7.2 `refresh_provider(id, …) -> Result<ProfileView, LibraryError | HfError>`, en este orden:
+  - [x] T7.1 Trait `ProviderSettingsSource` (`async fn settings(&self, repo: &str) -> Result<SettingsSheet, HfError>`). La implementa `HfService`, que llama a `model_sheet(repo).settings`. Los tests usan un doble en memoria con contador de llamadas, sin red (R3).
+  - [x] T7.2 `refresh_provider(id, …) -> Result<ProfileView, LibraryError | HfError>`, en este orden:
     - si el GGUF trae muestreo, o no hay repo, devuelve la vista sin llamar a la fuente;
     - si no, llama **una vez** a la fuente y, según `cache_entry_for`, guarda en la caché (`Store`) o devuelve `status Restricted` sin guardar;
-    - un error de la fuente se propaga sin tocar la caché.
-  - [ ] T7.3 Comando Tauri `profile_provider_refresh(model_id)` con `ErrorPayload`, que toma `HfAppState::service()` y `ProfilesAppState`. Se registra en `lib.rs` y en el test de comandos registrados.
+    - un error de la fuente se propaga sin tocar la caché, salvo `HfError::NotFound` (repo inexistente), que se guarda como vacío (`status None`) (#327).
+  - [x] T7.3 Comando Tauri `profile_provider_refresh(model_id)` con `ErrorPayload`, que toma `HfAppState::service()` y `ProfilesAppState`. Se registra en `lib.rs` y en el test de comandos registrados.
 - **Tests unitarios:**
   | Test | Entrada | Resultado esperado |
   |---|---|---|

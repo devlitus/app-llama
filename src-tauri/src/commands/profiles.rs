@@ -15,6 +15,8 @@ use tauri::State;
 use super::error::ErrorPayload;
 use super::library::{LibraryAppState, lock, run_blocking};
 
+pub mod provider;
+
 /// Busca un modelo de la biblioteca por su `id`.
 type FindEntry<'a> = &'a dyn Fn(&str) -> Result<LibraryEntry, LibraryError>;
 
@@ -141,7 +143,12 @@ pub struct ProfilesAppState {
     library: LibraryAppState,
 }
 
-impl ProfilesAppState {
+/// Da acceso a las fuentes del perfil a las tareas que corren en otro hilo.
+trait SourcesHost: Clone + Send + 'static {
+    fn with_sources<T>(&self, task: impl FnOnce(&ProfileSources<'_>) -> T) -> T;
+}
+
+impl SourcesHost for ProfilesAppState {
     /// El directorio de modelos se pide en cada llamada: se puede cambiar en Ajustes.
     fn with_sources<T>(&self, task: impl FnOnce(&ProfileSources<'_>) -> T) -> T {
         task(&ProfileSources {
@@ -151,7 +158,9 @@ impl ProfilesAppState {
             find: &|id| self.library.find_entry(id),
         })
     }
+}
 
+impl ProfilesAppState {
     /// El modelo y el perfil con el que se lanza (el guardado o el defecto de sus hints).
     pub(super) fn entry_and_profile(
         &self,
@@ -212,7 +221,7 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    fn summary(
+    pub(super) fn summary(
         context_length: Option<u64>,
         block_count: Option<u64>,
         template: bool,
@@ -283,14 +292,14 @@ mod tests {
     }
 
     /// Los dos almacenes sobre un directorio temporal; `models/` es el directorio de modelos.
-    struct Stores {
-        base: tempfile::TempDir,
-        profiles: Mutex<ProfileStore>,
+    pub(super) struct Stores {
+        pub(super) base: tempfile::TempDir,
+        pub(super) profiles: Mutex<ProfileStore>,
         provider: Mutex<ProviderDefaultsStore>,
     }
 
     impl Stores {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             let base = tempfile::tempdir().expect("tempdir");
             let profiles = Mutex::new(ProfileStore::load(base.path()).expect("almacén"));
             let provider = Mutex::new(ProviderDefaultsStore::load(base.path()).expect("caché"));
@@ -305,7 +314,11 @@ mod tests {
             self.base.path().join("models")
         }
 
-        fn run<T>(&self, find: FindEntry<'_>, task: impl FnOnce(&ProfileSources<'_>) -> T) -> T {
+        pub(super) fn run<T>(
+            &self,
+            find: FindEntry<'_>,
+            task: impl FnOnce(&ProfileSources<'_>) -> T,
+        ) -> T {
             task(&ProfileSources {
                 profiles: &self.profiles,
                 provider: &self.provider,
@@ -324,7 +337,7 @@ mod tests {
                 .get(id)
         }
 
-        fn cache(&self, id: &str, repo: &str, values: ProviderSampling) {
+        pub(super) fn cache(&self, id: &str, repo: &str, values: ProviderSampling) {
             let entry = CachedDefaults {
                 repo: repo.to_owned(),
                 values,
@@ -523,7 +536,7 @@ mod tests {
     }
 
     /// Una entrada con los metadatos de `hinted_find` en `models/o/r/m.gguf`.
-    fn downloaded_entry(stores: &Stores, origin: Origin) -> LibraryEntry {
+    pub(super) fn downloaded_entry(stores: &Stores, origin: Origin) -> LibraryEntry {
         let path = stores.models_dir().join("o").join("r").join("m.gguf");
         LibraryEntry {
             id: path.to_string_lossy().into_owned(),
@@ -539,14 +552,14 @@ mod tests {
             .expect("perfil")
     }
 
-    fn temperature(value: f32) -> ProviderSampling {
+    pub(super) fn temperature(value: f32) -> ProviderSampling {
         ProviderSampling {
             temperature: Some(value),
             ..ProviderSampling::default()
         }
     }
 
-    fn saved_with_temperature(temperature: f32) -> ModelProfile {
+    pub(super) fn saved_with_temperature(temperature: f32) -> ModelProfile {
         ModelProfile {
             temperature,
             ..ModelProfile::default()

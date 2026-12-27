@@ -153,3 +153,33 @@ estado: abierto
 
 - **condicion-sin-test** — profiles.rs:146: ningún test ejercita with_sources ni la carga real de la caché; congelar models_dir pasaría en verde (menor) (C1)
 - **helper-de-test-duplicado** — library.rs:725: write_valid_gguf repite la cabecera de write_minimal_gguf (library.rs:218) en el mismo fichero (menor) (C2)
+
+## T7
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | a82ec6a346bf7053c | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-27 | 1 | ab7456f04c53e8c50 | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · comando profile_provider_refresh en profiles/provider.rs, con fuente y acceso a almacenes inyectables; gate verde
+- C1 · reviewer · T7 ciclo 1: profile_provider_refresh sin bloqueos durante el await y con los tests del plan; falta tratar el 404 del repo como «sin ajustes» (D3)
+- C2 · developer · T7 ciclo 2: un 404 (HfError::NotFound) se cachea como sin ajustes y se fija Restricted con entrada previa
+- C2 · reviewer · T7 ciclo 2: el 404 del repo se cachea como «sin ajustes» y Restricted conserva la entrada previa; ambos con test y sin hallazgos nuevos
+
+### Decisiones
+
+- **fuente-unica-por-bloque** — entrada y repo se capturan juntos antes del await, así que la caché nunca guarda valores con un repo ajeno (C1)
+- **limitacion-documentada** — un 401 sin token (repo inexistente o privado) se propaga sin cachear porque no se pueden distinguir (C1, C2)
+- **origen-estricto-link** — solo HfError::NotFound se cachea vacío; en model_sheet solo puede venir del repo consultado, no del base ni de sus ficheros (C2)
+- **refactor-equivalente** — el trait SourcesHost es privado y pequeño; se acepta para probar el flujo asíncrono sin montar LibraryAppState (C1)
+- **tdd-verificado-por-mutacion** — el test del 404 falló antes del arreglo; el de Restricted fija conducta ya existente y pasó de entrada (C2)
+
+### Errores
+
+- **cache-de-sesion-oculta-consulta** — «Volver a consultar» recibe la ficha cacheada de la sesión y no repite la petición (menor) #328 (C1 · #328)
+- **condicion-sin-test** — #327 el 404 del proveedor se propagaba sin cachear (D3) (C1, C2 · #327)
+- **repo-404-no-cacheado** — provider.rs: HfError::NotFound del repo se propaga y no se cachea, contra D3 y Riesgos del plan #327 (C1 · #327)
