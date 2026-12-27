@@ -326,7 +326,7 @@ Cuando el usuario abre un modelo en Ejecución, su perfil parte de los ajustes d
 - **Depende de:** T10
 - **Cubre:** —
 - **Subtareas:**
-  - [ ] T11.1 La sección D de MVP enumera los campos nuevos y explica que el perfil por defecto parte de los valores del proveedor (GGUF → HF → app).
+  - [x] T11.1 La sección D de MVP enumera los campos nuevos y explica que el perfil por defecto parte de los valores del proveedor (GGUF → HF → app).
 - **Tests unitarios:** ninguno (solo documentación). Lo comprueba el gate (lint de Markdown, si existe).
 
 ## Fuera de alcance

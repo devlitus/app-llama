@@ -275,3 +275,29 @@ estado: abierto
 - **estado-proveedor-obsoleto** — menor: Restablecer descarta un estado definitivo del backend y la nota puede contradecir al perfil (Run.svelte:83) (C1)
 - **guardar-durante-restablecer** — «Guardar perfil» con «Restablecer» en vuelo envía el borrador antiguo; anterior a T10 (#332) (C3 · #332)
 - **respuesta-tardia-pisa-estado** — la respuesta de «Restablecer», leída antes de cachear la consulta, pisaba los valores del proveedor (C3)
+
+## T11
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 2 | a514ff878bec1c238 | verde | APPROVED |
+| 2 | 2026-12-27 | 1 | a2e43973a2de04c8e | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · documentados en la sección D de MVP los campos nuevos del perfil y los valores del proveedor; gate en verde
+- C1 · developer · docs/MVP.md (secciones B y D) describe que el perfil por defecto parte de los valores del proveedor; gate en verde
+- C1 · reviewer · las secciones B y D de docs/MVP.md coinciden con el código y no se contradicen; gate en verde y un minor de precisión
+- C2 · developer · corregido en docs/MVP.md qué resultados de Hugging Face se cachean (el 404 se guarda sin ajustes)
+- C2 · reviewer · la frase de docs/MVP.md:50 sobre qué se guarda de Hugging Face coincide con decision_for y cache_entry_for; sin hallazgos y gate en verde
+
+### Decisiones
+
+- **fuera-de-alcance-respetado** — la frase de la sección B sobre ajustes que no se aplican al ejecutar queda sin tocar y se avisa (C1)
+- **limitacion-documentada** — MVP dice que un repo inexistente se guarda como sin ajustes y que los restringidos y los demás errores no se guardan (C1, C2)
+
+### Errores
+
+- **doc-imprecisa** — minor en docs/MVP.md:50: dice que los errores no se guardan, pero un repo inexistente (404) sí se guarda como «sin ajustes» (C1)
