@@ -31,11 +31,14 @@ pub struct LogBuffer {
 }
 
 impl LogBuffer {
+    /// Los valores degenerados se elevan al mínimo en lugar de rechazarse:
+    /// `capacity` a 1 (siempre se conserva la última línea) y `max_line_bytes`
+    /// a los bytes de la elipsis, que es lo mínimo que ocupa una línea truncada.
     pub fn new(capacity: usize, max_line_bytes: usize) -> Self {
         Self {
             lines: VecDeque::new(),
-            capacity,
-            max_line_bytes,
+            capacity: capacity.max(1),
+            max_line_bytes: max_line_bytes.max(ELLIPSIS.len()),
             next_seq: 0,
             dropped: 0,
         }
@@ -198,6 +201,34 @@ mod tests {
         assert_eq!(texts(&lines), ["nueva"]);
         assert_eq!(seqs(&lines), [3]);
         assert_eq!(buffer.dropped(), 0);
+    }
+
+    #[test]
+    fn capacidad_cero_guarda_la_ultima() {
+        let mut buffer = LogBuffer::new(0, 100);
+        buffer.push(Stream::Stdout, "a".to_string());
+        assert_eq!(texts(&buffer.snapshot()), ["a"]);
+        assert_eq!(buffer.dropped(), 0);
+        buffer.push(Stream::Stdout, "b".to_string());
+        assert_eq!(texts(&buffer.snapshot()), ["b"]);
+        assert_eq!(buffer.dropped(), 1);
+    }
+
+    #[test]
+    fn maximo_menor_que_la_elipsis_se_eleva() {
+        let mut buffer = LogBuffer::new(10, 1);
+        let long = buffer.push(Stream::Stdout, "abcdef".to_string());
+        assert_eq!(long.text, "…");
+        assert_eq!(long.text.len(), 3);
+        let short = buffer.push(Stream::Stdout, "ab".to_string());
+        assert_eq!(short.text, "ab");
+    }
+
+    #[test]
+    fn maximo_de_tres_bytes() {
+        let mut buffer = LogBuffer::new(10, 3);
+        let line = buffer.push(Stream::Stdout, "abcd".to_string());
+        assert_eq!(line.text, "…");
     }
 
     #[test]

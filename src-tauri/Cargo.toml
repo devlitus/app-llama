@@ -8,6 +8,9 @@ license.workspace = true
 name = "app_llama_lib"
 crate-type = ["rlib"]
 
+[lints]
+workspace = true
+
 [build-dependencies]
 tauri-build.workspace = true
 

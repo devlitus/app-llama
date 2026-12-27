@@ -79,6 +79,9 @@ struct Inner {
     state: ServerState,
     logs: LogBuffer,
     run: Option<Run>,
+    /// Cuenta los arranques aceptados: una parada que esperó su turno comprueba con él
+    /// que no va a matar un servidor arrancado después de pedirla.
+    run_id: u64,
     sink: Arc<dyn ServerSink>,
 }
 
@@ -164,6 +167,7 @@ impl ServerSupervisor {
             state: ServerState::Stopped,
             logs: LogBuffer::new(DEFAULT_CAPACITY, DEFAULT_MAX_LINE_BYTES),
             run: None,
+            run_id: 0,
             sink: Arc::clone(&deps.sink),
         };
         Self {
@@ -187,6 +191,7 @@ impl ServerSupervisor {
         if !inner.apply(ServerEvent::Start { port }) {
             return Err(StartError::AlreadyRunning);
         }
+        inner.run_id += 1;
         self.ensure_port_is_free(&mut inner, port)?;
         inner.logs.clear();
         let args = build_args(model, &profile);
@@ -234,10 +239,11 @@ impl ServerSupervisor {
     }
 
     pub async fn stop(&self) -> Result<(), StopError> {
+        let requested_run = self.shared.inner.lock().await.run_id;
         let _stopping = self.shared.stop_in_progress.lock().await;
         let finished = {
             let mut inner = self.shared.inner.lock().await;
-            if !inner.apply(ServerEvent::StopRequested) {
+            if inner.run_id != requested_run || !inner.apply(ServerEvent::StopRequested) {
                 return Err(StopError::NotRunning);
             }
             inner.abort_probe();
@@ -414,7 +420,9 @@ async fn pump_until<F: Future>(
 mod tests {
     use std::io;
     use std::path::{Path, PathBuf};
+    use std::pin::Pin;
     use std::sync::Arc;
+    use std::task::Poll;
     use std::time::Duration;
 
     use super::*;
@@ -541,6 +549,11 @@ mod tests {
         for _ in 0..500 {
             tokio::task::yield_now().await;
         }
+    }
+
+    /// Avanza la futura un solo paso: el test decide cuándo vuelve a ejecutarse.
+    async fn poll_once<F: Future>(mut future: Pin<&mut F>) -> Poll<F::Output> {
+        std::future::poll_fn(|cx| Poll::Ready(future.as_mut().poll(cx))).await
     }
 
     async fn until_state(h: &Harness, expected: ServerState) {
@@ -1102,5 +1115,37 @@ mod tests {
         assert_eq!(h.supervisor.state().await, ServerState::Stopped);
         assert!(stopping.await.unwrap().is_ok());
         drop(control);
+    }
+
+    #[tokio::test]
+    async fn parada_en_espera_no_para_un_arranque_posterior() {
+        let (first, first_control) = FakeProcess::ignoring_kill();
+        let (second, second_control) = one_process();
+        let (sleeper, _gate) = YieldingSleeper::gated(STOP_WAIT);
+        let h = harness_with(
+            vec![Ok(first), second],
+            vec![loading()],
+            &[],
+            Arc::new(sleeper),
+        );
+        start(&h).await.unwrap();
+        let stopping = tokio::spawn({
+            let supervisor = Arc::clone(&h.supervisor);
+            async move { supervisor.stop().await }
+        });
+        until(|| h.sleeper.sleeps().contains(&STOP_WAIT)).await;
+        let mut queued_stop = std::pin::pin!(h.supervisor.stop());
+        assert!(poll_once(queued_stop.as_mut()).await.is_pending());
+
+        first_control.exit(Some(0));
+        stopping.await.unwrap().unwrap();
+        start(&h).await.unwrap();
+        let late = queued_stop.await;
+
+        assert!(matches!(late, Err(StopError::NotRunning)));
+        // La orden de `kill` la ejecuta otra tarea: sin cederle el control no se vería.
+        settle().await;
+        assert_eq!(h.supervisor.state().await, starting());
+        assert!(!second_control.killed());
     }
 }

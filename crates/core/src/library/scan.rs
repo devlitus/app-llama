@@ -5,10 +5,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::entry::{LibraryEntry, ModelStatus, Origin};
-use super::group::{FileGroup, group_files};
+use super::group::{FileGroup, group_files, group_of};
 use super::index::LibraryIndex;
 use crate::download::display_name;
-use crate::gguf::{GgufSummary, read_summary};
+use crate::gguf::{GgufError, GgufSummary, read_summary};
 use crate::hf::quant::strip_gguf_extension;
 
 /// Niveles de carpeta bajo `models_dir`: `<owner>/<name>/` de las descargas más
@@ -75,15 +75,34 @@ pub fn scan(models_dir: &Path, index: &LibraryIndex) -> Vec<LibraryEntry> {
         .into_iter()
         .filter_map(|group| build_entry(group, Origin::Local))
         .collect();
+    let local_paths = canonical_paths(entries.iter().flat_map(|entry| &entry.files));
     let mut seen: HashSet<String> = entries.iter().map(|entry| entry.id.clone()).collect();
-    // Una referencia que ya sale como `Local` tiene el mismo `id`: gana la local.
+    // Una referencia que ya sale como `Local` se descarta: gana la local.
     for entry in referenced_entries(index) {
-        if seen.insert(entry.id.clone()) {
+        let is_local = entry
+            .files
+            .first()
+            .is_some_and(|first| resolves_to_any(first, &local_paths));
+        if !is_local && seen.insert(entry.id.clone()) {
             entries.push(entry);
         }
     }
     entries.sort_by_cached_key(|entry| (entry.display_name.to_lowercase(), entry.id.clone()));
     entries
+}
+
+/// La ruta canónica identifica un fichero aunque se escriba con `..` u otras mayúsculas.
+pub(super) fn canonical_paths<'a>(
+    files: impl IntoIterator<Item = &'a PathBuf>,
+) -> HashSet<PathBuf> {
+    files
+        .into_iter()
+        .filter_map(|file| fs::canonicalize(file).ok())
+        .collect()
+}
+
+pub(super) fn resolves_to_any(file: &Path, canonical_paths: &HashSet<PathBuf>) -> bool {
+    fs::canonicalize(file).is_ok_and(|path| canonical_paths.contains(&path))
 }
 
 fn referenced_entries(index: &LibraryIndex) -> Vec<LibraryEntry> {
@@ -102,23 +121,12 @@ fn referenced_entries(index: &LibraryIndex) -> Vec<LibraryEntry> {
 
 /// El índice guarda solo el primer shard: el resto se busca en su carpeta, que está
 /// fuera de `models_dir` y puede ser una carpeta de enlaces.
-/// La referencia se añade siempre a los candidatos: si la carpeta no se pudo listar,
-/// un shard sale como grupo incompleto y no como fichero único.
 pub(super) fn group_with_siblings(reference: &Path) -> FileGroup {
     let mut candidates = Vec::new();
     if let Some(dir) = reference.parent() {
         collect_gguf_files(dir, 0, Links::Follow, &mut candidates);
     }
-    if !candidates.iter().any(|file| file == reference) {
-        candidates.push(reference.to_path_buf());
-    }
-    group_files(&candidates)
-        .into_iter()
-        .find(|group| group.files.iter().any(|file| file == reference))
-        .unwrap_or_else(|| FileGroup {
-            files: vec![reference.to_path_buf()],
-            missing: Vec::new(),
-        })
+    group_of(reference, &candidates)
 }
 
 fn missing_entry(reference: &Path) -> Option<LibraryEntry> {
@@ -141,8 +149,9 @@ fn id_and_display_name(first: &Path) -> Option<(String, String)> {
 }
 
 fn build_entry(group: FileGroup, origin: Origin) -> Option<LibraryEntry> {
-    let (id, display_name) = id_and_display_name(group.files.first()?)?;
-    let (summary, status) = match summarize(&group.files) {
+    let (first, rest) = group.files.split_first()?;
+    let (id, display_name) = id_and_display_name(first)?;
+    let (summary, status) = match summarize(first, rest, &group.missing) {
         Err(reason) => (None, ModelStatus::Invalid { reason }),
         Ok(summary) if group.missing.is_empty() => (Some(summary), ModelStatus::Ready),
         Ok(summary) => (
@@ -164,24 +173,28 @@ fn build_entry(group: FileGroup, origin: Origin) -> Option<LibraryEntry> {
     })
 }
 
-/// Resumen del primer fichero con los parámetros de todos los shards sumados.
-/// El error es el motivo que verá el usuario: cita el shard si no es el primero.
-fn summarize(files: &[PathBuf]) -> Result<GgufSummary, String> {
-    let (first, rest) = files.split_first().ok_or("grupo sin ficheros")?;
-    let mut summary = read_summary(first).map_err(|error| error.to_string())?;
+/// Resumen del primer fichero presente con los parámetros de todos los shards sumados.
+/// El error es el motivo que verá el usuario: cita cualquier shard que no sea el 1.
+fn summarize(first: &Path, rest: &[PathBuf], missing: &[u32]) -> Result<GgufSummary, String> {
+    let mut summary = read_summary(first).map_err(|error| {
+        if missing.contains(&1) {
+            shard_reason(first, &error)
+        } else {
+            error.to_string()
+        }
+    })?;
     for shard in rest {
         let parameters = read_summary(shard)
-            .map_err(|error| format!("{}: {error}", shard_name(shard)))?
+            .map_err(|error| shard_reason(shard, &error))?
             .parameter_count;
         summary.parameter_count = summary.parameter_count.saturating_add(parameters);
     }
     Ok(summary)
 }
 
-fn shard_name(path: &Path) -> String {
-    path.file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default()
+fn shard_reason(shard: &Path, error: &GgufError) -> String {
+    let name = shard.file_name().unwrap_or_default().to_string_lossy();
+    format!("{name}: {error}")
 }
 
 fn total_bytes(files: &[PathBuf]) -> u64 {
@@ -198,7 +211,6 @@ mod tests {
 
     use super::*;
     use crate::gguf::test_support::{GgufBuilder, TestValue};
-    use crate::library::entry::{ModelStatus, Origin};
     use crate::library::test_support::{link_blobs, link_file};
 
     const TENSOR_BYTES: usize = 16;
@@ -379,6 +391,41 @@ mod tests {
     }
 
     #[test]
+    fn split_sin_primer_shard_resume_el_primero_presente() {
+        let base = tempfile::tempdir().unwrap();
+        let second = model_builder(2).kv("general.name", TestValue::Str("Segundo".to_string()));
+        write(base.path(), "m-00002-of-00003.gguf", &second.build());
+        write(base.path(), "m-00003-of-00003.gguf", &valid_model(1));
+        let entries = scan_dir(base.path());
+        assert_eq!(entries.len(), 1);
+        assert_eq!(
+            entries[0].status,
+            ModelStatus::Incomplete { missing: vec![1] }
+        );
+        assert_eq!(entries[0].shards, 2);
+        let summary = entries[0].summary.as_ref().unwrap();
+        assert_eq!(summary.name.as_deref(), Some("Segundo"));
+        assert_eq!(summary.parameter_count, 12);
+    }
+
+    #[test]
+    fn split_sin_primer_shard_corrupto_cita_el_nombre() {
+        let base = tempfile::tempdir().unwrap();
+        write(
+            base.path(),
+            "m-00002-of-00003.gguf",
+            &truncated(valid_model(1)),
+        );
+        write(base.path(), "m-00003-of-00003.gguf", &valid_model(1));
+        let entries = scan_dir(base.path());
+        assert_eq!(entries.len(), 1);
+        assert!(matches!(
+            &entries[0].status,
+            ModelStatus::Invalid { reason } if reason.contains("m-00002-of-00003.gguf")
+        ));
+    }
+
+    #[test]
     fn nombre_visible_es_el_del_fichero() {
         let base = tempfile::tempdir().unwrap();
         let first = model_builder(1).kv("general.name", TestValue::Str("Llama".to_string()));
@@ -448,6 +495,31 @@ mod tests {
         let base = tempfile::tempdir().unwrap();
         let inside = write(base.path(), "m.gguf", &valid_model(1));
         let entries = scan(base.path(), &index_with(vec![inside]));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].origin, Origin::Local);
+    }
+
+    #[test]
+    fn referencia_escrita_con_dotdot_sale_como_local() {
+        let base = tempfile::tempdir().unwrap();
+        let models = base.path().join("models");
+        let local = write(&models, "m.gguf", &valid_model(1));
+        fs::create_dir_all(models.join("x")).unwrap();
+        let detour = models.join("x").join("..").join("m.gguf");
+        let entries = scan(&models, &index_with(vec![detour]));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].origin, Origin::Local);
+        assert_eq!(entries[0].id, local.to_str().unwrap());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn referencia_con_otras_mayusculas_sale_como_local() {
+        let base = tempfile::tempdir().unwrap();
+        let models = base.path().join("models");
+        let local = write(&models, "m.gguf", &valid_model(1));
+        let shouted = PathBuf::from(local.to_str().unwrap().to_uppercase());
+        let entries = scan(&models, &index_with(vec![shouted]));
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].origin, Origin::Local);
     }

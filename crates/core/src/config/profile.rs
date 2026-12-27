@@ -82,7 +82,7 @@ pub struct ModelHints {
     pub sampling: ProviderSampling,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FieldError {
     pub field: &'static str,
     pub reason: String,
@@ -540,6 +540,64 @@ mod tests {
             validate_with(profile, &hints(None, true)),
             Err(vec!["chat_template"])
         );
+    }
+
+    #[test]
+    fn valida_batch_sobre_el_maximo() {
+        let with_batch = |batch_size| ModelProfile {
+            batch_size,
+            ..valid_profile()
+        };
+        let h = hints(None, true);
+        assert_eq!(
+            validate_with(with_batch(65537), &h),
+            Err(vec!["batch_size"])
+        );
+        assert_eq!(validate_with(with_batch(65536), &h), Ok(()));
+    }
+
+    #[test]
+    fn valida_temperatura_sobre_el_maximo() {
+        let with_temperature = |temperature| ModelProfile {
+            temperature,
+            ..valid_profile()
+        };
+        let h = hints(None, true);
+        assert_eq!(
+            validate_with(with_temperature(2.1), &h),
+            Err(vec!["temperature"])
+        );
+        assert_eq!(validate_with(with_temperature(2.0), &h), Ok(()));
+    }
+
+    #[test]
+    fn valida_top_p_negativo() {
+        let profile = ModelProfile {
+            top_p: -0.01,
+            ..valid_profile()
+        };
+        assert_eq!(
+            validate_with(profile, &hints(None, true)),
+            Err(vec!["top_p"])
+        );
+    }
+
+    #[test]
+    fn valida_ctx_igual_al_del_modelo() {
+        let profile = ModelProfile {
+            ctx_size: 4096,
+            ..valid_profile()
+        };
+        assert_eq!(validate_with(profile, &hints(Some(4096), true)), Ok(()));
+    }
+
+    #[test]
+    fn valida_plantilla_de_64_caracteres() {
+        let profile = ModelProfile {
+            chat_template: Some("a".repeat(64)),
+            ..valid_profile()
+        };
+        assert_eq!(validate_with(profile, &hints(None, true)), Ok(()));
     }
 
     #[test]

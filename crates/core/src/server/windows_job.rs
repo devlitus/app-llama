@@ -86,6 +86,7 @@ mod tests {
     #[test]
     fn job_se_crea_con_kill_on_close() {
         let job = KillOnCloseJob::new().unwrap();
+        // SAFETY: la estructura es de datos planos y cero es un valor válido para todos sus campos.
         let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
         // SAFETY: el handle es válido mientras `job` vive y `info` es un búfer del tamaño indicado.
         let ok = unsafe {
