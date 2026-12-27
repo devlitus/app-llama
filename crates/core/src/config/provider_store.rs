@@ -79,6 +79,9 @@ mod tests {
     use std::fs;
 
     use super::*;
+    use crate::config::json_file::test_support::{
+        assert_still_corrupt, corrupt_with_blocked_backup,
+    };
 
     fn cached(repo: &str, temperature: f32) -> CachedDefaults {
         CachedDefaults {
@@ -125,5 +128,13 @@ mod tests {
         assert_eq!(store.get("m"), None);
         let backup = fs::read(base.path().join("provider_defaults.json.bak")).unwrap();
         assert_eq!(backup, b"{");
+    }
+
+    #[test]
+    fn provider_store_bak_fallido_es_error() {
+        let base = tempfile::tempdir().unwrap();
+        corrupt_with_blocked_backup(base.path(), "provider_defaults.json");
+        assert!(ProviderDefaultsStore::load(base.path()).is_err());
+        assert_still_corrupt(base.path(), "provider_defaults.json");
     }
 }

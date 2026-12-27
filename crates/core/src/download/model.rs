@@ -44,6 +44,8 @@ pub enum FailureKind {
     DestinationExists,
     #[error("error de E/S: {message}")]
     Io { message: String },
+    #[error("el servidor respondió con el estado HTTP inesperado {status}")]
+    UnexpectedStatus { status: u16 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -219,5 +221,19 @@ mod tests {
             r#"{"Failed":{"InsufficientSpace":{"needed":65498251264,"available":1}}}"#
         );
         assert_eq!(serde_json::from_str::<UnitState>(&json).unwrap(), state);
+    }
+
+    #[test]
+    fn estado_inesperado_json() {
+        let state = UnitState::Failed(FailureKind::UnexpectedStatus { status: 400 });
+        let json = serde_json::to_string(&state).unwrap();
+        assert_eq!(json, r#"{"Failed":{"UnexpectedStatus":{"status":400}}}"#);
+        assert_eq!(serde_json::from_str::<UnitState>(&json).unwrap(), state);
+    }
+
+    #[test]
+    fn estado_inesperado_display() {
+        let failure = FailureKind::UnexpectedStatus { status: 410 };
+        assert!(failure.to_string().contains("410"));
     }
 }
