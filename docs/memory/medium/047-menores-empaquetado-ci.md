@@ -93,3 +93,30 @@ estado: abierto
 ### Errores
 
 - (ninguno)
+
+## T6
+
+### Ciclos
+
+| Ciclo | Fecha | Developer | Reviewer | Gate | Veredicto |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | 1 | ae057d7f236ef80de | verde | CHANGES_REQUESTED |
+| 2 | 2026-12-27 | 1 | adc38f45bd129ecec | verde | APPROVED |
+
+### Resúmenes
+
+- C1 · developer · escapeMentions escapa las comillas sin pareja y respeta tramos de varias comillas; helper missingNulError
+- C1 · reviewer · escapeMentions cumple D6 y CA11/CA12; faltan dos tests que fijen el cierre exacto y el tramo más corto
+- C2 · developer · T6 ciclo 2, dos tests de tramos de código en release-notes sin cambiar la implementación; gate verde
+- C2 · reviewer · T6 ciclo 2 aprobada; los dos tests nuevos detectan las tres mutaciones del ciclo 1 y la implementación no cambia
+
+### Decisiones
+
+- **condicion-sin-test** — cubiertos el *? perezoso y los (?<!`) y (?!`) de cierre de CODE_SPAN_OR_LONE_RUN (C2)
+- **refactor-equivalente** — sinSeparador pasa a missingNulError sin otros cambios (#296) (C1)
+- **tdd-verificado-por-mutacion** — codicioso y ambos lookaround de cierre hacen fallar el test previsto; el lookbehind de apertura es una mutación equivalente (C1, C2)
+
+### Errores
+
+- **condicion-sin-test** — sobreviven el emparejamiento codicioso (mención entre dos tramos) y el cierre dentro de una racha más larga (#297) (C1 · #297)
+- **menciones-comilla-suelta** — una comilla invertida sin pareja dejaba menciones sin escapar o mal emparejadas (#297) (C1 · #297)

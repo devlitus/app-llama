@@ -195,8 +195,8 @@ Las tareas T2 a T7 no dependen entre sí. Se ejecutan en orden en el worktree de
 - **Depende de:** —
 - **Cubre:** CA11, CA12. Cierra #296 y #297 (`Closes #296`, `Closes #297`).
 - **Subtareas:**
-  - [ ] T6.1 Renombrar `sinSeparador` a `missingNulError` (D7). Los tres tests que lo usan siguen en verde.
-  - [ ] T6.2 Tests rojos de D6 y reescritura de `escapeMentions` (sustituye a `CODE_SPAN` + `split`). Los tests de `mencion_*`, `correo_no_es_mencion`, `arroba_suelta_no_es_mencion`, `mencion_en_codigo_intacta`, `referencia_issue_intacta` y `notas_escapan_menciones` siguen en verde sin cambios.
+  - [x] T6.1 Renombrar `sinSeparador` a `missingNulError` (D7). Los tres tests que lo usan siguen en verde.
+  - [x] T6.2 Tests rojos de D6 y reescritura de `escapeMentions` (sustituye a `CODE_SPAN` + `split`). Los tests de `mencion_*`, `correo_no_es_mencion`, `arroba_suelta_no_es_mencion`, `mencion_en_codigo_intacta`, `referencia_issue_intacta` y `notas_escapan_menciones` siguen en verde sin cambios.
 - **Tests unitarios** (en `release-notes.test.mjs`). Convención de la tabla: `` ` `` es una comilla invertida y `\` una barra invertida **literal** del texto (en el código JS de los tests la barra se escribe `\\`):
   | Test | Texto de entrada | Texto de salida esperado |
   |---|---|---|
