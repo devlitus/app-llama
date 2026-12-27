@@ -130,7 +130,7 @@ mod tests {
 
     use super::*;
     use crate::download::FakeSleeper;
-    use crate::download::test_support::closed_port;
+    use crate::download::test_support::ClosedPort;
 
     const MIB: usize = 1024 * 1024;
 
@@ -396,8 +396,9 @@ mod tests {
         let sleeper = Arc::new(FakeSleeper::new());
         let dir = tempfile::tempdir().unwrap();
         let dest = dir.path().join("a.zip");
+        let closed = ClosedPort::reserve();
         let req = FetchRequest {
-            url: format!("http://127.0.0.1:{}/asset", closed_port()),
+            url: closed.url("/asset"),
             dest: dest.clone(),
             expected_size: MIB as u64,
             sha256: None,

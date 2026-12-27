@@ -206,7 +206,7 @@ mod tests {
     use crate::download::model::FailureKind;
     use crate::download::paths::part_path;
     use crate::download::test_support::{
-        FakeTokens, closed_port, cutting_server, file_spec, hf_token, pattern_bytes,
+        ClosedPort, FakeTokens, cutting_server, file_spec, hf_token, pattern_bytes,
     };
     use crate::hf::HfToken;
 
@@ -532,7 +532,8 @@ mod tests {
 
     #[tokio::test]
     async fn conexion_rechazada_es_transitoria() {
-        let url = format!("http://127.0.0.1:{}/f", closed_port());
+        let closed = ClosedPort::reserve();
+        let url = closed.url("/f");
         let dir = tempfile::tempdir().expect("tmp");
         let spec = file_spec(url, &dest_in(&dir), 10);
         let sleeper = FakeSleeper::new();
@@ -545,8 +546,9 @@ mod tests {
 
     #[tokio::test]
     async fn fallo_red_agotado_no_filtra_url_firmada() {
-        let port = closed_port();
-        let url = format!("http://127.0.0.1:{port}/x?X-Amz-Signature=secreto123");
+        let closed = ClosedPort::reserve();
+        let port = closed.port();
+        let url = closed.url("/x?X-Amz-Signature=secreto123");
         let dir = tempfile::tempdir().expect("tmp");
         let spec = file_spec(url, &dest_in(&dir), 10);
         let sleeper = FakeSleeper::new();

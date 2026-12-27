@@ -1558,7 +1558,8 @@ mod tests {
     #[tokio::test]
     async fn status_network_error() {
         let store = MemoryStore::with_token(token());
-        let service = HfService::new(reqwest::Client::new(), closed_port_base(), Box::new(store));
+        let (_closed, base) = closed_port_base();
+        let service = HfService::new(reqwest::Client::new(), base, Box::new(store));
         assert_eq!(
             service.token_status().await.unwrap(),
             present_no_user(false)
@@ -1813,9 +1814,10 @@ mod tests {
 
     #[tokio::test]
     async fn ficha_red_caida() {
+        let (_closed, base) = closed_port_base();
         let service = HfService::new(
             reqwest::Client::new(),
-            closed_port_base(),
+            base,
             Box::new(MemoryStore::default()),
         );
         assert!(matches!(
