@@ -56,8 +56,14 @@ pub struct InvalidTransition {
     pub event: ServerEvent,
 }
 
-/// Calcula el siguiente estado. Una salida del proceso durante `Stopping` es
-/// esperada, por eso no cambia el estado.
+/// Calcula el siguiente estado.
+///
+/// - `Start` se admite desde `Stopped` y `Error`.
+/// - `Fail` solo se admite desde `Stopped`, `Starting` y `Ready`.
+/// - `ProcessExited` durante `Stopping` es esperado, por eso no cambia el
+///   estado.
+/// - En `Error` se rechazan `Fail`, `StopRequested` y `ProcessExited`, para
+///   conservar la causa original.
 pub fn transition(
     state: &ServerState,
     event: ServerEvent,
@@ -191,8 +197,7 @@ mod tests {
     fn cargando_proceso_termina() {
         let next = transition(&starting(), exited(Some(1), &["a", "b"])).unwrap();
         let message = exit_message(next);
-        assert!(message.contains("código 1"), "{message}");
-        assert!(message.contains('a') && message.contains('b'), "{message}");
+        assert_eq!(message, "llama-server terminó con el código 1\na\nb");
     }
 
     #[test]
@@ -231,6 +236,31 @@ mod tests {
             transition(&ServerState::Stopping, exited(Some(1), &[])),
             Ok(ServerState::Stopping)
         );
+    }
+
+    #[test]
+    fn parando_rechaza_fail() {
+        let next = transition(&ServerState::Stopping, fail(ErrorKind::Unreachable));
+        assert!(matches!(next, Err(InvalidTransition { .. })));
+    }
+
+    #[test]
+    fn error_rechaza_fail_parada_y_salida() {
+        let state = error(ErrorKind::Exited);
+        let events = [
+            fail(ErrorKind::Unreachable),
+            ServerEvent::StopRequested,
+            exited(Some(1), &[]),
+        ];
+        for event in events {
+            assert_eq!(
+                transition(&state, event.clone()),
+                Err(InvalidTransition {
+                    state: state.clone(),
+                    event,
+                })
+            );
+        }
     }
 
     #[test]

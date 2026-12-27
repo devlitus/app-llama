@@ -155,6 +155,14 @@ mod tests {
     }
 
     #[test]
+    fn fichero_sin_perfiles_es_almacen_vacio() {
+        let base = tempfile::tempdir().unwrap();
+        fs::write(base.path().join("profiles.json"), br#"{"schema":1}"#).unwrap();
+        assert_eq!(store_in(base.path()).get("a"), None);
+        assert!(!base.path().join("profiles.json.bak").exists());
+    }
+
+    #[test]
     fn fichero_corrupto_se_copia_a_bak() {
         let base = tempfile::tempdir().unwrap();
         fs::write(base.path().join("profiles.json"), b"{no json").unwrap();

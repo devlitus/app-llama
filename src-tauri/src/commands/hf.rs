@@ -18,7 +18,7 @@ use super::library::run_blocking;
 use super::runtime::RuntimeAppState;
 
 pub(super) const HF_BASE_URL: &str = "https://huggingface.co";
-const USER_AGENT: &str = concat!("app-llama/", env!("CARGO_PKG_VERSION"));
+pub(super) const USER_AGENT: &str = concat!("app-llama/", env!("CARGO_PKG_VERSION"));
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const SEARCH_PAGE_SIZE: u32 = 50;
@@ -413,8 +413,21 @@ mod tests {
         model.gguf = None;
         let item = SearchItem { model, hint: None };
         let value = serde_json::to_value(&item).expect("serializa");
-        assert_eq!(value["model"]["gguf"], serde_json::Value::Null);
-        assert_eq!(value["hint"], serde_json::Value::Null);
+        assert_eq!(
+            value,
+            json!({
+                "model": {
+                    "id": "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF",
+                    "downloads": 1000,
+                    "likes": 50,
+                    "gated": "Manual",
+                    "last_modified": "2024-08-01T00:00:00.000Z",
+                    "pipeline_tag": null,
+                    "gguf": null
+                },
+                "hint": null
+            })
+        );
     }
 
     fn rtx_4090_32gib() -> MemoryBudget {

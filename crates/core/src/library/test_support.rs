@@ -14,9 +14,15 @@ fn symlink_file(target: &Path, link: &Path) -> std::io::Result<()> {
 }
 
 /// Enlace simbólico a un fichero; `false` (con aviso) si el sistema no lo permite.
+/// En CI el fallo no se omite: un test saltado en silencio parecería verde.
 pub fn link_file(target: &Path, link: &Path) -> bool {
-    match symlink_file(target, link) {
+    link_or_skip(symlink_file(target, link), std::env::var_os("CI").is_some())
+}
+
+fn link_or_skip(result: std::io::Result<()>, in_ci: bool) -> bool {
+    match result {
         Ok(()) => true,
+        Err(error) if in_ci => panic!("no se pueden crear enlaces simbólicos ({error})"),
         Err(error) => {
             eprintln!("test omitido: no se pueden crear enlaces simbólicos ({error})");
             false
@@ -42,4 +48,27 @@ pub fn link_blobs(base: &Path, names: &[&str], bytes: &[u8]) -> Option<Vec<PathB
         links.push(link);
     }
     Some(links)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io;
+
+    use super::*;
+
+    #[test]
+    fn fallo_de_enlace_fuera_de_ci_se_omite() {
+        assert!(!link_or_skip(Err(io::Error::other("1314")), false));
+    }
+
+    #[test]
+    #[should_panic(expected = "1314")]
+    fn fallo_de_enlace_en_ci_hace_panic() {
+        link_or_skip(Err(io::Error::other("1314")), true);
+    }
+
+    #[test]
+    fn enlace_creado() {
+        assert!(link_or_skip(Ok(()), true));
+    }
 }

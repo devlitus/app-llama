@@ -65,9 +65,8 @@ fn flash_attn_value(flash_attn: FlashAttn) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{FlashAttn, GpuLayers, ModelHints, ModelProfile, default_profile};
-    use std::ffi::OsString;
-    use std::path::{Path, PathBuf};
+    use crate::config::{ModelHints, default_profile};
+    use std::path::PathBuf;
 
     fn os(args: &[&str]) -> Vec<OsString> {
         args.iter().map(OsString::from).collect()
