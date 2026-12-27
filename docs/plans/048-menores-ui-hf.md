@@ -1,7 +1,7 @@
 # 048 — Menores de UI y HF, Explorar sin resultados y diagrama sin chat
 
 - **Tipo:** chore
-- **Estado:** aprobado (2026-12-17; P1 = A con el texto propuesto, P2 = esperar)
+- **Estado:** hecho (2026-12-27; aprobado el 2026-12-17 con P1 = A con el texto propuesto, P2 = esperar)
 - **Rama:** chore/048-menores-ui-hf
 - **Fase del roadmap:** mantenimiento posterior al MVP ([docs/MVP.md](../MVP.md)). Sin funcionalidad nueva, salvo el texto de Explorar de #307.
 
@@ -212,12 +212,12 @@ Orden previsto: T1 → (T2, T3, T4, T5, T6, T8 en cualquier orden) → T7 (tras 
 - **Depende de:** T1, T7 (y, por tanto, del merge del 044), para que el diagrama refleje la app final
 - **Cubre:** CA16 · `Closes #310`
 - **Subtareas:**
-  - [ ] T9.1 Regenerar el diagrama con la skill `archify` (`.claude/skills/archify`). Lo lanza el orchestrator si un subagente no puede invocar skills. Componentes: Explorar, Descargas, Biblioteca, Ejecutar (`llama-server`) y Ajustes, con sus comandos Tauri y módulos de `app-llama-core`. Ni chat ni SQLite.
-  - [ ] T9.2 Sustituir los artefactos versionados, borrar los de la pasada anterior que ya no correspondan y actualizar en `README.md` la revisión de origen y la lista de ficheros.
+  - [x] T9.1 Regenerar el diagrama con la skill `archify` (`.claude/skills/archify`). Lo lanza el orchestrator si un subagente no puede invocar skills. Componentes: Explorar, Descargas, Biblioteca, Ejecutar (`llama-server`) y Ajustes, con sus comandos Tauri y módulos de `app-llama-core`. Ni chat ni SQLite.
+  - [x] T9.2 Sustituir los artefactos versionados, borrar los de la pasada anterior que ya no correspondan y actualizar en `README.md` la revisión de origen y la lista de ficheros.
 - **Tests unitarios:** no aplica (artefacto generado). Comprobaciones:
   | Comprobación | Orden | Resultado esperado |
   |---|---|---|
-  | sin restos del chat | `Grep -i "\"chat\"\|tauri-chat\|chat-llama\|lib/chat/\|commands/chat\.rs\|sqlite" docs/architect` | 0 coincidencias |
+  | sin restos del chat | `Grep -i "\"chat\"\|tauri-chat\|chat-llama\|lib/chat/\|commands/chat\.rs\|sqlite" docs/architect` | 0 coincidencias, salvo las 2 de `data-icon="chat"` en `arquitectura.html`, que son un icono de la plantilla de archify |
   | secciones presentes | `Grep` de «Explorar», «Descargas», «Biblioteca», «Ejecutar», «Ajustes» en `arquitectura.architecture.json` | ≥ 1 coincidencia de cada una |
   | revisión citada | `README.md` | la revisión corta es un commit de la rama posterior al merge del 044 |
   | huellas coherentes | `arquitectura.delivery.json` | SHA-256 de `arquitectura.html` y del JSON iguales a los de los ficheros versionados |

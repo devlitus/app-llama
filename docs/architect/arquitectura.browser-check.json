@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "45dcc1fb-052e-4fca-99cc-4ada3866dc15",
+  "deliveryReceiptId": "7040d26c-31b0-4744-9b82-83fa9cebcc83",
   "artifact": {
-    "path": "W:\\app-llama\\docs\\architect\\arquitectura.html",
-    "sha256": "3ff9eb0b0b378a63677d36c21cd78137a8f20cd54863728e701ffe285b9397e4",
-    "bytes": 982391
+    "path": "W:\\app-llama\\.claude\\worktrees\\048-menores-ui-hf\\docs\\architect\\arquitectura.html",
+    "sha256": "160d5097b5b8bf14001e1e1312a42ab89a66348e450735a1b8aaf168a15c13df",
+    "bytes": 1002810
   },
   "state": {
     "detail": "read",
@@ -45,25 +45,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1106,
-        "diagramWidth": 1076,
+        "readerWidth": 1203,
+        "diagramWidth": 1173,
         "pageComposition": {
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
           "svgPx": 746,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
-        "minimumProjectedNodeTextPx": 8.206779661016949,
-        "minimumProjectedNonEdgeTextPx": 8.206779661016949,
-        "minimumProjectedEdgeTextPx": 9.118644067796609,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "viewBoxWidth": 1195,
+        "minimumProjectedNodeTextPx": 8.834309623430963,
+        "minimumProjectedNonEdgeTextPx": 8.834309623430963,
+        "minimumProjectedEdgeTextPx": 9.815899581589958,
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -99,25 +99,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1155,
-        "diagramWidth": 1125,
+        "readerWidth": 1256,
+        "diagramWidth": 1226,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 780,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
-        "minimumProjectedNodeTextPx": 8.580508474576272,
-        "minimumProjectedNonEdgeTextPx": 8.580508474576272,
-        "minimumProjectedEdgeTextPx": 9.533898305084746,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "viewBoxWidth": 1195,
+        "minimumProjectedNodeTextPx": 9,
+        "minimumProjectedNonEdgeTextPx": 9,
+        "minimumProjectedEdgeTextPx": 10,
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -153,25 +153,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1271,
-        "diagramWidth": 1241,
+        "readerWidth": 1382,
+        "diagramWidth": 1352,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
+        "viewBoxWidth": 1195,
         "minimumProjectedNodeTextPx": 9,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 10,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -207,25 +207,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1611,
-        "diagramWidth": 1561,
+        "readerWidth": 1751,
+        "diagramWidth": 1701,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
           "svgPx": 1082,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
+        "viewBoxWidth": 1195,
         "minimumProjectedNodeTextPx": 9,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 10,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -314,25 +314,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1106,
-        "diagramWidth": 1076,
+        "readerWidth": 1203,
+        "diagramWidth": 1173,
         "pageComposition": {
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
           "svgPx": 746,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
-        "minimumProjectedNodeTextPx": 8.206779661016949,
-        "minimumProjectedNonEdgeTextPx": 8.206779661016949,
-        "minimumProjectedEdgeTextPx": 9.118644067796609,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "viewBoxWidth": 1195,
+        "minimumProjectedNodeTextPx": 8.834309623430963,
+        "minimumProjectedNonEdgeTextPx": 8.834309623430963,
+        "minimumProjectedEdgeTextPx": 9.815899581589958,
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -368,25 +368,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1155,
-        "diagramWidth": 1125,
+        "readerWidth": 1256,
+        "diagramWidth": 1226,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 780,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
-        "minimumProjectedNodeTextPx": 8.580508474576272,
-        "minimumProjectedNonEdgeTextPx": 8.580508474576272,
-        "minimumProjectedEdgeTextPx": 9.533898305084746,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "viewBoxWidth": 1195,
+        "minimumProjectedNodeTextPx": 9,
+        "minimumProjectedNonEdgeTextPx": 9,
+        "minimumProjectedEdgeTextPx": 10,
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -422,25 +422,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1271,
-        "diagramWidth": 1241,
+        "readerWidth": 1382,
+        "diagramWidth": 1352,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
+        "viewBoxWidth": 1195,
         "minimumProjectedNodeTextPx": 9,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 10,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -476,25 +476,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1611,
-        "diagramWidth": 1561,
+        "readerWidth": 1751,
+        "diagramWidth": 1701,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
           "svgPx": 1082,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
+        "viewBoxWidth": 1195,
         "minimumProjectedNodeTextPx": 9,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 10,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -535,25 +535,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1106,
-        "diagramWidth": 1076,
+        "readerWidth": 1203,
+        "diagramWidth": 1173,
         "pageComposition": {
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
           "svgPx": 746,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
-        "minimumProjectedNodeTextPx": 8.206779661016949,
-        "minimumProjectedNonEdgeTextPx": 8.206779661016949,
-        "minimumProjectedEdgeTextPx": 9.118644067796609,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "viewBoxWidth": 1195,
+        "minimumProjectedNodeTextPx": 8.834309623430963,
+        "minimumProjectedNonEdgeTextPx": 8.834309623430963,
+        "minimumProjectedEdgeTextPx": 9.815899581589958,
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -589,25 +589,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1155,
-        "diagramWidth": 1125,
+        "readerWidth": 1256,
+        "diagramWidth": 1226,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 780,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
-        "minimumProjectedNodeTextPx": 8.580508474576272,
-        "minimumProjectedNonEdgeTextPx": 8.580508474576272,
-        "minimumProjectedEdgeTextPx": 9.533898305084746,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "viewBoxWidth": 1195,
+        "minimumProjectedNodeTextPx": 9,
+        "minimumProjectedNonEdgeTextPx": 9,
+        "minimumProjectedEdgeTextPx": 10,
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -643,25 +643,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1271,
-        "diagramWidth": 1241,
+        "readerWidth": 1382,
+        "diagramWidth": 1352,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
+        "viewBoxWidth": 1195,
         "minimumProjectedNodeTextPx": 9,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 10,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -697,25 +697,25 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1611,
-        "diagramWidth": 1561,
+        "readerWidth": 1751,
+        "diagramWidth": 1701,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
           "svgPx": 1082,
           "cardsPx": 0,
-          "viewBoxHeight": 818
+          "viewBoxHeight": 760
         },
-        "viewBoxWidth": 1180,
+        "viewBoxWidth": 1195,
         "minimumProjectedNodeTextPx": 9,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 10,
-        "minimumProjectedNodeText": "búsqueda y detalle",
+        "minimumProjectedNodeText": "búsqueda, ficha y token",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
-          "id": "hf"
+          "id": "core-hf"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,

@@ -6264,14 +6264,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
     </div>
 
-    <script id="archify-explanations-data" type="application/json">{"tauri":"src-tauri registra los comandos IPC y, en setup, construye el estado de producción de cada módulo del núcleo. Al salir de la app detiene llama-server."}</script>
+    <script id="archify-explanations-data" type="application/json">{"cmd-profiles":"profile_get nunca usa la red. profile_provider_refresh pide a Hugging Face, a través del módulo hf, los valores que publica el proveedor y los guarda en caché.","cmd-server":"server_start toma el binario activo del runtime y el perfil del modelo antes de arrancar. Al salir de la app se detiene llama-server."}</script>
 
-    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/devlitus/app-llama","revision":"283b83ef46631dfa50076e5d15e332fadb4ef716","shortRevision":"283b83e","label":"devlitus/app-llama","href":"https://github.com/devlitus/app-llama/tree/283b83ef46631dfa50076e5d15e332fadb4ef716"},"referenceCount":29,"nodes":{"ui":[{"path":"ui/src/lib/api.ts","line":1,"endLine":10,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/ui/src/lib/api.ts#L1-L10"},{"path":"ui/src/lib/chat/api.ts","line":1,"endLine":1,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/ui/src/lib/chat/api.ts#L1"},{"path":"ui/src/lib/server/api.ts","line":1,"endLine":2,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/ui/src/lib/server/api.ts#L1-L2"}],"tauri":[{"path":"src-tauri/src/lib.rs","line":7,"endLine":47,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/lib.rs#L7-L47"},{"path":"src-tauri/src/lib.rs","line":57,"endLine":97,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/lib.rs#L57-L97"}],"hf":[{"path":"src-tauri/src/commands/hf.rs","line":58,"endLine":70,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/hf.rs#L58-L70"},{"path":"crates/core/src/hf/service.rs","line":170,"endLine":185,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/hf/service.rs#L170-L185"}],"downloads":[{"path":"src-tauri/src/commands/downloads.rs","line":60,"endLine":80,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/downloads.rs#L60-L80"},{"path":"crates/core/src/download/store.rs","line":11,"endLine":13,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/download/store.rs#L11-L13"}],"library":[{"path":"crates/core/src/library/scan.rs","line":72,"endLine":80,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/library/scan.rs#L72-L80"},{"path":"crates/core/src/library/scan.rs","line":165,"endLine":180,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/library/scan.rs#L165-L180"},{"path":"crates/core/src/library/index.rs","line":9,"endLine":9,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/library/index.rs#L9"}],"profiles":[{"path":"crates/core/src/config/settings.rs","line":11,"endLine":11,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/config/settings.rs#L11"},{"path":"crates/core/src/config/profiles.rs","line":11,"endLine":11,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/config/profiles.rs#L11"}],"runtime":[{"path":"src-tauri/src/commands/runtime.rs","line":142,"endLine":158,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/runtime.rs#L142-L158"},{"path":"crates/core/src/runtime/manager.rs","line":81,"endLine":88,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/runtime/manager.rs#L81-L88"}],"server":[{"path":"crates/core/src/server/supervisor.rs","line":189,"endLine":212,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/server/supervisor.rs#L189-L212"},{"path":"src-tauri/src/commands/server.rs","line":208,"endLine":221,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/server.rs#L208-L221"}],"chat":[{"path":"src-tauri/src/commands/chat.rs","line":155,"endLine":180,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/chat.rs#L155-L180"},{"path":"crates/core/src/chat/client.rs","line":31,"endLine":60,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/chat/client.rs#L31-L60"}],"llama":[{"path":"crates/core/src/server/process.rs","line":85,"endLine":100,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/server/process.rs#L85-L100"},{"path":"crates/core/src/server/health.rs","line":1,"endLine":30,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/server/health.rs#L1-L30"}],"hfhub":[{"path":"src-tauri/src/commands/hf.rs","line":18,"endLine":18,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/hf.rs#L18"}],"github":[{"path":"src-tauri/src/commands/runtime.rs","line":18,"endLine":18,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/runtime.rs#L18"}],"keyring":[{"path":"crates/core/src/hf/token.rs","line":56,"endLine":89,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/hf/token.rs#L56-L89"}],"models":[{"path":"src-tauri/src/lib.rs","line":67,"endLine":79,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/lib.rs#L67-L79"}],"appdata":[{"path":"crates/core/src/download/store.rs","line":11,"endLine":13,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/download/store.rs#L11-L13"},{"path":"crates/core/src/library/index.rs","line":9,"endLine":9,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/crates/core/src/library/index.rs#L9"},{"path":"src-tauri/src/commands/runtime.rs","line":154,"endLine":158,"href":"https://github.com/devlitus/app-llama/blob/283b83ef46631dfa50076e5d15e332fadb4ef716/src-tauri/src/commands/runtime.rs#L154-L158"}]}}</script>
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/devlitus/app-llama","revision":"42c1b73d6357a097d3d2657283e416eebde1445f","shortRevision":"42c1b73","label":"devlitus/app-llama","href":"https://github.com/devlitus/app-llama/tree/42c1b73d6357a097d3d2657283e416eebde1445f"},"referenceCount":42,"nodes":{"sec-settings":[{"path":"ui/src/views/Settings.svelte","line":5,"endLine":7,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/views/Settings.svelte#L5-L7"},{"path":"ui/src/lib/runtime/api.ts","line":16,"endLine":38,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/lib/runtime/api.ts#L16-L38"}],"sec-explore":[{"path":"ui/src/views/Explore.svelte","line":3,"endLine":5,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/views/Explore.svelte#L3-L5"},{"path":"ui/src/lib/hf/api.ts","line":4,"endLine":22,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/lib/hf/api.ts#L4-L22"}],"sec-downloads":[{"path":"ui/src/views/Downloads.svelte","line":2,"endLine":9,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/views/Downloads.svelte#L2-L9"},{"path":"ui/src/lib/downloads/api.ts","line":9,"endLine":35,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/lib/downloads/api.ts#L9-L35"}],"sec-library":[{"path":"ui/src/views/Library.svelte","line":2,"endLine":8,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/views/Library.svelte#L2-L8"},{"path":"ui/src/lib/library/api.ts","line":8,"endLine":31,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/lib/library/api.ts#L8-L31"}],"sec-run":[{"path":"ui/src/views/Run.svelte","line":5,"endLine":22,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/views/Run.svelte#L5-L22"},{"path":"ui/src/lib/server/api.ts","line":8,"endLine":40,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/ui/src/lib/server/api.ts#L8-L40"}],"cmd-runtime":[{"path":"src-tauri/src/commands/runtime.rs","line":142,"endLine":158,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/runtime.rs#L142-L158"}],"cmd-hf":[{"path":"src-tauri/src/commands/hf.rs","line":64,"endLine":75,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/hf.rs#L64-L75"},{"path":"src-tauri/src/commands/hf.rs","line":133,"endLine":217,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/hf.rs#L133-L217"}],"cmd-downloads":[{"path":"src-tauri/src/commands/downloads.rs","line":60,"endLine":87,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/downloads.rs#L60-L87"}],"cmd-library":[{"path":"src-tauri/src/commands/library.rs","line":227,"endLine":239,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/library.rs#L227-L239"}],"cmd-profiles":[{"path":"src-tauri/src/commands/profiles.rs","line":173,"endLine":182,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/profiles.rs#L173-L182"},{"path":"src-tauri/src/commands/profiles/provider.rs","line":84,"endLine":92,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/profiles/provider.rs#L84-L92"}],"cmd-server":[{"path":"src-tauri/src/commands/server.rs","line":189,"endLine":212,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/server.rs#L189-L212"},{"path":"src-tauri/src/lib.rs","line":49,"endLine":55,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/lib.rs#L49-L55"}],"core-runtime":[{"path":"crates/core/src/runtime/manager.rs","line":56,"endLine":109,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/runtime/manager.rs#L56-L109"},{"path":"crates/core/src/runtime/github.rs","line":26,"endLine":55,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/runtime/github.rs#L26-L55"}],"core-hf":[{"path":"crates/core/src/hf/service.rs","line":142,"endLine":170,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/hf/service.rs#L142-L170"},{"path":"crates/core/src/hf/service.rs","line":242,"endLine":320,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/hf/service.rs#L242-L320"}],"core-download":[{"path":"crates/core/src/download/manager.rs","line":140,"endLine":210,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/download/manager.rs#L140-L210"},{"path":"crates/core/src/download/transfer.rs","line":175,"endLine":230,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/download/transfer.rs#L175-L230"}],"core-library":[{"path":"crates/core/src/library/scan.rs","line":72,"endLine":87,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/library/scan.rs#L72-L87"},{"path":"crates/core/src/library/import.rs","line":120,"endLine":135,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/library/import.rs#L120-L135"},{"path":"crates/core/src/library/delete.rs","line":13,"endLine":32,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/library/delete.rs#L13-L32"}],"core-config":[{"path":"crates/core/src/config/settings.rs","line":11,"endLine":14,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/config/settings.rs#L11-L14"},{"path":"crates/core/src/config/profiles.rs","line":37,"endLine":60,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/config/profiles.rs#L37-L60"},{"path":"crates/core/src/config/provider_store.rs","line":45,"endLine":64,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/config/provider_store.rs#L45-L64"}],"core-server":[{"path":"crates/core/src/server/supervisor.rs","line":178,"endLine":270,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/server/supervisor.rs#L178-L270"},{"path":"crates/core/src/server/health.rs","line":62,"endLine":75,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/server/health.rs#L62-L75"}],"github":[{"path":"src-tauri/src/commands/runtime.rs","line":18,"endLine":18,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/runtime.rs#L18"}],"keyring":[{"path":"crates/core/src/hf/token.rs","line":67,"endLine":95,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/hf/token.rs#L67-L95"}],"hfhub":[{"path":"src-tauri/src/commands/hf.rs","line":20,"endLine":20,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/src-tauri/src/commands/hf.rs#L20"}],"models":[{"path":"crates/core/src/config/settings.rs","line":43,"endLine":75,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/config/settings.rs#L43-L75"}],"appdata":[{"path":"crates/core/src/config/settings.rs","line":11,"endLine":11,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/config/settings.rs#L11"},{"path":"crates/core/src/config/profiles.rs","line":11,"endLine":11,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/config/profiles.rs#L11"},{"path":"crates/core/src/config/provider_store.rs","line":12,"endLine":12,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/config/provider_store.rs#L12"}],"llama":[{"path":"crates/core/src/server/process.rs","line":84,"endLine":110,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/server/process.rs#L84-L110"},{"path":"crates/core/src/server/args.rs","line":6,"endLine":12,"href":"https://github.com/devlitus/app-llama/blob/42c1b73d6357a097d3d2657283e416eebde1445f/crates/core/src/server/args.rs#L6-L12"}]}}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"es","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Base de datos","viewer.kind.cloud":"Nube","viewer.kind.security":"Seguridad","viewer.kind.messagebus":"Bus de mensajes","viewer.kind.external":"Externo","viewer.kind.neutral":"Neutral","viewer.kind.node":"Nodo","viewer.kind.start":"Inicio","viewer.kind.active":"Activo","viewer.kind.waiting":"En espera","viewer.kind.decision":"Decisión","viewer.kind.success":"Éxito","viewer.kind.failure":"Fallo","viewer.toolbar.actions":"Acciones del diagrama","viewer.diagnosis.button":"Análisis de código","viewer.diagnosis.title":"Diagnóstico de arquitectura","viewer.diagnosis.local":"Integrado en Archify, se ejecuta en tu equipo","viewer.diagnosis.starMapTitle":"Mapa estelar radial","viewer.diagnosis.starMap":"Explora las dependencias entre archivos y funciones en un mapa estelar radial.","viewer.diagnosis.modelTitle":"Modelo 3D giratorio","viewer.diagnosis.model":"Gira un modelo 3D para ver cómo se conectan los módulos.","viewer.diagnosis.countsTitle":"Problemas por componente","viewer.diagnosis.counts":"Consulta cuántos problemas hay en cada componente del diagrama, las zonas con más dependencias, los ciclos y las dependencias que el diagrama no muestra.","viewer.diagnosis.findingsTitle":"Código fuente y correcciones con IA","viewer.diagnosis.findings":"Abre el código fuente de cada hallazgo y encárgale a una IA que lo corrija.","viewer.diagnosis.ask":"Pídele a tu asistente de IA:","viewer.diagnosis.prompt":"Usa Archify para crear un diagrama de arquitectura de este proyecto e iniciar el diagnóstico de arquitectura.","viewer.diagnosis.copy":"Copiar instrucción","viewer.theme.toggle.title":"Cambiar tema (T)","viewer.theme.toggle":"Cambiar tema de color","viewer.theme.dark":"Oscuro","viewer.theme.light":"Claro","viewer.preset.choose.title":"Elegir estilo visual (S alterna)","viewer.preset.choose":"Elegir estilo visual","viewer.preset.style":"Estilo","viewer.preset.menu":"Estilo visual","viewer.preset.identity":"Identidad visual","viewer.preset.cycles":"alterna","viewer.preset.classic":"Clásico","viewer.preset.classic.short":"Clásico","viewer.preset.classic.hint":"Predeterminado técnico estable","viewer.preset.flow":"Flujo de señal","viewer.preset.flow.short":"Flujo","viewer.preset.flow.hint":"Presentación con énfasis en el movimiento","viewer.preset.blueprint":"Plano","viewer.preset.blueprint.hint":"Revisión de ingeniería","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Notas de publicación y lanzamiento","viewer.preset.badge.signalFlow":"FLUJO DE SEÑAL","viewer.preset.badge.blueprint":"PLANO / REV 01","viewer.preset.badge.editorial":"EDITORIAL / NOTA DE CAMPO","viewer.preset.badge.editorialPlate":"ARCHIFY / LÁMINA 04","viewer.preset.current":"Estilo visual: {style}. Elegir estilo visual","viewer.motion.live":"Activa","viewer.motion.still":"Fija","viewer.motion.pause":"Pausar animación","viewer.motion.resume":"Reanudar animación","viewer.motion.reduced":"Animación pausada por la preferencia de movimiento reducido","viewer.motion.hidden":"Animación pausada mientras esta página está oculta","viewer.motion.yielding":"Pausar animación; cediendo a {owner}","viewer.motion.yielding.title":"Vista previa en vivo activada · cediendo a {owner}","viewer.owner.route":"Sonda de ruta","viewer.owner.lens":"Lente semántico","viewer.owner.relationship":"Vista previa de relación","viewer.owner.intent":"Traza de intención","viewer.owner.focus":"enfoque semántico","viewer.owner.legend":"vista previa de la leyenda","viewer.owner.reader":"interacción del lector","viewer.present.enter":"Entrar al modo presentación","viewer.present.enter.title":"Modo presentación (F)","viewer.present.exit":"Salir del modo presentación","viewer.present.exit.title":"Salir del modo presentación (F o Escape)","viewer.present.present":"Presentar","viewer.present.exit.label":"Salir","viewer.export.button":"Exportar","viewer.export.button.title":"Exportar diagrama (E)","viewer.export.diagram":"Exportar diagrama","viewer.export.menu":"Exportar","viewer.export.subtitle":"Salidas portables y limpias","viewer.export.share":"Compartir","viewer.export.shareCard":"Tarjeta para compartir","viewer.export.routeShareCard":"Tarjeta de ruta para compartir","viewer.export.reachShareCard":"Tarjeta de alcance para compartir","viewer.export.copyDiagram":"Copiar diagrama","viewer.export.clipboardPng":"PNG al portapapeles","viewer.export.raster":"Imágenes rasterizadas","viewer.export.image":"Imagen","viewer.export.lossless":"Imagen sin pérdida","viewer.export.compact":"Imagen compacta","viewer.export.modern":"Imagen moderna","viewer.export.vectorMotion":"Vector y movimiento","viewer.export.vectorMotion.heading":"Vector y movimiento","viewer.export.editable":"Vector editable","viewer.export.svg.auto":"SVG · Auto","viewer.export.svg.auto.hint":"Coincide con el tema del host","viewer.export.svg.light":"SVG · Claro","viewer.export.svg.light.hint":"Siempre claro","viewer.export.svg.dark":"SVG · Oscuro","viewer.export.svg.dark.hint":"Siempre oscuro","viewer.export.motion6s":"Movimiento de 6 s","viewer.export.unsupported":"No compatible con este navegador","viewer.export.clipboardUnsupported":"Este navegador no admite escribir imágenes en el portapapeles","viewer.export.clipboardUnsupported.short":"Escritura de imágenes en el portapapeles no admitida en este navegador.","viewer.export.motionUnavailable":"Captura de movimiento no disponible en este navegador","viewer.export.webmUnavailable":"WebM no disponible en este navegador","viewer.export.failed":"Falló la exportación: {message}","viewer.export.unknownVariant":"Variante de tarjeta para compartir desconocida: {variant}","viewer.export.routeRequired":"Traza una ruta antes de exportar una tarjeta de ruta para compartir","viewer.export.reachRequired":"Traza el alcance definido antes de exportar una tarjeta de alcance para compartir","viewer.export.unknown":"desconocido","viewer.export.routeFailed":"Falló la exportación de la tarjeta de ruta para compartir: {message}","viewer.export.reachFailed":"Falló la exportación de la tarjeta de alcance para compartir: {message}","viewer.export.copyFailed":"Error al copiar: {message}","viewer.export.copiedPng":"PNG copiado al portapapeles","viewer.export.downloadedRoute":"Tarjeta de ruta para compartir descargada","viewer.export.downloadedReach":"Tarjeta de alcance para compartir descargada","viewer.export.downloadedWebm":"WebM descargado","viewer.export.recording":"Grabando 6 segundos de movimiento…","viewer.export.card.routeSummary.one":"Ruta: {source} → {target} · {count} paso","viewer.export.card.routeSummary.other":"Ruta: {source} → {target} · {count} pasos","viewer.export.card.reachSummary":"Alcance definido {direction} desde {origin} · {nodes} · {links} · máx {hops}","viewer.export.card.node.one":"{count} nodo","viewer.export.card.node.other":"{count} nodos","viewer.export.card.link.one":"{count} enlace","viewer.export.card.link.other":"{count} enlaces","viewer.export.card.hop.one":"{count} salto","viewer.export.card.hop.other":"{count} saltos","viewer.export.card.routeBadge":"ARCHIFY · RUTA · {hops}","viewer.export.card.reachBadge":"ARCHIFY · ALCANCE {direction}","viewer.export.direction.upstream":"Ascendente","viewer.export.direction.downstream":"Descendente","viewer.export.error.canvasUnavailable":"Lienzo no disponible para {label}","viewer.export.error.contextUnavailable":"Contexto de lienzo 2D no disponible para {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob no disponible para {label}","viewer.export.error.toBlobNull":"canvas.toBlob no devolvió datos para {label}","viewer.export.error.variantsCombined":"Las variantes de tarjeta para compartir no se pueden combinar","viewer.export.error.viewerState":"La exportación de la tarjeta para compartir no pudo quitar el estado temporal del visor","viewer.export.error.routeState":"La exportación de la tarjeta de ruta no pudo preservar la ruta resuelta de forma segura","viewer.export.error.reachState":"La exportación de la tarjeta de alcance no pudo preservar el alcance definido de forma segura","viewer.export.error.webmRequirements":"La exportación de movimiento WebM requiere una animación de traza y compatibilidad del navegador con MediaRecorder","viewer.export.error.mediaRecorder":"MediaRecorder falló","viewer.export.error.emptyWebm":"MediaRecorder produjo un WebM vacío","viewer.export.error.webmBackground":"No se pudo cargar el fondo SVG para la exportación WebM","viewer.guide.title":"Explorar este sistema","viewer.focus.selectedNodes":"{count} nodos seleccionados","viewer.guide.eyebrow":"Guía del diagrama","viewer.guide.close":"Cerrar la guía del diagrama","viewer.guide.inspecting":"Inspeccionando la semántica compilada","viewer.guide.actions":"Acciones de exploración del diagrama","viewer.guide.find":"Buscar cualquier nodo","viewer.guide.find.hint":"Busca por etiquetas, responsabilidades, tipos e IDs estables.","viewer.guide.route":"Trazar una ruta","viewer.guide.route.aria":"Trazar una ruta dirigida","viewer.guide.route.hint":"Pregunta cómo se conectan dos nodos semánticos en el sentido definido.","viewer.guide.map":"Ver todo el sistema","viewer.guide.map.hint":"Abre el Radar semántico con un viewport en vivo y nodos estables.","viewer.guide.lens":"Comparar tipos semánticos","viewer.guide.lens.hint":"Cuenta roles, revela su tráfico y compara enlaces directos definidos.","viewer.guide.present":"Entrar al modo presentación","viewer.guide.present.hint":"Dale al diagrama en vivo todo el viewport sin cambiar la exportación.","viewer.guide.shortcuts":"Atajos de teclado adicionales","viewer.guide.shortcut.export":"Exportar","viewer.guide.shortcut.theme":"Tema","viewer.guide.shortcut.style":"Estilo","viewer.guide.shortcut.reset":"Restablecer","viewer.guide.shortcut.zoomIn":"Acercar","viewer.guide.shortcut.zoomOut":"Alejar","viewer.guide.shortcut.close":"Cerrar","viewer.guide.credit":"¿Te resulta útil Archify? Una estrella en GitHub ayuda","viewer.guide.star":"Star","viewer.feedback.label":"Comentarios y apoyo","viewer.feedback.tagline":"Convierte cualquier idea que quieras entender, planificar o compartir en una visualización interactiva.","viewer.feedback.trigger":"Comentarios","viewer.feedback.issue":"Abrir un issue","viewer.feedback.issueHint":"Reportar un error o sugerencia","viewer.feedback.email":"Enviar correo","viewer.feedback.copyEmail":"Copiar correo","viewer.feedback.starPrompt":"Si Archify te ayudó","viewer.feedback.star":"Dar Star","viewer.feedback.starLabel":"Dar estrella a Archify en GitHub","viewer.feedback.starTitle":"Apoya a Archify en GitHub","viewer.feedback.starBody":"Cada estrella nos ayuda a seguir mejorándolo en abierto.","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} nodo semántico","viewer.guide.fact.node.other":"{count} nodos semánticos","viewer.guide.fact.relationship.one":"{count} relación","viewer.guide.fact.relationship.other":"{count} relaciones","viewer.guide.open":"Abrir la guía del diagrama","viewer.finder.title":"Buscar un nodo","viewer.finder.close":"Cerrar el buscador de nodos","viewer.finder.placeholder":"Buscar etiquetas o IDs","viewer.finder.search":"Buscar nodos del diagrama","viewer.finder.results":"Nodos del diagrama","viewer.finder.empty":"No hay nodos coincidentes","viewer.finder.result.focus":"Enfocar {label}","viewer.finder.result.routeStart":"Elegir {label} como inicio de la ruta","viewer.finder.result.routeTarget":"Elegir {label} como destino de la ruta, {links}","viewer.finder.status.empty":"No hay nodos coincidentes","viewer.finder.status.count.one":"{count} nodo coincidente","viewer.finder.status.count.other":"{count} nodos coincidentes","viewer.finder.noun.nodes":"nodos","viewer.finder.link.one":"{count} enlace","viewer.finder.link.other":"{count} enlaces","viewer.finder.result.focus.one":"Enfocar {label}, {count} conexión relacionada","viewer.finder.result.focus.other":"Enfocar {label}, {count} conexiones relacionadas","viewer.finder.status.filtered":"{visible} de {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Pasaporte semántico","viewer.passport.metadata":"Metadatos del nodo","viewer.passport.evidence":"Evidencia de fuente verificada","viewer.passport.verified":"Fuente verificada","viewer.passport.verificationScope":"Verificado contra el Git local en la revisión fijada. No se ha comprobado el acceso remoto.","viewer.passport.payload":"Carga","viewer.passport.payload.role.request":"Solicitud","viewer.passport.payload.role.response":"Respuesta","viewer.passport.payload.role.flow":"Flujo","viewer.passport.payload.diff":"{added} añadidos · {removed} eliminados · {modified} cambiados · {unchanged} sin cambios","viewer.passport.payload.unchanged":"{count} campos sin cambios","viewer.passport.payload.sample":"Carga de ejemplo (solo lectura)","viewer.passport.payload.after":"Carga tras este cambio (solo lectura)","viewer.passport.payload.before":"Carga antes de este cambio (solo lectura)","viewer.passport.payload.field.added":"Añadido {path}: {after}","viewer.passport.payload.field.removed":"Eliminado {path}: {before}","viewer.passport.payload.field.modified":"Cambiado {path}: {before} → {after}","viewer.passport.payload.field.unchanged":"{path}: {after}","viewer.passport.reach":"Alcance definido","viewer.passport.reach.trace":"Trazar la alcanzabilidad definida","viewer.passport.upstream":"Ascendente","viewer.passport.downstream":"Descendente","viewer.passport.upstream.trace":"Trazar la alcanzabilidad definida ascendente","viewer.passport.downstream.trace":"Trazar la alcanzabilidad definida descendente","viewer.passport.close":"Cerrar el pasaporte semántico","viewer.passport.move":"Mover el pasaporte semántico. Arrastra, usa las flechas o pulsa Inicio para restablecer.","viewer.passport.copy":"Copiar enlace","viewer.passport.copy.focus":"Copiar enlace al nodo enfocado","viewer.passport.relations":"Relaciones","viewer.passport.relations.show":"Mostrar relaciones conectadas","viewer.passport.relations.hide":"Ocultar relaciones conectadas","viewer.passport.relations.list":"Relaciones conectadas","viewer.passport.copyRelation":"Copiar relación","viewer.passport.copyNode":"Copiar nodo","viewer.passport.copyPinned":"Copiar enlace a la relación fijada","viewer.passport.copySource":"Copiar enlace al nodo de origen","viewer.passport.copy.focused.success":"Enlace del nodo enfocado copiado","viewer.passport.copy.pinned.success":"Enlace de la relación fijada copiado","viewer.passport.copy.focused.failed":"No se pudo copiar el enlace del nodo enfocado","viewer.passport.copy.pinned.failed":"No se pudo copiar el enlace de la relación fijada","viewer.passport.relationship.none":"No hay relaciones conectadas","viewer.passport.relationship.count.one":"{count} relación","viewer.passport.relationship.count.other":"{count} relaciones","viewer.passport.relationship.show.one":"Mostrar {count} relación conectada","viewer.passport.relationship.show.other":"Mostrar {count} relaciones conectadas","viewer.passport.relationship.summary":"{out} salientes · {in} entrantes{loops}","viewer.passport.relationship.loops":" · {count} bucle","viewer.passport.relationship.explorer":"Explorador de relaciones directas","viewer.passport.relationship.help":"Usa las flechas para explorar las relaciones. Pulsa Enter o Espacio para fijar detalles; Escape las borra.","viewer.passport.relationship.loopsBack":"vuelve sobre sí mismo","viewer.passport.relationship.connectsTo":"conecta a","viewer.passport.relationship.connectsFrom":"conecta desde","viewer.passport.relationship.pinned":"Relación fijada · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspeccionar relación {index} de {total}: {from} a {to}, {label}. Pulsa Enter para ver detalles.","viewer.passport.relationship.group.out":"Salientes","viewer.passport.relationship.group.in":"Entrantes","viewer.passport.relationship.group.loop":"Bucles propios","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"SAL →","viewer.passport.relationship.direction.in":"← ENT","viewer.passport.relationship.direction.loop":"BUCLE","viewer.passport.sourceCount.one":"{count} referencia de fuente verificada","viewer.passport.sourceCount.other":"{count} referencias de fuente verificadas","viewer.passport.repository.open":"Abrir la revisión verificada del repositorio {revision}","viewer.passport.source.open":"Abrir la fuente verificada {path} en la revisión {revision}","viewer.passport.source.openLink":"Abrir ↗","viewer.passport.reach.upstream.one":"Trazar {count} nodo definido ascendente","viewer.passport.reach.upstream.other":"Trazar {count} nodos definidos ascendentes","viewer.passport.reach.downstream.one":"Trazar {count} nodo definido descendente","viewer.passport.reach.downstream.other":"Trazar {count} nodos definidos descendentes","viewer.passport.reach.noUpstream":"No hay nodos definidos ascendentes","viewer.passport.reach.noDownstream":"No hay nodos definidos descendentes","viewer.passport.reach.status":"{direction} · {nodes} nodos · {links} enlaces · máx {hops} saltos","viewer.route.eyebrow":"Ruta","viewer.route.start":"Haz clic donde empieza la ruta","viewer.route.start.find":"Buscar inicio","viewer.route.start.find.aria":"Buscar un inicio de ruta","viewer.route.copy":"Copiar enlace","viewer.route.copy.aria":"Copiar enlace a la ruta trazada","viewer.route.clear":"Borrar","viewer.route.clear.aria":"Borrar la sonda de ruta","viewer.route.traced":"Ruta","viewer.route.pickTwo":"Haz clic en dos nodos del diagrama","viewer.route.pickOne":"Haz clic en un nodo del diagrama","viewer.route.controls":"Controles del recorrido de la ruta","viewer.route.previous":"Posición anterior de la ruta","viewer.route.play":"Reproducir el recorrido de la ruta","viewer.route.pause":"Pausar el recorrido de la ruta","viewer.route.replay":"Repetir el recorrido de la ruta","viewer.route.next":"Posición siguiente de la ruta","viewer.route.journey":"Recorrido","viewer.route.pause.label":"Pausar","viewer.route.replay.label":"Repetir","viewer.route.overview":"Vista general","viewer.route.overview.aria":"Mostrar la vista general completa de la ruta","viewer.route.instructions":"Haz clic en un inicio y luego en un final. La ruta sigue las flechas.","viewer.route.destination":"¿Dónde termina la ruta desde {label}?","viewer.route.destination.find":"Buscar destino","viewer.route.destination.find.aria":"Buscar un destino de ruta alcanzable","viewer.route.differentDestination":"Elige un destino diferente","viewer.route.distinct":"Elige dos nodos distintos.","viewer.route.unreachable":"No se llega a {label} desde aquí","viewer.route.unreachable.detail":"No se llega a {target} desde {source} siguiendo las flechas. Elige un nodo resaltado.","viewer.route.start.instructions":"Luego elige el final. Solo se iluminan los nodos alcanzables.","viewer.route.copy.success":"Enlace de la ruta trazada copiado","viewer.route.copy.failed":"No se pudo copiar el enlace de la ruta trazada","viewer.route.position":"Posición de la ruta {index} de {total}: {label}","viewer.route.step":"Paso {index} de {total} · {phase} · {label}","viewer.route.motionRequired":"El recorrido automático requiere la animación Activa","viewer.route.trigger.clear":"Borrar la ruta trazada","viewer.route.overview.status":"{nodes} · {hops} · ruta más corta","viewer.route.overview.node.one":"{count} nodo","viewer.route.overview.node.other":"{count} nodos","viewer.route.overview.hop.one":"{count} paso","viewer.route.overview.hop.other":"{count} pasos","viewer.route.phase.playing":"Reproduciendo","viewer.route.phase.complete":"Completo","viewer.route.phase.inspecting":"Inspeccionando","viewer.route.destination.count.one":"{count} nodo alcanzable está resaltado. Haz clic en él.","viewer.route.destination.count.other":"{count} nodos alcanzables están resaltados. Haz clic en uno.","viewer.route.noOutgoing":"Ninguna flecha sale de este nodo. Bórralo y elige otro inicio.","viewer.route.result.title":"{source} a {target}","viewer.route.finder.source.title":"Elegir el inicio de la ruta","viewer.route.finder.source.placeholder":"Buscar orígenes de ruta","viewer.route.finder.source.empty":"No hay orígenes de ruta coincidentes","viewer.route.finder.source.results":"Nodos que pueden iniciar una ruta","viewer.route.finder.source.noun":"orígenes de ruta","viewer.route.finder.source.badge":"inicio","viewer.route.finder.target.title":"Destino desde {label}","viewer.route.finder.target.placeholder":"Buscar destinos alcanzables","viewer.route.finder.target.empty":"No hay destinos alcanzables coincidentes","viewer.route.finder.target.results":"Destinos de ruta alcanzables","viewer.route.finder.target.noun":"destinos alcanzables","viewer.route.hop.one":"{count} salto","viewer.route.hop.other":"{count} saltos","viewer.lens.eyebrow":"Lente semántico","viewer.lens.title":"Comparar roles del sistema","viewer.lens.close":"Cerrar el lente semántico","viewer.lens.instruction":"Elige hasta dos tipos semánticos. Uno revela su tráfico real; dos comparan solo las relaciones directas definidas.","viewer.lens.kinds":"Tipos semánticos","viewer.lens.choose":"Elige un tipo para inspeccionar sus nodos y las relaciones que lo tocan.","viewer.lens.copy":"Copiar enlace al lente semántico","viewer.lens.clear":"Borrar el lente semántico","viewer.lens.open":"Abrir el lente semántico","viewer.lens.openActive":"Abrir el lente semántico activo","viewer.lens.legend":"Leyenda semántica","viewer.lens.legend.inspect.one":"Inspeccionar {label}, {count} nodo","viewer.lens.legend.inspect.other":"Inspeccionar {label}, {count} nodos","viewer.lens.kind.count.one":"{label}, {count} nodo","viewer.lens.kind.count.other":"{label}, {count} nodos","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} relación directa","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} relaciones directas","viewer.lens.single":"{nodes} · {relationships} · los pares conectados permanecen visibles","viewer.lens.node.one":"{count} nodo {label}","viewer.lens.node.other":"{count} nodos {label}","viewer.lens.relationship.one":"{count} relación en contacto","viewer.lens.relationship.other":"{count} relaciones en contacto","viewer.radar.title":"Radar semántico","viewer.radar.building":"Construyendo la vista general","viewer.radar.openFull":"Abrir el radar semántico completo","viewer.radar.open":"Abrir el radar","viewer.radar.close":"Cerrar el radar semántico","viewer.radar.surface":"Vista general del diagrama. Haz clic en un nodo para enfocarlo, o usa las flechas para desplazarte.","viewer.radar.click":"Clic en el nodo","viewer.radar.drag":"Arrastra para desplazar","viewer.radar.space":"El radar semántico necesita más espacio de MAPA.","viewer.radar.nodes":"Nodos del radar del diagrama semántico","viewer.radar.focus":"Enfocar {label} desde el Radar semántico","viewer.radar.status":"{count} nodos · {viewport}","viewer.radar.fullMap":"{count} nodos · mapa completo","viewer.radar.compacted":"Radar compactado para no tapar el Pasaporte semántico ni los controles de MAPA.","viewer.radar.cancelWaiting":"Cancelar la espera del radar semántico por más espacio de MAPA","viewer.radar.needsSpace":"El radar semántico necesita más espacio de MAPA visible","viewer.radar.viewport.full":"mapa completo","viewer.radar.viewport.width":"{percent}% de ancho","viewer.radar.viewport.scale":"{percent}% del viewport","viewer.nav.controls":"Controles de vista del diagrama","viewer.nav.route":"Trazar una ruta dirigida","viewer.nav.route.title":"Trazar ruta (R)","viewer.nav.route.short":"RUTA","viewer.nav.radar":"Abrir el radar semántico","viewer.nav.radar.title":"Radar semántico (M)","viewer.nav.radar.short":"MAPA","viewer.nav.lens":"Abrir el lente semántico","viewer.nav.lens.title":"Lente semántico (L)","viewer.nav.lens.short":"LENTE","viewer.nav.find":"Buscar un nodo","viewer.nav.find.title":"Buscar un nodo (/)","viewer.outline.title":"Índice de nodos","viewer.rail.show":"Notas e índice","viewer.rail.controls":"Panel lateral","viewer.rail.collapse":"Contraer panel lateral","viewer.rail.bottom":"Mover el panel debajo","viewer.rail.right":"Mover el panel al lado","viewer.nav.guide":"Abrir la guía del diagrama","viewer.nav.guide.title":"Guía del diagrama (?)","viewer.nav.zoomOut":"Alejar","viewer.nav.zoomOut.title":"Alejar (-)","viewer.nav.reset":"Restablecer la vista del diagrama","viewer.nav.reset.title":"Restablecer vista (0)","viewer.nav.read":"LEER","viewer.nav.zoomIn":"Acercar","viewer.nav.zoomIn.title":"Acercar (+)","viewer.nav.camera":"{hint}. Restablecer la vista del diagrama","viewer.nav.camera.title":"{semantic}{hint} · restablecer vista (0)","viewer.nav.camera.semantic":"Cámara semántica activa · ","viewer.nav.level.map":"MAPA","viewer.nav.level.read":"LEER","viewer.nav.level.full":"COMPLETO","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Acerca para revelar las etiquetas de relación y el contexto de los nodos","viewer.nav.detail.read":"Acerca de nuevo para revelar etiquetas y anotaciones","viewer.nav.detail.full":"Detalle completo del diagrama","viewer.intent.summary":"{label}. {out} salientes, {in} entrantes{loops}. {total} conexiones. Pulsa Enter para ver detalles.","viewer.intent.loops":", {count} bucle propio","viewer.common.copied":"Copiado","viewer.common.copyFailed":"Error al copiar","viewer.common.copyLink":"Copiar enlace","viewer.common.clear":"Borrar","viewer.common.close":"Cerrar","viewer.passport.explain":"Explicar","viewer.passport.explain.show":"Mostrar la explicación de este nodo","viewer.passport.explanation":"Explicación","viewer.passport.explanation.back":"Explicación de {label}. Activar para volver al pasaporte","viewer.passport.explanation.backLink":"Volver al pasaporte","viewer.passport.drilldowns":"Diagramas secundarios","viewer.passport.drilldowns.list":"Abrir un diagrama secundario","viewer.passport.drilldowns.hint":"Ctrl+clic o doble clic abre la primera entrada","viewer.passport.drilldowns.open":"Abrir {label}","viewer.passport.back":"Volver al diagrama principal","viewer.passport.back.aria":"Volver al diagrama principal","viewer.nav.back":"Volver","viewer.nav.back.title":"Volver al diagrama principal"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / LÁMINA 04">
-      <svg viewBox="0 0 1180 818" role="img" lang="es" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
+      <svg viewBox="0 0 1195 760" role="img" lang="es" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
         <title id="archify-diagram-title">Arquitectura de app-llama</title>
         <desc id="archify-diagram-description">Un diagrama de arquitectura generado por Archify.</desc>
         <!-- Definitions -->
@@ -6318,386 +6318,494 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Núcleo app-llama-core" x="320" y="50" width="230" height="700" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="UI Svelte (WebView)" x="10" y="50" width="246" height="536" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="Comandos Tauri" x="306" y="50" width="246" height="642" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="Núcleo app-llama-core" x="602" y="50" width="246" height="642" rx="12" class="c-region" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
-          <path data-graph-role="automatic-crossover-underlay" d="M 125 142 L 125 178" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="user" data-edge-to="ui" data-edge-label="usa" data-edge-key="0" data-edge-id="user-ui" data-composition-points="125,142;125,178" data-composition-crossover="halo" data-composition-independent="true" d="M 125 142 L 125 178" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 226 104 L 336 104" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-settings" data-edge-to="cmd-runtime" data-edge-label="instalar" data-edge-key="0" data-edge-id="sec-settings--cmd-runtime" data-composition-points="226,104;336,104" data-composition-crossover="halo" data-composition-independent="true" d="M 226 104 L 336 104" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 116.95 240 L 116.95 374" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ui" data-edge-to="tauri" data-edge-label="invoke / eventos" data-edge-key="1" data-edge-id="ui-tauri" data-composition-points="116.95,240;116.95,374" data-composition-crossover="halo" data-composition-independent="true" d="M 116.95 240 L 116.95 374" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 226 118 L 273 118 Q 281 118 281 126 L 281 202 Q 281 210 289 210 L 336 210" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-settings" data-edge-to="cmd-hf" data-edge-label="token" data-edge-key="1" data-edge-id="sec-settings--cmd-hf" data-composition-points="226,118;281,118;281,210;336,210" data-composition-crossover="halo" data-composition-independent="true" d="M 226 118 L 273 118 Q 281 118 281 126 L 281 202 Q 281 210 289 210 L 336 210" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 132 374 L 132 271 Q 132 263 140 263 L 301.2 263 Q 309.2 263 309.2 255 L 309.2 174 Q 309.2 166 317.2 166 L 427 166 Q 435 166 435 158 L 435 142" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tauri" data-edge-to="hf" data-edge-label="buscar" data-edge-key="2" data-edge-id="tauri-hf" data-composition-points="132,374;132,263;309.2,263;309.2,166;435,166;435,142" data-composition-crossover="halo" data-composition-independent="true" d="M 132 374 L 132 271 Q 132 263 140 263 L 301.2 263 Q 309.2 263 309.2 255 L 309.2 174 Q 309.2 166 317.2 166 L 427 166 Q 435 166 435 158 L 435 142" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 226 207.9 L 273 207.9 Q 281 207.9 281 215.9 L 281 217.05 Q 281 225.05 289 225.05 L 336 225.05" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-explore" data-edge-to="cmd-hf" data-edge-label="buscar" data-edge-key="2" data-edge-id="sec-explore--cmd-hf" data-composition-points="226,207.9;281,207.9;281,225.05;336,225.05" data-composition-crossover="halo" data-composition-independent="true" d="M 226 207.9 L 273 207.9 Q 281 207.9 281 215.9 L 281 217.05 Q 281 225.05 289 225.05 L 336 225.05" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 146 374 L 146 272 Q 146 264 154 264 L 413 264 Q 421 264 421 256 L 421 240" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tauri" data-edge-to="downloads" data-edge-label="encolar" data-edge-key="3" data-edge-id="tauri-downloads" data-composition-points="146,374;146,264;421,264;421,240" data-composition-crossover="halo" data-composition-independent="true" d="M 146 374 L 146 272 Q 146 264 154 264 L 413 264 Q 421 264 421 256 L 421 240" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 226 224 L 273 224 Q 281 224 281 232 L 281 308 Q 281 316 289 316 L 336 316" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-explore" data-edge-to="cmd-downloads" data-edge-label="encolar" data-edge-key="3" data-edge-id="sec-explore--cmd-downloads" data-composition-points="226,224;281,224;281,316;336,316" data-composition-crossover="halo" data-composition-independent="true" d="M 226 224 L 273 224 Q 281 224 281 232 L 281 308 Q 281 316 289 316 L 336 316" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 194 374 L 194 364 Q 194 356 202 356 L 358 356 Q 366 356 366 348 L 366 338" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tauri" data-edge-to="library" data-edge-label="listar" data-edge-key="4" data-edge-id="tauri-library" data-composition-points="194,374;194,356;366,356;366,338" data-composition-crossover="halo" data-composition-independent="true" d="M 194 374 L 194 364 Q 194 356 202 356 L 358 356 Q 366 356 366 348 L 366 338" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 226 331.05 L 336 331.05" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-downloads" data-edge-to="cmd-downloads" data-edge-label="pausar" data-edge-key="4" data-edge-id="sec-downloads--cmd-downloads" data-composition-points="226,331.05;336,331.05" data-composition-crossover="halo" data-composition-independent="true" d="M 226 331.05 L 336 331.05" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 210 390 L 350 390" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tauri" data-edge-to="profiles" data-edge-label="perfil" data-edge-key="5" data-edge-id="tauri-profiles" data-composition-points="210,390;350,390" data-composition-crossover="halo" data-composition-independent="true" d="M 210 390 L 350 390" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 226 429 L 336 429" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-library" data-edge-to="cmd-library" data-edge-label="listar" data-edge-key="5" data-edge-id="sec-library--cmd-library" data-composition-points="226,429;336,429" data-composition-crossover="halo" data-composition-independent="true" d="M 226 429 L 336 429" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 210 511 L 350 511" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tauri" data-edge-to="runtime" data-edge-label="instalar" data-edge-key="6" data-edge-id="tauri-runtime" data-composition-points="210,511;350,511" data-composition-crossover="halo" data-composition-independent="true" d="M 210 511 L 350 511" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 226 526.95 L 336 526.95" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-run" data-edge-to="cmd-profiles" data-edge-label="perfil" data-edge-key="6" data-edge-id="sec-run--cmd-profiles" data-composition-points="226,526.95;336,526.95" data-composition-crossover="halo" data-composition-independent="true" d="M 226 526.95 L 336 526.95" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 210 586 L 350 586" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tauri" data-edge-to="server" data-edge-label="iniciar" data-edge-key="7" data-edge-id="tauri-server" data-composition-points="210,586;350,586" data-composition-crossover="halo" data-composition-independent="true" d="M 210 586 L 350 586" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 210 566 L 210 618 Q 210 626 218 626 L 336 626" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sec-run" data-edge-to="cmd-server" data-edge-label="iniciar" data-edge-key="7" data-edge-id="sec-run--cmd-server" data-composition-points="210,566;210,626;336,626" data-composition-crossover="halo" data-composition-independent="true" d="M 210 566 L 210 618 Q 210 626 218 626 L 336 626" class="a-emphasis" data-animate="edge" style="--step:7" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
-          <path data-graph-role="automatic-crossover-underlay" d="M 125 634 L 125 691 Q 125 699 133 699 L 350 699" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tauri" data-edge-to="chat" data-edge-label="enviar" data-edge-key="8" data-edge-id="tauri-chat" data-composition-points="125,634;125,699;350,699" data-composition-crossover="halo" data-composition-independent="true" d="M 125 634 L 125 691 Q 125 699 133 699 L 350 699" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 522 111 L 632 111" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cmd-runtime" data-edge-to="core-runtime" data-edge-key="8" data-edge-id="cmd-runtime--core-runtime" data-composition-points="522,111;632,111" data-composition-crossover="halo" data-composition-independent="true" d="M 522 111 L 632 111" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 118 L 582 118 Q 590 118 590 126 L 590 194 Q 590 202 598 202 L 660 202" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="hf" data-edge-to="hfhub" data-edge-label="API HTTPS" data-edge-key="9" data-edge-id="hf-hub" data-composition-points="520,118;590,118;590,202;660,202" data-composition-crossover="halo" data-composition-independent="true" d="M 520 118 L 582 118 Q 590 118 590 126 L 590 194 Q 590 202 598 202 L 660 202" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 522 217 L 632 217" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cmd-hf" data-edge-to="core-hf" data-edge-key="9" data-edge-id="cmd-hf--core-hf" data-composition-points="522,217;632,217" data-composition-crossover="halo" data-composition-independent="true" d="M 522 217 L 632 217" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 104 L 660 104" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="hf" data-edge-to="keyring" data-edge-label="token" data-edge-key="10" data-edge-id="hf-keyring" data-composition-points="520,104;660,104" data-composition-crossover="halo" data-composition-independent="true" d="M 520 104 L 660 104" class="a-security" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 522 323 L 632 323" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cmd-downloads" data-edge-to="core-download" data-edge-key="10" data-edge-id="cmd-downloads--core-download" data-composition-points="522,323;632,323" data-composition-crossover="halo" data-composition-independent="true" d="M 522 323 L 632 323" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 216 L 660 216" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="downloads" data-edge-to="hfhub" data-edge-label="descarga GGUF" data-edge-key="11" data-edge-id="downloads-hub" data-composition-points="520,216;660,216" data-composition-crossover="halo" data-composition-independent="true" d="M 520 216 L 660 216" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 522 429 L 632 429" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cmd-library" data-edge-to="core-library" data-edge-key="11" data-edge-id="cmd-library--core-library" data-composition-points="522,429;632,429" data-composition-crossover="halo" data-composition-independent="true" d="M 522 429 L 632 429" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:12">
-          <path data-graph-role="automatic-crossover-underlay" d="M 504 240 L 504 252 Q 504 260 512 260 L 668 260 Q 676 260 676 268 L 676 276" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="downloads" data-edge-to="models" data-edge-label="escribe .gguf" data-edge-key="12" data-edge-id="downloads-models" data-composition-points="504,240;504,260;676,260;676,276" data-composition-crossover="halo" data-composition-independent="true" d="M 504 240 L 504 252 Q 504 260 512 260 L 668 260 Q 676 260 676 268 L 676 276" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 522 535 L 632 535" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cmd-profiles" data-edge-to="core-config" data-edge-key="12" data-edge-id="cmd-profiles--core-config" data-composition-points="522,535;632,535" data-composition-crossover="halo" data-composition-independent="true" d="M 522 535 L 632 535" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:13">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 314 L 660 314" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="library" data-edge-to="models" data-edge-label="lee cabeceras" data-edge-key="13" data-edge-id="library-models" data-composition-points="520,314;660,314" data-composition-crossover="halo" data-composition-independent="true" d="M 520 314 L 660 314" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 522 641 L 632 641" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cmd-server" data-edge-to="core-server" data-edge-key="13" data-edge-id="cmd-server--core-server" data-composition-points="522,641;632,641" data-composition-crossover="halo" data-composition-independent="true" d="M 522 641 L 632 641" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:14">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 510 L 970 510" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="runtime" data-edge-to="github" data-edge-label="releases" data-edge-key="14" data-edge-id="runtime-github" data-composition-points="520,510;970,510" data-composition-crossover="halo" data-composition-independent="true" d="M 520 510 L 970 510" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 818 111 L 928 111" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-runtime" data-edge-to="github" data-edge-label="releases" data-edge-key="14" data-edge-id="core-runtime--github" data-composition-points="818,111;928,111" data-composition-crossover="halo" data-composition-independent="true" d="M 818 111 L 928 111" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:15">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 496 L 530 496 Q 538 496 538 488 L 538 420 Q 538 412 546 412 L 970 412" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="runtime" data-edge-to="appdata" data-edge-label="instala binario" data-edge-key="15" data-edge-id="runtime-appdata" data-composition-points="520,496;538,496;538,412;970,412" data-composition-crossover="halo" data-composition-independent="true" d="M 520 496 L 530 496 Q 538 496 538 488 L 538 420 Q 538 412 546 412 L 970 412" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 818 210 L 928 210" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-hf" data-edge-to="keyring" data-edge-label="token" data-edge-key="15" data-edge-id="core-hf--keyring" data-composition-points="818,210;928,210" data-composition-crossover="halo" data-composition-independent="true" d="M 818 210 L 928 210" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:16">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 398 L 970 398" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="profiles" data-edge-to="appdata" data-edge-label="JSON" data-edge-key="16" data-edge-id="profiles-appdata" data-composition-points="520,398;970,398" data-composition-crossover="halo" data-composition-independent="true" d="M 520 398 L 970 398" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 818 224 L 865 224 Q 873 224 873 232 L 873 308 Q 873 316 881 316 L 928 316" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-hf" data-edge-to="hfhub" data-edge-label="API" data-edge-key="16" data-edge-id="core-hf--hfhub" data-composition-points="818,224;873,224;873,316;928,316" data-composition-crossover="halo" data-composition-independent="true" d="M 818 224 L 865 224 Q 873 224 873 232 L 873 308 Q 873 316 881 316 L 928 316" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:17">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 594 L 660 594" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="server" data-edge-to="llama" data-edge-label="lanza + /health" data-edge-key="17" data-edge-id="server-llama" data-composition-points="520,594;660,594" data-composition-crossover="halo" data-composition-independent="true" d="M 520 594 L 660 594" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 818 330 L 928 330" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-download" data-edge-to="hfhub" data-edge-label="GET GGUF" data-edge-key="17" data-edge-id="core-download--hfhub" data-composition-points="818,330;928,330" data-composition-crossover="halo" data-composition-independent="true" d="M 818 330 L 928 330" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:18">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520 684 L 668 684 Q 676 684 676 676 L 676 632" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="chat" data-edge-to="llama" data-edge-label="/v1/chat SSE" data-edge-key="18" data-edge-id="chat-llama" data-composition-points="520,684;676,684;676,632" data-composition-crossover="halo" data-composition-independent="true" d="M 520 684 L 668 684 Q 676 684 676 676 L 676 632" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 802 354 L 802 368 Q 802 376 810 376 L 936 376 Q 944 376 944 384 L 944 398" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-download" data-edge-to="models" data-edge-label="escribe" data-edge-key="18" data-edge-id="core-download--models" data-composition-points="802,354;802,376;944,376;944,398" data-composition-crossover="halo" data-composition-independent="true" d="M 802 354 L 802 368 Q 802 376 810 376 L 936 376 Q 944 376 944 384 L 944 398" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:19">
-          <path data-graph-role="automatic-crossover-underlay" d="M 745 570 L 745 338" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="llama" data-edge-to="models" data-edge-label="carga modelo" data-edge-key="19" data-edge-id="llama-models" data-composition-points="745,570;745,338" data-composition-crossover="halo" data-composition-independent="true" d="M 745 570 L 745 338" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 818 436 L 928 436" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-library" data-edge-to="models" data-edge-label="gestiona" data-edge-key="19" data-edge-id="core-library--models" data-composition-points="818,436;928,436" data-composition-crossover="halo" data-composition-independent="true" d="M 818 436 L 928 436" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:20">
+          <path data-graph-role="automatic-crossover-underlay" d="M 818 535 L 928 535" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-config" data-edge-to="appdata" data-edge-label="guarda" data-edge-key="20" data-edge-id="core-config--appdata" data-composition-points="818,535;928,535" data-composition-crossover="halo" data-composition-independent="true" d="M 818 535 L 928 535" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:21">
+          <path data-graph-role="automatic-crossover-underlay" d="M 818 641 L 928 641" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="core-server" data-edge-to="llama" data-edge-label="lanza" data-edge-key="21" data-edge-id="core-server--llama" data-composition-points="818,641;928,641" data-composition-crossover="halo" data-composition-independent="true" d="M 818 641 L 928 641" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:22">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1114 641 L 1130 641 Q 1138 641 1138 633 L 1138 437 Q 1138 429 1130 429 L 1114 429" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="llama" data-edge-to="models" data-edge-label="carga" data-edge-key="22" data-edge-id="llama--models" data-composition-points="1114,641;1138,641;1138,429;1114,429" data-composition-crossover="halo" data-composition-independent="true" d="M 1114 641 L 1130 641 Q 1138 641 1138 633 L 1138 437 Q 1138 429 1130 429 L 1114 429" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
 
         <!-- Components -->
-        <g id="node-user" data-node-id="user" data-node-label="Usuario" tabindex="0" role="button" aria-label="Enfocar Usuario, Escritorio Windows / macOS, Componente de arquitectura" aria-pressed="false" data-node-kind="external" data-node-sublabel="Escritorio Windows / macOS" data-node-context="Componente de arquitectura">
-          <title>Usuario · Escritorio Windows / macOS · Componente de arquitectura</title>
-          <rect x="40" y="80" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="40" y="80" width="170" height="62" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 86) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="125" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Usuario</text>
-        <text data-detail="context" x="125" y="125" class="t-muted" font-size="10.3" text-anchor="middle">Escritorio Windows / macOS</text>
-        </g>
-
-        <g id="node-ui" data-node-id="ui" data-node-label="UI Svelte" tabindex="0" role="button" aria-label="Enfocar UI Svelte, WebView de Tauri, Componente de arquitectura" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="WebView de Tauri" data-node-context="Componente de arquitectura">
-          <title>UI Svelte · WebView de Tauri · Componente de arquitectura</title>
-          <rect x="40" y="178" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="40" y="178" width="170" height="62" rx="8" class="c-frontend" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 184) scale(0.6875)">
+        <g id="node-sec-settings" data-node-id="sec-settings" data-node-label="Ajustes" tabindex="0" role="button" aria-label="Enfocar Ajustes, runtime, token, carpeta, UI Svelte (WebView)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="runtime, token, carpeta" data-node-context="UI Svelte (WebView)">
+          <title>Ajustes · runtime, token, carpeta · UI Svelte (WebView)</title>
+          <rect x="40" y="80" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="40" y="80" width="186" height="62" rx="8" class="c-frontend" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 86) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="125" y="207" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">UI Svelte</text>
-        <text data-detail="context" x="125" y="223" class="t-muted" font-size="10.5" text-anchor="middle">WebView de Tauri</text>
+          <text data-node-label="" data-detail-anchor="" x="133" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Ajustes</text>
+        <text data-detail="context" x="133" y="125" class="t-muted" font-size="10.5" text-anchor="middle">runtime, token, carpeta</text>
         </g>
 
-        <g id="node-tauri" data-node-id="tauri" data-node-label="Comandos Tauri" tabindex="0" role="button" aria-label="Enfocar Comandos Tauri, IPC invoke_handler, Componente de arquitectura" aria-pressed="false" data-node-kind="backend" data-node-sublabel="IPC invoke_handler" data-node-context="Componente de arquitectura">
-          <title>Comandos Tauri · IPC invoke_handler · Componente de arquitectura</title>
-          <rect x="40" y="374" width="170" height="260" rx="8" class="c-mask"/>
-          <rect x="40" y="374" width="170" height="260" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(46 380) scale(0.6875)">
+        <g id="node-sec-explore" data-node-id="sec-explore" data-node-label="Explorar" tabindex="0" role="button" aria-label="Enfocar Explorar, buscar y elegir variante, UI Svelte (WebView)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="buscar y elegir variante" data-node-context="UI Svelte (WebView)">
+          <title>Explorar · buscar y elegir variante · UI Svelte (WebView)</title>
+          <rect x="40" y="186" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="40" y="186" width="186" height="62" rx="8" class="c-frontend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 192) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="133" y="215" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Explorar</text>
+        <text data-detail="context" x="133" y="231" class="t-muted" font-size="10.5" text-anchor="middle">buscar y elegir variante</text>
+        </g>
+
+        <g id="node-sec-downloads" data-node-id="sec-downloads" data-node-label="Descargas" tabindex="0" role="button" aria-label="Enfocar Descargas, cola y progreso, UI Svelte (WebView)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="cola y progreso" data-node-context="UI Svelte (WebView)">
+          <title>Descargas · cola y progreso · UI Svelte (WebView)</title>
+          <rect x="40" y="292" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="40" y="292" width="186" height="62" rx="8" class="c-frontend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 298) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="133" y="321" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Descargas</text>
+        <text data-detail="context" x="133" y="337" class="t-muted" font-size="10.5" text-anchor="middle">cola y progreso</text>
+        </g>
+
+        <g id="node-sec-library" data-node-id="sec-library" data-node-label="Biblioteca" tabindex="0" role="button" aria-label="Enfocar Biblioteca, modelos en disco, UI Svelte (WebView)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="modelos en disco" data-node-context="UI Svelte (WebView)">
+          <title>Biblioteca · modelos en disco · UI Svelte (WebView)</title>
+          <rect x="40" y="398" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="40" y="398" width="186" height="62" rx="8" class="c-frontend" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 404) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="133" y="427" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Biblioteca</text>
+        <text data-detail="context" x="133" y="443" class="t-muted" font-size="10.5" text-anchor="middle">modelos en disco</text>
+        </g>
+
+        <g id="node-sec-run" data-node-id="sec-run" data-node-label="Ejecutar" tabindex="0" role="button" aria-label="Enfocar Ejecutar, perfil y servidor, UI Svelte (WebView)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="perfil y servidor" data-node-context="UI Svelte (WebView)">
+          <title>Ejecutar · perfil y servidor · UI Svelte (WebView)</title>
+          <rect x="40" y="504" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="40" y="504" width="186" height="62" rx="8" class="c-frontend" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 510) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="133" y="533" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Ejecutar</text>
+        <text data-detail="context" x="133" y="549" class="t-muted" font-size="10.5" text-anchor="middle">perfil y servidor</text>
+        </g>
+
+        <g id="node-cmd-runtime" data-node-id="cmd-runtime" data-node-label="commands/runtime" tabindex="0" role="button" aria-label="Enfocar commands/runtime, runtime_*, Comandos Tauri" aria-pressed="false" data-node-kind="backend" data-node-sublabel="runtime_*" data-node-context="Comandos Tauri">
+          <title>commands/runtime · runtime_* · Comandos Tauri</title>
+          <rect x="336" y="80" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="336" y="80" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(342 86) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="125" y="502" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Comandos Tauri</text>
-        <text data-detail="context" x="125" y="518" class="t-muted" font-size="10.5" text-anchor="middle">IPC invoke_handler</text>
+          <text data-node-label="" data-detail-anchor="" x="429" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">commands/runtime</text>
+        <text data-detail="context" x="429" y="125" class="t-muted" font-size="10.5" text-anchor="middle">runtime_*</text>
         </g>
 
-        <g id="node-hf" data-node-id="hf" data-node-label="Explorador HF" tabindex="0" role="button" aria-label="Enfocar Explorador HF, búsqueda y detalle, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="búsqueda y detalle" data-node-context="Núcleo app-llama-core">
-          <title>Explorador HF · búsqueda y detalle · Núcleo app-llama-core</title>
-          <rect x="350" y="80" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="350" y="80" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(356 86) scale(0.6875)">
+        <g id="node-cmd-hf" data-node-id="cmd-hf" data-node-label="commands/hf" tabindex="0" role="button" aria-label="Enfocar commands/hf, hf_*, Comandos Tauri" aria-pressed="false" data-node-kind="backend" data-node-sublabel="hf_*" data-node-context="Comandos Tauri">
+          <title>commands/hf · hf_* · Comandos Tauri</title>
+          <rect x="336" y="186" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="336" y="186" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(342 192) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="435" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Explorador HF</text>
-        <text data-detail="context" x="435" y="125" class="t-muted" font-size="9" text-anchor="middle">búsqueda y detalle</text>
+          <text data-node-label="" data-detail-anchor="" x="429" y="215" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">commands/hf</text>
+        <text data-detail="context" x="429" y="231" class="t-muted" font-size="10.5" text-anchor="middle">hf_*</text>
         </g>
 
-        <g id="node-downloads" data-node-id="downloads" data-node-label="Gestor de descargas" tabindex="0" role="button" aria-label="Enfocar Gestor de descargas, cola, reanudar, verificar, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="cola, reanudar, verificar" data-node-context="Núcleo app-llama-core">
-          <title>Gestor de descargas · cola, reanudar, verificar · Núcleo app-llama-core</title>
-          <rect x="350" y="178" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="350" y="178" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(356 184) scale(0.6875)">
+        <g id="node-cmd-downloads" data-node-id="cmd-downloads" data-node-label="commands/downloads" tabindex="0" role="button" aria-label="Enfocar commands/downloads, downloads_*, Comandos Tauri" aria-pressed="false" data-node-kind="backend" data-node-sublabel="downloads_*" data-node-context="Comandos Tauri">
+          <title>commands/downloads · downloads_* · Comandos Tauri</title>
+          <rect x="336" y="292" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="336" y="292" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(342 298) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="435" y="207" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Gestor de descargas</text>
-        <text data-detail="context" x="435" y="223" class="t-muted" font-size="10.5" text-anchor="middle">cola, reanudar, verificar</text>
+          <text data-node-label="" data-detail-anchor="" x="429" y="321" class="t-primary" font-size="12.7" font-weight="600" text-anchor="middle">commands/downloads</text>
+        <text data-detail="context" x="429" y="337" class="t-muted" font-size="10.5" text-anchor="middle">downloads_*</text>
         </g>
 
-        <g id="node-library" data-node-id="library" data-node-label="Biblioteca GGUF" tabindex="0" role="button" aria-label="Enfocar Biblioteca GGUF, escaneo e índice, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="escaneo e índice" data-node-context="Núcleo app-llama-core">
-          <title>Biblioteca GGUF · escaneo e índice · Núcleo app-llama-core</title>
-          <rect x="350" y="276" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="350" y="276" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(356 282) scale(0.6875)">
+        <g id="node-cmd-library" data-node-id="cmd-library" data-node-label="commands/library" tabindex="0" role="button" aria-label="Enfocar commands/library, library_*, Comandos Tauri" aria-pressed="false" data-node-kind="backend" data-node-sublabel="library_*" data-node-context="Comandos Tauri">
+          <title>commands/library · library_* · Comandos Tauri</title>
+          <rect x="336" y="398" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="336" y="398" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(342 404) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="435" y="305" class="t-primary" font-size="13.5" font-weight="600" text-anchor="middle">Biblioteca GGUF</text>
-        <text data-detail="context" x="435" y="321" class="t-muted" font-size="9" text-anchor="middle">escaneo e índice</text>
+          <text data-node-label="" data-detail-anchor="" x="429" y="427" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">commands/library</text>
+        <text data-detail="context" x="429" y="443" class="t-muted" font-size="10.5" text-anchor="middle">library_*</text>
         </g>
 
-        <g id="node-profiles" data-node-id="profiles" data-node-label="Ajustes y perfiles" tabindex="0" role="button" aria-label="Enfocar Ajustes y perfiles, settings / profiles, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="settings / profiles" data-node-context="Núcleo app-llama-core">
-          <title>Ajustes y perfiles · settings / profiles · Núcleo app-llama-core</title>
-          <rect x="350" y="374" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="350" y="374" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(356 380) scale(0.6875)">
+        <g id="node-cmd-profiles" data-node-id="cmd-profiles" data-node-label="commands/profiles" tabindex="0" role="button" aria-label="Enfocar commands/profiles, profile_*, Comandos Tauri" aria-pressed="false" data-node-kind="backend" data-node-sublabel="profile_*" data-node-context="Comandos Tauri">
+          <title>commands/profiles · profile_* · Comandos Tauri</title>
+          <rect x="336" y="504" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="336" y="504" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(342 510) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="435" y="403" class="t-primary" font-size="11.2" font-weight="600" text-anchor="middle">Ajustes y perfiles</text>
-        <text data-detail="context" x="435" y="419" class="t-muted" font-size="10.5" text-anchor="middle">settings / profiles</text>
+          <text data-node-label="" data-detail-anchor="" x="429" y="533" class="t-primary" font-size="13.5" font-weight="600" text-anchor="middle">commands/profiles</text>
+        <text data-detail="context" x="429" y="549" class="t-muted" font-size="10.5" text-anchor="middle">profile_*</text>
         </g>
 
-        <g id="node-runtime" data-node-id="runtime" data-node-label="Runtime llama.cpp" tabindex="0" role="button" aria-label="Enfocar Runtime llama.cpp, instalar y elegir binario, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="instalar y elegir binario" data-node-context="Núcleo app-llama-core">
-          <title>Runtime llama.cpp · instalar y elegir binario · Núcleo app-llama-core</title>
-          <rect x="350" y="472" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="350" y="472" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:7" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(356 478) scale(0.6875)">
+        <g id="node-cmd-server" data-node-id="cmd-server" data-node-label="commands/server" tabindex="0" role="button" aria-label="Enfocar commands/server, server_*, Comandos Tauri" aria-pressed="false" data-node-kind="backend" data-node-sublabel="server_*" data-node-context="Comandos Tauri">
+          <title>commands/server · server_* · Comandos Tauri</title>
+          <rect x="336" y="610" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="336" y="610" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(342 616) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="435" y="501" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">Runtime llama.cpp</text>
-        <text data-detail="context" x="435" y="517" class="t-muted" font-size="10.5" text-anchor="middle">instalar y elegir binario</text>
+          <text data-node-label="" data-detail-anchor="" x="429" y="639" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">commands/server</text>
+        <text data-detail="context" x="429" y="655" class="t-muted" font-size="10.5" text-anchor="middle">server_*</text>
         </g>
 
-        <g id="node-server" data-node-id="server" data-node-label="Supervisor del servidor" tabindex="0" role="button" aria-label="Enfocar Supervisor del servidor, arranque, salud, logs, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="arranque, salud, logs" data-node-context="Núcleo app-llama-core">
-          <title>Supervisor del servidor · arranque, salud, logs · Núcleo app-llama-core</title>
-          <rect x="350" y="570" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="350" y="570" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(356 576) scale(0.6875)">
+        <g id="node-core-runtime" data-node-id="core-runtime" data-node-label="runtime" tabindex="0" role="button" aria-label="Enfocar runtime, instala y elige binario, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="instala y elige binario" data-node-context="Núcleo app-llama-core">
+          <title>runtime · instala y elige binario · Núcleo app-llama-core</title>
+          <rect x="632" y="80" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="632" y="80" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(638 86) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="435" y="599" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Supervisor del servidor</text>
-        <text data-detail="context" x="435" y="615" class="t-muted" font-size="10.5" text-anchor="middle">arranque, salud, logs</text>
+          <text data-node-label="" data-detail-anchor="" x="725" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">runtime</text>
+        <text data-detail="context" x="725" y="125" class="t-muted" font-size="10.5" text-anchor="middle">instala y elige binario</text>
         </g>
 
-        <g id="node-chat" data-node-id="chat" data-node-label="Cliente de chat" tabindex="0" role="button" aria-label="Enfocar Cliente de chat, streaming SSE, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="streaming SSE" data-node-context="Núcleo app-llama-core">
-          <title>Cliente de chat · streaming SSE · Núcleo app-llama-core</title>
-          <rect x="350" y="668" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="350" y="668" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:9" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(356 674) scale(0.6875)">
+        <g id="node-core-hf" data-node-id="core-hf" data-node-label="hf" tabindex="0" role="button" aria-label="Enfocar hf, búsqueda, ficha y token, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="búsqueda, ficha y token" data-node-context="Núcleo app-llama-core">
+          <title>hf · búsqueda, ficha y token · Núcleo app-llama-core</title>
+          <rect x="632" y="186" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="632" y="186" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(638 192) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="435" y="697" class="t-primary" font-size="13.5" font-weight="600" text-anchor="middle">Cliente de chat</text>
-        <text data-detail="context" x="435" y="713" class="t-muted" font-size="10.5" text-anchor="middle">streaming SSE</text>
+          <text data-node-label="" data-detail-anchor="" x="725" y="215" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">hf</text>
+        <text data-detail="context" x="725" y="231" class="t-muted" font-size="9" text-anchor="middle">búsqueda, ficha y token</text>
         </g>
 
-        <g id="node-llama" data-node-id="llama" data-node-label="llama-server" tabindex="0" role="button" aria-label="Enfocar llama-server, proceso hijo local, Componente de arquitectura" aria-pressed="false" data-node-kind="backend" data-node-sublabel="proceso hijo local" data-node-context="Componente de arquitectura">
-          <title>llama-server · proceso hijo local · Componente de arquitectura</title>
-          <rect x="660" y="570" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="660" y="570" width="170" height="62" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(666 576) scale(0.6875)">
+        <g id="node-core-download" data-node-id="core-download" data-node-label="download" tabindex="0" role="button" aria-label="Enfocar download, cola, reanudar, verificar, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="cola, reanudar, verificar" data-node-context="Núcleo app-llama-core">
+          <title>download · cola, reanudar, verificar · Núcleo app-llama-core</title>
+          <rect x="632" y="292" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="632" y="292" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:11" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(638 298) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="745" y="599" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">llama-server</text>
-        <text data-detail="context" x="745" y="615" class="t-muted" font-size="10.5" text-anchor="middle">proceso hijo local</text>
+          <text data-node-label="" data-detail-anchor="" x="725" y="321" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">download</text>
+        <text data-detail="context" x="725" y="337" class="t-muted" font-size="10.5" text-anchor="middle">cola, reanudar, verificar</text>
         </g>
 
-        <g id="node-hfhub" data-node-id="hfhub" data-node-label="Hugging Face" tabindex="0" role="button" aria-label="Enfocar Hugging Face, huggingface.co, Componente de arquitectura" aria-pressed="false" data-node-kind="external" data-node-sublabel="huggingface.co" data-node-context="Componente de arquitectura">
-          <title>Hugging Face · huggingface.co · Componente de arquitectura</title>
-          <rect x="660" y="178" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="660" y="178" width="170" height="62" rx="8" class="c-external" data-animate="node" style="--step:10" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(666 184) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+        <g id="node-core-library" data-node-id="core-library" data-node-label="library + gguf" tabindex="0" role="button" aria-label="Enfocar library + gguf, escanear, importar, borrar, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="escanear, importar, borrar" data-node-context="Núcleo app-llama-core">
+          <title>library + gguf · escanear, importar, borrar · Núcleo app-llama-core</title>
+          <rect x="632" y="398" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="632" y="398" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(638 404) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="745" y="207" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Hugging Face</text>
-        <text data-detail="context" x="745" y="223" class="t-muted" font-size="10.5" text-anchor="middle">huggingface.co</text>
+          <text data-node-label="" data-detail-anchor="" x="725" y="427" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">library + gguf</text>
+        <text data-detail="context" x="725" y="443" class="t-muted" font-size="10.5" text-anchor="middle">escanear, importar, borrar</text>
+        </g>
+
+        <g id="node-core-config" data-node-id="core-config" data-node-label="config" tabindex="0" role="button" aria-label="Enfocar config, ajustes y perfiles, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ajustes y perfiles" data-node-context="Núcleo app-llama-core">
+          <title>config · ajustes y perfiles · Núcleo app-llama-core</title>
+          <rect x="632" y="504" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="632" y="504" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(638 510) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="725" y="533" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">config</text>
+        <text data-detail="context" x="725" y="549" class="t-muted" font-size="10.5" text-anchor="middle">ajustes y perfiles</text>
+        </g>
+
+        <g id="node-core-server" data-node-id="core-server" data-node-label="server" tabindex="0" role="button" aria-label="Enfocar server, arranque, salud, logs, Núcleo app-llama-core" aria-pressed="false" data-node-kind="backend" data-node-sublabel="arranque, salud, logs" data-node-context="Núcleo app-llama-core">
+          <title>server · arranque, salud, logs · Núcleo app-llama-core</title>
+          <rect x="632" y="610" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="632" y="610" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(638 616) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="725" y="639" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">server</text>
+        <text data-detail="context" x="725" y="655" class="t-muted" font-size="10.5" text-anchor="middle">arranque, salud, logs</text>
         </g>
 
         <g id="node-github" data-node-id="github" data-node-label="GitHub Releases" tabindex="0" role="button" aria-label="Enfocar GitHub Releases, api.github.com, Componente de arquitectura" aria-pressed="false" data-node-kind="external" data-node-sublabel="api.github.com" data-node-context="Componente de arquitectura">
           <title>GitHub Releases · api.github.com · Componente de arquitectura</title>
-          <rect x="970" y="472" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="970" y="472" width="170" height="62" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(976 478) scale(0.6875)">
+          <rect x="928" y="80" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="928" y="80" width="186" height="62" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(934 86) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1055" y="501" class="t-primary" font-size="13.5" font-weight="600" text-anchor="middle">GitHub Releases</text>
-        <text data-detail="context" x="1055" y="517" class="t-muted" font-size="10.5" text-anchor="middle">api.github.com</text>
+          <text data-node-label="" data-detail-anchor="" x="1021" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">GitHub Releases</text>
+        <text data-detail="context" x="1021" y="125" class="t-muted" font-size="10.5" text-anchor="middle">api.github.com</text>
         </g>
 
         <g id="node-keyring" data-node-id="keyring" data-node-label="Llavero del SO" tabindex="0" role="button" aria-label="Enfocar Llavero del SO, token de HF, Componente de arquitectura" aria-pressed="false" data-node-kind="security" data-node-sublabel="token de HF" data-node-context="Componente de arquitectura">
           <title>Llavero del SO · token de HF · Componente de arquitectura</title>
-          <rect x="660" y="80" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="660" y="80" width="170" height="62" rx="8" class="c-security" data-animate="node" style="--step:11" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(666 86) scale(0.6875)">
+          <rect x="928" y="186" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="928" y="186" width="186" height="62" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(934 192) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="745" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Llavero del SO</text>
-        <text data-detail="context" x="745" y="125" class="t-muted" font-size="10.5" text-anchor="middle">token de HF</text>
+          <text data-node-label="" data-detail-anchor="" x="1021" y="215" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Llavero del SO</text>
+        <text data-detail="context" x="1021" y="231" class="t-muted" font-size="10.5" text-anchor="middle">token de HF</text>
+        </g>
+
+        <g id="node-hfhub" data-node-id="hfhub" data-node-label="Hugging Face" tabindex="0" role="button" aria-label="Enfocar Hugging Face, huggingface.co, Componente de arquitectura" aria-pressed="false" data-node-kind="external" data-node-sublabel="huggingface.co" data-node-context="Componente de arquitectura">
+          <title>Hugging Face · huggingface.co · Componente de arquitectura</title>
+          <rect x="928" y="292" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="928" y="292" width="186" height="62" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(934 298) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1021" y="321" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Hugging Face</text>
+        <text data-detail="context" x="1021" y="337" class="t-muted" font-size="10.5" text-anchor="middle">huggingface.co</text>
         </g>
 
         <g id="node-models" data-node-id="models" data-node-label="Carpeta de modelos" tabindex="0" role="button" aria-label="Enfocar Carpeta de modelos, ficheros .gguf, Componente de arquitectura" aria-pressed="false" data-node-kind="database" data-node-sublabel="ficheros .gguf" data-node-context="Componente de arquitectura">
           <title>Carpeta de modelos · ficheros .gguf · Componente de arquitectura</title>
-          <rect x="660" y="276" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="660" y="276" width="170" height="62" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(666 282) scale(0.6875)">
+          <rect x="928" y="398" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="928" y="398" width="186" height="62" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(934 404) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="745" y="305" class="t-primary" font-size="11.2" font-weight="600" text-anchor="middle">Carpeta de modelos</text>
-        <text data-detail="context" x="745" y="321" class="t-muted" font-size="10.5" text-anchor="middle">ficheros .gguf</text>
+          <text data-node-label="" data-detail-anchor="" x="1021" y="427" class="t-primary" font-size="12.7" font-weight="600" text-anchor="middle">Carpeta de modelos</text>
+        <text data-detail="context" x="1021" y="443" class="t-muted" font-size="10.5" text-anchor="middle">ficheros .gguf</text>
         </g>
 
-        <g id="node-appdata" data-node-id="appdata" data-node-label="Datos de la app" tabindex="0" role="button" aria-label="Enfocar Datos de la app, JSON y binarios runtime, Componente de arquitectura" aria-pressed="false" data-node-kind="database" data-node-sublabel="JSON y binarios runtime" data-node-context="Componente de arquitectura">
-          <title>Datos de la app · JSON y binarios runtime · Componente de arquitectura</title>
-          <rect x="970" y="374" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="970" y="374" width="170" height="62" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(976 380) scale(0.6875)">
+        <g id="node-appdata" data-node-id="appdata" data-node-label="Datos de la app" tabindex="0" role="button" aria-label="Enfocar Datos de la app, JSON locales, Componente de arquitectura" aria-pressed="false" data-node-kind="database" data-node-sublabel="JSON locales" data-node-context="Componente de arquitectura">
+          <title>Datos de la app · JSON locales · Componente de arquitectura</title>
+          <rect x="928" y="504" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="928" y="504" width="186" height="62" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(934 510) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1055" y="403" class="t-primary" font-size="13.5" font-weight="600" text-anchor="middle">Datos de la app</text>
-        <text data-detail="context" x="1055" y="419" class="t-muted" font-size="10.5" text-anchor="middle">JSON y binarios runtime</text>
+          <text data-node-label="" data-detail-anchor="" x="1021" y="533" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Datos de la app</text>
+        <text data-detail="context" x="1021" y="549" class="t-muted" font-size="10.5" text-anchor="middle">JSON locales</text>
+        </g>
+
+        <g id="node-llama" data-node-id="llama" data-node-label="llama-server" tabindex="0" role="button" aria-label="Enfocar llama-server, proceso hijo local, Componente de arquitectura" aria-pressed="false" data-node-kind="backend" data-node-sublabel="proceso hijo local" data-node-context="Componente de arquitectura">
+          <title>llama-server · proceso hijo local · Componente de arquitectura</title>
+          <rect x="928" y="610" width="186" height="62" rx="8" class="c-mask"/>
+          <rect x="928" y="610" width="186" height="62" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(934 616) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1021" y="639" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">llama-server</text>
+        <text data-detail="context" x="1021" y="655" class="t-muted" font-size="10.5" text-anchor="middle">proceso hijo local</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="user" data-edge-to="ui" data-edge-label="usa" data-edge-key="0" data-edge-id="user-ui">
-          <rect x="89" y="153" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="104" y="163" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">usa</text>
+        <g data-detail="context" data-edge-from="sec-settings" data-edge-to="cmd-runtime" data-edge-label="instalar" data-edge-key="0" data-edge-id="sec-settings--cmd-runtime">
+          <rect x="256.8" y="84" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="281" y="94" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">instalar</text>
         </g>
-        <g data-detail="context" data-edge-from="ui" data-edge-to="tauri" data-edge-label="invoke / eventos" data-edge-key="1" data-edge-id="ui-tauri">
-          <rect x="24.150000000000013" y="300" width="86.8" height="14" rx="3" class="c-mask"/>
-          <text x="67.55000000000001" y="310" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">invoke / eventos</text>
+        <g data-detail="context" data-edge-from="sec-settings" data-edge-to="cmd-hf" data-edge-label="token" data-edge-key="1" data-edge-id="sec-settings--cmd-hf">
+          <rect x="264" y="144" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="281" y="154" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">token</text>
         </g>
-        <g data-detail="context" data-edge-from="tauri" data-edge-to="hf" data-edge-label="buscar" data-edge-key="2" data-edge-id="tauri-hf">
-          <rect x="201.2" y="243" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="220.6" y="253" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">buscar</text>
+        <g data-detail="context" data-edge-from="sec-explore" data-edge-to="cmd-hf" data-edge-label="buscar" data-edge-key="2" data-edge-id="sec-explore--cmd-hf">
+          <rect x="234.1" y="187.9" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="253.5" y="197.9" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">buscar</text>
         </g>
-        <g data-detail="context" data-edge-from="tauri" data-edge-to="downloads" data-edge-label="encolar" data-edge-key="3" data-edge-id="tauri-downloads">
-          <rect x="152" y="312" width="43.6" height="14" rx="3" class="c-mask"/>
-          <text x="173.8" y="322" class="t-edge-default" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">encolar</text>
+        <g data-detail="context" data-edge-from="sec-explore" data-edge-to="cmd-downloads" data-edge-label="encolar" data-edge-key="3" data-edge-id="sec-explore--cmd-downloads">
+          <rect x="259.2" y="250" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="281" y="260" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">encolar</text>
         </g>
-        <g data-detail="context" data-edge-from="tauri" data-edge-to="library" data-edge-label="listar" data-edge-key="4" data-edge-id="tauri-library">
-          <rect x="260.6" y="336" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="280" y="346" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">listar</text>
+        <g data-detail="context" data-edge-from="sec-downloads" data-edge-to="cmd-downloads" data-edge-label="pausar" data-edge-key="4" data-edge-id="sec-downloads--cmd-downloads">
+          <rect x="261.6" y="341.05" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="281" y="351.05" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">pausar</text>
         </g>
-        <g data-detail="context" data-edge-from="tauri" data-edge-to="profiles" data-edge-label="perfil" data-edge-key="5" data-edge-id="tauri-profiles">
-          <rect x="260.6" y="396" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="280" y="406" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">perfil</text>
+        <g data-detail="context" data-edge-from="sec-library" data-edge-to="cmd-library" data-edge-label="listar" data-edge-key="5" data-edge-id="sec-library--cmd-library">
+          <rect x="261.6" y="409" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="281" y="419" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">listar</text>
         </g>
-        <g data-detail="context" data-edge-from="tauri" data-edge-to="runtime" data-edge-label="instalar" data-edge-key="6" data-edge-id="tauri-runtime">
-          <rect x="255.8" y="491" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="280" y="501" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">instalar</text>
+        <g data-detail="context" data-edge-from="sec-run" data-edge-to="cmd-profiles" data-edge-label="perfil" data-edge-key="6" data-edge-id="sec-run--cmd-profiles">
+          <rect x="261.6" y="506.95000000000005" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="281" y="516.95" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">perfil</text>
         </g>
-        <g data-detail="context" data-edge-from="tauri" data-edge-to="server" data-edge-label="iniciar" data-edge-key="7" data-edge-id="tauri-server">
-          <rect x="258.2" y="566" width="43.6" height="14" rx="3" class="c-mask"/>
-          <text x="280" y="576" class="t-edge-default" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">iniciar</text>
+        <g data-detail="context" data-edge-from="sec-run" data-edge-to="cmd-server" data-edge-label="iniciar" data-edge-key="7" data-edge-id="sec-run--cmd-server">
+          <rect x="251.2" y="606" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="273" y="616" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">iniciar</text>
         </g>
-        <g data-detail="context" data-edge-from="tauri" data-edge-to="chat" data-edge-label="enviar" data-edge-key="8" data-edge-id="tauri-chat">
-          <rect x="218.1" y="679" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="237.5" y="689" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">enviar</text>
+
+
+
+
+
+
+        <g data-detail="context" data-edge-from="core-runtime" data-edge-to="github" data-edge-label="releases" data-edge-key="14" data-edge-id="core-runtime--github">
+          <rect x="848.8" y="91" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="101" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">releases</text>
         </g>
-        <g data-detail="context" data-edge-from="hf" data-edge-to="hfhub" data-edge-label="API HTTPS" data-edge-key="9" data-edge-id="hf-hub">
-          <rect x="563.4" y="140" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
-          <text x="590" y="150" class="t-edge-default" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">API HTTPS</text>
+        <g data-detail="context" data-edge-from="core-hf" data-edge-to="keyring" data-edge-label="token" data-edge-key="15" data-edge-id="core-hf--keyring">
+          <rect x="856" y="190" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="200" class="t-edge-security" font-size="10" font-weight="500" text-anchor="middle">token</text>
         </g>
-        <g data-detail="context" data-edge-from="hf" data-edge-to="keyring" data-edge-label="token" data-edge-key="10" data-edge-id="hf-keyring">
-          <rect x="573" y="84" width="34" height="14" rx="3" class="c-mask"/>
-          <text x="590" y="94" class="t-edge-security" font-size="10" font-weight="500" text-anchor="middle">token</text>
+        <g data-detail="context" data-edge-from="core-hf" data-edge-to="hfhub" data-edge-label="API" data-edge-key="16" data-edge-id="core-hf--hfhub">
+          <rect x="858" y="250" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="260" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">API</text>
         </g>
-        <g data-detail="context" data-edge-from="downloads" data-edge-to="hfhub" data-edge-label="descarga GGUF" data-edge-key="11" data-edge-id="downloads-hub">
-          <rect x="553.8" y="226" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="590" y="236" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">descarga GGUF</text>
+        <g data-detail="context" data-edge-from="core-download" data-edge-to="hfhub" data-edge-label="GET GGUF" data-edge-key="17" data-edge-id="core-download--hfhub">
+          <rect x="848.8" y="340" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="350" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">GET GGUF</text>
         </g>
-        <g data-detail="context" data-edge-from="downloads" data-edge-to="models" data-edge-label="escribe .gguf" data-edge-key="12" data-edge-id="downloads-models">
-          <rect x="553.8" y="240" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="590" y="250" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">escribe .gguf</text>
+        <g data-detail="context" data-edge-from="core-download" data-edge-to="models" data-edge-label="escribe" data-edge-key="18" data-edge-id="core-download--models">
+          <rect x="851.2" y="356" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="366" class="t-edge-default" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">escribe</text>
         </g>
-        <g data-detail="context" data-edge-from="library" data-edge-to="models" data-edge-label="lee cabeceras" data-edge-key="13" data-edge-id="library-models">
-          <rect x="553.8" y="294" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="590" y="304" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">lee cabeceras</text>
+        <g data-detail="context" data-edge-from="core-library" data-edge-to="models" data-edge-label="gestiona" data-edge-key="19" data-edge-id="core-library--models">
+          <rect x="848.8" y="416" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="426" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">gestiona</text>
         </g>
-        <g data-detail="context" data-edge-from="runtime" data-edge-to="github" data-edge-label="releases" data-edge-key="14" data-edge-id="runtime-github">
-          <rect x="608.3" y="490" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="632.5" y="500" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">releases</text>
+        <g data-detail="context" data-edge-from="core-config" data-edge-to="appdata" data-edge-label="guarda" data-edge-key="20" data-edge-id="core-config--appdata">
+          <rect x="853.6" y="515" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="525" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">guarda</text>
         </g>
-        <g data-detail="context" data-edge-from="runtime" data-edge-to="appdata" data-edge-label="instala binario" data-edge-key="15" data-edge-id="runtime-appdata">
-          <rect x="656.6551724137926" y="412.97674418604777" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="697.6551724137926" y="422.97674418604777" class="t-edge-default" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">instala binario</text>
+        <g data-detail="context" data-edge-from="core-server" data-edge-to="llama" data-edge-label="lanza" data-edge-key="21" data-edge-id="core-server--llama">
+          <rect x="856" y="621" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="873" y="631" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">lanza</text>
         </g>
-        <g data-detail="context" data-edge-from="profiles" data-edge-to="appdata" data-edge-label="JSON" data-edge-key="16" data-edge-id="profiles-appdata">
-          <rect x="617.5" y="378" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="632.5" y="388" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">JSON</text>
-        </g>
-        <g data-detail="context" data-edge-from="server" data-edge-to="llama" data-edge-label="lanza + /health" data-edge-key="17" data-edge-id="server-llama">
-          <rect x="549" y="574" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="590" y="584" class="t-edge-default" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">lanza + /health</text>
-        </g>
-        <g data-detail="context" data-edge-from="chat" data-edge-to="llama" data-edge-label="/v1/chat SSE" data-edge-key="18" data-edge-id="chat-llama">
-          <rect x="642.2" y="638" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="676" y="648" class="t-edge-default" font-size="10" font-weight="500" textLength="63.599999999999994" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/v1/chat SSE</text>
-        </g>
-        <g data-detail="context" data-edge-from="llama" data-edge-to="models" data-edge-label="carga modelo" data-edge-key="19" data-edge-id="llama-models">
-          <rect x="711.2" y="550" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="745" y="560" class="t-edge-default" font-size="10" font-weight="500" textLength="63.599999999999994" lengthAdjust="spacingAndGlyphs" text-anchor="middle">carga modelo</text>
+        <g data-detail="context" data-edge-from="llama" data-edge-to="models" data-edge-label="carga" data-edge-key="22" data-edge-id="llama--models">
+          <rect x="1121" y="515" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="1138" y="525" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">carga</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Núcleo app-llama-core">
-          <rect data-graph-role="structural-frame-label-mask" x="324" y="60" width="123.39999999999999" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="328" y="73" class="t-cloud" font-size="9" font-weight="600">Núcleo app-llama-core</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="UI Svelte (WebView)">
+          <rect data-graph-role="structural-frame-label-mask" x="14" y="60" width="112.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="18" y="73" class="t-cloud" font-size="9" font-weight="600">UI Svelte (WebView)</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="Comandos Tauri">
+          <rect data-graph-role="structural-frame-label-mask" x="310" y="60" width="85.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="314" y="73" class="t-cloud" font-size="9" font-weight="600">Comandos Tauri</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="Núcleo app-llama-core">
+          <rect data-graph-role="structural-frame-label-mask" x="606" y="60" width="123.39999999999999" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="610" y="73" class="t-cloud" font-size="9" font-weight="600">Núcleo app-llama-core</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="40" y="782" class="t-primary" font-size="12" font-weight="650">Leyenda</text>
-          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="Frontend" data-legend-x="40" data-legend-baseline="802" data-legend-width="93">
-            <rect x="40" y="793" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
-            <text x="62" y="802" class="t-muted" font-size="10" font-weight="500">Frontend</text>
+          <text x="40" y="724" class="t-primary" font-size="12" font-weight="650">Leyenda</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="Frontend" data-legend-x="40" data-legend-baseline="744" data-legend-width="93">
+            <rect x="40" y="735" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
+            <text x="62" y="744" class="t-muted" font-size="10" font-weight="500">Frontend</text>
           </g>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="155" data-legend-baseline="802" data-legend-width="87">
-            <rect x="155" y="793" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="177" y="802" class="t-muted" font-size="10" font-weight="500">Backend</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="155" data-legend-baseline="744" data-legend-width="87">
+            <rect x="155" y="735" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="177" y="744" class="t-muted" font-size="10" font-weight="500">Backend</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Base de datos" data-legend-x="264" data-legend-baseline="802" data-legend-width="124">
-            <rect x="264" y="793" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="286" y="802" class="t-muted" font-size="10" font-weight="500">Base de datos</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Datos en disco" data-legend-x="264" data-legend-baseline="744" data-legend-width="130">
+            <rect x="264" y="735" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="286" y="744" class="t-muted" font-size="10" font-weight="500">Datos en disco</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Seguridad" data-legend-x="410" data-legend-baseline="802" data-legend-width="99">
-            <rect x="410" y="793" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
-            <text x="432" y="802" class="t-muted" font-size="10" font-weight="500">Seguridad</text>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Seguridad" data-legend-x="416" data-legend-baseline="744" data-legend-width="99">
+            <rect x="416" y="735" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
+            <text x="438" y="744" class="t-muted" font-size="10" font-weight="500">Seguridad</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="Externo" data-legend-x="531" data-legend-baseline="802" data-legend-width="87">
-            <rect x="531" y="793" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="553" y="802" class="t-muted" font-size="10" font-weight="500">Externo</text>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="Externo" data-legend-x="537" data-legend-baseline="744" data-legend-width="87">
+            <rect x="537" y="735" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="559" y="744" class="t-muted" font-size="10" font-weight="500">Externo</text>
           </g>
         </g>
       </svg>
@@ -6902,12 +7010,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>Capas</h3>
+          <h3>Otras llamadas de la UI</h3>
         </div>
         <ul>
-          <li>UI Svelte en la WebView de Tauri</li>
-          <li>src-tauri expone comandos IPC</li>
-          <li>crates/core concentra la lógica</li>
+          <li>Ajustes cambia la carpeta de modelos (library_set_models_dir)</li>
+          <li>Explorar consulta el hardware (runtime_hardware)</li>
+          <li>Ejecutar lee library_list, runtime_status y hf_token_status, y abre la ficha del modelo (hf_open_model_page)</li>
         </ul>
       </div>
 
@@ -6917,8 +7025,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Ejecución local</h3>
         </div>
         <ul>
-          <li>llama-server corre como proceso hijo</li>
-          <li>El chat habla con él por HTTP local</li>
+          <li>server_start usa el binario activo y el perfil del modelo</li>
+          <li>llama-server solo escucha en 127.0.0.1</li>
           <li>Se detiene al cerrar la app</li>
         </ul>
       </div>
@@ -6926,11 +7034,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot rose"></div>
-          <h3>Red y secretos</h3>
+          <h3>Red y datos</h3>
         </div>
         <ul>
           <li>Solo sale a Hugging Face y GitHub</li>
-          <li>El token de HF vive en el llavero del SO</li>
+          <li>profile_provider_refresh consulta Hugging Face desde hf</li>
+          <li>download, library y runtime también guardan su JSON en los datos de la app</li>
+          <li>runtime instala ahí los binarios de llama.cpp</li>
         </ul>
       </div>
     </div>
@@ -6997,7 +7107,101 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </button>
       </div>
     </details>
-  </footer>
+  <!-- archify-update-notice:start --><style data-archify-update-notice-style="">.archify-update-notice{display:flex;justify-content:center;box-sizing:border-box;width:100%;margin:16px 0 20px;grid-column:1/-1;flex:1 0 100%;font:500 11px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:0;text-align:center}
+.page-feedback>.archify-update-notice{margin:0}
+.archify-update-notice[data-header]{position:absolute;width:max-content;margin:0;z-index:10}
+.archify-update-notice__pill{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:8px;row-gap:2px;box-sizing:border-box;width:max-content;max-width:calc(100% - 32px);padding:2px 2px 2px 12px;border:1px solid rgba(100,116,139,.30);border-radius:14px;background:rgba(255,255,255,.88);color:#475569}
+.archify-update-notice[data-header] .archify-update-notice__pill{flex-wrap:nowrap;max-width:none;white-space:nowrap}
+.archify-update-notice__link,.archify-update-notice__copy{color:#0f766e;text-decoration:underline;text-underline-offset:2px}
+.archify-update-notice__copy{font:inherit;background:none;border:0;padding:0;cursor:pointer}
+.archify-update-notice__close{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;color:#64748b;cursor:pointer;font-size:14px;line-height:1}
+.archify-update-notice__close:hover{background:rgba(100,116,139,.16)}
+.archify-update-notice__close:focus-within{outline:2px solid currentColor;outline-offset:1px}
+.archify-update-notice__dismiss{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.archify-update-notice:has(.archify-update-notice__dismiss:checked){display:none}
+html[data-theme="dark"] .archify-update-notice__pill{background:rgba(15,23,42,.80);color:#cbd5e1;border-color:rgba(148,163,184,.28)}
+html[data-theme="dark"] :is(.archify-update-notice__link,.archify-update-notice__copy){color:#5eead4}
+html[data-theme="dark"] .archify-update-notice__close{color:#94a3b8}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .archify-update-notice__pill{background:rgba(15,23,42,.80);color:#cbd5e1;border-color:rgba(148,163,184,.28)}html:not([data-theme]) :is(.archify-update-notice__link,.archify-update-notice__copy){color:#5eead4}}
+html .archify-update-notice[data-header] .archify-update-notice__pill{border-color:color-mix(in srgb,var(--panel-border,#94a3b8) 85%,transparent);background:color-mix(in srgb,var(--panel,#fff) 78%,transparent);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 20px -14px rgba(15,23,42,.22);backdrop-filter:blur(12px)}
+html[data-present="true"] .archify-update-notice,html[data-embed="true"] .archify-update-notice{display:none}
+@media (min-width:1080px){html:not([data-present="true"], [data-embed="true"]):has(.archify-update-notice[data-viewer]) .header-row{width:fit-content;max-width:100%}}
+@media print{.archify-update-notice{display:none!important}}</style>
+<div class="archify-update-notice no-print" data-archify-update-notice="" data-installed-version="3.3.5" data-available-version="3.4.0" role="note" aria-label="Archify update"><div class="archify-update-notice__pill"><span class="archify-update-notice__text">↑ Archify 3.4.0 available</span><button class="archify-update-notice__copy" type="button" hidden data-prompt="Update my installed Archify skill to 3.4.0 (confirm my current install method and scope first, then follow https://archify.si/llms.txt)." data-copied-label="Copied for Agent"><span aria-live="polite">Copy update prompt</span></button><a class="archify-update-notice__link" href="https://github.com/tt-a1i/archify/releases/tag/v3.4.0" target="_blank" rel="noopener noreferrer">Notes</a><label class="archify-update-notice__close" title="Dismiss update notice"><input class="archify-update-notice__dismiss" type="checkbox" aria-label="Dismiss update notice"><span aria-hidden="true">×</span></label></div><script>(() => {
+  const notice = document.currentScript.parentElement;
+  const copy = notice.querySelector('.archify-update-notice__copy');
+  const label = copy.firstElementChild;
+  const originalLabel = label.textContent;
+  let resetLabel;
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    const prompt = copy.dataset.prompt;
+    try {
+      await navigator.clipboard.writeText(prompt);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = prompt;
+      textarea.readOnly = true;
+      textarea.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0';
+      document.body.append(textarea);
+      textarea.focus({ preventScroll: true });
+      textarea.select();
+      try {
+        if (!document.execCommand('copy')) return;
+      } catch {
+        return;
+      } finally {
+        textarea.remove();
+        copy.focus({ preventScroll: true });
+      }
+    }
+    label.textContent = copy.dataset.copiedLabel;
+    copy.dataset.copied = 'true';
+    clearTimeout(resetLabel);
+    resetLabel = setTimeout(() => {
+      label.textContent = originalLabel;
+      delete copy.dataset.copied;
+    }, 2000);
+  });
+
+  const header = document.querySelector('.header');
+  const toolbar = document.querySelector('.toolbar');
+  const title = header?.querySelector('h1');
+  const root = document.documentElement;
+  if (!title || !toolbar || root.matches('[data-archify-artifact="explainer"], [data-hosted="explainer"]')) return;
+  const row = title.closest('.header-row') || title;
+  const footer = notice.parentElement;
+  notice.dataset.viewer = '';
+  const wide = matchMedia('(min-width: 1080px)');
+  const pill = notice.firstElementChild;
+  function dock() {
+    if (!notice.isConnected) {
+      observer.disconnect();
+      return;
+    }
+    const box = pill.getBoundingClientRect();
+    if (!box.width) return;
+    const heading = row.getBoundingClientRect();
+    const left = Math.max(heading.right, title.getBoundingClientRect().right) + 12;
+    const right = toolbar.getBoundingClientRect().left - 12;
+    if (!wide.matches || right - left < box.width) {
+      if (notice.hasAttribute('data-header')) {
+        delete notice.dataset.header;
+        footer.append(notice);
+      }
+      return;
+    }
+    notice.style.left = (left + (right - left - box.width) / 2 + scrollX) + 'px';
+    notice.style.top = (heading.top + (heading.height - box.height) / 2 + scrollY) + 'px';
+    if (!notice.hasAttribute('data-header')) {
+      notice.dataset.header = '';
+      document.body.append(notice);
+    }
+  }
+  const observer = new ResizeObserver(() => requestAnimationFrame(dock));
+  for (const element of new Set([root, header, row, title, toolbar, pill])) observer.observe(element);
+})();</script></div><!-- archify-update-notice:end -->
+</footer>
 
   <dialog id="code-analysis-dialog" class="no-print" aria-labelledby="code-analysis-title">
     <header class="analysis-info-header">
